@@ -122,7 +122,11 @@ function PtPill({ u }) {
 }
 // el sonu açıklamalarından sadece rakamlar: "El açamadı 202" → 202, "Yandan taşı açıldı (1×20) +20" → +20
 function numNotes(notes) {
-  return notes.map(n => n.replace(/\([^)]*\)/g, '').split(/\s+/).filter(w => /\d/.test(w)).join(' ')).filter(Boolean).join('   ');
+  const parts = notes.map(n => n.replace(/\([^)]*\)/g, '').split(/\s+/).filter(w => /\d/.test(w)).join(' ')).filter(Boolean);
+  // aynı ceza üst üste geldiyse tek tek yazmak yerine "+101 ×7" (satır taşmasın)
+  const out = [];
+  for (const p of parts) { const l = out[out.length - 1]; if (l && l.v === p) l.n++; else out.push({ v: p, n: 1 }); }
+  return out.map(x => x.n > 1 ? x.v + ' ×' + x.n : x.v).join('   ');
 }
 // ---------- sohbet ----------
 const QUICK = ['Selamlar', 'Bol şanslar!', 'Tebrikler!', 'Teşekkürler', 'Seri lütfen!', 'El nasıl?', 'Hadi oyna!', 'İyi oyunlar'];
@@ -288,7 +292,8 @@ function SidePlate({ u, i, g, cur, onGift, onInfo }) {
     <View style={[styles.plate, { borderRadius: 2 * u, padding: 1.1 * u, gap: 0.8 * u }, active && styles.plateOn]}>
       <Pressable onPress={onInfo} hitSlop={6} style={{ alignItems: 'center', gap: 0.8 * u, alignSelf: 'stretch' }}>
         <Avatar u={u} i={i} name={P.name} size={6.4} />
-        <Text allowFontScaling={false} numberOfLines={1} style={[styles.nm, { fontSize: 3 * u }]}>{P.name}{g.cfg.team ? ' · Rakip' : ''}</Text>
+        <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.nm, { fontSize: 3 * u }]}>{P.name}</Text>
+        {g.cfg.team ? <Text allowFontScaling={false} style={{ color: '#ffb3a8', fontWeight: '800', fontSize: 1.9 * u, marginTop: -0.6 * u, letterSpacing: 0.15 * u }}>RAKİP</Text> : null}
       </Pressable>
       <View style={[styles.chips, { gap: 0.5 * u }]}>{stateChips(u, P)}</View>
       <View style={[styles.shelf, { marginHorizontal: -1.1 * u, alignItems: 'center', justifyContent: 'center' }]}><GiftSlot u={u} cur={cur} size={9} onPress={onGift} /></View>
