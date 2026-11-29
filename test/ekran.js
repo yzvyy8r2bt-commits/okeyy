@@ -46,8 +46,11 @@ const STEP = (seed) => {
   const report = [];
   for (const [nm, w, h] of PHONES) {
     const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 2, hasTouch: true });
-    const errs = []; page.on('pageerror', e => errs.push(String(e.message).slice(0, 150)));
-    await page.goto(URL); await page.waitForFunction(() => window.__R, null, { timeout: 60000 });
+    const errs = []; page.on('pageerror', e => errs.push(String(e.message).slice(0, 300)));
+    page.on('console', m => { if (m.type() === 'error') errs.push('konsol: ' + m.text().slice(0, 300)); });
+    await page.goto(URL);
+    try { await page.waitForFunction(() => window.__R, null, { timeout: 45000 }); }
+    catch (e) { await page.screenshot({ path: `${OUT}/${nm}_acilmadi.jpg`, type: 'jpeg' }); console.log('AÇILMADI', nm, errs.join('\n')); fs.writeFileSync(`${OUT}/rapor.txt`, 'AÇILMADI\n' + errs.join('\n')); process.exit(1); }
     await page.evaluate(() => window.__R.skip()); await page.waitForTimeout(1500);
     const shot = async (tag) => {
       await page.waitForTimeout(350);
