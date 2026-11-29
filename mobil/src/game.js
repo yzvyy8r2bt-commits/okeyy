@@ -736,6 +736,7 @@ function hSwap(tileId, meldId, idx) {
 // Masada hem seri hem çift açan varsa seri açan da çift indirebilir
 function canPairLay(P) { return !!P.opened && P.openKind === 'seri' && G.players.some(p => p !== P && p.opened && p.openKind === 'cift'); }
 function hProcessPairs(tileIds) {
+  if (tileIds) tileIds = [...new Set(tileIds)];   // aynı taş iki kez gönderilmesin
   const e = humanTurnErr('discard'); if (e) return e;
   const P = G.players[0];
   const snap0 = takeSnap(P);
@@ -811,9 +812,13 @@ function hDiscard(tileId) {
 function hReturnSide() {
   const e = humanTurnErr('discard'); if (e) return e;
   const P = G.players[0];
+  if (P.pend && P.sideTile) {   // yarım kalan açılış önce geri toplanır (taş iki kez geri bırakılmasın)
+    restoreSnap(P, P.pend.snap); P.pend = null; P.regathered = true;
+  }
   if (!P.sideTile || P.sideUsed) return fail('Geri bırakılacak yandan alınmış taş yok.');
   const nm = tileName(P.sideTile);
   returnSide(P);
+  P.turnSnap = null; P.openSnap = null;   // eski anlık görüntüler yandaki taşı içerir: Geri Topla onu ikinci kez getirmesin
   logEv(0, 'yandan aldığı taşı geri bıraktı: ' + nm);
   H.sfx('discard'); H.render();
   return { ok: true, msg: nm + ' geri bırakıldı. Bu turda desteden çekmelisin.' };
@@ -844,13 +849,13 @@ function hArrange(kind) {
   const P = G.players[0], tiles = handOf(P);
   let groups;
   if (kind === 'seri') {
-    const side = P.sideTile && !P.sideUsed ? P.sideTile : undefined;
+    const side = P.sideTile && !P.sideUsed && tiles.includes(P.sideTile) ? P.sideTile : undefined;
     const plan = bestSeries(tiles, side);
     if (side) forceTileIn(plan, side);
     groups = plan.melds.map(m => m.items.map(i => i.t));
     if (plan.leftover.length) groups.push(sortTiles(plan.leftover));
   } else if (kind === 'cift') {
-    const sd = P.sideTile && !P.sideUsed ? P.sideTile : null;
+    const sd = P.sideTile && !P.sideUsed && tiles.includes(P.sideTile) ? P.sideTile : null;
     const pw = sd ? pairsWith(tiles, sd) : null;
     const bp = pw ? { pairs: pw, leftover: tiles.filter(t => !pw.some(p => p.includes(t))) } : bestPairs(tiles);
     groups = bp.pairs.slice();
@@ -918,9 +923,11 @@ function botChooseDraw(P) {
 // Plan, yandan alınan taşın kimliğini içersin (aynı yüzlü başka taşı onunla değiştir)
 function forceTileIn(plan, tile) {
   if (plan.melds.some(m => m.items.some(x => x.t === tile))) return;
+  // aynı yüzlü taşla yer değiştirir; çıkan taş artanlara geçer (taş iki yerde görünmesin)
+  const swap = x => { const old = x.t; x.t = tile; const k = (plan.leftover || []).indexOf(tile); if (k >= 0) plan.leftover[k] = old; };
   for (const m of plan.melds) for (const x of m.items) {
-    if (x.t !== tile && x.t.wild === tile.wild && x.t.c === tile.c && x.t.n === tile.n) { x.t = tile; return; }
-    if (x.t.wild && tile.wild) { x.t = tile; return; }
+    if (x.t !== tile && x.t.wild === tile.wild && x.t.c === tile.c && x.t.n === tile.n) { swap(x); return; }
+    if (x.t.wild && tile.wild) { swap(x); return; }
   }
 }
 function botTryOpen(P) {

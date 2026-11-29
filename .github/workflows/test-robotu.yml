@@ -1,0 +1,19 @@
+name: "Test robotu"
+on:
+  push:
+    paths: ['mobil/src/**', 'test/**']
+  workflow_dispatch:
+    inputs:
+      oyun:
+        description: "Kaç oyun"
+        default: "1000"
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node test/sim.js ${{ github.event.inputs.oyun || 500 }} ${{ github.run_number }}
+      - run: node test/fuzz.js ${{ github.event.inputs.oyun || 500 }} ${{ github.run_number }}
