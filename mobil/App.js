@@ -969,8 +969,10 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
         <View style={{ width: 17.5 * u, alignItems: 'center', marginTop: -7.5 * u, alignSelf: 'stretch' }}>
           <Corner u={u} cref={yanRef} tile={ghost && ghost.src === 'side' ? prevOf(3) : lastOf(3)} hot={canSide && !!lastOf(3)} drag={sideDrag} />
           {disc && P.sideTile && !P.sideUsed ? (
-            <Btn u={u} label="Geri Bırak" onPress={() => feedback(GM.hReturnSide())}
-              style={{ marginTop: 0.8 * u, width: 15.5 * u, paddingHorizontal: 0.6 * u, backgroundColor: 'rgba(255,187,51,0.18)', borderColor: 'rgba(255,187,51,0.7)' }} />
+            <Pressable onPress={() => feedback(GM.hReturnSide())}
+              style={({ pressed }) => ({ marginTop: 0.8 * u, width: 15.5 * u, minHeight: 7.4 * u, borderRadius: 1.6 * u, borderWidth: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,187,51,0.18)', borderColor: 'rgba(255,187,51,0.7)', opacity: pressed ? 0.8 : 1 })}>
+              <Text allowFontScaling={false} style={{ color: C.ink, fontWeight: '900', fontSize: 2.3 * u, lineHeight: 2.7 * u, textAlign: 'center' }}>{'Geri\nBırak'}</Text>
+            </Pressable>
           ) : null}
           {!hard ? <DizBtn u={u} label={'ÇİFT\nDİZ'} h={geom.height - (disc && P.sideTile && !P.sideUsed ? 9 * u : 0)} onPress={() => { GM.hArrange('cift'); bumpRack(); tick(); }} /> : null}
         </View>
@@ -1433,7 +1435,7 @@ const styles = StyleSheet.create({
   board: { flex: 1, flexDirection: 'row', minHeight: 0 },
   col: { justifyContent: 'space-between' },
   plate: { flex: 1, backgroundColor: C.panel, borderWidth: 1, borderColor: C.line, alignItems: 'center', overflow: 'hidden' },
-  plateTop: { flex: 0, flexShrink: 1, minWidth: 0, flexDirection: 'row' },
+  plateTop: { flexGrow: 0, flexShrink: 1, flexBasis: 'auto', minWidth: 0, flexDirection: 'row' },
   plateOn: { borderColor: C.amber, shadowColor: C.amber, shadowOpacity: 0.45, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } },
   nm: { color: C.ink, fontWeight: '800', maxWidth: '100%' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },

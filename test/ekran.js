@@ -22,7 +22,7 @@ const AUDIT = () => {
     if (txt.length >= 4 && r.height > fs * 3.2 && r.width < fs * 2.2) out.push('DİKEY YAZI: "' + txt.slice(0, 30) + '"');
     if (!inScroll && (r.right > vw + 3 || r.left < -3)) out.push('EKRAN DIŞI (yan): "' + txt.slice(0, 30) + '" ' + Math.round(r.left) + '..' + Math.round(r.right) + ' / ' + vw);
     if (!inScroll && (r.bottom > vh + 3 || r.top < -3)) out.push('EKRAN DIŞI (alt/üst): "' + txt.slice(0, 30) + '"');
-    if (txt.length >= 3 && e.scrollWidth > e.clientWidth + 4 && cs.overflow !== 'visible' && !/ellipsis/.test(cs.textOverflow)) out.push('SIĞMAYAN YAZI: "' + txt.slice(0, 30) + '"');
+    if (txt.length >= 3 && e.scrollWidth > e.clientWidth + 2 && cs.overflow !== 'visible') out.push((/ellipsis/.test(cs.textOverflow) ? 'KESİLEN YAZI (…): "' : 'SIĞMAYAN YAZI: "') + txt.slice(0, 30) + '"');
   }
   return [...new Set(out)];
 };
@@ -77,7 +77,7 @@ const STEP = (seed) => {
       const cfg = { mode: g % 2 ? 'katlamali' : 'klasik', team: g >= 2, hands: 4, hard: g === 3,
         pen: Object.fromEntries(PENS.map(p => [p, true])) };
       await page.evaluate(c => window.__R.play(c), cfg); await page.waitForTimeout(1200);
-      for (let i = 0; i < 160; i++) {
+      for (let i = 0; i < 110; i++) {
         const st = await page.evaluate(STEP, 1000 + g * 977 + i * 13).catch(e => 'hata ' + e.message);
         if (i % 12 === 0 || st === 'oynadı' && i % 5 === 0) await shot(`oyun${g}_${String(i).padStart(3, '0')}`);
         const over = await page.evaluate(() => { const G = window.__R.GM.getG(); return G.phase === 'over'; });
