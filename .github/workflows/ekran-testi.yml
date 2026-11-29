@@ -3,6 +3,8 @@ on: workflow_dispatch
 jobs:
   ekran:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,6 +24,22 @@ jobs:
           (cd web-out && python3 -m http.server 8080 >/dev/null 2>&1 &)
           sleep 2
           node test/ekran.js http://localhost:8080 ekran
+      # sonuçlar (küçültülmüş fotoğraflar + rapor) ayrı bir dala yazılır
+      - name: Sonuçları kaydet
+        if: always()
+        run: |
+          pip install -q pillow
+          python3 - <<'P'
+          import glob, os
+          from PIL import Image
+          os.makedirs('sonuc', exist_ok=True)
+          for f in sorted(glob.glob('ekran/*.jpg')):
+              im = Image.open(f); im.thumbnail((900, 900)); im.save('sonuc/' + os.path.basename(f), quality=60)
+          P
+          cp ekran/rapor.txt sonuc/ 2>/dev/null || true
+          cd sonuc && git init -q && git checkout -q -b ekran-sonuc && git add -A
+          git -c user.name=robot -c user.email=robot@example.com commit -qm "ekran testi $GITHUB_RUN_NUMBER"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ekran-sonuc
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -57,6 +57,10 @@ const STEP = (seed) => {
       const f = `${OUT}/${nm}_${tag}.jpg`; await page.screenshot({ path: f, type: 'jpeg', quality: 70 });
       const bad = await page.evaluate(AUDIT); bad.forEach(b => report.push(`${nm} · ${tag} · ${b}`));
     };
+    if (nm === PHONES[0][0]) {   // denetimin kendisi çalışıyor mu? bilerek bozuk bir yazı koyup bakılır
+      const ok = await page.evaluate((A) => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:10px;top:10px;width:9px;font-size:14px'; d.textContent = 'Toplam 0 Bu el ceza'; document.body.appendChild(d); const r = eval('(' + A + ')')(); d.remove(); return r.some(x => x.startsWith('DİKEY')); }, AUDIT.toString());
+      console.log('Denetim kendini sınadı:', ok ? 'ÇALIŞIYOR' : 'ÇALIŞMIYOR'); if (!ok) report.push('DENETİM ÇALIŞMIYOR');
+    }
     await shot('giris');
     await page.evaluate(() => { window.__R.L.MODE.offline = false; window.__R.setScreen('lobby'); }); await page.waitForTimeout(800);
     await shot('lobi');
