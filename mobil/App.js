@@ -976,9 +976,9 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
         </View>
         <View style={{ width: rackW, gap: 0.5 * u, zIndex: 10 }}>
           <View style={[styles.srow, { gap: 1.2 * u }]}>
-            <View style={[styles.meplate, { height: 6 * u, borderRadius: 3 * u, paddingLeft: 0.6 * u, paddingRight: 1.4 * u, gap: 0.9 * u, flexShrink: 0 }, g.turn === 0 && g.phase !== 'over' && styles.plateOn]}>
+            <View style={[styles.meplate, { height: 6 * u, borderRadius: 3 * u, paddingLeft: 0.6 * u, paddingRight: 1.4 * u, gap: 0.9 * u, flexShrink: 1, minWidth: 0, overflow: 'hidden' }, g.turn === 0 && g.phase !== 'over' && styles.plateOn]}>
               <Avatar u={u} i={0} name={P.name} size={4.8} />
-              <Text allowFontScaling={false} numberOfLines={1} style={[styles.nm, { fontSize: 2.4 * u }]}>{L.wallet().name}</Text>
+              <Text allowFontScaling={false} numberOfLines={1} style={[styles.nm, { fontSize: 2.4 * u, flexShrink: 1 }]}>{L.wallet().name}</Text>
               {stateChips(u, P)}
             </View>
             <Pressable onPress={() => setGiftFor(0)} hitSlop={6} style={{ width: 9.6 * u, height: 9.6 * u, marginVertical: -1.8 * u, borderRadius: 1.6 * u, backgroundColor: 'rgba(0,0,0,0.3)', borderWidth: 1, borderStyle: 'dashed', borderColor: giftOf(0) ? 'rgba(255,255,255,0.16)' : 'rgba(255,187,51,0.55)', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -990,9 +990,9 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
               )}
             </Pressable>
             <ClockPill u={u} who="me" style={{ alignSelf: 'center' }} />
-            <View style={{ flex: 1, alignItems: statusMsg ? 'flex-start' : 'flex-end' }}>
+            <View style={{ flex: 1, minWidth: 0, maxHeight: 6 * u, overflow: 'hidden', justifyContent: 'center', alignItems: statusMsg ? 'flex-start' : 'flex-end' }}>
               {statusMsg ? <Text allowFontScaling={false} numberOfLines={2} style={{ color: statusKind === 'task' ? '#7ef0b5' : statusKind === 'alert' ? '#ffd27a' : '#ffc0b9', fontWeight: '700', fontSize: 2.3 * u }}>{statusMsg}</Text>
-                : <Text allowFontScaling={false} style={{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '700', fontSize: 2.6 * u, letterSpacing: 0.1 * u }}>Toplam {fmt(g.totals[0])}{penMine ? ' · Bu el ceza +' + penMine : ''}</Text>}
+                : <Text allowFontScaling={false} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '700', fontSize: 2.6 * u, letterSpacing: 0.1 * u, textAlign: 'right' }}>Toplam {fmt(g.totals[0])}{penMine ? ' · Bu el ceza +' + penMine : ''}</Text>}
             </View>
             <View style={{ flexDirection: 'row', gap: 0.7 * u, alignItems: 'center' }}>
               {P.opened ? (() => {   // el açıldıktan sonra ıstakada kalan taşların toplamı (çiftte 100'ü geçerse kırmızı)
