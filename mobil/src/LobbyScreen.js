@@ -241,8 +241,8 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
               <Text allowFontScaling={false} style={{ color: 'rgba(255,255,255,0.75)', fontSize: 2 * u, marginBottom: 'auto' }}>{s.sub}</Text>
               {[['Bahis', L.chipShort(s.min) + ' – ' + L.chipShort(s.max)], ['Giriş', L.chipShort(L.salonEntry(s)) + (s.maxIn ? ' – ' + L.chipShort(s.maxIn) : ' +')], ['El sayısı', s.hands.join(' · ')]].map(([k, v]) => (
                 <View key={k}>
-                  <Text allowFontScaling={false} style={{ color: 'rgba(255,255,255,0.7)', fontSize: 1.7 * u, letterSpacing: 0.15 * u }}>{k.toLocaleUpperCase('tr-TR')}</Text>
-                  <Text allowFontScaling={false} style={{ color: '#fff', fontFamily: NUM_FONT, fontWeight: '700', fontSize: 2.7 * u }}>{v}</Text>
+                  <Text allowFontScaling={false} style={{ color: 'rgba(255,255,255,0.7)', fontSize: 1.9 * u, letterSpacing: 0.15 * u }}>{k.toLocaleUpperCase('tr-TR')}</Text>
+                  <Text allowFontScaling={false} style={{ color: '#fff', fontFamily: NUM_FONT, fontWeight: '700', fontSize: 3.8 * u, lineHeight: 4.4 * u }}>{v}</Text>
                 </View>
               ))}
               <Text allowFontScaling={false} style={[{ marginTop: 0.6 * u, fontWeight: '700', fontSize: 2.1 * u, paddingVertical: 0.6 * u, paddingHorizontal: 1.4 * u, borderRadius: 2 * u, overflow: 'hidden' },
