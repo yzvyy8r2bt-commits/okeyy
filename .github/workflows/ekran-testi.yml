@@ -12,7 +12,8 @@ jobs:
         working-directory: mobil
         run: |
           npm install
-          npx expo install react-native-web react-dom @expo/metro-runtime
+          npx expo install react-native-web @expo/metro-runtime
+          npm i --no-save react-dom@$(node -p "require('react/package.json').version")
           npx expo export -p web --output-dir ../web-out
       - name: Robotu çalıştır
         run: |
