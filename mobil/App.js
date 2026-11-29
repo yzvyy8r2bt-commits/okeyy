@@ -8,7 +8,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { FEEL, tick, bump, warn, err } from './src/feel';
 import { SOUND, sfx, setMusic, musicActive, musicInGame } from './src/sound';
 import { HOWTO, RULES, TIPS } from './src/content';
-import { checkUpdate, downloadUpdate, fmtMB } from './src/updater';
+import { checkUpdate, downloadUpdate, restartNow, fmtMB } from './src/updater';
 import * as L from './src/lobby';
 import LobbyScreen from './src/LobbyScreen';
 import LoginScreen from './src/LoginScreen';
@@ -1345,7 +1345,10 @@ function Root() {
           {updDone ? (
             <View style={{ alignItems: 'center', marginTop: 1.6 * u }}>
               <Text allowFontScaling={false} style={{ color: '#7ef0b5', fontWeight: '900', fontSize: 3 * u }}>✓ Güncelleme indirildi</Text>
-              <Text allowFontScaling={false} style={{ color: '#efe6ff', fontWeight: '800', fontSize: 2.8 * u, marginTop: 0.8 * u, textAlign: 'center' }}>Yeni sürümü kullanmak için oyunu kapatıp tekrar açın.</Text>
+              <Text allowFontScaling={false} style={{ color: '#efe6ff', fontWeight: '800', fontSize: 2.8 * u, marginTop: 0.8 * u, textAlign: 'center' }}>Yeni sürümü kullanmak için oyun yeniden açılmalı.</Text>
+              <Pressable onPress={() => restartNow().catch(() => {})} style={{ marginTop: 1.6 * u, paddingVertical: 1.4 * u, paddingHorizontal: 5 * u, borderRadius: 1.6 * u, backgroundColor: C.amber }}>
+                <Text allowFontScaling={false} style={{ color: '#2d1800', fontWeight: '900', fontSize: 3 * u }}>Oyunu Yeniden Başlat</Text>
+              </Pressable>
             </View>
           ) : updBusy ? (
             <Text allowFontScaling={false} style={{ color: '#efe6ff', fontWeight: '800', fontSize: 2.8 * u, marginTop: 1.6 * u }}>Güncelleme indiriliyor…</Text>

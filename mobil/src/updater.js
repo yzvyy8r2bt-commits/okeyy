@@ -34,3 +34,6 @@ export async function downloadUpdate() {
 }
 
 export const fmtMB = (mb) => (Math.max(0.1, Math.round(mb * 10) / 10)).toFixed(1).replace('.', ',') + ' MB';
+
+// indirilen sürümle oyunu kendisi yeniden açar (oyuncunun uygulamayı kapatmasına gerek kalmaz)
+export async function restartNow() { if (U) await U.reloadAsync(); }
