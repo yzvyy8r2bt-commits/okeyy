@@ -542,16 +542,18 @@ function ModeStrip({ u, g }) {
     </View>
   );
 }
-function TableInfo({ u, g }) {
+function TableInfo({ u, g, bet }) {
   const c = g.cfg;
   const boxes = [[c.team ? 'EŞLİ' : 'TEK'], ['EL ' + Math.min(g.hands.length + (g.phase === 'over' ? 0 : 1), c.hands) + '/' + c.hands], [c.hard ? 'YARDIMSIZ' : 'YARDIMLI', false, !c.hard], [c.mode === 'katlamali' ? 'KATLAMALI' : 'KLASİK', c.mode === 'katlamali']];
+  if (bet) boxes.push([L.chipFmt(bet), false, false, false, true]);
   const [h, setH] = useState(0);
   const gap = 0.5 * u, bh = h ? Math.max(1.6 * u, Math.min(3.4 * u, (h - gap * (boxes.length - 1)) / boxes.length)) : 3.4 * u;
   return (
     <View pointerEvents="none" onLayout={e => setH(e.nativeEvent.layout.height)} style={{ flex: 1, minHeight: 0, justifyContent: 'center', gap }}>
-      {boxes.map(([t, red, green, mode]) => (
-        <View key={t} style={{ height: bh, borderRadius: 0.9 * u, backgroundColor: red ? '#8e1f2c' : green ? '#17734a' : mode ? 'rgba(120,70,190,0.55)' : 'rgba(6,10,30,0.75)', borderWidth: 1, borderColor: red ? '#c0394a' : green ? '#3fd08c' : mode ? 'rgba(190,150,255,0.5)' : 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 0.5 * u }}>
-          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: '#fff', fontFamily: NUM_FONT, fontWeight: '800', fontSize: Math.min(2.3 * u, bh * 0.62) }}>{t}</Text>
+      {boxes.map(([t, red, green, mode, chip]) => (
+        <View key={t} style={{ height: bh, borderRadius: 0.9 * u, backgroundColor: red ? '#8e1f2c' : green ? '#17734a' : mode ? 'rgba(120,70,190,0.55)' : 'rgba(6,10,30,0.75)', borderWidth: 1, borderColor: red ? '#c0394a' : green ? '#3fd08c' : mode ? 'rgba(190,150,255,0.5)' : chip ? 'rgba(255,200,80,0.55)' : 'rgba(255,255,255,0.12)', flexDirection: 'row', gap: 0.4 * u, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 0.5 * u }}>
+          {chip ? <Coin s={Math.min(2.2 * u, bh * 0.6)} /> : null}
+          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: chip ? '#ffe39a' : '#fff', fontFamily: NUM_FONT, fontWeight: '800', fontSize: Math.min(2.3 * u, bh * 0.62) }}>{t}</Text>
         </View>
       ))}
     </View>
@@ -965,7 +967,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
           <ModeStrip u={u} g={g} />
         </Mat>
         <View onLayout={e => setMidBox({ x: e.nativeEvent.layout.x, w: e.nativeEvent.layout.width })} style={[styles.mid, { width: 12 * u, gap: 0.8 * u }]}>
-          <TableInfo u={u} g={g} />
+          <TableInfo u={u} g={g} bet={table && !L.MODE.offline ? table.bet : 0} />
           <CenterBox u={u} label="GÖSTERGE">
             <TileFace tile={g.gosterge} w={9 * u} h={11 * u} fs={6.4 * u} />
           </CenterBox>
