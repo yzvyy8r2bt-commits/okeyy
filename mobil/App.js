@@ -1468,7 +1468,9 @@ const styles = StyleSheet.create({
   board: { flex: 1, flexDirection: 'row', minHeight: 0 },
   col: { justifyContent: 'space-between' },
   plate: { flex: 1, backgroundColor: C.panel, borderWidth: 1, borderColor: C.line, alignItems: 'center', overflow: 'hidden' },
-  plateTop: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', flexDirection: 'row' },
+  // telefonda 'flex: 0' kutuyu içeriği kadar açar; tarayıcıda aynısı için ayrıca flexBasis gerekir
+  // (telefonda flexBasis:'auto' + plate'in flex:1'i kutuyu sıfıra indiriyordu)
+  plateTop: { flex: 0, flexDirection: 'row', ...(Platform.OS === 'web' ? { flexBasis: 'auto' } : {}) },
   plateOn: { borderColor: C.amber, shadowColor: C.amber, shadowOpacity: 0.45, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } },
   nm: { color: C.ink, fontWeight: '800', maxWidth: '100%' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
