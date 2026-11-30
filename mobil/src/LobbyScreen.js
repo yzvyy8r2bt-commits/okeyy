@@ -83,6 +83,35 @@ function Dlg({ u, visible, children, wide }) {
 const H2 = ({ u, children }) => <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '900', fontSize: 4 * u, textAlign: 'center' }}>{children}</Text>;
 const Sub = ({ u, children, style }) => <Text allowFontScaling={false} style={[{ color: C.muted, fontSize: 2.1 * u, textAlign: 'center', marginTop: 0.6 * u }, style]}>{children}</Text>;
 
+// ceza modları bilgisi penceresi
+const PEN_INFO = [
+  ['Rekorlu', 'Büyük açana ödül verilir. 151–160 puanla seri ya da 7 çiftle açan −101, 161+ puanla ya da 8+ çiftle açan −202 kazanır. Daha yüksek açan çıkarsa ödül ona geçer.'],
+  ['Okey çalma cezası', 'Perde bıraktığın okeyi başka biri yerine gerçek taşı koyup alırsa sana +101 ceza yazılır. Kendi okeyini alırsan ya da eşin alırsa ceza yok.'],
+  ['Her taş cezalı', 'Elini açmış oyuncu, senin attığın taşı yandan alıp yeni per ya da çift indirirse sana taş sayısı ×10 ceza yazılır (çiftte ×20). Ör: 7 attın → +70. Bu açıkken Yandan açma cezası da açıktır.'],
+  ['Yandan açma cezalı', 'Attığın taşı alan oyuncu o taşla elini açarsa sana taş sayısı ×10 ceza yazılır, çift açarsa ×20. Ör: 9 attın, onunla seri açtı → +90.'],
+  ['Gösterge', 'Ortadaki göstergenin eşi sendeyse elin başında, ilk taşı çekmeden taşa basılı tutup "Gösterge bende" de. Gösterge çiftte joker gibi olur. 4 el ve üstü oyunlarda göstergenin 10 katı silinir (ör. 4 → −40).'],
+  ['Katlamalı 101', 'El açmak için masadaki en yüksek açılışı geçmelisin (seri puanı ya da çift sayısı). Eşli oyunda eşinin açılışı sayılmaz. Klasik 101\'de 101 puan ya da 5 çift yeter.'],
+];
+function PenInfo({ u, visible, onClose }) {
+  return (
+    <Dlg u={u} visible={visible} wide>
+      <H2 u={u}>Ceza Modları Bilgisi</H2>
+      <Sub u={u} style={{ marginBottom: 1.2 * u }}>Masa açarken bu modları tek tek açıp kapatabilirsin. Kapalı mod o masada uygulanmaz.</Sub>
+      <ScrollView>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
+          {PEN_INFO.map(([t, d]) => (
+            <View key={t} style={{ width: '49.3%', marginBottom: 1 * u, padding: 1.4 * u, borderRadius: 1.4 * u, backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,190,60,0.35)' }}>
+              <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '900', fontSize: 2.8 * u, marginBottom: 0.4 * u }}>{t}</Text>
+              <Text allowFontScaling={false} style={{ color: C.ink, fontSize: 2.05 * u, lineHeight: 2.8 * u }}>{d}</Text>
+            </View>
+          ))}
+        </View>
+      </ScrollView>
+      <Btn u={u} pri label="Anladım" onPress={onClose} style={{ marginTop: 1.2 * u, alignSelf: 'center', minWidth: 30 * u }} />
+    </Dlg>
+  );
+}
+
 // sağlı sollu oklu seçici: ◀ değer ▶ (dokununca sırayla değişir)
 function ArrowPick({ u, label, opts, val, onPick, pen }) {
   const i = Math.max(0, opts.findIndex(o => o[0] === val));
@@ -117,6 +146,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   const F0 = { team: 'all', mode: 'all', hands: 'all', hard: 'all', pen: {} };
   const [filter, setFilter] = useState(F0);
   const [fOpen, setFOpen] = useState(false);
+  const [penInfo, setPenInfo] = useState(false);
   const [msg, setMsg] = useState(null);
   const [gift, setGift] = useState(false);
   const [ptOpen, setPtOpen] = useState(false);
@@ -255,6 +285,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       </View>
       <View style={[styles.bottom, { gap: 1.4 * u }]}>
         <Btn u={u} pri label="Hemen Oyna" onPress={quick} style={{ minWidth: 34 * u }} />
+        <Btn u={u} label="ℹ Ceza Modları Bilgisi" onPress={() => setPenInfo(true)} />
       </View>
     </>
   );
@@ -323,6 +354,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         <Btn u={u} pri label="Masa Aç" onPress={openCreate} />
         <Btn u={u} pri label="Hemen Oyna" onPress={quick} style={{ minWidth: 34 * u }} />
         <Btn u={u} pri={fCount > 0} label={fCount ? 'Masa Filtrele · ' + fCount : '⚙ Masa Filtrele'} onPress={() => setFOpen(true)} />
+        <Btn u={u} label="ℹ Ceza Bilgisi" onPress={() => setPenInfo(true)} />
       </View>
     </>
   );
@@ -610,11 +642,13 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         </View>
       </Dlg>
 
+      <PenInfo u={u} visible={penInfo} onClose={() => setPenInfo(false)} />
+
       {/* masa aç — web'deki düzen */}
       <Sheet visible={!!create}>
         <View style={styles.modalBg}>
           {create ? (
-            <View style={[styles.modal, { width: '70%', maxHeight: '96%', borderRadius: 2.4 * u, paddingHorizontal: 3 * u, paddingVertical: 2.4 * u }]}>
+            <View style={[styles.modal, { width: '80%', maxHeight: '96%', borderRadius: 2.4 * u, paddingHorizontal: 3 * u, paddingVertical: 2.4 * u }]}>
               <Text allowFontScaling={false} style={{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 6.4 * u, letterSpacing: 0.3 * u }}>MASA AÇ · {cs.name.toLocaleUpperCase('tr-TR')}</Text>
               <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.6 * u, marginBottom: 1.4 * u }}>{L.MODE.offline ? 'Çevrimdışı masa: çip yok, istediğin gibi kur.' : 'Bahis: herkes ortaya koyar, en düşük puanlı oyuncu ortadakini alır.'}</Text>
               <ScrollView>
@@ -647,7 +681,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
                     {L.MODE_CHIPS.filter(([k]) => k !== 'hard').map(([k, label, desc]) => {
                       const pk = k.slice(4), on = k === 'hard' ? create.hard : create.pen[pk] !== false;
                       const flip = () => k === 'hard' ? setCreate({ ...create, hard: !create.hard }) : setCreate({ ...create, pen: linkPen(create.pen, pk, !on) });
-                      return <Toggle key={k} u={u} label={label} desc={desc} on={on} onPress={flip} />;
+                      return <Toggle key={k} u={u} big label={label} desc={desc} on={on} onPress={flip} />;
                     })}
                   </View>
                 </View>

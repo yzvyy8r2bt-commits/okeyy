@@ -21,17 +21,18 @@ export function Btn({ u, label, onPress, pri, sm, disabled, style }) {
   );
 }
 
-export function Toggle({ u, label, desc, on, onPress }) {
+export function Toggle({ u, label, desc, on, onPress, big }) {
   // satırın sağında büyük ✓ / ✕ düğmesi: yeşil = açık, kırmızı = kapalı
+  const k = big ? 1.2 : 1, sq = (big ? 6.2 : 5.4) * u;
   return (
-    <Pressable onPress={onPress} style={[styles.mchip, { borderRadius: 1.2 * u, paddingHorizontal: 1.3 * u, minHeight: 6.8 * u, gap: 1.2 * u, marginBottom: 0.6 * u }, on && styles.mchipOn]}>
+    <Pressable onPress={onPress} style={[styles.mchip, { borderRadius: 1.2 * u, paddingHorizontal: 1.3 * u, minHeight: (big ? 8 : 6.8) * u, gap: 1.2 * u, marginBottom: (big ? 0.8 : 0.6) * u }, on && styles.mchipOn]}>
       <View style={{ flex: 1 }}>
-        <Text allowFontScaling={false} style={{ color: on ? C.ink : C.muted, fontWeight: '700', fontSize: 2.4 * u }}>{label}</Text>
-        {desc ? <Text allowFontScaling={false} numberOfLines={2} style={{ color: C.muted, fontSize: 1.75 * u }}>{desc}</Text> : null}
+        <Text allowFontScaling={false} style={{ color: on ? C.ink : C.muted, fontWeight: '700', fontSize: 2.4 * k * u }}>{label}</Text>
+        {desc ? <Text allowFontScaling={false} numberOfLines={big ? 1 : 2} adjustsFontSizeToFit={big} minimumFontScale={0.75} style={{ color: C.muted, fontSize: 1.75 * k * u }}>{desc}</Text> : null}
       </View>
-      <View style={{ width: 5.4 * u, height: 5.4 * u, borderRadius: 1.2 * u, alignItems: 'center', justifyContent: 'center', borderWidth: 1,
+      <View style={{ width: sq, height: sq, borderRadius: 1.2 * u, alignItems: 'center', justifyContent: 'center', borderWidth: 1,
         backgroundColor: on ? '#1f9d63' : '#9a2a2a', borderColor: on ? '#7ef0b5' : '#ff9a9a' }}>
-        <Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 3.2 * u }}>{on ? '✓' : '✕'}</Text>
+        <Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 3.2 * k * u }}>{on ? '✓' : '✕'}</Text>
       </View>
     </Pressable>
   );
