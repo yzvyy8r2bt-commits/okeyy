@@ -22,14 +22,16 @@ export function Btn({ u, label, onPress, pri, sm, disabled, style }) {
 }
 
 export function Toggle({ u, label, desc, on, onPress }) {
+  // satırın sağında büyük ✓ / ✕ düğmesi: yeşil = açık, kırmızı = kapalı
   return (
     <Pressable onPress={onPress} style={[styles.mchip, { borderRadius: 1.2 * u, paddingHorizontal: 1.3 * u, minHeight: 6.8 * u, gap: 1.2 * u, marginBottom: 0.6 * u }, on && styles.mchipOn]}>
-      <View style={[styles.box2, { width: 2.6 * u, height: 2.6 * u, borderRadius: 0.6 * u }, on && { backgroundColor: C.amber, borderColor: C.amber }]}>
-        {on ? <Text allowFontScaling={false} style={{ color: C.amberInk, fontWeight: '900', fontSize: 1.9 * u }}>✓</Text> : null}
-      </View>
       <View style={{ flex: 1 }}>
-        <Text allowFontScaling={false} style={{ color: C.ink, fontWeight: '700', fontSize: 2.4 * u }}>{label}</Text>
+        <Text allowFontScaling={false} style={{ color: on ? C.ink : C.muted, fontWeight: '700', fontSize: 2.4 * u }}>{label}</Text>
         {desc ? <Text allowFontScaling={false} numberOfLines={2} style={{ color: C.muted, fontSize: 1.75 * u }}>{desc}</Text> : null}
+      </View>
+      <View style={{ width: 5.4 * u, height: 5.4 * u, borderRadius: 1.2 * u, alignItems: 'center', justifyContent: 'center', borderWidth: 1,
+        backgroundColor: on ? '#1f9d63' : '#9a2a2a', borderColor: on ? '#7ef0b5' : '#ff9a9a' }}>
+        <Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 3.2 * u }}>{on ? '✓' : '✕'}</Text>
       </View>
     </Pressable>
   );

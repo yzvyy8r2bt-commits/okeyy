@@ -474,6 +474,12 @@ function SettingsModal({ u, visible, set, saveSet, onClose, onRules, onHowto, on
                 <StRow u={u} ic="🔊" label="Ses efektleri"><Switch u={u} on={set.sound !== false} onPress={() => saveSet({ ...set, sound: !(set.sound !== false) })} /></StRow>
                 <StRow u={u} ic="📳" label="Titreşim"><Switch u={u} on={set.vibrate !== false} onPress={() => saveSet({ ...set, vibrate: !(set.vibrate !== false) })} /></StRow>
                 <StRow u={u} ic="🌐" label="Dil"><Text allowFontScaling={false} style={{ color: C.muted, fontWeight: '800', fontSize: 2.7 * u }}>Türkçe</Text></StRow>
+                <Text allowFontScaling={false} style={[styles.stBoxH, { fontSize: 2.6 * u, marginTop: 1.4 * u }]}>HEMEN OYNA · CEZA MODLARI</Text>
+                {QP_PEN.map(([k, n]) => {   // oklarla: fark etmez → açık → kapalı
+                  const v = q.pen[k] === undefined ? 'any' : q.pen[k];
+                  const go = d => { const nv = cyc(['any', true, false], v, d), np = { ...q.pen, [k]: nv }; if (k === 'herTas' && nv === true) np.yanAc = true; putQ('pen', np); };
+                  return <StPick key={k} u={u} title={n} val={v === 'any' ? ANY : v ? 'Açık' : 'Kapalı'} onPrev={() => go(-1)} onNext={() => go(1)} />;
+                })}
               </View>
               <View style={[styles.stBox, { borderRadius: 1.6 * u, padding: 1.6 * u }]}>
                 <Text allowFontScaling={false} style={[styles.stBoxH, { fontSize: 3 * u }]}>HEMEN OYNA AYARLARI</Text>
@@ -482,18 +488,6 @@ function SettingsModal({ u, visible, set, saveSet, onClose, onRules, onHowto, on
                 <StPick u={u} title="Tek / Eşli" val={q.team === 'any' ? ANY : q.team ? 'Eşli' : 'Tek'} onPrev={() => putQ('team', cyc(['any', false, true], q.team, -1))} onNext={() => putQ('team', cyc(['any', false, true], q.team, 1))} />
                 <StPick u={u} title="Yardımlı / Yardımsız" val={q.hard === 'any' ? ANY : q.hard ? 'Yardımsız' : 'Yardımlı'} onPrev={() => putQ('hard', cyc(['any', false, true], q.hard, -1))} onNext={() => putQ('hard', cyc(['any', false, true], q.hard, 1))} />
                 <StPick u={u} title="Katlamalı / Klasik" val={q.mode === 'any' ? ANY : q.mode === 'katlamali' ? 'Katlamalı' : 'Klasik'} onPrev={() => putQ('mode', cyc(['any', 'katlamali', 'klasik'], q.mode, -1))} onNext={() => putQ('mode', cyc(['any', 'katlamali', 'klasik'], q.mode, 1))} />
-                <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2 * u, textAlign: 'center', marginTop: 0.4 * u }}>Oyun modları <Text style={{ fontSize: 1.6 * u }}>(dokun: fark etmez → olsun → olmasın)</Text></Text>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 0.6 * u, marginTop: 0.6 * u }}>
-                  {QP_PEN.map(([k, n]) => {
-                    const v = q.pen[k] === 'any' ? undefined : q.pen[k];
-                    const st = v === undefined ? styles.qpAny : v ? styles.qpOn : styles.qpOff;
-                    return (
-                      <Pressable key={k} onPress={() => { const nv = cyc(tri, v, 1), np = { ...q.pen, [k]: nv }; if (k === 'herTas' && nv === true) np.yanAc = true; putQ('pen', np); }} style={[styles.qp, st, { width: '48%', minHeight: 7 * u, justifyContent: 'center', borderRadius: 1.2 * u, paddingVertical: 1.2 * u }]}>
-                        <Text allowFontScaling={false} style={{ fontWeight: '800', fontSize: 2.4 * u, textAlign: 'center', color: v === undefined ? '#cfc4ee' : v ? '#7ef0b5' : '#ff9a9a', textDecorationLine: v === false ? 'line-through' : 'none' }}>{v === undefined ? '' : v ? '✓ ' : '✕ '}{n}</Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
               </View>
             </View>
           </ScrollView>
