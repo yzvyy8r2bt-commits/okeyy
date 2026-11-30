@@ -1347,6 +1347,20 @@ function Root() {
   const doUpdate = () => { setUpdBusy(true); setUpdErr(false); downloadUpdate().then(() => { setUpdBusy(false); setUpdDone(true); }).catch(() => { setUpdBusy(false); setUpdErr(true); }); };
   const [set, setSet] = useState(DEF_SET);
   const [screen, setScreen] = useState('login');
+  // oyun açıkken gelen güncelleme: yalnız lobide/salonda bakılır ve gösterilir, masada oyun bölünmez
+  const [liveUpd, setLiveUpd] = useState(null);
+  const [liveOff, setLiveOff] = useState(false);   // "Sonra" dendi: bir sonraki oyun bitene kadar sorma
+  const prevScr = useRef(screen);
+  useEffect(() => {
+    const from = prevScr.current; prevScr.current = screen;
+    if (screen === 'game') return;
+    if (from === 'game') setLiveOff(false);   // oyun bitti, lobiye dönüldü: tekrar sorulabilir
+    let dead = false;
+    const look = () => { if (!dead && AppState.currentState === 'active') checkUpdate(8000).then(r => { if (!dead && r) setLiveUpd(r); }).catch(() => {}); };
+    const t0 = setTimeout(look, 1500), iv = setInterval(look, 3 * 60 * 1000);
+    const sub = AppState.addEventListener('change', st => { if (st === 'active') look(); });
+    return () => { dead = true; clearTimeout(t0); clearInterval(iv); sub.remove(); };
+  }, [screen]);
   const [table, setTable] = useState(null);
   const [flash, setFlash] = useState(null);
   const [setOpen, setSetOpen] = useState(false);
@@ -1403,7 +1417,7 @@ function Root() {
               <Pressable onPress={doUpdate} style={{ paddingVertical: 1.4 * u, paddingHorizontal: 4 * u, borderRadius: 1.6 * u, backgroundColor: C.amber }}>
                 <Text allowFontScaling={false} style={{ color: '#2d1800', fontWeight: '900', fontSize: 2.8 * u }}>Şimdi güncelle</Text>
               </Pressable>
-              <Pressable onPress={() => setUpd(null)} style={{ paddingVertical: 1.4 * u, paddingHorizontal: 4 * u, borderRadius: 1.6 * u, borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' }}>
+              <Pressable onPress={() => { setUpd(null); setLiveOff(true); }} style={{ paddingVertical: 1.4 * u, paddingHorizontal: 4 * u, borderRadius: 1.6 * u, borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' }}>
                 <Text allowFontScaling={false} style={{ color: '#efe6ff', fontWeight: '800', fontSize: 2.8 * u }}>Sonra</Text>
               </Pressable>
             </View>
@@ -1439,6 +1453,35 @@ function Root() {
   return (
     <>
       <StatusBar hidden />
+      <Sheet visible={!!liveUpd && !liveOff}>
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ alignItems: 'center', paddingVertical: 2.4 * u, paddingHorizontal: 4 * u, borderRadius: 2 * u, backgroundColor: 'rgba(20,8,40,0.97)', borderWidth: 1, borderColor: C.amber, maxWidth: 120 * u }}>
+            <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '900', fontSize: 3.6 * u }}>Yeni güncelleme geldi</Text>
+            {liveUpd && liveUpd.mb ? <Text allowFontScaling={false} style={{ color: '#efe6ff', fontSize: 2.6 * u, marginTop: 0.6 * u }}>Boyutu: yaklaşık {fmtMB(liveUpd.mb)}</Text> : null}
+            {updDone ? (
+              <View style={{ alignItems: 'center', marginTop: 1.6 * u }}>
+                <Text allowFontScaling={false} style={{ color: '#7ef0b5', fontWeight: '900', fontSize: 3 * u }}>✓ Güncelleme indirildi</Text>
+                <Text allowFontScaling={false} style={{ color: '#efe6ff', fontWeight: '800', fontSize: 2.6 * u, marginTop: 0.8 * u, textAlign: 'center' }}>Yeni sürüm için oyun yeniden başlatılacak.</Text>
+                <Pressable onPress={() => restartNow().catch(() => {})} style={{ marginTop: 1.6 * u, paddingVertical: 1.4 * u, paddingHorizontal: 5 * u, borderRadius: 1.6 * u, backgroundColor: C.amber }}>
+                  <Text allowFontScaling={false} style={{ color: '#2d1800', fontWeight: '900', fontSize: 3 * u }}>Oyunu Yeniden Başlat</Text>
+                </Pressable>
+              </View>
+            ) : updBusy ? (
+              <Text allowFontScaling={false} style={{ color: '#efe6ff', fontWeight: '800', fontSize: 2.8 * u, marginTop: 1.6 * u }}>Güncelleme indiriliyor…</Text>
+            ) : (
+              <View style={{ flexDirection: 'row', gap: 2 * u, marginTop: 1.6 * u }}>
+                <Pressable onPress={doUpdate} style={{ paddingVertical: 1.4 * u, paddingHorizontal: 4 * u, borderRadius: 1.6 * u, backgroundColor: C.amber }}>
+                  <Text allowFontScaling={false} style={{ color: '#2d1800', fontWeight: '900', fontSize: 2.8 * u }}>Şimdi güncelle</Text>
+                </Pressable>
+                <Pressable onPress={() => setLiveOff(true)} style={{ paddingVertical: 1.4 * u, paddingHorizontal: 4 * u, borderRadius: 1.6 * u, borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' }}>
+                  <Text allowFontScaling={false} style={{ color: '#efe6ff', fontWeight: '800', fontSize: 2.8 * u }}>Sonra</Text>
+                </Pressable>
+              </View>
+            )}
+            {updErr ? <Text allowFontScaling={false} style={{ color: '#ffaaa2', fontSize: 2.4 * u, marginTop: 1 * u }}>İndirilemedi. İnternetini kontrol edip tekrar dene.</Text> : null}
+          </View>
+        </View>
+      </Sheet>
       <LobbyScreen u={u} ins={ins} set={set} saveSet={saveSet} onStart={start} flash={flash} openSettings={() => setSetOpen(true)}
         onLogout={() => { setSetOpen(false); AsyncStorage.removeItem(LOGIN_KEY).catch(() => {}); setTimeout(() => setScreen('login'), 400); }} />
       <SettingsModal u={u} visible={setOpen} set={set} saveSet={saveSet} onClose={() => setSetOpen(false)} onRules={() => { setSetOpen(false); setRulesOpen('rules'); }} onHowto={() => { setSetOpen(false); setRulesOpen('howto'); }} />
