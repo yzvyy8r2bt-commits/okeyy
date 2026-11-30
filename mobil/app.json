@@ -33,11 +33,14 @@
       ]
     },
     "plugins": [
+      "./plugins/arka-plan-sesi-yok",
       "expo-screen-orientation",
       [
         "expo-audio",
         {
-          "microphonePermission": false
+          "microphonePermission": false,
+          "enableBackgroundPlayback": false,
+          "enableBackgroundRecording": false
         }
       ],
       [
