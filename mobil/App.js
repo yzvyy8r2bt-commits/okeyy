@@ -441,14 +441,14 @@ function StRow({ u, ic, label, children }) {
     </View>
   );
 }
-const stArrow = u => ({ width: 10 * u, height: 8 * u, borderRadius: 1.2 * u, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' });
+const stArrow = u => ({ width: 9 * u, height: 7 * u, borderRadius: 1.2 * u, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' });
 function StPick({ u, title, val, onPrev, onNext }) {
   return (
     <View style={{ marginBottom: 0.8 * u }}>
       <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2 * u, textAlign: 'center', marginBottom: 0.4 * u }}>{title}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 0.8 * u }}>
         <Pressable onPress={onPrev} hitSlop={6} style={({ pressed }) => [stArrow(u), pressed && { opacity: 0.6 }]}><Text allowFontScaling={false} style={{ color: C.ink, fontWeight: '900', fontSize: 5 * u, marginTop: -0.6 * u }}>‹</Text></Pressable>
-        <Pressable onPress={onNext} style={{ flex: 1, height: 8 * u, borderRadius: 1.2 * u, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' }}>
+        <Pressable onPress={onNext} style={{ flex: 1, height: 7 * u, borderRadius: 1.2 * u, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' }}>
           <Text allowFontScaling={false} style={{ color: C.ink, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3.4 * u }}>{val}</Text>
         </Pressable>
         <Pressable onPress={onNext} hitSlop={6} style={({ pressed }) => [stArrow(u), pressed && { opacity: 0.6 }]}><Text allowFontScaling={false} style={{ color: C.ink, fontWeight: '900', fontSize: 5 * u, marginTop: -0.6 * u }}>›</Text></Pressable>
@@ -474,20 +474,19 @@ function SettingsModal({ u, visible, set, saveSet, onClose, onRules, onHowto, on
                 <StRow u={u} ic="🔊" label="Ses efektleri"><Switch u={u} on={set.sound !== false} onPress={() => saveSet({ ...set, sound: !(set.sound !== false) })} /></StRow>
                 <StRow u={u} ic="📳" label="Titreşim"><Switch u={u} on={set.vibrate !== false} onPress={() => saveSet({ ...set, vibrate: !(set.vibrate !== false) })} /></StRow>
                 <StRow u={u} ic="🌐" label="Dil"><Text allowFontScaling={false} style={{ color: C.muted, fontWeight: '800', fontSize: 2.7 * u }}>Türkçe</Text></StRow>
-                <Text allowFontScaling={false} style={[styles.stBoxH, { fontSize: 2.6 * u, marginTop: 1.4 * u }]}>HEMEN OYNA · CEZA MODLARI</Text>
+                <Text allowFontScaling={false} style={[styles.stBoxH, { fontSize: 3 * u, marginTop: 1.4 * u }]}>HEMEN OYNA AYARLARI</Text>
+                <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 1.9 * u, textAlign: 'center', marginBottom: u }}>Hemen Oyna dediğinde masa bu özelliklerle seçilir ya da açılır.</Text>
+                <StPick u={u} title="El sayısı" val={q.hands === 'any' ? ANY : q.hands + ' El'} onPrev={() => putQ('hands', cyc(QP_HANDS, q.hands, -1))} onNext={() => putQ('hands', cyc(QP_HANDS, q.hands, 1))} />
+                <StPick u={u} title="Tek / Eşli" val={q.team === 'any' ? ANY : q.team ? 'Eşli' : 'Tek'} onPrev={() => putQ('team', cyc(['any', false, true], q.team, -1))} onNext={() => putQ('team', cyc(['any', false, true], q.team, 1))} />
+                <StPick u={u} title="Yardımlı / Yardımsız" val={q.hard === 'any' ? ANY : q.hard ? 'Yardımsız' : 'Yardımlı'} onPrev={() => putQ('hard', cyc(['any', false, true], q.hard, -1))} onNext={() => putQ('hard', cyc(['any', false, true], q.hard, 1))} />
+              </View>
+              <View style={[styles.stBox, { borderRadius: 1.6 * u, padding: 1.6 * u }]}>
+                <StPick u={u} title="Katlamalı / Klasik" val={q.mode === 'any' ? ANY : q.mode === 'katlamali' ? 'Katlamalı' : 'Klasik'} onPrev={() => putQ('mode', cyc(['any', 'katlamali', 'klasik'], q.mode, -1))} onNext={() => putQ('mode', cyc(['any', 'katlamali', 'klasik'], q.mode, 1))} />
                 {QP_PEN.map(([k, n]) => {   // oklarla: fark etmez → açık → kapalı
                   const v = q.pen[k] === undefined ? 'any' : q.pen[k];
                   const go = d => { const nv = cyc(['any', true, false], v, d), np = { ...q.pen, [k]: nv }; if (k === 'herTas' && nv === true) np.yanAc = true; putQ('pen', np); };
                   return <StPick key={k} u={u} title={n} val={v === 'any' ? ANY : v ? 'Açık' : 'Kapalı'} onPrev={() => go(-1)} onNext={() => go(1)} />;
                 })}
-              </View>
-              <View style={[styles.stBox, { borderRadius: 1.6 * u, padding: 1.6 * u }]}>
-                <Text allowFontScaling={false} style={[styles.stBoxH, { fontSize: 3 * u }]}>HEMEN OYNA AYARLARI</Text>
-                <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 1.9 * u, textAlign: 'center', marginBottom: u }}>Hemen Oyna dediğinde masa bu özelliklerle seçilir ya da açılır.</Text>
-                <StPick u={u} title="El sayısı" val={q.hands === 'any' ? ANY : q.hands + ' El'} onPrev={() => putQ('hands', cyc(QP_HANDS, q.hands, -1))} onNext={() => putQ('hands', cyc(QP_HANDS, q.hands, 1))} />
-                <StPick u={u} title="Tek / Eşli" val={q.team === 'any' ? ANY : q.team ? 'Eşli' : 'Tek'} onPrev={() => putQ('team', cyc(['any', false, true], q.team, -1))} onNext={() => putQ('team', cyc(['any', false, true], q.team, 1))} />
-                <StPick u={u} title="Yardımlı / Yardımsız" val={q.hard === 'any' ? ANY : q.hard ? 'Yardımsız' : 'Yardımlı'} onPrev={() => putQ('hard', cyc(['any', false, true], q.hard, -1))} onNext={() => putQ('hard', cyc(['any', false, true], q.hard, 1))} />
-                <StPick u={u} title="Katlamalı / Klasik" val={q.mode === 'any' ? ANY : q.mode === 'katlamali' ? 'Katlamalı' : 'Klasik'} onPrev={() => putQ('mode', cyc(['any', 'katlamali', 'klasik'], q.mode, -1))} onNext={() => putQ('mode', cyc(['any', 'katlamali', 'klasik'], q.mode, 1))} />
               </View>
             </View>
           </ScrollView>
