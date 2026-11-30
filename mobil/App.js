@@ -1024,9 +1024,16 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
             <ClockPill u={u} who="me" style={{ alignSelf: 'center' }} />
             <View style={{ flex: 1, minWidth: 0, maxHeight: 6 * u, overflow: 'hidden', justifyContent: 'center', alignItems: statusMsg ? 'flex-start' : 'flex-end' }}>
               {statusMsg ? <Text allowFontScaling={false} numberOfLines={2} style={{ color: statusKind === 'task' ? '#7ef0b5' : statusKind === 'alert' ? '#ffd27a' : '#ffc0b9', fontWeight: '700', fontSize: 2.3 * u }}>{statusMsg}</Text>
-                : <Text allowFontScaling={false} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '700', fontSize: 2.6 * u, letterSpacing: 0.1 * u, textAlign: 'right' }}>Toplam {fmt(g.totals[0])}{penMine ? ' · Bu el ceza +' + penMine : ''}</Text>}
+                : null}
             </View>
             <View style={{ flexDirection: 'row', gap: 0.7 * u, alignItems: 'center' }}>
+              {/* toplam puan: limit rozeti gibi, ucu ıstakaya bakar */}
+              <View pointerEvents="none" style={{ alignItems: 'center', marginBottom: -1.6 * u }}>
+                <View style={[styles.limPill, { height: 5 * u, minWidth: 8 * u, borderRadius: 2.5 * u, borderWidth: 0.35 * u, paddingHorizontal: 1.4 * u, backgroundColor: '#6b3a06', borderColor: C.amber }]}>
+                  <Text allowFontScaling={false} style={{ color: '#ffe39a', fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3.4 * u, includeFontPadding: false }}>{fmt(g.totals[0])}</Text>
+                </View>
+                <View style={[styles.limTip, { width: 1.4 * u, height: 1.4 * u, marginTop: -0.9 * u, backgroundColor: C.amber }]} />
+              </View>
               {P.opened ? (() => {   // el açıldıktan sonra ıstakada kalan taşların toplamı (çiftte 100'ü geçerse kırmızı)
                 const sum = P.slots.filter(Boolean).reduce((a, t) => a + t.n, 0), over = P.cift && sum > 100;
                 return (
@@ -1461,7 +1468,7 @@ const styles = StyleSheet.create({
   board: { flex: 1, flexDirection: 'row', minHeight: 0 },
   col: { justifyContent: 'space-between' },
   plate: { flex: 1, backgroundColor: C.panel, borderWidth: 1, borderColor: C.line, alignItems: 'center', overflow: 'hidden' },
-  plateTop: { flexGrow: 0, flexShrink: 1, flexBasis: 'auto', minWidth: 0, flexDirection: 'row' },
+  plateTop: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', flexDirection: 'row' },
   plateOn: { borderColor: C.amber, shadowColor: C.amber, shadowOpacity: 0.45, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } },
   nm: { color: C.ink, fontWeight: '800', maxWidth: '100%' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
