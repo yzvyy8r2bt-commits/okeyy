@@ -199,7 +199,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
     onStart(x.t, x.cfg);
   };
   const quick = () => {
-    const t = L.quickPick(set);
+    const t = L.quickPick(set, view === 'salon' ? salon : null);
     if (!t) { say('Çipin hiçbir salona yetmiyor. Günlük hediyeni al.', true); return; }
     sitAt(t);
   };

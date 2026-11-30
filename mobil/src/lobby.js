@@ -147,12 +147,13 @@ export function payInfo(t) {
 // Hemen Oyna: tüm çipi tek masaya yatırmamak için bahsi çipin 1/5'ini geçmeyen en yüksek salon;
 // Ayarlar'daki "Hemen Oyna ayarlarına" uyan masa seçilir, yoksa o özelliklerle yeni masa açılır (web ile aynı)
 const QP_PEN_KEYS = ['rekor', 'okeyCal', 'herTas', 'yanAc', 'gosterge'];
-export function quickPick(st) {
+export function quickPick(st, inSalon) {   // inSalon: salonun içindeyken yalnız o salondan masa
   const q = { hands: 'any', team: 'any', hard: 'any', mode: 'any', pen: {}, ...(st.qp || {}) };
   const any = v => v === 'any' || v === undefined;
   const penOk = pen => QP_PEN_KEYS.every(k => any(q.pen[k]) || ((pen || {})[k] !== false) === q.pen[k]);
   let si = -1;
-  for (let i = SALONS.length - 1; i >= 0; i--) if (canEnter(SALONS[i]) && SALONS[i].min * 5 <= wallet().chips) { si = i; break; }
+  if (inSalon !== undefined && inSalon !== null && SALONS[inSalon] && canEnter(SALONS[inSalon])) si = inSalon;
+  if (si < 0) for (let i = SALONS.length - 1; i >= 0; i--) if (canEnter(SALONS[i]) && SALONS[i].min * 5 <= wallet().chips) { si = i; break; }
   if (si < 0) for (let i = SALONS.length - 1; i >= 0; i--) if (canEnter(SALONS[i])) { si = i; break; }
   if (si < 0) return null;
   const s = SALONS[si], lim = Math.max(s.min, wallet().chips / 5);
