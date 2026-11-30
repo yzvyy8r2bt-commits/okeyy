@@ -886,8 +886,8 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
   // açtıktan sonra ıstakada kalan taşların toplamı (çift açtıysa 2 katı)
   const score = (() => {
     const left = P.slots.filter(Boolean), pv = t => t.wild ? 101 : t.n;
-    // el sonu hesabıyla aynı: kalan taşların toplamı, elde kalan her okey için +101 (çift açtıysa hepsi 2 katı)
-    const one = ts => ts.reduce((a, t) => a + t.n + (t.wild ? 101 : 0), 0);
+    // el sonu hesabıyla aynı: kalan taşların toplamı, elde kalan her okey düz 101 (çift açtıysa hepsi 2 katı)
+    const one = ts => ts.reduce((a, t) => a + (t.wild ? 101 : t.n), 0);
     const dbl = ts => 2 * one(ts);
     if (P.opened) { const v = P.cift ? dbl(left) : one(left); return { v, bad: P.cift && v > 200 }; }
     const pc = an.pairs.length + (pd && pd.kind === 'cift' ? pd.val : 0);

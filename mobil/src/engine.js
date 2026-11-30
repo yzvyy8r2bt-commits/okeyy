@@ -484,7 +484,7 @@ function scoreHand(players, winner, opts) {
       notes.push(lmult > 1 ? 'El açamadı 202 ×' + lmult : 'El açamadı 202');
     } else {
       let sum = 0, ok = 0;
-      for (const t of p.hand) { sum += t.n; if (t.wild) ok++; }
+      for (const t of p.hand) { if (t.wild) ok++; else sum += t.n; }   // elde kalan okey yüz değeriyle değil, düz 101 sayılır
       const extra = ok * 101;
       const pm = p.cift ? 2 * lmult : lmult;
       base = (sum + extra) * pm;
