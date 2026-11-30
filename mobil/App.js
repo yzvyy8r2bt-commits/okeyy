@@ -959,7 +959,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
           <Corner u={u} tile={lastOf(2)} />
           <SidePlate u={u} i={3} g={g} cur={giftOf(3)} onGift={() => setGiftFor(3)} onInfo={() => setInfoFor(3)} />
         </View>
-        <Mat u={u} title="SERİ PERLER" limit={kat ? String(GM.seriesNeed()) : null} side="left" style={{ flex: 1, zIndex: 3 }}>
+        <Mat u={u} title="SERİ PERLER" limit={kat ? String(GM.seriesNeed(P.opened ? -1 : 0)) : null} side="left" style={{ flex: 1, zIndex: 3 }}>
           <ScrollView style={{ marginBottom: 4.4 * u }} contentContainerStyle={[styles.melds, { padding: 1.2 * u, paddingTop: 3.4 * u, rowGap: u * ms, columnGap: 1.2 * u * ms }]}>
             {series.length ? series.map(m => <MeldView key={m.id} u={u} m={m} ms={ms} setRef={setMeldRef} over={over === String(m.id)} />)
               : <Text allowFontScaling={false} style={[styles.emptyNote, { fontSize: 2.6 * u }]}>Masada henüz açılmış seri per yok.</Text>}
@@ -975,7 +975,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
             <TileBack w={9 * u} h={11 * u} fs={6.4 * u} count={g.deck.length} hot={canDraw} />
           </CenterBox>
         </View>
-        <Mat u={u} title="ÇİFTLER" limit={kat ? String(GM.pairsNeed()) : null} side="right" style={{ width: 34 * u, zIndex: 3 }}>
+        <Mat u={u} title="ÇİFTLER" limit={kat ? String(GM.pairsNeed(P.opened ? -1 : 0)) : null} side="right" style={{ width: 34 * u, zIndex: 3 }}>
           {/* çiftler üç sütunda: her sütun yukarıdan aşağı dolar */}
           <View pointerEvents="none" style={{ position: 'absolute', top: 3 * u, bottom: u, left: '33.3%', width: 1, backgroundColor: 'rgba(255,255,255,0.14)' }} />
           <View pointerEvents="none" style={{ position: 'absolute', top: 3 * u, bottom: u, left: '66.6%', width: 1, backgroundColor: 'rgba(255,255,255,0.14)' }} />
