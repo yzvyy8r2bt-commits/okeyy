@@ -284,6 +284,19 @@ function GiftSlot({ u, cur, size, onPress }) {
   );
 }
 // yan oyuncu kutusu (.plate)
+// sağ sütundaki büyük açma düğmesi (üstte ad, altta puan)
+function ActBtn({ u, label, sub, pri, disabled, onPress }) {
+  return (
+    <Pressable disabled={disabled} onPress={onPress} style={({ pressed }) => ({
+      minHeight: (sub ? 9.4 : 7.6) * u, borderRadius: 1.6 * u, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 0.6 * u,
+      backgroundColor: pri ? C.amber : 'rgba(60,40,100,0.9)', borderWidth: 1, borderColor: pri ? '#ffd77a' : 'rgba(255,255,255,0.22)',
+      borderBottomWidth: pri ? 0.4 * u : 1, borderBottomColor: pri ? '#b97400' : 'rgba(255,255,255,0.22)',
+      opacity: disabled ? 0.38 : pressed ? 0.85 : 1, transform: [{ translateY: pressed ? 1 : 0 }] })}>
+      <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ color: pri ? C.amberInk : C.ink, fontWeight: '900', fontSize: 2.9 * u }}>{label}</Text>
+      {sub ? <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ color: pri ? C.amberInk : C.muted, fontWeight: '800', fontSize: 2.2 * u, opacity: 0.85 }}>{sub}</Text> : null}
+    </Pressable>
+  );
+}
 function SidePlate({ u, i, g, cur, onGift, onInfo }) {
   const P = g.players[i], active = g.turn === i && g.phase !== 'over';
   return (
@@ -873,6 +886,8 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
   const seriOn = disc && (!P.opened || P.openKind === 'seri');
   const ciftOn = disc && (!P.opened || P.openKind === 'cift' || GM.canPairLay(P));
   const seriLbl = P.opened ? 'Seri Aç' : pd && pd.kind === 'seri' ? 'Seri Aç (' + (pd.val + an.points) + '/' + GM.seriesNeed() + ')' : 'Seri Aç (Puan: ' + an.points + ')';
+  const seriSub = P.opened ? null : pd && pd.kind === 'seri' ? (pd.val + an.points) + ' / ' + GM.seriesNeed() : 'Puan: ' + an.points;
+  const ciftSub = P.opened ? null : pd && pd.kind === 'cift' ? (pd.val + an.pairs.length) + ' / ' + GM.pairsNeed() + ' çift' : an.pairs.length + ' çift';
   const ciftLbl = P.opened ? 'Çift Aç' : pd && pd.kind === 'cift' ? 'Çift Aç (' + (pd.val + an.pairs.length) + '/' + GM.pairsNeed() + ')' : 'Çift Aç (' + an.pairs.length + ' Çift)';
   const showRegather = (P.opened && P.openedThisTurn && P.openSnap) || P.pend || (P.opened && !P.openedThisTurn && P.turnSnap);
   const penMine = P.penLog.reduce((a, e) => a + (e.amt > 0 ? e.amt : 0), 0);
@@ -965,7 +980,17 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
         </Mat>
         <View style={[styles.col, { width: 17.5 * u, gap: 0.8 * u, paddingBottom: 6.5 * u }]}>
           <Corner u={u} tile={lastOf(1)} />
-          <SidePlate u={u} i={1} g={g} cur={giftOf(1)} onGift={() => setGiftFor(1)} onInfo={() => setInfoFor(1)} />
+          {g.turn === 0 && g.phase !== 'over' ? (
+            // sıra bende: sağdaki oyuncunun kutusu yerine açma düğmeleri
+            <View style={{ flex: 1, justifyContent: 'center', gap: 0.9 * u }}>
+              <ActBtn u={u} label="Seri Aç" sub={seriSub} pri disabled={!(seriOn && !(pd && pd.kind !== 'seri'))} onPress={() => feedback(!P.opened ? GM.hOpen('seri', true) : GM.hLay())} />
+              <ActBtn u={u} label="Çift Aç" sub={ciftSub} pri disabled={!(ciftOn && !(pd && pd.kind !== 'cift'))} onPress={() => feedback(!P.opened ? GM.hOpen('cift', true) : GM.hProcessPairs([]))} />
+              {P.opened && !hard ? <ActBtn u={u} label="Tümünü İşle" disabled={!disc} onPress={() => feedback(GM.hProcessAll())} /> : null}
+              {showRegather ? <ActBtn u={u} label="Geri Topla" disabled={!disc} onPress={() => feedback(GM.hRegather())} /> : null}
+            </View>
+          ) : (
+            <SidePlate u={u} i={1} g={g} cur={giftOf(1)} onGift={() => setGiftFor(1)} onInfo={() => setInfoFor(1)} />
+          )}
         </View>
       </View>
 
@@ -1010,10 +1035,6 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
                   </View>
                 );
               })() : null}
-              <Btn u={u} pri label={seriLbl} disabled={!(seriOn && !(pd && pd.kind !== 'seri'))} onPress={() => feedback(!P.opened ? GM.hOpen('seri', true) : GM.hLay())} />
-              <Btn u={u} pri label={ciftLbl} disabled={!(ciftOn && !(pd && pd.kind !== 'cift'))} onPress={() => feedback(!P.opened ? GM.hOpen('cift', true) : GM.hProcessPairs([]))} />
-              {P.opened && !hard ? <Btn u={u} label="Tümünü İşle" disabled={!disc} onPress={() => feedback(GM.hProcessAll())} /> : null}
-              {showRegather ? <Btn u={u} label="Geri Topla" disabled={!disc} onPress={() => feedback(GM.hRegather())} /> : null}
             </View>
           </View>
           <View ref={rackRef} collapsable={false}>
