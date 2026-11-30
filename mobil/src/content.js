@@ -98,10 +98,10 @@ export const RULES = [
  {
   "t": "Tur süresi",
   "i": [
-   "Her turda 60 saniyen var; süre ıstakanın üstünde görünür, son 10 saniyede kırmızıya döner.",
+   "Her turda 45 saniyen var; süre ıstakanın üstünde görünür, son 10 saniyede kırmızıya döner, son 5 saniyede telefon her saniye titrer.",
    "El açtığında, taş işlediğinde, per ya da çift indirdiğinde veya okey/gösterge aldığında süre baştan başlar. Bu hak her turda yalnızca bir kezdir: aynı turda sonraki işlemlerde süre yenilenmez.",
    "Süre dolarsa senin yerine desteden taş çekilir ve bir taş atılır (önce okey ve işlek olmayan taşlar seçilir). Ceza yazılmaz. Menü ya da yazboz açıkken süre durur.",
-   "Üst üste 2 tur süresi dolan oyuncunun süresi 5 saniyeye düşer. Bir turu kendisi oynayınca süresi yeniden 60 saniye olur."
+   "Üst üste 2 tur süresi dolan oyuncunun süresi 5 saniyeye düşer. Bir turu kendisi oynayınca süresi yeniden 45 saniye olur."
   ]
  },
  {

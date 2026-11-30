@@ -5,7 +5,7 @@ import { View, Text, Pressable, StyleSheet, ScrollView, useWindowDimensions, Mod
 import { StatusBar } from 'expo-status-bar';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { FEEL, tick, bump, warn, err } from './src/feel';
+import { FEEL, tick, bump, warn, err, buzz } from './src/feel';
 import { SOUND, sfx, setMusic, musicActive, musicInGame } from './src/sound';
 import { HOWTO, RULES, TIPS } from './src/content';
 import { checkUpdate, downloadUpdate, restartNow, fmtMB } from './src/updater';
@@ -40,8 +40,8 @@ const DEF_SET = { sound: true, vibrate: true, music: false, hands: 4, team: fals
 const SET_KEY = 'okey101.settings';
 const gameCfg = st => ({ hands: st.hands, team: st.team, mode: st.mode, hard: st.hard, pen: { ...st.pen }, speed: 'normal' });
 
-// ---------- tur süresi (web ile aynı: 60 sn, üst üste 2 kez dolarsa 5 sn) ----------
-const TURN_SEC = 60, SLOW_SEC = 5;
+// ---------- tur süresi: 45 sn, üst üste 2 kez dolarsa 5 sn; son 5 saniyede her saniye titreşim ----------
+const TURN_SEC = 45, SLOW_SEC = 5;
 const CLK = { cKey: null, cEnd: 0, bKey: null, bEnd: 0, tOut: 0, paused: false, last: 0, busy: false };
 const turnSec = () => (CLK.tOut >= 2 ? SLOW_SEC : TURN_SEC);
 function clockKey() {
@@ -77,7 +77,7 @@ function autoPlay(say) {
       for (const t of tiles.slice().sort((a, b) => score(a) - score(b))) { const r = GM.hDiscard(t.id); if (r && r.ok) break; }
     }
     CLK.tOut += 1;
-    say(CLK.tOut >= 2 ? 'Süren üst üste ' + CLK.tOut + ' kez doldu: artık her turda ' + SLOW_SEC + ' saniyen var. Kendin oynayınca süren 60 saniyeye döner.' : 'Süren doldu: senin yerine taş çekilip atıldı.', 'bad');
+    say(CLK.tOut >= 2 ? 'Süren üst üste ' + CLK.tOut + ' kez doldu: artık her turda ' + SLOW_SEC + ' saniyen var. Kendin oynayınca süren ' + TURN_SEC + ' saniyeye döner.' : 'Süren doldu: senin yerine taş çekilip atıldı.', 'bad');
   } finally { CLK.busy = false; CLK.cKey = null; }
 }
 // saat çipi: kendi zamanlayıcısıyla yenilenir, masayı yeniden çizdirmez
@@ -86,7 +86,11 @@ function ClockPill({ u, who, style }) {
   useEffect(() => {
     const id = setInterval(() => {
       const n = clockState(who);
-      setSt(o => (o && n && o.s === n.s ? o : n));
+      setSt(o => {
+        if (o && n && o.s === n.s) return o;
+        if (who === 'me' && n && n.s >= 1 && n.s <= 5 && !CLK.paused) buzz();
+        return n;
+      });
     }, 250);
     return () => clearInterval(id);
   }, [who]);
@@ -590,6 +594,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
   const win = useWindowDimensions();
   const [, setTick] = useState(0);
   const [rackVer, setRackVer] = useState(0);
+  const [midBox, setMidBox] = useState(null), [rackX, setRackX] = useState(0);
   const [toasts, setToasts] = useState([]);
   const [statusMsg, setStatusMsg] = useState(null);
   const [statusKind, setStatusKind] = useState('bad');
@@ -880,6 +885,16 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
   // yardımlı: işlek taşlar (atarsan 101 ceza) kırmızı ünlemle görünür
   const hwIds = !hard && g.table.length ? new Set(GM.handOf(P).filter(t => E.isWrongDiscard(t, g.table)).map(t => t.id)) : null;
   const pd = P.pend;
+  // puan rozeti: açmadan önce per toplamı; 5+ çift dizildiyse kalan taşların 2 katı (okey 101);
+  // açtıktan sonra ıstakada kalan taşların toplamı (çift açtıysa 2 katı)
+  const score = (() => {
+    const left = P.slots.filter(Boolean), pv = t => t.wild ? 101 : t.n;
+    const dbl = ts => ts.reduce((a, t) => a + (t.wild ? 101 : 2 * t.n), 0);
+    if (P.opened) { const v = P.cift ? dbl(left) : left.reduce((a, t) => a + t.n, 0); return { v, bad: P.cift && v > 200 }; }
+    const pc = an.pairs.length + (pd && pd.kind === 'cift' ? pd.val : 0);
+    if (pc >= GM.pairsNeed()) return { v: dbl(left.filter(t => !an.pairIds.has(t.id))), bad: false };
+    return { v: an.points + (pd && pd.kind === 'seri' ? pd.val : 0), bad: false };
+  })();
   const kat = g.cfg.mode === 'katlamali';
   const gbId = GM.canAnnounce(P) ? (GM.handOf(P).find(GM.isGostTwin) || {}).id : null;
 
@@ -954,7 +969,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
           </ScrollView>
           <ModeStrip u={u} g={g} />
         </Mat>
-        <View style={[styles.mid, { width: 12 * u, gap: 0.8 * u }]}>
+        <View onLayout={e => setMidBox({ x: e.nativeEvent.layout.x, w: e.nativeEvent.layout.width })} style={[styles.mid, { width: 12 * u, gap: 0.8 * u }]}>
           <TableInfo u={u} g={g} />
           <CenterBox u={u} label="GÖSTERGE">
             <TileFace tile={g.gosterge} w={9 * u} h={11 * u} fs={6.4 * u} />
@@ -1006,7 +1021,15 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
           ) : null}
           {!hard ? <DizBtn u={u} label={'ÇİFT\nDİZ'} h={geom.height - (disc && P.sideTile && !P.sideUsed ? 9 * u : 0)} onPress={() => { GM.hArrange('cift'); bumpRack(); tick(); }} /> : null}
         </View>
-        <View style={{ width: rackW, gap: 0.5 * u, zIndex: 10 }}>
+        <View onLayout={e => setRackX(e.nativeEvent.layout.x)} style={{ width: rackW, gap: 0.5 * u, zIndex: 10 }}>
+          {midBox ? (   // puan rozeti: destenin tam altında, ucu ıstakaya değer
+            <View pointerEvents="none" style={{ position: 'absolute', zIndex: 30, elevation: 30, top: 0.2 * u, left: midBox.x - rackX, width: midBox.w, alignItems: 'center' }}>
+              <View style={[styles.limPill, { height: 5.4 * u, minWidth: 10 * u, borderRadius: 2.7 * u, borderWidth: 0.35 * u, paddingHorizontal: 1.4 * u, backgroundColor: score.bad ? '#7a1d22' : '#1d3f8f', borderColor: score.bad ? '#ff7a6e' : '#a9c2ff' }]}>
+                <Text allowFontScaling={false} style={{ color: '#fff', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 3.6 * u, includeFontPadding: false }}>{score.v}</Text>
+              </View>
+              <View style={[styles.limTip, { width: 1.6 * u, height: 1.6 * u, marginTop: -1 * u, backgroundColor: score.bad ? '#ff7a6e' : '#a9c2ff' }]} />
+            </View>
+          ) : null}
           <View style={[styles.srow, { gap: 1.2 * u }]}>
             <View style={[styles.meplate, { height: 6 * u, borderRadius: 3 * u, paddingLeft: 0.6 * u, paddingRight: 1.4 * u, gap: 0.9 * u, flexShrink: 1, minWidth: 0, overflow: 'hidden' }, g.turn === 0 && g.phase !== 'over' && styles.plateOn]}>
               <Avatar u={u} i={0} name={P.name} size={4.8} />
@@ -1027,21 +1050,6 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
                 : null}
             </View>
             <View style={{ flexDirection: 'row', gap: 0.7 * u, alignItems: 'center' }}>
-              {/* toplam puan: limit rozeti gibi, ucu ıstakaya bakar */}
-              <View pointerEvents="none" style={{ alignItems: 'center', marginBottom: -1.6 * u }}>
-                <View style={[styles.limPill, { height: 5 * u, minWidth: 8 * u, borderRadius: 2.5 * u, borderWidth: 0.35 * u, paddingHorizontal: 1.4 * u, backgroundColor: '#6b3a06', borderColor: C.amber }]}>
-                  <Text allowFontScaling={false} style={{ color: '#ffe39a', fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3.4 * u, includeFontPadding: false }}>{fmt(g.totals[0])}</Text>
-                </View>
-                <View style={[styles.limTip, { width: 1.4 * u, height: 1.4 * u, marginTop: -0.9 * u, backgroundColor: C.amber }]} />
-              </View>
-              {P.opened ? (() => {   // el açıldıktan sonra ıstakada kalan taşların toplamı (çiftte 100'ü geçerse kırmızı)
-                const sum = P.slots.filter(Boolean).reduce((a, t) => a + t.n, 0), over = P.cift && sum > 100;
-                return (
-                  <View style={{ height: 6 * u, minWidth: 8 * u, paddingHorizontal: 1.2 * u, borderRadius: 1.4 * u, alignItems: 'center', justifyContent: 'center', backgroundColor: over ? '#7a1d22' : 'rgba(0,0,0,0.35)', borderWidth: 1, borderColor: over ? '#ff7a6e' : 'rgba(255,201,60,0.5)' }}>
-                    <Text allowFontScaling={false} style={{ color: over ? '#ffd0c9' : '#ffe39a', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 3.4 * u }}>({sum})</Text>
-                  </View>
-                );
-              })() : null}
             </View>
           </View>
           <View ref={rackRef} collapsable={false}>
