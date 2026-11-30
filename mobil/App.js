@@ -1045,7 +1045,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
               )}
             </Pressable>
             <ClockPill u={u} who="me" style={{ alignSelf: 'center' }} />
-            <View style={{ flex: 1, minWidth: 0, maxHeight: 6 * u, overflow: 'hidden', justifyContent: 'center', alignItems: statusMsg ? 'flex-start' : 'flex-end' }}>
+            <View style={{ flex: 1, minWidth: 0, maxHeight: 6 * u, overflow: 'hidden', justifyContent: 'center', alignItems: statusMsg ? 'flex-start' : 'flex-end', paddingRight: midBox ? Math.max(0, rackW - (midBox.x - rackX) + 0.5 * u) : 0 }}>
               {statusMsg ? <Text allowFontScaling={false} numberOfLines={2} style={{ color: statusKind === 'task' ? '#7ef0b5' : statusKind === 'alert' ? '#ffd27a' : '#ffc0b9', fontWeight: '700', fontSize: 2.3 * u }}>{statusMsg}</Text>
                 : null}
             </View>
