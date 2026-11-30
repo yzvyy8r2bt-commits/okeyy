@@ -235,6 +235,7 @@ function growOpen(P, kind, add) {
     if (P.openVal > G.maxSeries) { G.maxSeries = P.openVal; G.maxSeriesBy = P.name; }
     awardRecord(P, 'seri', P.openVal);
   } else if (kind === 'cift' && P.openKind === 'cift') {
+    P.openVal += add;
     if (P.openVal > G.maxPairs) { G.maxPairs = P.openVal; G.maxPairsBy = P.name; }
     awardRecord(P, 'cift', P.openVal);
   }
@@ -325,7 +326,7 @@ function addPairs(i, pairs) {
     G.table.push({ id: G.meldSeq++, owner: i, kind: 'pair', type: 'pair', items: pr.map(t => ({ t, c: t.c, n: t.n })) });
   }
   bumpClock();
-  if (P.openKind === 'cift') { P.openVal += pairs.length; growOpen(P, 'cift', pairs.length); }
+  if (P.openKind === 'cift') growOpen(P, 'cift', pairs.length);   // yalnız açtığı turda limite eklenir
   logEv(i, pairs.length + ' çift ' + (P.openKind === 'cift' ? 'işledi' : 'indirdi'));
 }
 // Çift açan oyuncu: bir turda bir serinin her ucuna (sağ/sol) en fazla 2 taş işleyebilir
