@@ -292,7 +292,7 @@ function ActBtn({ u, label, sub, pri, disabled, onPress }) {
       backgroundColor: pri ? C.amber : 'rgba(60,40,100,0.9)', borderWidth: 1, borderColor: pri ? '#ffd77a' : 'rgba(255,255,255,0.22)',
       borderBottomWidth: pri ? 0.4 * u : 1, borderBottomColor: pri ? '#b97400' : 'rgba(255,255,255,0.22)',
       opacity: disabled ? 0.38 : pressed ? 0.85 : 1, transform: [{ translateY: pressed ? 1 : 0 }] })}>
-      <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ color: pri ? C.amberInk : C.ink, fontWeight: '900', fontSize: 2.9 * u }}>{label}</Text>
+      <Text allowFontScaling={false} numberOfLines={2} style={{ color: pri ? C.amberInk : C.ink, fontWeight: '900', fontSize: 2.9 * u, lineHeight: 3.3 * u, textAlign: 'center' }}>{label}</Text>
       {sub ? <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ color: pri ? C.amberInk : C.muted, fontWeight: '800', fontSize: 2.2 * u, opacity: 0.85 }}>{sub}</Text> : null}
     </Pressable>
   );
@@ -985,8 +985,8 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
             <View style={{ flex: 1, justifyContent: 'center', gap: 0.9 * u }}>
               <ActBtn u={u} label="Seri Aç" sub={seriSub} pri disabled={!(seriOn && !(pd && pd.kind !== 'seri'))} onPress={() => feedback(!P.opened ? GM.hOpen('seri', true) : GM.hLay())} />
               <ActBtn u={u} label="Çift Aç" sub={ciftSub} pri disabled={!(ciftOn && !(pd && pd.kind !== 'cift'))} onPress={() => feedback(!P.opened ? GM.hOpen('cift', true) : GM.hProcessPairs([]))} />
-              {P.opened && !hard ? <ActBtn u={u} label="Tümünü İşle" disabled={!disc} onPress={() => feedback(GM.hProcessAll())} /> : null}
-              {showRegather ? <ActBtn u={u} label="Geri Topla" disabled={!disc} onPress={() => feedback(GM.hRegather())} /> : null}
+              {P.opened && !hard ? <ActBtn u={u} label={'Tümünü\nİşle'} disabled={!disc} onPress={() => feedback(GM.hProcessAll())} /> : null}
+              {showRegather ? <ActBtn u={u} label={'Geri\nTopla'} disabled={!disc} onPress={() => feedback(GM.hRegather())} /> : null}
             </View>
           ) : (
             <SidePlate u={u} i={1} g={g} cur={giftOf(1)} onGift={() => setGiftFor(1)} onInfo={() => setInfoFor(1)} />
