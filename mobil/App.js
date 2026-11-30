@@ -434,9 +434,9 @@ function Switch({ u, on, onPress }) {
 }
 function StRow({ u, ic, label, children }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 1.1 * u, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.08)', gap: 1.2 * u }}>
-      <Text allowFontScaling={false} style={{ fontSize: 3 * u, width: 4 * u, textAlign: 'center' }}>{ic}</Text>
-      <Text allowFontScaling={false} style={{ flex: 1, color: C.ink, fontWeight: '800', fontSize: 2.7 * u }}>{label}</Text>
+    <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 0.9 * u, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.08)', gap: 0.9 * u }}>
+      <Text allowFontScaling={false} style={{ fontSize: 2.7 * u, width: 3.6 * u, textAlign: 'center' }}>{ic}</Text>
+      <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ flex: 1, color: C.ink, fontWeight: '800', fontSize: 2.4 * u }}>{label}</Text>
       {children}
     </View>
   );
@@ -470,10 +470,12 @@ function SettingsModal({ u, visible, set, saveSet, onClose, onRules, onHowto, on
             <View style={{ flexDirection: 'row', gap: 2 * u }}>
               <View style={[styles.stBox, { borderRadius: 1.6 * u, padding: 1.6 * u }]}>
                 <Text allowFontScaling={false} style={[styles.stBoxH, { fontSize: 3 * u }]}>GENEL AYARLAR</Text>
-                <StRow u={u} ic="♫" label="Müzik"><Switch u={u} on={!!set.music} onPress={() => saveSet({ ...set, music: !set.music })} /></StRow>
-                <StRow u={u} ic="🔊" label="Ses efektleri"><Switch u={u} on={set.sound !== false} onPress={() => saveSet({ ...set, sound: !(set.sound !== false) })} /></StRow>
-                <StRow u={u} ic="📳" label="Titreşim"><Switch u={u} on={set.vibrate !== false} onPress={() => saveSet({ ...set, vibrate: !(set.vibrate !== false) })} /></StRow>
-                <StRow u={u} ic="🌐" label="Dil"><Text allowFontScaling={false} style={{ color: C.muted, fontWeight: '800', fontSize: 2.7 * u }}>Türkçe</Text></StRow>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 1.6 * u }}>
+                  <View style={{ width: '47%', flexGrow: 1 }}><StRow u={u} ic="♫" label="Müzik"><Switch u={u} on={!!set.music} onPress={() => saveSet({ ...set, music: !set.music })} /></StRow></View>
+                  <View style={{ width: '47%', flexGrow: 1 }}><StRow u={u} ic="🔊" label="Ses efektleri"><Switch u={u} on={set.sound !== false} onPress={() => saveSet({ ...set, sound: !(set.sound !== false) })} /></StRow></View>
+                  <View style={{ width: '47%', flexGrow: 1 }}><StRow u={u} ic="📳" label="Titreşim"><Switch u={u} on={set.vibrate !== false} onPress={() => saveSet({ ...set, vibrate: !(set.vibrate !== false) })} /></StRow></View>
+                  <View style={{ width: '47%', flexGrow: 1 }}><StRow u={u} ic="🌐" label="Dil"><Text allowFontScaling={false} style={{ color: C.muted, fontWeight: '800', fontSize: 2.4 * u }}>Türkçe</Text></StRow></View>
+                </View>
                 <Text allowFontScaling={false} style={[styles.stBoxH, { fontSize: 3 * u, marginTop: 1.4 * u }]}>HEMEN OYNA AYARLARI</Text>
                 <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 1.9 * u, textAlign: 'center', marginBottom: u }}>Hemen Oyna dediğinde masa bu özelliklerle seçilir ya da açılır.</Text>
                 <StPick u={u} title="El sayısı" val={q.hands === 'any' ? ANY : q.hands + ' El'} onPrev={() => putQ('hands', cyc(QP_HANDS, q.hands, -1))} onNext={() => putQ('hands', cyc(QP_HANDS, q.hands, 1))} />
