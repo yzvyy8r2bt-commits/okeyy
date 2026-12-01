@@ -30,7 +30,7 @@ export async function call(a, body, tries = 2) {
   for (let k = 0; k < tries; k++) {
     try {
       const tok = await token();
-      const r = await fetch(SB_URL + '/functions/v1/oyun', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ a, ...(body || {}) }) });
+      const r = await fetch(SB_URL + '/functions/v1/oyun', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json', 'x-region': 'eu-central-1' }, body: JSON.stringify({ a, ...(body || {}) }) });
       if (r.status === 401 && k + 1 < tries) { S.exp = 0; continue; }
       const j = await r.json().catch(() => null);
       if (j) return j;

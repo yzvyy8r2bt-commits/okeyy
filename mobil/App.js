@@ -52,6 +52,15 @@ function act(name, ...args) {
   const g = G(); if (!g) return null;
   NET.busy = true;
   const raf = g.players[0].slots.map(t => (t ? t.id : null));
+  // taş atma ve yandan alma ekranda hemen görünsün (sunucu cevabı gelince kesin hali yüklenir)
+  if ((name === 'hDiscard' && GM.handOf(g.players[0]).length > 1 && !g.players[0].pend) || (name === 'hDraw' && args[0] === 'side')) {
+    const keep = Object.assign({}, GM.H);
+    for (const k of ['render', 'log', 'toast', 'banner', 'sfx', 'handEnd', 'gameEnd', 'handStart', 'discarded', 'ev', 'turn']) GM.H[k] = () => {};
+    try { const snap = GM.exportState(); const r0 = GM[name](...args); if (!r0 || r0.ok === false) GM.importState(snap); } catch (x) { /* sunucu karar verir */ }
+    Object.assign(GM.H, keep);
+    if (name === 'hDiscard') sfx('discard');
+    NET.onView && NET.onView();
+  }
   N.move(NET.masa, name, args, raf).then(res => {
     NET.busy = false;
     if (res && res.ok && res.gorunum) { applyView(res.gorunum, res.surum); NET.onView && NET.onView(); }
@@ -782,7 +791,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
         if (h.durum === 'bitti' && h.sonuc && !NET.result) { NET.result = h.sonuc; showNetSettle(h.sonuc); }
       } catch (x) { /* bağlantı koptu: sonraki turda tekrar dener */ } finally { busy = false; }
     };
-    poll(); const id = setInterval(poll, 900);
+    poll(); const id = setInterval(poll, 600);
     return () => { dead = true; clearInterval(id); NET.onResult = null; NET.onView = null; };
   }, []);
 

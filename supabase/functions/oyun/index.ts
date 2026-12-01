@@ -41,20 +41,20 @@ async function masaOku(id: number) {
   ]);
   return { m, g };
 }
-// durumu kaydet: önce gizli durum (sürüm kilidi), sonra görünümler ve masa
+// durumu kaydet: önce gizli durum (sürüm kilidi; tek yazış), cevap hemen döner.
+// 4 görünüm + masa başlığı arka planda tek çağrıyla yazılır (eski sürüm yenisinin üstüne yazamaz).
+declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
 async function kaydet(m: any, eskiSurum: number, state: any, G: any, ev: Olay[], extra: Record<string, unknown> = {}) {
   const surum = eskiSurum + 1;
-  const q = db.from('masa_gizli').update({ durum: { ...state, _v: surum } }).eq('masa', m.id).eq('durum->>_v', String(eskiSurum)).select('masa');
-  const { data: up, error } = await q;
-  if (error || !up || !up.length) return false;   // başka bir istek önce davrandı
-  const views = [0, 1, 2, 3].map(k => ({ masa: m.id, koltuk: k, oyuncu: m.koltuk[k], gorunum: M.viewFor(G, k), surum }));
-  let olaylar = m.olaylar || [], no = m.olay_no || 0;
+  let olaylar = (state._ev || []).slice(), no = state._evno || 0;
   for (const e of ev) olaylar.push({ no: ++no, ...e });
   olaylar = olaylar.slice(-40);
-  await Promise.all([
-    db.from('masa_gorunum').upsert(views),
-    db.from('masalar').update({ surum, olaylar, olay_no: no, son_tarih: sonTarih(G), guncelleme: new Date().toISOString(), ...extra }).eq('id', m.id),
-  ]);
+  const { data: up, error } = await db.from('masa_gizli').update({ durum: { ...state, _v: surum, _ev: olaylar, _evno: no } }).eq('masa', m.id).eq('durum->>_v', String(eskiSurum)).select('masa');
+  if (error || !up || !up.length) return false;   // başka bir istek önce davrandı
+  const views = [0, 1, 2, 3].map(k => ({ koltuk: k, oyuncu: m.koltuk[k], gorunum: M.viewFor(G, k) }));
+  const head = { olaylar, olay_no: no, son_tarih: sonTarih(G), ...extra };
+  const w = db.rpc('gorunum_yaz', { p_masa: m.id, p_surum: surum, p_views: views, p_head: head }).then(() => {});
+  if (typeof EdgeRuntime !== 'undefined' && EdgeRuntime.waitUntil) EdgeRuntime.waitUntil(w); else await w;
   return true;
 }
 function sonTarih(G: any) {
@@ -86,9 +86,9 @@ async function baslat(m: any) {
   }
   const cfg = { ...m.ayar, speed: 'normal', humans: [true, true, true, true], names: m.isim };
   const out = run(null, () => M.newGame(cfg));
-  await db.from('masa_gizli').upsert({ masa: m.id, durum: { ...out.state, _v: 0 } });
-  m.surum = 0;
-  await kaydet(m, 0, out.state, out.G, out.ev, { durum: 'oynaniyor' });
+  const v0 = m.surum || 0;
+  await db.from('masa_gizli').upsert({ masa: m.id, durum: { ...out.state, _v: v0, _ev: [], _evno: m.olay_no || 0 } });
+  await kaydet(m, v0, { ...out.state, _ev: [], _evno: m.olay_no || 0 }, out.G, out.ev, { durum: 'oynaniyor' });
   return true;
 }
 
@@ -122,8 +122,9 @@ function otoHamle(G: any) {
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   const jwt = (req.headers.get('Authorization') || '').replace('Bearer ', '');
-  const { data: au } = await db.auth.getUser(jwt);
-  const uid = au?.user?.id;
+  let uid: string | undefined;
+  try { const { data } = await (db.auth as any).getClaims(jwt); uid = data?.claims?.sub; } catch { /* aşağıda tekrar */ }
+  if (!uid) { const { data: au } = await db.auth.getUser(jwt); uid = au?.user?.id; }
   if (!uid) return no('Giriş yapılmamış.', 401);
   let b: any = {};
   try { b = await req.json(); } catch { /* boş */ }

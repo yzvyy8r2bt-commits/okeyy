@@ -13,7 +13,7 @@ async function misafir() {
   return { token: j.access_token, id: j.user.id };
 }
 async function istek(u, body) {
-  const r = await fetch(URL + '/functions/v1/oyun', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + u.token, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const r = await fetch(URL + '/functions/v1/oyun', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + u.token, 'Content-Type': 'application/json', 'x-region': 'eu-central-1' }, body: JSON.stringify(body) });
   const t = await r.text(); try { return JSON.parse(t); } catch { return { ok: false, msg: 'HTTP ' + r.status + ' ' + t.slice(0, 200) }; }
 }
 async function oku(u, yol) {

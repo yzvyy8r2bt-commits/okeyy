@@ -9,7 +9,7 @@ async function misafir() {
   const j = await r.json(); if (!j.access_token) throw new Error(JSON.stringify(j)); return { token: j.access_token };
 }
 async function istek(u, body) {
-  const r = await fetch(URL + '/functions/v1/oyun', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + u.token, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const r = await fetch(URL + '/functions/v1/oyun', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + u.token, 'Content-Type': 'application/json', 'x-region': 'eu-central-1' }, body: JSON.stringify(body) });
   try { return await r.json(); } catch { return { ok: false, msg: 'HTTP ' + r.status }; }
 }
 async function oku(u, yol) { const r = await fetch(URL + '/rest/v1/' + yol, { headers: { apikey: KEY, Authorization: 'Bearer ' + u.token } }); return r.json(); }

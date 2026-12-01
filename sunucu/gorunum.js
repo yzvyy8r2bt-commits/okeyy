@@ -6,6 +6,7 @@ function viewFor(G, seat) {
   const turnArr = a => Array.isArray(a) && a.length === 4 ? [0, 1, 2, 3].map(k => a[(k + seat) % 4]) : a;
   const ph = (n, base) => Array.from({ length: n }, (_, k) => ({ id: -(base + k + 1), c: 0, n: 0, fake: false, wild: false, hidden: true }));
   const V = JSON.parse(JSON.stringify(G));
+  delete V._ev; delete V._evno; delete V._v;
   V.net = true; V.seat = seat;
   V.cfg.names = turnArr(V.cfg.names); V.cfg.humans = turnArr(V.cfg.humans);
   V.turn = rot(V.turn); V.starter = rot(V.starter); V.startOff = 0;
