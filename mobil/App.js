@@ -836,8 +836,22 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
         if (h.durum === 'bitti' && h.sonuc && !NET.result) { NET.result = h.sonuc; if (!handEndRef.current || NET.wantSettle) showNetSettle(h.sonuc); }
       } catch (x) { /* bağlantı koptu: sonraki turda tekrar dener */ } finally { busy = false; }
     };
-    poll(); const id = setInterval(poll, 600);
-    return () => { dead = true; clearInterval(id); NET.onResult = null; NET.onView = null; };
+    // canlı bağlantı: değişiklik olur olmaz gelir; yoklama yedek olarak 2 sn'de bir çalışır
+    const takeView = (v) => {
+      if (dead || NET.busy || !v || v.surum <= NET.surum) return;
+      const prevTurn = G() ? G().turn : -1;
+      applyView(v.gorunum, v.surum); bumpRack();
+      if (G().turn === 0 && prevTurn !== 0 && G().phase !== 'over') GM.H.turn();
+    };
+    const takeHead = (h) => {
+      if (dead || !h) return;
+      NET.deadline = h.son_tarih ? Date.parse(h.son_tarih) : 0;
+      if (Array.isArray(h.olaylar) && h.olay_no > NET.evNo) playEvents(h.olaylar);
+      if (h.durum === 'bitti' && h.sonuc && !NET.result) { NET.result = h.sonuc; if (!handEndRef.current || NET.wantSettle) showNetSettle(h.sonuc); }
+    };
+    const stop = N.listen(NET.masa, takeView, takeHead);
+    poll(); const id = setInterval(poll, 2000);
+    return () => { dead = true; clearInterval(id); stop(); NET.onResult = null; NET.onView = null; };
   }, []);
 
   // pencere açıkken süre durur; süre dolunca otomatik oyna

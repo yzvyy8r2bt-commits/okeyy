@@ -43,7 +43,13 @@ async function oku(u, yol) {
   kontrol(V && V.players[0].slots && V.players[1].slots === null && V.players[1].hand.every(t => t.hidden), 'rakiplerin taşları gizli');
   kontrol(V && V.deck.every(t => t.hidden), 'deste gizli');
   const gz = await oku(U[0], 'masa_gizli?select=masa'); kontrol(Array.isArray(gz) && gz.length === 0, 'gizli oyun durumu okunamıyor');
-  console.log('4) oyunu oyna');
+  console.log('4) canlı bağlantı + oyunu oyna');
+  const canli = { gor: 0, bas: 0, baska: 0 };
+  const ws = new WebSocket(URL.replace('https://', 'wss://') + '/realtime/v1/websocket?apikey=' + KEY + '&vsn=1.0.0');
+  ws.onopen = () => ws.send(JSON.stringify({ topic: 'realtime:masa-' + masa, event: 'phx_join', ref: '1', join_ref: '1', payload: { config: { broadcast: { self: false }, presence: { key: '' }, postgres_changes: [
+    { event: '*', schema: 'public', table: 'masa_gorunum', filter: 'masa=eq.' + masa }, { event: 'UPDATE', schema: 'public', table: 'masalar', filter: 'id=eq.' + masa }] }, access_token: U[0].token } }));
+  ws.onmessage = (m) => { const o = JSON.parse(m.data); if (o.event !== 'postgres_changes') return; const d = o.payload.data; if (d.table === 'masalar') canli.bas++; else if (d.record.oyuncu === U[0].id) canli.gor++; else canli.baska++; };
+  await sleep(2500);
   let adim = 0, sureDenendi = false;
   for (;;) {
     const [m] = await oku(U[0], 'masalar?id=eq.' + masa + '&select=durum,son_tarih');
@@ -74,6 +80,9 @@ async function oku(u, yol) {
     }
     if (!oynadi) await sleep(500);
   }
+  ws.close();
+  kontrol(canli.gor > 5 && canli.bas > 5, 'canlı bağlantı çalışıyor: kendi görünümü ' + canli.gor + ', masa ' + canli.bas + ' kez geldi');
+  kontrol(canli.baska === 0, 'canlı bağlantıda başkasının görünümü gelmedi (' + canli.baska + ')');
   console.log('5) sonuç');
   const [mb] = await oku(U[0], 'masalar?id=eq.' + masa + '&select=durum,sonuc');
   kontrol(mb.durum === 'bitti', 'oyun bitti, ' + adim + ' adım · toplam ' + JSON.stringify(mb.sonuc && mb.sonuc.toplam) + ' · ödeme ' + JSON.stringify(mb.sonuc && mb.sonuc.odeme));

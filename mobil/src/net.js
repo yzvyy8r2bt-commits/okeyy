@@ -74,3 +74,40 @@ export function eventFor(e, seat) {
   });
   return o;
 }
+
+// ---------- canlı bağlantı (Supabase Realtime): masadaki her değişiklik anında telefona gelir ----------
+// Kendi görünümün (masa_gorunum) ve masa başlığı (masalar: süre, duyurular, sonuç) dinlenir.
+export function listen(masa, onView, onHead) {
+  let ws = null, dead = false, hb = null, ref = 1, retry = null;
+  const send = o => { try { ws && ws.readyState === 1 && ws.send(JSON.stringify(o)); } catch { /* kapandı */ } };
+  const open = async () => {
+    if (dead) return;
+    let tok; try { tok = await token(); } catch { retry = setTimeout(open, 3000); return; }
+    const host = SB_URL.replace('https://', 'wss://');
+    ws = new WebSocket(host + '/realtime/v1/websocket?apikey=' + KEY + '&vsn=1.0.0');
+    ws.onopen = () => {
+      const topic = 'realtime:masa-' + masa;
+      send({ topic, event: 'phx_join', ref: String(ref++), join_ref: '1', payload: {
+        config: { broadcast: { self: false }, presence: { key: '' }, postgres_changes: [
+          { event: '*', schema: 'public', table: 'masa_gorunum', filter: 'masa=eq.' + masa },
+          { event: 'UPDATE', schema: 'public', table: 'masalar', filter: 'id=eq.' + masa },
+        ] },
+        access_token: tok,
+      } });
+      hb = setInterval(() => send({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(ref++) }), 25000);
+    };
+    ws.onmessage = (m) => {
+      let o; try { o = JSON.parse(m.data); } catch { return; }
+      if (o.event !== 'postgres_changes' || !o.payload || !o.payload.data) return;
+      const d = o.payload.data, rec = d.record;
+      if (!rec) return;
+      if (d.table === 'masa_gorunum' && rec.oyuncu === S.uid && rec.gorunum) onView(rec);
+      else if (d.table === 'masalar') onHead(rec);
+    };
+    const again = () => { clearInterval(hb); hb = null; if (!dead) retry = setTimeout(open, 2000); };
+    ws.onclose = again;
+    ws.onerror = () => { try { ws.close(); } catch { /* yok */ } };
+  };
+  open();
+  return () => { dead = true; clearTimeout(retry); clearInterval(hb); try { ws && ws.close(); } catch { /* yok */ } };
+}
