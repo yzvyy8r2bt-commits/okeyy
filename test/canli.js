@@ -43,6 +43,15 @@ async function oku(u, yol) {
   kontrol(V && V.players[0].slots && V.players[1].slots === null && V.players[1].hand.every(t => t.hidden), 'rakiplerin taşları gizli');
   kontrol(V && V.deck.every(t => t.hidden), 'deste gizli');
   const gz = await oku(U[0], 'masa_gizli?select=masa'); kontrol(Array.isArray(gz) && gz.length === 0, 'gizli oyun durumu okunamıyor');
+  console.log('3b) hediye');
+  { const hg = await istek(U[1], { a: 'hediye_gonder', masa, kime: 0, ad: 'Çay' });
+    kontrol(hg.ok && hg.cip === 50000 - BET - 250, 'hediye gönderildi, çip düştü (' + (hg.cip || hg.msg) + ')');
+    await sleep(1500);
+    const [r0] = await oku(U[0], 'masa_gorunum?masa=eq.' + masa + '&select=gorunum');
+    kontrol(r0 && r0.gorunum._hediye && r0.gorunum._hediye[0] && r0.gorunum._hediye[0].ad === 'Çay', 'hediye masada görünüyor');
+    const hg2 = await istek(U[2], { a: 'hediye_gonder', masa, kime: 0, ad: 'Simit' });
+    kontrol(!hg2.ok, 'aynı fiyattaki hediye üstüne gönderilemedi: ' + hg2.msg);
+    U[1].hediye = 250; }
   console.log('4) canlı bağlantı + oyunu oyna');
   const canli = { gor: 0, bas: 0, baska: 0 };
   const ws = new WebSocket(URL.replace('https://', 'wss://') + '/realtime/v1/websocket?apikey=' + KEY + '&vsn=1.0.0');
@@ -65,9 +74,9 @@ async function oku(u, yol) {
       oynadi = true;
       if (!sureDenendi && adim > 3) {   // bir kez süreyi bitir: sunucu kendisi oynamalı
         sureDenendi = true; const t0 = v.turnNo;
-        await sleep(47000); await istek(U[(k + 1) % 4], { a: 'sure', masa });
+        await sleep(47000); for (let w = 0; w < 8; w++) { const [rr] = await oku(U[k], 'masa_gorunum?masa=eq.' + masa + '&select=gorunum'); if (rr.gorunum.turnNo !== t0) break; await sleep(2000); }   // zamanlayıcı (telefon sormadan) oynamalı
         const [r2] = await oku(U[k], 'masa_gorunum?masa=eq.' + masa + '&select=gorunum');
-        kontrol(r2.gorunum.turnNo !== t0 || r2.gorunum.phase === 'over', 'süre bitince sunucu otomatik oynadı');
+        kontrol(r2.gorunum.turnNo !== t0 || r2.gorunum.phase === 'over', 'süre bitince zamanlayıcı kendiliğinden oynadı');
         break;
       }
       if (v.phase === 'draw') { const r = await istek(U[k], { a: 'hamle', masa, ad: 'hDraw', args: ['deck'] }); if (!r.ok || !r.r.ok) { kontrol(false, 'çekme: ' + (r.msg || r.r.msg)); } }
@@ -88,7 +97,7 @@ async function oku(u, yol) {
   kontrol(mb.durum === 'bitti', 'oyun bitti, ' + adim + ' adım · toplam ' + JSON.stringify(mb.sonuc && mb.sonuc.toplam) + ' · ödeme ' + JSON.stringify(mb.sonuc && mb.sonuc.odeme));
   let top = 0; for (const u of U) { const [p] = await oku(u, 'oyuncular?select=cip,oyun'); top += p.cip; }
   const pay = mb.sonuc ? mb.sonuc.odeme.reduce((a, b) => a + b, 0) : 0;
-  kontrol(top === 4 * 50000 + 10000 - 4 * BET + pay, 'çipler doğru dağıtıldı (toplam ' + top + ')');
+  kontrol(top === 4 * 50000 + 10000 - 4 * BET + pay - 250, 'çipler doğru dağıtıldı (toplam ' + top + ')');
   console.log(hata ? 'SORUN: ' + hata : 'SORUN YOK');
   process.exitCode = hata ? 1 : 0;
 })().catch(e => { console.log('HATA: ' + e.message); process.exitCode = 1; });
