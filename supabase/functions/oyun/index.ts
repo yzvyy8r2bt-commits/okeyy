@@ -1,0 +1,222 @@
+// Kahve Usulü 101 Okey — oyun sunucusu (Supabase Edge Function)
+// Telefon her işlemi buraya gönderir: giriş, hediye, masa aç, otur, kalk, hamle, süre.
+// Oyunun tamamı burada döner; telefon sadece kendi görünümünü alır.
+import { createClient } from 'npm:@supabase/supabase-js@2';
+import * as M from './motor.js';
+
+const URL = Deno.env.get('SUPABASE_URL')!;
+const SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+const db = createClient(URL, SERVICE, { auth: { persistSession: false } });
+
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Content-Type': 'application/json' };
+const ok = (o: unknown) => new Response(JSON.stringify({ ok: true, ...(o as object) }), { headers: CORS });
+const no = (msg: string, code = 200) => new Response(JSON.stringify({ ok: false, msg }), { status: code, headers: CORS });
+
+// güvenli rastgele (deste karılması tahmin edilemesin)
+M.setRng(() => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] / 4294967296; });
+
+const HAMLELER = new Set(['hDraw', 'hOpen', 'hProcess', 'hSwap', 'hProcessPairs', 'hProcessAll', 'hLay', 'hRegather', 'hReturnSide', 'hDiscard', 'announceGost']);
+const today = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);   // Türkiye günü
+const yesterday = () => new Date(Date.now() + 3 * 3600e3 - 86400e3).toISOString().slice(0, 10);
+const guestName = () => 'C' + String(Math.floor(10000000 + Math.random() * 90000000));
+
+// ---------- motoru bir masa durumu üzerinde çalıştır (await YOK: aynı anda gelen istekler karışmasın) ----------
+type Olay = { t: string; args: unknown[] };
+function run(state: unknown, fn: () => unknown) {
+  const ev: Olay[] = [];
+  const H = M.H as Record<string, unknown>;
+  for (const t of ['toast', 'banner', 'sfx', 'ev']) H[t] = (...args: unknown[]) => { ev.push({ t, args }); };
+  for (const t of ['render', 'log', 'handStart', 'discarded', 'turn', 'gameEnd']) H[t] = () => {};
+  H.handEnd = (rec: unknown, last: boolean) => { ev.push({ t: 'handEnd', args: [last] }); };
+  if (state) M.importState(state);
+  const r = fn();
+  return { r, G: M.getG() as any, state: JSON.parse(M.exportState()), ev };
+}
+
+// ---------- veritabanı yardımcıları ----------
+async function masaOku(id: number) {
+  const [{ data: m }, { data: g }] = await Promise.all([
+    db.from('masalar').select('*').eq('id', id).maybeSingle(),
+    db.from('masa_gizli').select('*').eq('masa', id).maybeSingle(),
+  ]);
+  return { m, g };
+}
+// durumu kaydet: önce gizli durum (sürüm kilidi), sonra görünümler ve masa
+async function kaydet(m: any, eskiSurum: number, state: any, G: any, ev: Olay[], extra: Record<string, unknown> = {}) {
+  const surum = eskiSurum + 1;
+  const q = db.from('masa_gizli').update({ durum: { ...state, _v: surum } }).eq('masa', m.id).eq('durum->>_v', String(eskiSurum)).select('masa');
+  const { data: up, error } = await q;
+  if (error || !up || !up.length) return false;   // başka bir istek önce davrandı
+  const views = [0, 1, 2, 3].map(k => ({ masa: m.id, koltuk: k, oyuncu: m.koltuk[k], gorunum: M.viewFor(G, k), surum }));
+  let olaylar = m.olaylar || [], no = m.olay_no || 0;
+  for (const e of ev) olaylar.push({ no: ++no, ...e });
+  olaylar = olaylar.slice(-40);
+  await Promise.all([
+    db.from('masa_gorunum').upsert(views),
+    db.from('masalar').update({ surum, olaylar, olay_no: no, son_tarih: sonTarih(G), guncelleme: new Date().toISOString(), ...extra }).eq('id', m.id),
+  ]);
+  return true;
+}
+function sonTarih(G: any) {
+  if (!G || G.finished) return null;
+  const sec = G.phase === 'over' ? M.HAND_GAP_SEC : M.TURN_SEC;
+  return new Date(Date.now() + sec * 1000).toISOString();
+}
+async function cip(kim: string, miktar: number) {
+  const { data, error } = await db.rpc('cip_degistir', { kim, miktar });
+  if (error) throw new Error(error.message);
+  return data as number;
+}
+async function oyuncu(uid: string) {
+  const { data } = await db.from('oyuncular').select('*').eq('id', uid).maybeSingle();
+  return data;
+}
+
+// ---------- oyunu başlat (4 koltuk doldu) ----------
+async function baslat(m: any) {
+  const paid: string[] = [];
+  try {
+    for (const u of m.koltuk) { await cip(u, -m.bahis); paid.push(u); }
+  } catch {
+    for (const u of paid) await cip(u, m.bahis);   // biri yetmedi: alınanları geri ver, çipi yetmeyeni kaldır
+    const kalan = await Promise.all(m.koltuk.map(async (u: string) => ((await oyuncu(u))?.cip ?? 0) >= m.bahis));
+    const koltuk = m.koltuk.map((u: string, k: number) => kalan[k] ? u : null), isim = m.isim.map((n: string, k: number) => kalan[k] ? n : null);
+    await db.from('masalar').update({ koltuk, isim }).eq('id', m.id);
+    return false;
+  }
+  const cfg = { ...m.ayar, speed: 'normal', humans: [true, true, true, true], names: m.isim };
+  const out = run(null, () => M.newGame(cfg));
+  await db.from('masa_gizli').upsert({ masa: m.id, durum: { ...out.state, _v: 0 } });
+  m.surum = 0;
+  await kaydet(m, 0, out.state, out.G, out.ev, { durum: 'oynaniyor' });
+  return true;
+}
+
+// ---------- oyun bitti: çipleri dağıt ----------
+async function bitir(m: any, G: any) {
+  const { pay } = M.payouts(G.totals, m.bahis, !!m.ayar.team);
+  for (let k = 0; k < 4; k++) {
+    if (pay[k]) await cip(m.koltuk[k], pay[k]);
+    const p = await oyuncu(m.koltuk[k]);
+    if (p) await db.from('oyuncular').update({ oyun: p.oyun + 1, galibiyet: p.galibiyet + (pay[k] > m.bahis ? 1 : 0), xp: p.xp + 20 + (pay[k] > m.bahis ? 30 : 0) }).eq('id', p.id);
+  }
+  await db.from('masalar').update({ durum: 'bitti', sonuc: { toplam: G.totals, odeme: pay }, son_tarih: null }).eq('id', m.id);
+}
+
+// ---------- süre doldu: sırası gelen yerine otomatik oyna ----------
+function otoHamle(G: any) {
+  if (G.phase === 'over') { M.nextHand(); return; }
+  const i = G.turn; M.setMe(i);
+  const P = G.players[i];
+  if (G.phase === 'draw') M.hDraw('deck');
+  if (M.getG() !== G || G.phase !== 'discard' || G.turn !== i) return;
+  if (P.pend || (P.sideTile && !P.sideUsed)) M.hRegather();
+  if (P.sideTile && !P.sideUsed) { M.hReturnSide(); if (G.phase === 'draw') M.hDraw('deck'); }
+  if (G.phase !== 'discard' || G.turn !== i) return;
+  const hand = M.handOf(P);
+  const first = hand.find((t: any) => t.id === G.freshId) || hand[hand.length - 1];
+  for (const t of [first, ...hand]) { if (!t) continue; const r: any = M.hDiscard(t.id); if (G.turn !== i || G.phase === 'over' || (r && r.ok !== false)) return; }
+}
+
+// ---------- istekler ----------
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  const jwt = (req.headers.get('Authorization') || '').replace('Bearer ', '');
+  const { data: au } = await db.auth.getUser(jwt);
+  const uid = au?.user?.id;
+  if (!uid) return no('Giriş yapılmamış.', 401);
+  let b: any = {};
+  try { b = await req.json(); } catch { /* boş */ }
+
+  try {
+    switch (b.a) {
+      case 'giris': {
+        let p = await oyuncu(uid);
+        if (!p) { await db.from('oyuncular').insert({ id: uid, ad: guestName(), cip: M.START_CHIPS }); p = await oyuncu(uid); }
+        const { data: mas } = await db.from('masalar').select('id,durum').contains('koltuk', [uid]).in('durum', ['bekliyor', 'oynaniyor']).limit(1);
+        return ok({ oyuncu: p, masa: mas && mas[0] ? mas[0].id : null });
+      }
+      case 'hediye': {
+        const p = await oyuncu(uid); if (!p) return no('Oyuncu yok.');
+        if (p.hediye_gun === today()) return no('Bugünün hediyesini aldın.');
+        const gun = p.hediye_gun === yesterday() ? (p.hediye_seri % 7) + 1 : 1, amt = M.DAILY_STREAK[gun - 1];
+        await db.from('oyuncular').update({ hediye_gun: today(), hediye_seri: gun }).eq('id', uid);
+        const cipYeni = await cip(uid, amt);
+        return ok({ gun, amt, cip: cipYeni });
+      }
+      case 'masa_ac': {
+        const s = M.SALONS[b.salon]; if (!s) return no('Salon yok.');
+        const bahis = Math.round(+b.bahis);
+        if (!(bahis >= s.min && bahis <= s.max)) return no('Bahis bu salona uygun değil.');
+        const p = await oyuncu(uid); if (!p) return no('Oyuncu yok.');
+        if (p.cip < bahis) return no('Yeterli çipin yok.');
+        if (s.maxIn && p.cip > s.maxIn) return no(s.name + ' salonuna en fazla ' + s.maxIn + ' çiple girilebilir.');
+        const { data: var_ } = await db.from('masalar').select('id').contains('koltuk', [uid]).in('durum', ['bekliyor', 'oynaniyor']).limit(1);
+        if (var_ && var_.length) return no('Zaten bir masadasın.');
+        const { data: m, error } = await db.from('masalar').insert({ salon: b.salon, bahis, ayar: M.cleanCfg(b.salon, b.ayar), koltuk: [uid, null, null, null], isim: [p.ad, null, null, null] }).select('*').single();
+        if (error) return no(error.message);
+        return ok({ masa: m.id, koltuk: 0 });
+      }
+      case 'otur': {
+        const { m } = await masaOku(+b.masa); if (!m) return no('Masa bulunamadı.');
+        if (m.durum !== 'bekliyor') return no('Bu masada oyun başlamış.');
+        if (m.koltuk.includes(uid)) return ok({ masa: m.id, koltuk: m.koltuk.indexOf(uid) });
+        const p = await oyuncu(uid); if (!p) return no('Oyuncu yok.');
+        if (p.cip < m.bahis) return no('Yeterli çipin yok.');
+        const s = M.SALONS[m.salon]; if (s.maxIn && p.cip > s.maxIn) return no('Bu salon için çipin fazla.');
+        const { data: var_ } = await db.from('masalar').select('id').contains('koltuk', [uid]).in('durum', ['bekliyor', 'oynaniyor']).limit(1);
+        if (var_ && var_.length) return no('Zaten bir masadasın.');
+        let k = Number.isInteger(b.koltuk) && !m.koltuk[b.koltuk] ? b.koltuk : m.koltuk.findIndex((x: string | null) => !x);
+        if (k < 0) return no('Masa dolu.');
+        const koltuk = m.koltuk.slice(), isim = m.isim.slice(); koltuk[k] = uid; isim[k] = p.ad;
+        const { data: up } = await db.from('masalar').update({ koltuk, isim, surum: m.surum + 1 }).eq('id', m.id).eq('surum', m.surum).select('*');
+        if (!up || !up.length) return no('Koltuk az önce doldu, tekrar dene.');
+        if (koltuk.every(Boolean)) await baslat(up[0]);
+        return ok({ masa: m.id, koltuk: k });
+      }
+      case 'kalk': {
+        const { m } = await masaOku(+b.masa); if (!m) return ok({});
+        const k = m.koltuk.indexOf(uid); if (k < 0) return ok({});
+        if (m.durum === 'oynaniyor') return no('Oyun sürüyor. Oyun bitince kalkabilirsin.');
+        const koltuk = m.koltuk.slice(), isim = m.isim.slice(); koltuk[k] = null; isim[k] = null;
+        if (koltuk.every((x: string | null) => !x)) await db.from('masalar').delete().eq('id', m.id);
+        else await db.from('masalar').update({ koltuk, isim, surum: m.surum + 1 }).eq('id', m.id);
+        return ok({});
+      }
+      case 'hamle': {
+        if (!HAMLELER.has(b.ad)) return no('Geçersiz hamle.');
+        const { m, g } = await masaOku(+b.masa); if (!m || !g) return no('Masa bulunamadı.');
+        const seat = m.koltuk.indexOf(uid); if (seat < 0) return no('Bu masada değilsin.');
+        if (m.durum !== 'oynaniyor') return no('Oyun sürmüyor.');
+        const v = g.durum._v;
+        const out = run(g.durum, () => {
+          M.setMe(seat);
+          const G: any = M.getG(), P = G.players[seat];
+          // ıstaka dizilişi telefondan gelir (aynı taşlar olmak şartıyla)
+          if (Array.isArray(b.raf) && b.raf.length === P.slots.length) {
+            const byId = new Map(P.slots.filter(Boolean).map((t: any) => [t.id, t]));
+            const ids = b.raf.filter((x: unknown) => x !== null);
+            if (ids.length === byId.size && ids.every((id: number) => byId.has(id)) && new Set(ids).size === ids.length) P.slots = b.raf.map((id: number | null) => id === null ? null : byId.get(id));
+          }
+          return (M as any)[b.ad](...(Array.isArray(b.args) ? b.args : []));
+        });
+        if (!(await kaydet(m, v, out.state, out.G, out.ev))) return no('Masa az önce değişti, tekrar dene.');
+        const r: any = out.r || {};
+        if (out.G.finished) await bitir(m, out.G);
+        return ok({ r: { ok: r.ok !== false, msg: r.msg || '', kind: r.kind }, gorunum: M.viewFor(out.G, seat), surum: v + 1 });
+      }
+      case 'sure': {
+        const { m, g } = await masaOku(+b.masa); if (!m || !g || m.durum !== 'oynaniyor') return ok({});
+        if (!m.son_tarih || Date.now() < Date.parse(m.son_tarih) - 500) return ok({ bekle: true });
+        const v = g.durum._v;
+        const out = run(g.durum, () => otoHamle(M.getG()));
+        if (!(await kaydet(m, v, out.state, out.G, out.ev))) return ok({});
+        if (out.G.finished) await bitir(m, out.G);
+        return ok({});
+      }
+      default: return no('Bilinmeyen istek.');
+    }
+  } catch (e) {
+    return no('Sunucu hatası: ' + (e as Error).message, 500);
+  }
+});

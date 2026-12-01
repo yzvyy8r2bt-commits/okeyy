@@ -12,6 +12,8 @@ const H = {
 let G = null;
 let ME = 0;   // arayüzden (ya da sunucudan) hamle yapan koltuk; tek kişilik oyunda hep 0
 function setMe(i) { ME = i; }
+// Duyuru metni: tek kişilik oyunda "sen" ya da isim; sunucuda (4 insan) iki metin birden gider, telefon kendine göre seçer
+function youTxt(P, mine, theirs) { return G.cfg.humans ? { s: P.i, a: mine, b: theirs } : (P.human ? mine : theirs); }
 
 /* ---------- Kurulum ---------- */
 function newGame(cfg, opts) {
@@ -113,7 +115,7 @@ function announceGost(i) {
   t.gost = true; P.gostSaid = true; H.ev('gost', { i });
   if ((G.cfg.hands || 1) >= 4) addPenalty(P, 'gost', 'Gösterge ödülü', -10 * G.gosterge.n);   // göstergenin 10 katı silme: sadece 4 el ve üstü oyunlarda
   logEv(i, 'Gösterge bende');
-  H.toast((P.human ? 'Gösterge bende! ' + tileName(t) + ' çiftte her taşla eşleşir.' : P.name + ': Gösterge bende'), 'info');   // büyük duyuru masanın ortasında (H.ev gost)
+  H.toast(youTxt(P, 'Gösterge bende! ' + tileName(t) + ' çiftte her taşla eşleşir.', P.name + ': Gösterge bende'), 'info');   // büyük duyuru masanın ortasında (H.ev gost)
   H.render();
   return { ok: true, msg: 'Gösterge bende' };
 }
@@ -159,7 +161,7 @@ function awardRecord(P, kind, val) {
   G.rec[kind] = { by: P.i, val, entry: P.penLog[P.penLog.length - 1] };
   H.ev('record', { i: P.i, kind });
   logEv(P.i, 'REKOR: ' + val + (kind === 'seri' ? ' puan' : ' çift') + ' (−' + amt + ')');
-  H.toast((P.human ? 'Rekor ödülü senin: ' : P.name + ' rekor ödülünü aldı: ') + val + (kind === 'seri' ? ' puan' : ' çift') + ' (−' + amt + ')' + (cur ? ' · ' + G.players[cur.by].name + ' ödülü kaybetti' : ''), 'good');
+  { const rt = '' + val + (kind === 'seri' ? ' puan' : ' çift') + ' (−' + amt + ')' + (cur ? ' · ' + G.players[cur.by].name + ' ödülü kaybetti' : ''); H.toast(youTxt(P, 'Rekor ödülü senin: ' + rt, P.name + ' rekor ödülünü aldı: ' + rt), 'good'); }
   H.sfx('okey');
 }
 function addPenalty(P, kind, label, amt, tileId) {
@@ -190,7 +192,7 @@ function openCharge(P, tiles, kind, gate, pairs) {
   }
   if (!amt) return;
   logEv(P.i, V.name + ' oyuncusuna yandan alınan taşı ' + (gate === 'herTas' ? 'indirdiği' : 'açtığı') + ' için +' + amt + ' ceza');
-  H.toast((P.human ? 'Yandan aldığın taşı ' : P.name + ' yandan aldığı taşı ') + (gate === 'herTas' ? 'indirdi' : 'açtı') + ': ' + V.name + ' +' + amt + ' ceza', 'bad');
+  { const yt = (gate === 'herTas' ? 'indirdi' : 'açtı') + ': ' + V.name + ' +' + amt + ' ceza'; H.toast(youTxt(P, 'Yandan aldığın taşı ' + yt, P.name + ' yandan aldığı taşı ' + yt), 'bad'); }
   H.sfx('penalty');
 }
 // Elde (rakip eli dahil) taşın bir çiftte yer alabileceği çiftleri kur
@@ -370,8 +372,8 @@ function doDiscard(i, tile) {
   logEv(i, 'taş attı: ' + tileName(tile));
   if (wrong) {
     addPenalty(P, 'wrong', 'Yanlışa atma', 101, tile.id);
-    const who = P.human ? 'Yanlışa taş attın!' : P.name + ' yanlışa taş attı!';
-    H.toast(who + ' ' + tileName(tile) + ' masadaki bir pere işleniyordu. +101 ceza', 'bad');
+    const tail = ' ' + tileName(tile) + ' masadaki bir pere işleniyordu. +101 ceza';
+    H.toast(youTxt(P, 'Yanlışa taş attın!' + tail, P.name + ' yanlışa taş attı!' + tail), 'bad');
     H.banner('YANLIŞA TAŞ ATILDI', P.name + ' · +101 ceza', 'bad');
     H.sfx('penalty');
     logEv(i, 'YANLIŞA ATTI: ' + tileName(tile) + ' (+101 ceza)');
@@ -385,7 +387,7 @@ function doDiscard(i, tile) {
   }
   if (okeyThrow) {
     addPenalty(P, 'wrong', 'Okey attı', 101, tile.id);
-    H.toast((P.human ? 'Okey attın!' : P.name + ' okey attı!') + ' +101 ceza', 'bad');
+    H.toast(youTxt(P, 'Okey attın! +101 ceza', P.name + ' okey attı! +101 ceza'), 'bad');
     H.banner('OKEY ATILDI', P.name + ' · +101 ceza', 'bad');
     H.sfx('penalty');
     logEv(i, 'OKEY ATTI (+101 ceza)');
@@ -653,17 +655,17 @@ function swapOkey(i, m, idx, t, t2) {
   if (joker.gost && m.kind === 'pair') joker.fromPair = true;   // çiftten alınan gösterge ile seri açılamaz
   if (joker.gost) {
     logEv(i, 'göstergeyi aldı (' + tileName(t) + ' koydu)');
-    H.toast(G.players[i].human ? 'Göstergeyi aldın: çiftte her taşla eşleşir' : G.players[i].name + ' göstergeyi aldı', 'info');
+    H.toast(youTxt(G.players[i], 'Göstergeyi aldın: çiftte her taşla eşleşir', G.players[i].name + ' göstergeyi aldı'), 'info');
     return joker;
   }
   if (by !== i && G.cfg.team && by === (i + 2) % 4) {
     logEv(i, 'eşinin okeyini çaldı (ceza yok)');
-    H.toast((G.players[i].human ? 'Eşinin okeyini aldın: ceza yok' : G.players[i].name + ' eşinin okeyini aldı: ceza yok'), 'good');
+    H.toast(youTxt(G.players[i], 'Eşinin okeyini aldın: ceza yok', G.players[i].name + ' eşinin okeyini aldı: ceza yok'), 'good');
   } else if (by !== i && penOn('okeyCal')) {
     const V = G.players[by];
     addPenalty(V, 'okey', 'Okeyi çalındı', 101);
     logEv(i, V.name + ' oyuncusunun okeyini çaldı (+101 ceza)');
-    H.toast((G.players[i].human ? 'Okey çaldın: ' : G.players[i].name + ' okey çaldı: ') + V.name + ' +101 ceza', V.human ? 'bad' : 'good');
+    H.toast(youTxt(G.players[i], 'Okey çaldın: ' + V.name + ' +101 ceza', G.players[i].name + ' okey çaldı: ' + V.name + ' +101 ceza'), V.human && !G.cfg.humans ? 'bad' : 'good');
     H.sfx('penalty');
   }
   return joker;

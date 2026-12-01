@@ -1,0 +1,37 @@
+// Sunucudaki çip kuralları (telefondaki mobil/src/lobby.js ile aynı değerler — biri değişirse öbürü de değişmeli)
+const SALONS = [
+  { id: 'cayci', name: 'Çaycı', min: 1000, max: 10000, step: 1000, hands: [1], maxIn: 25000 },
+  { id: 'kahveci', name: 'Kahveci', min: 10000, max: 50000, step: 5000, hands: [1, 2], maxIn: 150000 },
+  { id: 'usta', name: 'Usta', min: 50000, max: 150000, step: 10000, hands: [1, 2, 4], maxIn: 1000000 },
+  { id: 'efsane', name: 'Efsane', min: 150000, max: 1000000, step: 50000, hands: [1, 2, 4, 8], maxIn: 10000000 },
+  { id: 'kral', name: 'Kral', min: 1000000, max: 100000000, step: 1000000, hands: [1, 2, 4, 8, 12] },
+];
+const START_CHIPS = 50000, TABLE_FEE = 0.07;
+const DAILY_STREAK = [10000, 15000, 20000, 25000, 30000, 35000, 50000];
+const TURN_SEC = 45, HAND_GAP_SEC = 10;
+// 1. ortadakinden (2.'nin iadesi düşüldükten sonra) kalanı alır, 2. bahsini geri alır, kazanandan %7 masa ücreti
+function payouts(totals, bet, team) {
+  const pot = bet * 4, pay = [0, 0, 0, 0], fee = [0, 0, 0, 0];
+  const cut = (i, amt) => { const f = Math.round(amt * TABLE_FEE); fee[i] = f; pay[i] = amt - f; };
+  if (team) {
+    const A = totals[0] + totals[2], B = totals[1] + totals[3];
+    if (A === B) return { pay: [bet, bet, bet, bet], fee };
+    (A < B ? [0, 2] : [1, 3]).forEach(i => cut(i, pot / 2));
+    return { pay, fee };
+  }
+  const order = [0, 1, 2, 3].sort((a, b) => totals[a] - totals[b]);
+  const best = totals[order[0]], firsts = order.filter(i => totals[i] === best);
+  if (firsts.length > 1) { firsts.forEach(i => cut(i, Math.round(pot / firsts.length))); return { pay, fee }; }
+  const rest = order.filter(i => totals[i] !== best), second = totals[rest[0]], seconds = rest.filter(i => totals[i] === second);
+  seconds.forEach(i => { pay[i] = Math.round(bet / seconds.length); });
+  cut(order[0], pot - bet);
+  return { pay, fee };
+}
+// masa ayarını güvenli hale getir (telefondan gelen veri)
+function cleanCfg(salon, a) {
+  const s = SALONS[salon]; a = a || {};
+  const pen = {}; for (const k of ['rekor', 'okeyCal', 'herTas', 'yanAc', 'gosterge']) pen[k] = !(a.pen && a.pen[k] === false);
+  if (pen.herTas) pen.yanAc = true;
+  return { mode: a.mode === 'klasik' ? 'klasik' : 'katlamali', hands: s.hands.includes(+a.hands) ? +a.hands : s.hands[0], team: !!a.team, hard: !!a.hard, pen };
+}
+if (typeof module !== 'undefined' && module.exports) module.exports = { SALONS, START_CHIPS, TABLE_FEE, DAILY_STREAK, TURN_SEC, HAND_GAP_SEC, payouts, cleanCfg };
