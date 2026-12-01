@@ -46,13 +46,17 @@ async function masaOku(id: number) {
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
 async function kaydet(m: any, eskiSurum: number, state: any, G: any, ev: Olay[], extra: Record<string, unknown> = {}) {
   const surum = eskiSurum + 1;
+  const prevKey = state._prevKey; delete state._prevKey;
   let olaylar = (state._ev || []).slice(), no = state._evno || 0;
   for (const e of ev) olaylar.push({ no: ++no, ...e });
   olaylar = olaylar.slice(-40);
-  const { data: up, error } = await db.from('masa_gizli').update({ durum: { ...state, _v: surum, _ev: olaylar, _evno: no } }).eq('masa', m.id).eq('durum->>_v', String(eskiSurum)).select('masa');
+  // süre sadece sıra değişince (ya da el açma/işleme ile turda bir kez) baştan başlar; taş çekmek süreyi sıfırlamaz
+  const key = (x: any) => x ? [x.handNo, x.turnNo, x.clk || 0, x.phase === 'over' ? 1 : 0, x.finished ? 1 : 0].join(':') : '';
+  const dl = prevKey && state._dl && prevKey === key(G) ? state._dl : sonTarih(G);
+  const { data: up, error } = await db.from('masa_gizli').update({ durum: { ...state, _v: surum, _ev: olaylar, _evno: no, _dl: dl } }).eq('masa', m.id).eq('durum->>_v', String(eskiSurum)).select('masa');
   if (error || !up || !up.length) return false;   // başka bir istek önce davrandı
   const views = [0, 1, 2, 3].map(k => ({ koltuk: k, oyuncu: m.koltuk[k], gorunum: M.viewFor(G, k) }));
-  const head = { olaylar, olay_no: no, son_tarih: sonTarih(G), ...extra };
+  const head = { olaylar, olay_no: no, son_tarih: dl, ...extra };
   const w = db.rpc('gorunum_yaz', { p_masa: m.id, p_surum: surum, p_views: views, p_head: head }).then(() => {});
   if (typeof EdgeRuntime !== 'undefined' && EdgeRuntime.waitUntil) EdgeRuntime.waitUntil(w); else await w;
   return true;
@@ -190,6 +194,7 @@ Deno.serve(async (req) => {
         const seat = m.koltuk.indexOf(uid); if (seat < 0) return no('Bu masada değilsin.');
         if (m.durum !== 'oynaniyor') return no('Oyun sürmüyor.');
         const v = g.durum._v;
+        const k0 = [g.durum.handNo, g.durum.turnNo, g.durum.clk || 0, g.durum.phase === 'over' ? 1 : 0, g.durum.finished ? 1 : 0].join(':');
         const out = run(g.durum, () => {
           M.setMe(seat);
           const G: any = M.getG(), P = G.players[seat];
@@ -202,14 +207,15 @@ Deno.serve(async (req) => {
           if (b.ad === 'announceGost') return M.announceGost(seat);
           return (M as any)[b.ad](...(Array.isArray(b.args) ? b.args : []));
         });
-        if (!(await kaydet(m, v, out.state, out.G, out.ev))) return no('Masa az önce değişti, tekrar dene.');
+        if (!(await kaydet(m, v, { ...out.state, _prevKey: k0 }, out.G, out.ev))) return no('Masa az önce değişti, tekrar dene.');
         const r: any = out.r || {};
         if (out.G.finished) await bitir(m, out.G);
         return ok({ r: { ok: r.ok !== false, msg: r.msg || '', kind: r.kind }, tile: r.tile ? r.tile.id : undefined, gorunum: M.viewFor(out.G, seat), surum: v + 1 });
       }
       case 'sure': {
         const { m, g } = await masaOku(+b.masa); if (!m || !g || m.durum !== 'oynaniyor') return ok({});
-        if (!m.son_tarih || Date.now() < Date.parse(m.son_tarih) - 500) return ok({ bekle: true });
+        const sonT = g.durum._dl || m.son_tarih;
+        if (!sonT || Date.now() < Date.parse(sonT) - 500) return ok({ bekle: true });
         const v = g.durum._v;
         const out = run(g.durum, () => otoHamle(M.getG()));
         if (!(await kaydet(m, v, out.state, out.G, out.ev))) return ok({});
