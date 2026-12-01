@@ -39,6 +39,8 @@ function applyView(view, surum) {
   const g = G(), S = g.players[0].slots;
   if (old && S) {
     const byId = new Map(S.filter(Boolean).map(t => [t.id, t]));
+    // telefonda tutulan taş işaretleri (ters çevrilmiş okey vb.) yeni görünüme taşınır
+    old.forEach(t => { const n = t && byId.get(t.id); if (n) { if ('mark' in t) n.mark = t.mark; if (t._am) n._am = t._am; } });
     const out = new Array(S.length).fill(null), used = new Set();
     old.forEach((t, k) => { if (t && byId.has(t.id)) { out[k] = byId.get(t.id); used.add(t.id); } });
     S.forEach((t, k) => { if (t && !used.has(t.id)) { const j = out[k] ? out.findIndex(x => !x) : k; if (j >= 0) out[j] = t; used.add(t.id); } });
