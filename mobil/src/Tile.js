@@ -32,6 +32,9 @@ export default function TileFace({ tile, w, h, fs, mark, glow, gb, blank, hw }) 
     <View style={{ width: w, height: h }}>
       <View style={[styles.lip, { borderRadius: r, top: lip }]} />
       <View style={[styles.face, { borderRadius: r, bottom: lip }, glow && styles.glow, blank && { backgroundColor: '#f6f6f9', borderColor: '#c9c9d2' }]}>
+        {/* fildişi parlaklık: üstte açık, altta hafif gölge */}
+        <View pointerEvents="none" style={styles.sheen} />
+        <View pointerEvents="none" style={styles.shade} />
         {blank ? null : tile.fake ? <FakeIcon s={fs * 0.9} /> : (
           <>
             {/* yazı tipinin doğal satır yüksekliği korunur; üst/alt boşluk eksi kenar boşluğuyla
@@ -92,6 +95,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#f8f0dc', borderWidth: 1, borderColor: '#bfae85',
     alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
   },
+  sheen: { position: 'absolute', left: 0, right: 0, top: 0, height: '42%', backgroundColor: 'rgba(255,255,255,0.38)' },
+  shade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '22%', backgroundColor: 'rgba(120,90,40,0.10)' },
   glow: { borderWidth: 2, borderColor: '#62c8ff' },
   hot: { borderWidth: 2, borderColor: '#ffbb33' },
   num: { fontFamily: NUM_FONT, fontWeight: '800', letterSpacing: -0.5, includeFontPadding: false, textAlign: 'center' },
