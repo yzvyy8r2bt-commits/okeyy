@@ -8,7 +8,7 @@ const URL = Deno.env.get('SUPABASE_URL')!;
 const SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const db = createClient(URL, SERVICE, { auth: { persistSession: false } });
 
-const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Content-Type': 'application/json' };
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-region', 'Content-Type': 'application/json' };
 const ok = (o: unknown) => new Response(JSON.stringify({ ok: true, ...(o as object) }), { headers: CORS });
 const no = (msg: string, code = 200) => new Response(JSON.stringify({ ok: false, msg }), { status: code, headers: CORS });
 
