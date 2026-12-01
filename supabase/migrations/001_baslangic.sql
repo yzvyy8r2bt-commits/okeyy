@@ -15,7 +15,7 @@ create table if not exists public.oyuncular (
 );
 alter table public.oyuncular enable row level security;
 drop policy if exists "kendi kaydini okur" on public.oyuncular;
-create policy "kendi kaydini okur" on public.oyuncular for select to authenticated using (id = auth.uid());
+create policy "kendi kaydini okur" on public.oyuncular for select to authenticated using (id = (select auth.uid()));
 
 create table if not exists public.masalar (
   id bigserial primary key,
@@ -54,9 +54,10 @@ create table if not exists public.masa_gorunum (
   surum int not null,
   primary key (masa, koltuk)
 );
+create index if not exists masa_gorunum_oyuncu on public.masa_gorunum (oyuncu);
 alter table public.masa_gorunum enable row level security;
 drop policy if exists "kendi gorunumunu okur" on public.masa_gorunum;
-create policy "kendi gorunumunu okur" on public.masa_gorunum for select to authenticated using (oyuncu = auth.uid());
+create policy "kendi gorunumunu okur" on public.masa_gorunum for select to authenticated using (oyuncu = (select auth.uid()));
 
 -- çip değişikliği tek adımda ve eksiye düşmeden
 create or replace function public.cip_degistir(kim uuid, miktar bigint) returns bigint
