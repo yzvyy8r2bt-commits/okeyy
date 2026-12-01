@@ -1,7 +1,8 @@
 // Kahve Usulü 101 Okey — App Store / Play Store sürümü (Expo)
 // Masa düzeni web sürümüyle birebir: tüm ölçüler u = ekran yüksekliği / 100
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, ScrollView, useWindowDimensions, Modal, Animated, AppState, TextInput, Platform } from 'react-native';
+import { View, Text, Pressable, StyleSheet, ScrollView, useWindowDimensions, Modal, Animated, AppState, TextInput, Platform, Image } from 'react-native';
+import { DOKU } from './src/media';
 import { StatusBar } from 'expo-status-bar';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -462,7 +463,12 @@ function Mat({ u, title, limit, side, children, style }) {
   return (
     <View onLayout={e => setSz({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
       style={[styles.mat, { borderRadius: 2.2 * u, borderWidth: 0.5 * u }, style]}>
-      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden', borderRadius: 1.8 * u }]}>{lines}</View>
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden', borderRadius: 1.8 * u }]}>
+        <Image source={DOKU.cuha} resizeMode="repeat" style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} />
+        <View style={[StyleSheet.absoluteFill, { borderRadius: 1.8 * u, borderWidth: 0.25 * u, borderColor: 'rgba(255,214,140,0.28)' }]} />
+        <View style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 2.4 * u, backgroundColor: 'rgba(0,0,0,0.18)' }} />
+        {lines}
+      </View>
       <Text allowFontScaling={false} style={[styles.matTitle, { top: 0.6 * u, right: 1.2 * u, fontSize: 1.7 * u }]}>{title}</Text>
       {limit ? (   // açma limiti: masanın üst kenarına oturan yuvarlak rozet; taşların başladığı yerin üstünde kalır
         <View pointerEvents="none" style={[styles.limWrap, { top: -2.6 * u, left: 1.6 * u, flexDirection: 'column' }]}>
@@ -1110,7 +1116,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
   return (
     <View style={[styles.root, { paddingTop: pad.t, paddingRight: pad.r, paddingBottom: pad.b, paddingLeft: pad.l }]}>
       <StatusBar hidden />
-      <View pointerEvents="none" style={styles.glowBg} />
+      <Image pointerEvents="none" source={DOKU.masa} resizeMode="cover" style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} />
       <BigFlash u={u} msg={big} />
       <ChatBubble u={u} text={bubbles[2]} style={{ top: 10 * u, alignSelf: 'center', left: '38%' }} />
       <ChatBubble u={u} text={bubbles[3]} style={{ top: 22 * u, left: Math.max(ins.left, 2 * u) + 20 * u }} />
@@ -1732,13 +1738,13 @@ const styles = StyleSheet.create({
   nm: { color: C.ink, fontWeight: '800', maxWidth: '100%' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
   shelf: { flex: 1, alignSelf: 'stretch', borderTopWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.12)' },
-  mat: { backgroundColor: '#0f3036', borderColor: '#07181b' },
+  mat: { backgroundColor: '#145a3c', borderColor: '#2b140a', shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 4 },
   limWrap: { position: 'absolute', zIndex: 5, flexDirection: 'row', alignItems: 'center' },
   limPill: { backgroundColor: '#24489c', borderColor: '#a9c2ff', alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 4, shadowOffset: { width: 0, height: 2 } },
   limTip: { backgroundColor: '#a9c2ff', transform: [{ rotate: '45deg' }], zIndex: -1 },
-  gridV: { position: 'absolute', top: 0, bottom: 0, width: 1, backgroundColor: 'rgba(120,235,215,0.075)' },
-  gridH: { position: 'absolute', left: 0, right: 0, height: 1, backgroundColor: 'rgba(120,235,215,0.075)' },
-  matTitle: { position: 'absolute', fontWeight: '800', letterSpacing: 2, color: 'rgba(190,240,232,0.28)' },
+  gridV: { position: 'absolute', top: 0, bottom: 0, width: 1, backgroundColor: 'rgba(255,255,255,0.035)' },
+  gridH: { position: 'absolute', left: 0, right: 0, height: 1, backgroundColor: 'rgba(255,255,255,0.035)' },
+  matTitle: { position: 'absolute', fontWeight: '800', letterSpacing: 2, color: 'rgba(255,236,190,0.35)' },
   lim: { position: 'absolute', zIndex: 2, backgroundColor: 'rgba(0,0,0,0.4)', borderWidth: 1, borderColor: 'rgba(255,187,51,0.5)' },
   melds: { flexDirection: 'row', flexWrap: 'wrap', alignContent: 'flex-start' },
   meld: { flexDirection: 'row', backgroundColor: 'rgba(0,0,0,0.3)' },

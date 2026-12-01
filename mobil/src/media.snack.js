@@ -8,3 +8,5 @@ export const GIFT_IMG = {};
 for (const g of ['altin-kolye', 'altin-semaver', 'ayran', 'baklava', 'biberon', 'bordo-mavi-forma', 'boza', 'cay', 'cicek-buketi', 'damatlik', 'domates', 'dondurma', 'dort-yaprakli-yonca', 'elmas-bardakta-cay', 'elmas-okey-tasi', 'fotr-sapka', 'gazoz', 'gelinlik', 'gul', 'gunes-gozlugu', 'ihlamur', 'kahvehane-tapusu', 'kalp', 'kaplumbaga', 'kirmizi-beyaz-forma', 'kirmizi-yesil-forma', 'kol-saati', 'kumpir', 'kupa', 'limonata', 'lokum', 'luks-otomobil', 'luks-yat', 'madalya', 'maden-suyu', 'mendil', 'menengic-kahvesi', 'nazar-boncugu', 'palyaco', 'papyon', 'pirlanta', 'salep', 'salgam', 'salyangoz', 'sari-kirmizi-forma', 'sari-lacivert-forma', 'simit', 'siyah-beyaz-forma', 'tac', 'terlik', 'tespih', 'tost', 'turk-kahvesi', 'uyku', 'yesil-beyaz-forma', 'yildiz', 'yuzuk']) GIFT_IMG[g] = { uri: B + 'gifts/' + g + '.png' };
 // Expo Go denemesi: geliştiricinin (senin) misafir adı
 export const DEV_NAME = 'C331903';
+
+export const DOKU = { cuha: { uri: B + 'doku/cuha.png' }, ahsap: { uri: B + 'doku/ahsap.png' }, masa: { uri: B + 'doku/masa_arka.jpg' }, lobi: { uri: B + 'doku/lobi_arka.jpg' } };

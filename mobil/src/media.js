@@ -71,3 +71,11 @@ export const GIFT_IMG = {
   'yuzuk': require('../assets/gifts/yuzuk.png'),
 };
 export const DEV_NAME = null;   // mağaza sürümünde herkes kendi rastgele adını alır
+
+// Dokular: masa çuhası, ahşap ıstaka, arka planlar (sunucu/dokular.py ile üretildi)
+export const DOKU = {
+  cuha: require('../assets/doku/cuha.png'),
+  ahsap: require('../assets/doku/ahsap.png'),
+  masa: require('../assets/doku/masa_arka.jpg'),
+  lobi: require('../assets/doku/lobi_arka.jpg'),
+};

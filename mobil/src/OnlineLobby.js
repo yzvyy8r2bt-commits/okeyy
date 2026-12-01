@@ -1,10 +1,11 @@
 // Çevrimiçi lobi (deneme): gerçek oyuncuların masaları sunucudan gelir.
 // Masa aç, boş koltuğa otur, 4 kişi olunca oyun başlar. Çipler sunucuda tutulur.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { View, Text, Pressable, ScrollView, StyleSheet, Image } from 'react-native';
 import { C, Btn, Toggle, Coin, NUM_FONT, Sheet, cyc } from './ui';
 import * as L from './lobby';
 import * as N from './net';
+import { DOKU } from './media';
 
 const fmt = n => L.chipFmt(n || 0);
 const PENS = [['rekor', 'Rekorlu'], ['okeyCal', 'Okey çalma cezası'], ['herTas', 'Her taş cezalı'], ['yanAc', 'Yandan açma cezalı'], ['gosterge', 'Gösterge']];
@@ -128,6 +129,7 @@ export default function OnlineLobby({ u, ins, onBack, onStart, set }) {
   );
   return (
     <View style={[st.root, { paddingLeft: padX, paddingRight: padX, paddingTop: Math.max(ins.top, 1.4 * u) }]}>
+      <Image pointerEvents="none" source={DOKU.lobi} resizeMode="cover" style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} />
       {/* üst şerit */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1.6 * u, minHeight: 8 * u }}>
         <Btn u={u} sm label="‹ Geri" onPress={onBack} />

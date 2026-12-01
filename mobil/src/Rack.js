@@ -1,10 +1,11 @@
 // Istaka: 2 sıra x 15 yuva. Dokunmayı telefonun yerel jest sistemi (gesture-handler)
 // yakalar; taşın konumu React'i yeniden çizmeden doğrudan güncellenir.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { View, StyleSheet, Animated, Easing } from 'react-native';
+import { View, StyleSheet, Animated, Easing, Image } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { tick } from './feel';
 import TileFace, { TileBack } from './Tile';
+import { DOKU } from './media';
 
 export const COLS = 15;
 export const ROWS = 2;
@@ -201,6 +202,7 @@ export default function Rack({ slots, geom, ver, marks, freshId, gbId, gbShow, h
   });
   return (
     <View style={[styles.rack, { width: g.width, height: g.height, borderRadius: 2.2 * g.u, borderWidth: 0.35 * g.u }, myTurn && styles.rackOn]}>
+      <Image pointerEvents="none" source={DOKU.ahsap} resizeMode="repeat" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, borderRadius: 1.9 * g.u }} />
       <View style={[styles.rim, { height: 0.35 * g.u, borderTopLeftRadius: 2.2 * g.u, borderTopRightRadius: 2.2 * g.u }]} />
       {rows}
       {holes}
@@ -212,10 +214,10 @@ export default function Rack({ slots, geom, ver, marks, freshId, gbId, gbShow, h
 }
 
 const styles = StyleSheet.create({
-  rack: { backgroundColor: '#43203a', borderColor: '#1b0a17', shadowColor: '#000', shadowOpacity: 0.55, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } },
+  rack: { backgroundColor: '#4a2412', borderColor: '#1e0c05', shadowColor: '#000', shadowOpacity: 0.55, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } },
   rackOn: { borderColor: '#ffbb33', shadowColor: '#ffbb33', shadowOpacity: 0.45, shadowRadius: 12, shadowOffset: { width: 0, height: 0 } },
   rim: { position: 'absolute', left: 0, right: 0, top: 0, backgroundColor: 'rgba(255,187,51,0.45)' },
-  row: { position: 'absolute', backgroundColor: 'rgba(14,4,12,0.55)' },
+  row: { position: 'absolute', backgroundColor: 'rgba(22,8,2,0.55)', borderBottomWidth: 1, borderBottomColor: 'rgba(255,200,140,0.18)' },
   hole: { position: 'absolute', backgroundColor: 'rgba(0,0,0,0.25)' },
   tileWrap: {
     position: 'absolute', left: 0, top: 0,
