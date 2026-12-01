@@ -683,6 +683,8 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
   const [, setTick] = useState(0);
   const [rackVer, setRackVer] = useState(0);
   const [midBox, setMidBox] = useState(null), [rackX, setRackX] = useState(0);
+  const [seriBox, setSeriBox] = useState(null), [pairBox, setPairBox] = useState(null);   // per alanlarının boyu
+  const msRef = useRef({ hand: null, s: 0, p: 0 });
   const [toasts, setToasts] = useState([]);
   const [statusMsg, setStatusMsg] = useState(null);
   const [statusKind, setStatusKind] = useState('bad');
@@ -940,8 +942,8 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
         const m = g.table.find(mm => String(mm.id) === ids[k]);
         if (!m) return;
         // okeyin (ya da göstergenin) üstüne bırakıldıysa: okeyi çal
-        const ms = 0.74, step = (4.7 + 0.15) * u * ms, r = rects[k];
-        const idx = Math.max(0, Math.min(m.items.length - 1, Math.floor((x - r.x - 0.35 * u * ms) / step)));
+        const r = rects[k], step = r.w / Math.max(1, m.items.length);   // taş boyu ne olursa olsun ölçülen genişlikten
+        const idx = Math.max(0, Math.min(m.items.length - 1, Math.floor((x - r.x) / step)));
         const it = m.items[idx];
         // 1) tam okeyin (göstergenin) üstüne bırakıldıysa: okeyi al
         if (it && (it.t.wild || it.t.gost) && E.canSwapAt(m, idx, tile)) { feedback(act('hSwap', tile.id, m.id, idx)); return; }
@@ -1111,8 +1113,29 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
     L.taskGame(L.SALONS[table.salon].id, net > 0, gg.cfg);
     setSettle({ r, net, up });
   };
-  const ms = 0.74;
   const series = g.table.filter(m => m.kind === 'series'), pairs = g.table.filter(m => m.kind === 'pair');
+  // masadaki taş boyu: yer oldukça büyük (4 kademe). El içinde sadece küçülür, büyüyüp küçülüp kaymaz; yeni elde baştan.
+  const LV = [1.12, 0.96, 0.84, 0.74];
+  const meldW = (n, k) => n * 4.7 * u * k + (n - 1) * 0.15 * u * k + 2 * 0.35 * u * k + 0.6 * u;
+  const meldH = k => 6.5 * u * k + 2 * 0.35 * u * k + 0.6 * u;
+  const fitS = k => {
+    if (!seriBox) return false;
+    const W = seriBox.w - 2.4 * u, H = seriBox.h - 3.4 * u - 1.2 * u;
+    let rows = 1, x = 0;
+    for (const m of series) { const w = meldW(m.items.length, k); if (x && x + 1.2 * u * k + w > W) { rows++; x = w; } else x += (x ? 1.2 * u * k : 0) + w; }
+    return rows * meldH(k) + (rows - 1) * u * k <= H;
+  };
+  const fitP = k => {
+    if (!pairBox) return false;
+    const rows = Math.max(7, Math.ceil(pairs.length / 3));
+    return meldW(2, k) <= pairBox.w / 3 - 0.4 * u && rows * meldH(k) + (rows - 1) * 0.8 * u * k <= pairBox.h - 4.2 * u;
+  };
+  const mz = msRef.current;
+  if (mz.hand !== g.handNo + ':' + g.epoch) { mz.hand = g.handNo + ':' + g.epoch; mz.s = 0; mz.p = 0; }
+  const pickLv = (fit, cur) => { for (let i = cur; i < LV.length; i++) if (fit(LV[i])) return i; return LV.length - 1; };
+  if (seriBox) mz.s = pickLv(fitS, mz.s);
+  if (pairBox) mz.p = pickLv(fitP, mz.p);
+  const ms = seriBox ? LV[mz.s] : 0.74, msP = pairBox ? LV[mz.p] : 0.74;
 
   return (
     <View style={[styles.root, { paddingTop: pad.t, paddingRight: pad.r, paddingBottom: pad.b, paddingLeft: pad.l }]}>
@@ -1153,7 +1176,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
           <SidePlate u={u} i={3} g={g} bet={betFx} cur={giftOf(3)} onGift={() => setGiftFor(3)} onInfo={() => setInfoFor(3)} />
         </View>
         <Mat u={u} title="SERİ PERLER" limit={kat ? String(GM.seriesNeed(P.opened ? -1 : 0)) : null} side="left" style={{ flex: 1, zIndex: 3 }}>
-          <ScrollView style={{ marginBottom: 4.4 * u }} contentContainerStyle={[styles.melds, { padding: 1.2 * u, paddingTop: 3.4 * u, rowGap: u * ms, columnGap: 1.2 * u * ms }]}>
+          <ScrollView onLayout={e => { const { width: w, height: h } = e.nativeEvent.layout; if (!seriBox || Math.abs(seriBox.w - w) > 2 || Math.abs(seriBox.h - h) > 2) setSeriBox({ w, h }); }} style={{ marginBottom: 4.4 * u }} contentContainerStyle={[styles.melds, { padding: 1.2 * u, paddingTop: 3.4 * u, rowGap: u * ms, columnGap: 1.2 * u * ms }]}>
             {series.length ? series.map(m => <MeldView key={m.id} u={u} m={m} ms={ms} setRef={setMeldRef} over={over === String(m.id)} />)
               : <Text allowFontScaling={false} style={[styles.emptyNote, { fontSize: 2.6 * u }]}>Masada henüz açılmış seri per yok.</Text>}
           </ScrollView>
@@ -1172,12 +1195,12 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
           {/* çiftler üç sütunda: her sütun yukarıdan aşağı dolar */}
           <View pointerEvents="none" style={{ position: 'absolute', top: 3 * u, bottom: u, left: '33.3%', width: 1, backgroundColor: 'rgba(255,255,255,0.14)' }} />
           <View pointerEvents="none" style={{ position: 'absolute', top: 3 * u, bottom: u, left: '66.6%', width: 1, backgroundColor: 'rgba(255,255,255,0.14)' }} />
-          <ScrollView contentContainerStyle={{ flexDirection: 'row', paddingTop: 3.4 * u, paddingBottom: 0.8 * u }}>
+          <ScrollView onLayout={e => { const { width: w, height: h } = e.nativeEvent.layout; if (!pairBox || Math.abs(pairBox.w - w) > 2 || Math.abs(pairBox.h - h) > 2) setPairBox({ w, h }); }} contentContainerStyle={{ flexDirection: 'row', paddingTop: 3.4 * u, paddingBottom: 0.8 * u }}>
             {[0, 1, 2].map(c => {
               const cap = Math.max(7, Math.ceil(pairs.length / 3));
               return (
-                <View key={c} style={{ width: '33.33%', alignItems: 'center', gap: 0.8 * u * ms }}>
-                  {pairs.slice(c * cap, (c + 1) * cap).map(m => <MeldView key={m.id} u={u} m={m} ms={ms} setRef={setMeldRef} over={over === String(m.id)} />)}
+                <View key={c} style={{ width: '33.33%', alignItems: 'center', gap: 0.8 * u * msP }}>
+                  {pairs.slice(c * cap, (c + 1) * cap).map(m => <MeldView key={m.id} u={u} m={m} ms={msP} setRef={setMeldRef} over={over === String(m.id)} />)}
                 </View>
               );
             })}
