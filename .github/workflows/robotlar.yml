@@ -1,0 +1,16 @@
+name: Robot oyuncular (deneme)
+on:
+  workflow_dispatch:
+    inputs:
+      salon: { description: 'Salon (0 Çaycı, 1 Kahveci, 2 Usta...)', default: '1' }
+      kac: { description: 'Kaç robot (1-3)', default: '2' }
+      masa: { description: 'Masa no (boşsa en yeni bekleyen masa)', default: '' }
+jobs:
+  oyna:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: node test/robot.js ${{ github.event.inputs.salon }} ${{ github.event.inputs.kac }} ${{ github.event.inputs.masa }}
