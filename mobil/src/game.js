@@ -425,7 +425,7 @@ function finishHand(winner, info) {
     no: G.hands.length + 1, kind: elden && okey ? 'elden+okey' : elden ? 'elden' : okey ? 'okey' : 'normal',
     winner, mult, cift, tags, draw: false, per: res,
     title: W.name + ' eli bitirdi',
-    penalties: G.players.map(p => p.penalty)
+    penalties: G.players.map(p => p.penalty), opened: G.players.map(p => !!p.opened)
   };
   G.hands.push(rec);
   res.forEach((r, i) => { G.totals[i] += r.total; });
@@ -444,7 +444,7 @@ function endHandDraw() {
   const res = scoreHand(G.players.map(p => ({ opened: p.opened, cift: p.openKind === 'cift', hand: handOf(p), penLog: p.penLog })), null, { draw: true });
   const rec = {
     no: G.hands.length + 1, kind: 'draw', winner: null, mult: 1, tags: ['Taşlar bitti'], draw: true, per: res,
-    title: 'Taşlar bitti, kimse bitiremedi', penalties: G.players.map(p => p.penalty)
+    title: 'Taşlar bitti, kimse bitiremedi', penalties: G.players.map(p => p.penalty), opened: G.players.map(p => !!p.opened)
   };
   G.hands.push(rec);
   res.forEach((r, i) => { G.totals[i] += r.total; });
@@ -453,6 +453,8 @@ function endHandDraw() {
   H.render();
   H.handEnd(rec, G.hands.length >= G.cfg.hands);
 }
+// oyun boyunca elini en az bir kez açanlar (çip dağıtımı için)
+function everOpened() { return [0, 1, 2, 3].map(i => G.hands.some(h => h.opened && h.opened[i])); }
 function nextHand() {
   if (G.hands.length >= G.cfg.hands) { G.finished = true; H.gameEnd(); return; }
   G.handNo++;
@@ -1141,6 +1143,6 @@ function linkState(g) {
 function importState(str) { G = linkState(typeof str === 'string' ? JSON.parse(str) : str); return G; }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { H, setMe, getMe: () => ME, exportState, importState, newGame, nextHand, getG: () => G, startHand, hDraw, hOpen, hProcess, hSwap, hProcessPairs, hProcessAll, hLay, canPairLay, hRegather, hReturnSide, hDiscard, hArrange, hMove, hInsert,
+  module.exports = { H, everOpened, setMe, getMe: () => ME, exportState, importState, newGame, nextHand, getG: () => G, startHand, hDraw, hOpen, hProcess, hSwap, hProcessPairs, hProcessAll, hLay, canPairLay, hRegather, hReturnSide, hDiscard, hArrange, hMove, hInsert,
     doDiscard, finishHand, endHandDraw, openSeries, openPairs, addPairs, layMelds, takeSide, drawFromDeck, announceGost, canAnnounce, isGostTwin, openCharge, botTurn, continueFlow, seriesNeed, pairsNeed, handOf, advanceTurn };
 }

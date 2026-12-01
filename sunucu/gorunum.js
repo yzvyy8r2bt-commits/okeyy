@@ -11,7 +11,7 @@ function viewFor(G, seat) {
   V.cfg.names = turnArr(V.cfg.names); V.cfg.humans = turnArr(V.cfg.humans);
   V.turn = rot(V.turn); V.starter = rot(V.starter); V.startOff = 0;
   V.totals = turnArr(V.totals);
-  V.hands = (V.hands || []).map(h => Object.assign(h, { winner: h.winner === null ? null : rot(h.winner), per: turnArr(h.per), penalties: turnArr(h.penalties) }));
+  V.hands = (V.hands || []).map(h => Object.assign(h, { winner: h.winner === null ? null : rot(h.winner), per: turnArr(h.per), penalties: turnArr(h.penalties), opened: turnArr(h.opened) }));
   if (V.rec) for (const k of ['seri', 'cift']) if (V.rec[k]) V.rec[k] = { by: rot(V.rec[k].by), val: V.rec[k].val };
   V.deck = ph(G.deck.length, 1000);
   V.table = V.table.map(m => Object.assign(m, { owner: rot(m.owner), lim: m.lim ? Object.assign(m.lim, { by: rot(m.lim.by) }) : m.lim }));

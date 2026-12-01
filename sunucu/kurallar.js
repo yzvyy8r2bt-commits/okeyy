@@ -10,7 +10,7 @@ const START_CHIPS = 50000, TABLE_FEE = 0.07;
 const DAILY_STREAK = [10000, 15000, 20000, 25000, 30000, 35000, 50000];
 const TURN_SEC = 45, HAND_GAP_SEC = 10;
 // 1. ortadakinden (2.'nin iadesi düşüldükten sonra) kalanı alır, 2. bahsini geri alır, kazanandan %7 masa ücreti
-function payouts(totals, bet, team) {
+function payouts(totals, bet, team, opened) {   // opened: oyun boyunca elini en az bir kez açan oyuncular
   const pot = bet * 4, pay = [0, 0, 0, 0], fee = [0, 0, 0, 0];
   const cut = (i, amt) => { const f = Math.round(amt * TABLE_FEE); fee[i] = f; pay[i] = amt - f; };
   if (team) {
@@ -21,6 +21,11 @@ function payouts(totals, bet, team) {
   }
   const order = [0, 1, 2, 3].sort((a, b) => totals[a] - totals[b]);
   const best = totals[order[0]], firsts = order.filter(i => totals[i] === best);
+  // sadece birinci elini açtıysa ve açamayan üç kişi eşit kaldıysa (kimse ceza yemediyse) ortadakinin hepsi birincinin
+  if (opened && firsts.length === 1 && opened.filter(Boolean).length === 1 && opened[order[0]]) {
+    const rest = order.slice(1);
+    if (rest.every(i => totals[i] === totals[rest[0]])) { cut(order[0], pot); return { pay, fee }; }
+  }
   if (firsts.length > 1) { firsts.forEach(i => cut(i, Math.round(pot / firsts.length))); return { pay, fee }; }
   const rest = order.filter(i => totals[i] !== best), second = totals[rest[0]], seconds = rest.filter(i => totals[i] === second);
   seconds.forEach(i => { pay[i] = Math.round(bet / seconds.length); });

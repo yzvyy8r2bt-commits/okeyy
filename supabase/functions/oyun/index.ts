@@ -98,7 +98,7 @@ async function baslat(m: any) {
 
 // ---------- oyun bitti: çipleri dağıt ----------
 async function bitir(m: any, G: any) {
-  const { pay, fee } = M.payouts(G.totals, m.bahis, !!m.ayar.team);
+  const { pay, fee } = M.payouts(G.totals, m.bahis, !!m.ayar.team, M.everOpened());
   for (let k = 0; k < 4; k++) {
     if (pay[k]) await cip(m.koltuk[k], pay[k]);
     const p = await oyuncu(m.koltuk[k]);

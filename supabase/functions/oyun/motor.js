@@ -926,7 +926,7 @@ function finishHand(winner, info) {
     no: G.hands.length + 1, kind: elden && okey ? 'elden+okey' : elden ? 'elden' : okey ? 'okey' : 'normal',
     winner, mult, cift, tags, draw: false, per: res,
     title: W.name + ' eli bitirdi',
-    penalties: G.players.map(p => p.penalty)
+    penalties: G.players.map(p => p.penalty), opened: G.players.map(p => !!p.opened)
   };
   G.hands.push(rec);
   res.forEach((r, i) => { G.totals[i] += r.total; });
@@ -945,7 +945,7 @@ function endHandDraw() {
   const res = scoreHand(G.players.map(p => ({ opened: p.opened, cift: p.openKind === 'cift', hand: handOf(p), penLog: p.penLog })), null, { draw: true });
   const rec = {
     no: G.hands.length + 1, kind: 'draw', winner: null, mult: 1, tags: ['Taşlar bitti'], draw: true, per: res,
-    title: 'Taşlar bitti, kimse bitiremedi', penalties: G.players.map(p => p.penalty)
+    title: 'Taşlar bitti, kimse bitiremedi', penalties: G.players.map(p => p.penalty), opened: G.players.map(p => !!p.opened)
   };
   G.hands.push(rec);
   res.forEach((r, i) => { G.totals[i] += r.total; });
@@ -954,6 +954,8 @@ function endHandDraw() {
   H.render();
   H.handEnd(rec, G.hands.length >= G.cfg.hands);
 }
+// oyun boyunca elini en az bir kez açanlar (çip dağıtımı için)
+function everOpened() { return [0, 1, 2, 3].map(i => G.hands.some(h => h.opened && h.opened[i])); }
 function nextHand() {
   if (G.hands.length >= G.cfg.hands) { G.finished = true; H.gameEnd(); return; }
   G.handNo++;
@@ -1655,7 +1657,7 @@ function viewFor(G, seat) {
   V.cfg.names = turnArr(V.cfg.names); V.cfg.humans = turnArr(V.cfg.humans);
   V.turn = rot(V.turn); V.starter = rot(V.starter); V.startOff = 0;
   V.totals = turnArr(V.totals);
-  V.hands = (V.hands || []).map(h => Object.assign(h, { winner: h.winner === null ? null : rot(h.winner), per: turnArr(h.per), penalties: turnArr(h.penalties) }));
+  V.hands = (V.hands || []).map(h => Object.assign(h, { winner: h.winner === null ? null : rot(h.winner), per: turnArr(h.per), penalties: turnArr(h.penalties), opened: turnArr(h.opened) }));
   if (V.rec) for (const k of ['seri', 'cift']) if (V.rec[k]) V.rec[k] = { by: rot(V.rec[k].by), val: V.rec[k].val };
   V.deck = ph(G.deck.length, 1000);
   V.table = V.table.map(m => Object.assign(m, { owner: rot(m.owner), lim: m.lim ? Object.assign(m.lim, { by: rot(m.lim.by) }) : m.lim }));
@@ -1700,7 +1702,7 @@ const START_CHIPS = 50000, TABLE_FEE = 0.07;
 const DAILY_STREAK = [10000, 15000, 20000, 25000, 30000, 35000, 50000];
 const TURN_SEC = 45, HAND_GAP_SEC = 10;
 // 1. ortadakinden (2.'nin iadesi düşüldükten sonra) kalanı alır, 2. bahsini geri alır, kazanandan %7 masa ücreti
-function payouts(totals, bet, team) {
+function payouts(totals, bet, team, opened) {   // opened: oyun boyunca elini en az bir kez açan oyuncular
   const pot = bet * 4, pay = [0, 0, 0, 0], fee = [0, 0, 0, 0];
   const cut = (i, amt) => { const f = Math.round(amt * TABLE_FEE); fee[i] = f; pay[i] = amt - f; };
   if (team) {
@@ -1711,6 +1713,11 @@ function payouts(totals, bet, team) {
   }
   const order = [0, 1, 2, 3].sort((a, b) => totals[a] - totals[b]);
   const best = totals[order[0]], firsts = order.filter(i => totals[i] === best);
+  // sadece birinci elini açtıysa ve açamayan üç kişi eşit kaldıysa (kimse ceza yemediyse) ortadakinin hepsi birincinin
+  if (opened && firsts.length === 1 && opened.filter(Boolean).length === 1 && opened[order[0]]) {
+    const rest = order.slice(1);
+    if (rest.every(i => totals[i] === totals[rest[0]])) { cut(order[0], pot); return { pay, fee }; }
+  }
   if (firsts.length > 1) { firsts.forEach(i => cut(i, Math.round(pot / firsts.length))); return { pay, fee }; }
   const rest = order.filter(i => totals[i] !== best), second = totals[rest[0]], seconds = rest.filter(i => totals[i] === second);
   seconds.forEach(i => { pay[i] = Math.round(bet / seconds.length); });
@@ -1725,6 +1732,6 @@ function cleanCfg(salon, a) {
   return { mode: a.mode === 'klasik' ? 'klasik' : 'katlamali', hands: s.hands.includes(+a.hands) ? +a.hands : s.hands[0], team: !!a.team, hard: !!a.hard, pen };
 }
 
-export { viewFor, eventFor, SALONS, START_CHIPS, DAILY_STREAK, TURN_SEC, HAND_GAP_SEC, payouts, cleanCfg, H, setMe, exportState, importState, newGame, nextHand, setRng, mulberry, handOf, seriesNeed, pairsNeed, tileName, isGostTwin, canAnnounce, announceGost, canPairLay,
+export { viewFor, eventFor, SALONS, START_CHIPS, DAILY_STREAK, TURN_SEC, HAND_GAP_SEC, payouts, cleanCfg, H, everOpened, setMe, exportState, importState, newGame, nextHand, setRng, mulberry, handOf, seriesNeed, pairsNeed, tileName, isGostTwin, canAnnounce, announceGost, canPairLay,
   hDraw, hOpen, hProcess, hSwap, hProcessPairs, hProcessAll, hLay, hRegather, hReturnSide, hDiscard, hArrange, hMove, hInsert, scoreHand };
 export const getG = () => G;

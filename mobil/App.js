@@ -1022,7 +1022,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
     if (NET.on) { if (last && NET.result) showNetSettle(NET.result); return; }   // çevrimiçi: sonraki eli sunucu dağıtır
     if (!last) { GM.nextHand(); bumpRack(); return; }
     // oyun bitti: çip hesabı (bir kez)
-    const gg = G(), r = L.payouts(gg.totals, table.bet, !!gg.cfg.team), win = r.pay[0], net = win - table.bet;
+    const gg = G(), r = L.payouts(gg.totals, table.bet, !!gg.cfg.team, GM.everOpened()), win = r.pay[0], net = win - table.bet;
     L.addChips(win);
     const up = L.recordGame(net > 0, net);
     L.taskGame(L.SALONS[table.salon].id, net > 0, gg.cfg);
