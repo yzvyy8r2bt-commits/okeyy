@@ -2,7 +2,7 @@
 // Masa aç, boş koltuğa otur, 4 kişi olunca oyun başlar. Çipler sunucuda tutulur.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
-import { C, Btn, Toggle, Coin, NUM_FONT, Sheet } from './ui';
+import { C, Btn, Toggle, Coin, NUM_FONT, Sheet, cyc } from './ui';
 import * as L from './lobby';
 import * as N from './net';
 
@@ -10,7 +10,7 @@ const fmt = n => L.chipFmt(n || 0);
 const PENS = [['rekor', 'Rekorlu'], ['okeyCal', 'Okey çalma cezası'], ['herTas', 'Her taş cezalı'], ['yanAc', 'Yandan açma cezalı'], ['gosterge', 'Gösterge']];
 const tags = a => [a.team ? 'Eşli' : 'Tek', a.hands + ' El', a.mode === 'katlamali' ? 'Katlamalı' : 'Klasik', a.hard ? 'Yardımsız' : 'Yardımlı'];
 
-export default function OnlineLobby({ u, ins, onBack, onStart }) {
+export default function OnlineLobby({ u, ins, onBack, onStart, set }) {
   const [me, setMe] = useState(null);
   const [err, setErr] = useState(null);
   const [salon, setSalon] = useState(1);
@@ -19,6 +19,9 @@ export default function OnlineLobby({ u, ins, onBack, onStart }) {
   const [create, setCreate] = useState(null);
   const [msg, setMsg] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [flt, setFlt] = useState({ hands: 'any', team: 'any', mode: 'any' });   // masa filtresi
+  const [fltOpen, setFltOpen] = useState(false);
+  const [prof, setProf] = useState(false);
   const mt = useRef(null);
   const say = (m, bad) => { clearTimeout(mt.current); setMsg({ m, bad }); mt.current = setTimeout(() => setMsg(null), 3500); };
 
@@ -83,6 +86,22 @@ export default function OnlineLobby({ u, ins, onBack, onStart }) {
     if (!r.ok) { say(r.msg, true); return; }
     say(r.gun + '. gün hediyesi: +' + fmt(r.amt) + ' çip'); refreshMe();
   };
+  // Hemen Oyna: bu salonda Hemen Oyna ayarlarına uyan, en kalabalık masaya otur; yoksa o ayarlarla masa aç
+  const quick = async () => {
+    if (busy || seated) return;
+    const q = { hands: 'any', team: 'any', hard: 'any', mode: 'any', pen: {}, ...((set && set.qp) || {}) };
+    const any = v => v === 'any' || v === undefined;
+    const fit = t => (any(q.hands) || t.ayar.hands === q.hands) && (any(q.team) || !!t.ayar.team === q.team) && (any(q.mode) || t.ayar.mode === q.mode) && (any(q.hard) || !!t.ayar.hard === q.hard)
+      && PENS.every(([k]) => any(q.pen[k]) || ((t.ayar.pen || {})[k] !== false) === q.pen[k]);
+    const list = (tables || []).filter(t => fit(t) && t.isim.filter(Boolean).length < 4 && (me ? me.cip >= t.bahis : true)).sort((a, b) => b.isim.filter(Boolean).length - a.isim.filter(Boolean).length);
+    if (list.length) { sit(list[0]); return; }
+    const s0 = L.SALONS[salon], pen = {}; PENS.forEach(([k]) => { pen[k] = q.pen[k] === false ? false : true; });
+    setBusy(true);
+    const r = await N.createTable(salon, s0.min, { hands: any(q.hands) ? s0.hands[0] : (s0.hands.includes(q.hands) ? q.hands : s0.hands[0]), team: any(q.team) ? false : q.team, mode: any(q.mode) ? 'katlamali' : q.mode, hard: any(q.hard) ? false : q.hard, pen });
+    setBusy(false);
+    if (!r.ok) { say(r.msg, true); return; }
+    setSeated(r.masa); refreshMe(); say('Uygun masa yoktu, senin için yeni masa açıldı.');
+  };
   const openCreate = () => {
     const s = L.SALONS[salon];
     setCreate({ bet: s.min, hands: s.hands[0], team: false, mode: 'katlamali', hard: false, pen: { rekor: true, okeyCal: true, herTas: true, yanAc: true, gosterge: true } });
@@ -112,10 +131,10 @@ export default function OnlineLobby({ u, ins, onBack, onStart }) {
       {/* üst şerit */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1.6 * u, minHeight: 8 * u }}>
         <Btn u={u} sm label="‹ Geri" onPress={onBack} />
-        <View>
+        <Pressable onPress={() => me && setProf(true)}>
           <Text allowFontScaling={false} style={{ color: C.ink, fontWeight: '900', fontSize: 3 * u }}>{me ? me.ad : '…'}</Text>
-          <Text allowFontScaling={false} style={{ color: '#7ef0b5', fontWeight: '800', fontSize: 1.9 * u }}>● ÇEVRİMİÇİ (DENEME)</Text>
-        </View>
+          <Text allowFontScaling={false} style={{ color: '#7ef0b5', fontWeight: '800', fontSize: 1.9 * u }}>● ÇEVRİMİÇİ (DENEME){me ? '  ·  Seviye ' + L.levelInfo(me.xp || 0).lv : ''}</Text>
+        </Pressable>
         <View style={{ flex: 1 }} />
         <View style={[st.pill, { paddingHorizontal: 1.6 * u, height: 6.4 * u, borderRadius: 3.2 * u, gap: u }]}>
           <Coin s={3.2 * u} />
@@ -125,7 +144,7 @@ export default function OnlineLobby({ u, ins, onBack, onStart }) {
       </View>
 
       {/* salon seçimi */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2 * u, marginTop: 1 * u }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2 * u, marginTop: 1 * u, paddingVertical: 0.6 * u, borderRadius: 2 * u, backgroundColor: s.hue ? s.hue[1] + 'cc' : 'transparent', borderWidth: 1, borderColor: s.hue ? s.hue[0] : 'transparent' }}>
         <Btn u={u} sm label="◀" onPress={() => setSalon((salon + L.SALONS.length - 1) % L.SALONS.length)} />
         <View style={{ alignItems: 'center', minWidth: 40 * u }}>
           <Text allowFontScaling={false} style={{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 4 * u }}>{s.name}</Text>
@@ -138,7 +157,7 @@ export default function OnlineLobby({ u, ins, onBack, onStart }) {
       <ScrollView style={{ flex: 1, marginTop: 1.2 * u }} contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap: 1.4 * u, justifyContent: 'center', paddingBottom: 2 * u }}>
         {tables === null ? <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.6 * u, marginTop: 6 * u }}>Masalar yükleniyor…</Text> : null}
         {tables && !tables.length ? <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.6 * u, marginTop: 6 * u, textAlign: 'center' }}>Bu salonda bekleyen masa yok.{'\n'}"Masa Aç" ile ilk masayı sen aç.</Text> : null}
-        {(tables || []).map(t => {
+        {(tables || []).filter(t => (flt.hands === 'any' || t.ayar.hands === flt.hands) && (flt.team === 'any' || !!t.ayar.team === flt.team) && (flt.mode === 'any' || t.ayar.mode === flt.mode)).map(t => {
           const full = t.isim.filter(Boolean).length;
           return (
             <View key={t.id} style={[st.card, { width: '31%', borderRadius: 1.8 * u, padding: 1.4 * u }]}>
@@ -158,7 +177,9 @@ export default function OnlineLobby({ u, ins, onBack, onStart }) {
       </ScrollView>
 
       <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 1.6 * u, paddingBottom: Math.max(ins.bottom, 1.4 * u) }}>
-        <Btn u={u} pri label="Masa Aç" disabled={!!seated} onPress={openCreate} style={{ minWidth: 28 * u }} />
+        <Btn u={u} pri label="Masa Aç" disabled={!!seated} onPress={openCreate} style={{ minWidth: 24 * u }} />
+        <Btn u={u} pri label="Hemen Oyna" disabled={!!seated || !tables} onPress={quick} style={{ minWidth: 30 * u }} />
+        <Btn u={u} label={'⚙ Masa Filtrele' + (flt.hands !== 'any' || flt.team !== 'any' || flt.mode !== 'any' ? ' •' : '')} onPress={() => setFltOpen(true)} style={{ minWidth: 26 * u }} />
       </View>
 
       {msg ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 11 * u, alignItems: 'center' }}><Text allowFontScaling={false} style={{ color: msg.bad ? '#ffd0cb' : '#d6ffe9', backgroundColor: 'rgba(0,0,0,0.8)', overflow: 'hidden', borderRadius: 1.4 * u, paddingHorizontal: 2 * u, paddingVertical: 1 * u, fontSize: 2.5 * u, fontWeight: '700' }}>{msg.m}</Text></View> : null}
@@ -185,6 +206,44 @@ export default function OnlineLobby({ u, ins, onBack, onStart }) {
             <Text allowFontScaling={false} style={{ color: C.ink, fontSize: 2.6 * u, marginTop: 2.4 * u, textAlign: 'center' }}>{wait ? 'Oyuncular bekleniyor: ' + wait.isim.filter(Boolean).length + '/4' : '…'}{'\n'}<Text style={{ color: C.muted, fontSize: 2.1 * u }}>4 kişi olunca oyun başlar ve bahis ortaya konur.</Text></Text>
             <Btn u={u} label="Masadan Kalk" onPress={leave} style={{ marginTop: 2.4 * u, minWidth: 30 * u }} />
           </View>
+        </View>
+      </Sheet>
+
+      {/* masa filtrele */}
+      <Sheet visible={fltOpen}>
+        <View style={st.bg}>
+          <View style={[st.modal, { width: '56%', borderRadius: 2.4 * u, padding: 2.6 * u, gap: 1.2 * u }]}>
+            <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '900', fontSize: 4 * u, textAlign: 'center' }}>Masa Filtrele</Text>
+            <Row u={u} label="El sayısı" val={flt.hands === 'any' ? 'Hepsi' : flt.hands + ' El'} onPrev={() => setFlt({ ...flt, hands: cyc(['any', ...s.hands], flt.hands, -1) })} onNext={() => setFlt({ ...flt, hands: cyc(['any', ...s.hands], flt.hands, 1) })} />
+            <Row u={u} label="Tek / Eşli" val={flt.team === 'any' ? 'Hepsi' : flt.team ? 'Eşli' : 'Tek'} onPrev={() => setFlt({ ...flt, team: cyc(['any', false, true], flt.team, -1) })} onNext={() => setFlt({ ...flt, team: cyc(['any', false, true], flt.team, 1) })} />
+            <Row u={u} label="Katlamalı / Klasik" val={flt.mode === 'any' ? 'Hepsi' : flt.mode === 'katlamali' ? 'Katlamalı' : 'Klasik'} onPrev={() => setFlt({ ...flt, mode: cyc(['any', 'katlamali', 'klasik'], flt.mode, -1) })} onNext={() => setFlt({ ...flt, mode: cyc(['any', 'katlamali', 'klasik'], flt.mode, 1) })} />
+            <View style={{ flexDirection: 'row', gap: 1.4 * u, marginTop: 0.6 * u }}>
+              <Btn u={u} pri label="Tamam" onPress={() => setFltOpen(false)} style={{ flex: 1 }} />
+              <Btn u={u} label="Temizle" onPress={() => setFlt({ hands: 'any', team: 'any', mode: 'any' })} style={{ flex: 1 }} />
+            </View>
+          </View>
+        </View>
+      </Sheet>
+
+      {/* profil */}
+      <Sheet visible={prof && !!me}>
+        <View style={st.bg}>
+          {me ? (() => { const lv = L.levelInfo(me.xp || 0); return (
+            <View style={[st.modal, { width: '50%', borderRadius: 2.4 * u, padding: 3 * u, alignItems: 'center', gap: 0.8 * u }]}>
+              <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '900', fontSize: 4 * u }}>{me.ad}</Text>
+              <Text allowFontScaling={false} style={{ color: C.ink, fontSize: 2.8 * u, fontWeight: '800' }}>Seviye {lv.lv}</Text>
+              <View style={{ width: '80%', height: 1.4 * u, borderRadius: u, backgroundColor: 'rgba(255,255,255,0.12)', overflow: 'hidden' }}><View style={{ width: Math.round(100 * lv.rest / lv.need) + '%', height: '100%', backgroundColor: C.good }} /></View>
+              <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.1 * u }}>Sonraki seviyeye {lv.need - lv.rest} puan</Text>
+              <View style={{ flexDirection: 'row', gap: 3 * u, marginTop: 1.4 * u }}>
+                {[['Çip', fmt(me.cip)], ['Oyun', me.oyun || 0], ['Kazandığı', me.galibiyet || 0], ['Kazanma', me.oyun ? Math.round(100 * (me.galibiyet || 0) / me.oyun) + '%' : '—']].map(([k, v]) => (
+                  <View key={k} style={{ alignItems: 'center' }}>
+                    <Text allowFontScaling={false} style={{ color: C.ink, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3.4 * u }}>{v}</Text>
+                    <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 1.9 * u }}>{k}</Text>
+                  </View>
+                ))}
+              </View>
+              <Btn u={u} pri label="Kapat" onPress={() => setProf(false)} style={{ marginTop: 1.6 * u, minWidth: 24 * u }} />
+            </View>); })() : null}
         </View>
       </Sheet>
 

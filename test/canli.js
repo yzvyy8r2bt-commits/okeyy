@@ -33,6 +33,7 @@ async function oku(u, yol) {
   const ac2 = await istek(U[0], { a: 'masa_ac', salon: SALON, bahis: BET }); kontrol(!ac2.ok, 'ikinci masa açılamadı: ' + ac2.msg);
   for (let k = 1; k < 4; k++) { const o = await istek(U[k], { a: 'otur', masa }); kontrol(o.ok, 'oyuncu ' + k + ' oturdu koltuk ' + o.koltuk + (o.ok ? '' : ' ' + o.msg)); }
   if (!masa) throw new Error('masa yok');
+  await sleep(1500);   // masa başlığı arka planda yazılır
   const [m0] = await oku(U[0], 'masalar?id=eq.' + masa + '&select=*');
   kontrol(m0 && m0.durum === 'oynaniyor', 'oyun başladı (' + (m0 && m0.durum) + ')');
   const ben = await oku(U[0], 'oyuncular?select=cip'); kontrol(ben[0] && ben[0].cip === 60000 - BET, 'bahis kesildi: ' + (ben[0] && ben[0].cip));

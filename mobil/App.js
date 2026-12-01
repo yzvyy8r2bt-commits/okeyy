@@ -1535,6 +1535,7 @@ function Root() {
   const [set, setSet] = useState(DEF_SET);
   const [screen, setScreen] = useState('login');
   // oyun açıkken gelen güncelleme: yalnız lobide/salonda bakılır ve gösterilir, masada oyun bölünmez
+  const onlineFrom = useRef('login');   // çevrimiçi lobiden "Geri" denince dönülecek ekran
   const [liveUpd, setLiveUpd] = useState(null);
   const [liveOff, setLiveOff] = useState(false);   // "Sonra" dendi: bir sonraki oyun bitene kadar sorma
   const prevScr = useRef(screen);
@@ -1623,7 +1624,7 @@ function Root() {
         <LoginScreen u={u} ins={ins} onHelp={() => setRulesOpen('howto')}
           onGuest={() => { L.MODE.offline = false; AsyncStorage.setItem(LOGIN_KEY, 'guest').catch(() => {}); setScreen('lobby'); }}
           onOffline={() => { L.MODE.offline = true; AsyncStorage.setItem(LOGIN_KEY, 'offline').catch(() => {}); setScreen('lobby'); }}
-          onOnline={() => setScreen('online')} />
+          onOnline={() => { onlineFrom.current = 'login'; setScreen('online'); }} />
         <RulesModal u={u} visible={!!rulesOpen} howto={rulesOpen === 'howto'} onClose={() => setRulesOpen(false)} />
       </>
     );
@@ -1632,7 +1633,7 @@ function Root() {
     return (
       <>
         <StatusBar hidden />
-        <OnlineLobby u={u} ins={ins} onBack={() => setScreen('login')} onStart={({ masa, seat, view, surum, head }) => {
+        <OnlineLobby u={u} ins={ins} set={set} onBack={() => setScreen(onlineFrom.current || 'login')} onStart={({ masa, seat, view, surum, head }) => {
           Object.assign(NET, { on: true, masa, seat, bet: head.bahis, salon: head.salon, surum: -1, evNo: head.olay_no || 0, deadline: head.son_tarih ? Date.parse(head.son_tarih) : 0, result: null, wantSettle: false, busy: false, drop: null, chips: 0 });
           N.me().then(p => { if (p) NET.chips = p.cip; });
           applyView(view, surum);
@@ -1690,7 +1691,7 @@ function Root() {
           </View>
         </View>
       </Sheet>
-      <LobbyScreen u={u} ins={ins} set={set} saveSet={saveSet} onStart={start} flash={flash} openSettings={() => setSetOpen(true)} onOnline={() => setScreen('online')}
+      <LobbyScreen u={u} ins={ins} set={set} saveSet={saveSet} onStart={start} flash={flash} openSettings={() => setSetOpen(true)} onOnline={() => { onlineFrom.current = 'lobby'; setScreen('online'); }}
         onLogout={() => { setSetOpen(false); AsyncStorage.removeItem(LOGIN_KEY).catch(() => {}); setTimeout(() => setScreen('login'), 400); }} />
       <SettingsModal u={u} visible={setOpen} set={set} saveSet={saveSet} onClose={() => setSetOpen(false)} onRules={() => { setSetOpen(false); setRulesOpen('rules'); }} onHowto={() => { setSetOpen(false); setRulesOpen('howto'); }} />
       <RulesModal u={u} visible={!!rulesOpen} howto={rulesOpen === 'howto'} onClose={() => { const h = rulesOpen === 'howto'; setRulesOpen(false); if (h) setSetOpen(true); }} />
