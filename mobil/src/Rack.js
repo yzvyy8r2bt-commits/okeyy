@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, StyleSheet, Animated, Easing } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { tick } from './feel';
-import TileFace from './Tile';
+import TileFace, { TileBack } from './Tile';
 
 export const COLS = 15;
 export const ROWS = 2;
@@ -148,7 +148,7 @@ function DraggableTileBase({ tile, slot, geom, ver, mark, fresh, gb, gbShow, hw,
     <GestureDetector gesture={pan}>
       <Animated.View style={[styles.tileWrap, style]}>
         <Animated.View style={{ transform: [{ scaleX: flipV }] }}>
-          <TileFace tile={tile} w={geom.cellW} h={geom.tileH} fs={geom.fs} mark={back ? null : mark} glow={fresh} gb={gb && gbShow && !back} blank={back} hw={hw} />
+          {tile.hidden ? <TileBack w={geom.cellW} h={geom.tileH} fs={geom.fs} /> : <TileFace tile={tile} w={geom.cellW} h={geom.tileH} fs={geom.fs} mark={back ? null : mark} glow={fresh} gb={gb && gbShow && !back} blank={back} hw={hw} />}
         </Animated.View>
       </Animated.View>
     </GestureDetector>

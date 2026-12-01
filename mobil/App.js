@@ -43,6 +43,8 @@ function applyView(view, surum) {
     old.forEach(t => { const n = t && byId.get(t.id); if (n) { if ('mark' in t) n.mark = t.mark; if (t._am) n._am = t._am; } });
     const out = new Array(S.length).fill(null), used = new Set();
     old.forEach((t, k) => { if (t && byId.has(t.id)) { out[k] = byId.get(t.id); used.add(t.id); } });
+    const phAt = old.findIndex(t => t && t.id === -777);   // kapalı gösterilen çekilen taşın yeri
+    if (phAt >= 0 && !out[phAt]) { const nt = S.find(t => t && !used.has(t.id)); if (nt) { out[phAt] = nt; used.add(nt.id); } }
     S.forEach((t, k) => { if (t && !used.has(t.id)) { const j = out[k] ? out.findIndex(x => !x) : k; if (j >= 0) out[j] = t; used.add(t.id); } });
     g.players[0].slots = out;
   }
@@ -54,6 +56,13 @@ function act(name, ...args) {
   const g = G(); if (!g) return null;
   NET.busy = true;
   const raf = g.players[0].slots.map(t => (t ? t.id : null));
+  // desteden çekme: taş sunucudan gelene kadar ıstakada kapalı bir taş görünür (hangi taş olduğu sonra açılır)
+  if (name === 'hDraw' && args[0] === 'deck' && g.phase === 'draw' && g.turn === 0 && g.deck.length) {
+    const S = g.players[0].slots, ph = { id: -777, c: 0, n: 0, fake: false, wild: false, hidden: true };
+    let at = NET.drop && !S[NET.drop.to] ? NET.drop.to : -1;
+    if (at < 0) { let last = -1; S.forEach((t, k) => { if (t) last = k; }); for (const k of [last + 2, last + 1]) if (at < 0 && k >= 0 && k < S.length && !S[k]) at = k; if (at < 0) at = S.findIndex(x => !x); }
+    if (at >= 0) { S[at] = ph; g.phase = 'discard'; g.deck.pop(); NET.drop = null; NET.onView && NET.onView(); }
+  }
   // taş atma ve yandan alma ekranda hemen görünsün (sunucu cevabı gelince kesin hali yüklenir)
   if ((name === 'hDiscard' && GM.handOf(g.players[0]).length > 1 && !g.players[0].pend) || (name === 'hDraw' && args[0] === 'side')) {
     const keep = Object.assign({}, GM.H);
@@ -698,6 +707,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
     }
   };
   const [handEnd, setHandEnd] = useState(null);
+  const handEndRef = useRef(null); handEndRef.current = handEnd;
   const [scoreOpen, setScoreOpen] = useState(false);
   const [setOpen, setSetOpen] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
@@ -823,7 +833,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
           }
         }
         if (h.olay_no > NET.evNo) { const ev = await N.tableEvents(NET.masa); if (!dead && ev) playEvents(ev.olaylar || []); }
-        if (h.durum === 'bitti' && h.sonuc && !NET.result) { NET.result = h.sonuc; showNetSettle(h.sonuc); }
+        if (h.durum === 'bitti' && h.sonuc && !NET.result) { NET.result = h.sonuc; if (!handEndRef.current || NET.wantSettle) showNetSettle(h.sonuc); }
       } catch (x) { /* bağlantı koptu: sonraki turda tekrar dener */ } finally { busy = false; }
     };
     poll(); const id = setInterval(poll, 600);
@@ -1009,7 +1019,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
   if (!g.cfg.hard && g.phase !== 'over') {
     P.slots.forEach(t => { if (t && t.wild && !t._am) { t.mark = true; t._am = true; } });
     const hk = g.epoch + ':' + g.hands.length;
-    if (helped.current !== hk && !P.opened) { helped.current = hk; GM.hArrange('seri'); }
+    if (helped.current !== hk && !P.opened && !NET.busy) { helped.current = hk; GM.hArrange('seri'); }
   }
   const disc = g.turn === 0 && g.phase === 'discard';
   const canDraw = g.turn === 0 && g.phase === 'draw';
@@ -1052,7 +1062,11 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
   const nextHand = () => {
     const last = handEnd && handEnd.last;
     setHandEnd(null);
-    if (NET.on) { if (last && NET.result) showNetSettle(NET.result); return; }   // çevrimiçi: sonraki eli sunucu dağıtır
+    if (NET.on) {   // çevrimiçi: herkes hazır olunca (ya da 10 sn dolunca) sonraki eli sunucu dağıtır
+      if (!last) { N.ready(NET.masa); return; }
+      if (NET.result) showNetSettle(NET.result); else NET.wantSettle = true;
+      return;
+    }
     if (!last) { GM.nextHand(); bumpRack(); return; }
     // oyun bitti: çip hesabı (bir kez)
     const gg = G(), r = L.payouts(gg.totals, table.bet, !!gg.cfg.team, GM.everOpened()), win = r.pay[0], net = win - table.bet;
@@ -1159,7 +1173,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
               <Text allowFontScaling={false} style={{ color: C.ink, fontWeight: '900', fontSize: 2.3 * u, lineHeight: 2.7 * u, textAlign: 'center' }}>{'Geri\nBırak'}</Text>
             </Pressable>
           ) : null}
-          {!hard ? <DizBtn u={u} label={'ÇİFT\nDİZ'} h={geom.height - (disc && P.sideTile && !P.sideUsed ? 9 * u : 0)} onPress={() => { GM.hArrange('cift'); bumpRack(); tick(); }} /> : null}
+          {!hard ? <DizBtn u={u} label={'ÇİFT\nDİZ'} h={geom.height - (disc && P.sideTile && !P.sideUsed ? 9 * u : 0)} onPress={() => { if (NET.busy) return; GM.hArrange('cift'); bumpRack(); tick(); }} /> : null}
         </View>
         <View onLayout={e => setRackX(e.nativeEvent.layout.x)} style={{ width: rackW, gap: 0.5 * u, zIndex: 10 }}>
           {midBox ? (   // puan rozeti: destenin tam altında, ucu ıstakaya değer
@@ -1200,7 +1214,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
         </View>
         <View style={{ width: 17.5 * u, alignItems: 'center', marginTop: -7.5 * u, alignSelf: 'stretch' }}>
           <Corner u={u} cref={atRef} tile={lastOf(0)} hot={disc} over={over === 'at'} />
-          {!hard ? <DizBtn u={u} label={'SERİ\nDİZ'} h={geom.height} onPress={() => { GM.hArrange('seri'); bumpRack(); tick(); }} /> : null}
+          {!hard ? <DizBtn u={u} label={'SERİ\nDİZ'} h={geom.height} onPress={() => { if (NET.busy) return; GM.hArrange('seri'); bumpRack(); tick(); }} /> : null}
         </View>
       </View>
 
@@ -1590,7 +1604,7 @@ function Root() {
       <>
         <StatusBar hidden />
         <OnlineLobby u={u} ins={ins} onBack={() => setScreen('login')} onStart={({ masa, seat, view, surum, head }) => {
-          Object.assign(NET, { on: true, masa, seat, bet: head.bahis, salon: head.salon, surum: -1, evNo: head.olay_no || 0, deadline: head.son_tarih ? Date.parse(head.son_tarih) : 0, result: null, busy: false, drop: null });
+          Object.assign(NET, { on: true, masa, seat, bet: head.bahis, salon: head.salon, surum: -1, evNo: head.olay_no || 0, deadline: head.son_tarih ? Date.parse(head.son_tarih) : 0, result: null, wantSettle: false, busy: false, drop: null });
           applyView(view, surum);
           CLK.tOut = 0; CLK.cKey = null;
           setTable({ id: 'n' + masa, salon: head.salon, bet: head.bahis, ...head.ayar, net: true });

@@ -30,6 +30,9 @@ function run(state: unknown, fn: () => unknown) {
   H.handEnd = (rec: unknown, last: boolean) => { ev.push({ t: 'handEnd', args: [last] }); };
   if (state) M.importState(state);
   const r = fn();
+  // son el bittiyse oyunu hemen bitir (sonuç beklemeden görünsün)
+  const G0: any = M.getG();
+  if (G0 && G0.phase === 'over' && !G0.finished && G0.hands.length >= G0.cfg.hands) M.nextHand();
   return { r, G: M.getG() as any, state: JSON.parse(M.exportState()), ev };
 }
 
@@ -211,6 +214,20 @@ Deno.serve(async (req) => {
         const r: any = out.r || {};
         if (out.G.finished) await bitir(m, out.G);
         return ok({ r: { ok: r.ok !== false, msg: r.msg || '', kind: r.kind }, tile: r.tile ? r.tile.id : undefined, gorunum: M.viewFor(out.G, seat), surum: v + 1 });
+      }
+      case 'hazir': {   // el sonu: herkes "Sonraki El" dediyse yeni el hemen başlar
+        const { m, g } = await masaOku(+b.masa); if (!m || !g || m.durum !== 'oynaniyor') return ok({});
+        const seat = m.koltuk.indexOf(uid); if (seat < 0) return no('Bu masada değilsin.');
+        if (g.durum.phase !== 'over' || g.durum.finished) return ok({});
+        const v = g.durum._v;
+        const k0 = [g.durum.handNo, g.durum.turnNo, g.durum.clk || 0, g.durum.phase === 'over' ? 1 : 0, g.durum.finished ? 1 : 0].join(':');
+        const out = run(g.durum, () => {
+          const G: any = M.getG();
+          G._hazir = Array.from(new Set([...(G._hazir || []), seat]));
+          if (G._hazir.length >= 4) { G._hazir = []; M.nextHand(); }
+        });
+        await kaydet(m, v, { ...out.state, _prevKey: k0 }, out.G, out.ev);
+        return ok({ bekleyen: 4 - ((out.G._hazir || []).length || (out.G.phase === 'over' ? 0 : 4)) });
       }
       case 'sure': {
         const { m, g } = await masaOku(+b.masa); if (!m || !g || m.durum !== 'oynaniyor') return ok({});

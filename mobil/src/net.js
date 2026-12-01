@@ -56,6 +56,7 @@ export const sit = (masa, koltuk) => call('otur', { masa, koltuk });
 export const leave = masa => call('kalk', { masa });
 export const move = (masa, ad, args, raf) => call('hamle', { masa, ad, args, raf }, 1);
 export const timeUp = masa => call('sure', { masa }, 1);
+export const ready = masa => call('hazir', { masa }, 1);
 export const me = async () => { const r = await read('oyuncular?select=*'); return r && r[0]; };
 export const tablesIn = salon => read('masalar?select=id,salon,bahis,ayar,durum,isim,koltuk&durum=eq.bekliyor&salon=eq.' + salon + '&order=bahis.asc&limit=40');
 export const tableHead = id => read('masalar?select=id,durum,surum,son_tarih,olay_no,isim,koltuk,bahis,ayar,salon,sonuc&id=eq.' + id).then(r => r && r[0]);

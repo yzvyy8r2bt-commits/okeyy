@@ -154,6 +154,7 @@ else (async () => {
     if (m.durum === 'bekliyor') { await sleep(2000); continue; }
     for (const u of R) {
       const v = await gorunum(u, masa);
+      if (v && v.phase === 'over' && !v.finished && u.hazir !== v.handNo) { u.hazir = v.handNo; await sleep(1500); await istek(u, { a: 'hazir', masa }); continue; }
       if (!v || v.phase === 'over' || v.turn !== 0) continue;
       try { await robotTurn(u, masa, v); } catch (e) { console.log(u.ad, 'HATA', e.message); }
     }
