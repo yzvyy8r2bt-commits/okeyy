@@ -141,7 +141,7 @@ export function payInfo(t) {
     return '🏆 Kazanan takımdaki iki oyuncu ortadaki çipi paylaşır, her biri ' + chipFmt(half - cut) + ' çip alır. Bu paydan %' + fee + ' masa ücreti düşülmüştür.';
   }
   const win = pot - t.bet, cut = Math.round(win * TABLE_FEE);
-  return '🏆 Birinci ortadaki çiplerin kalanını kazanır. Kazancından %' + fee + ' masa ücreti kesilir, eline ' + chipFmt(win - cut) + ' çip geçer.\n🥈 İkinci yatırdığı ' + chipFmt(t.bet) + ' çipi geri alır.';
+  return '🏆 Birinci ortadaki çiplerin kalanını kazanır. Kazancından %' + fee + ' masa ücreti kesilir, eline ' + chipFmt(win - cut) + ' çip geçer.\n🥈 İkinci yatırdığı ' + chipFmt(t.bet) + ' çipi geri alır (eşitse paylaşılır).\n☝️ Sadece birinci elini açtıysa ve diğer üçü eşit kaldıysa ortadakinin hepsi birincinin.';
 }
 
 // Hemen Oyna: tüm çipi tek masaya yatırmamak için bahsi çipin 1/5'ini geçmeyen en yüksek salon;
