@@ -30,6 +30,7 @@ jobs:
           node test/sim.js 300 1
           node test/fuzz.js 300 1
           node test/fuzz.js 300 2
+          node test/sunucu.js 150 1
       - uses: expo/expo-github-action@v8
         with:
           eas-version: latest

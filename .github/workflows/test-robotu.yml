@@ -17,3 +17,4 @@ jobs:
           node-version: 22
       - run: node test/sim.js ${{ github.event.inputs.oyun || 500 }} ${{ github.run_number }}
       - run: node test/fuzz.js ${{ github.event.inputs.oyun || 500 }} ${{ github.run_number }}
+      - run: node test/sunucu.js ${{ github.event.inputs.oyun || 300 }} ${{ github.run_number }}

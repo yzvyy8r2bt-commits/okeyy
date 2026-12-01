@@ -10,6 +10,8 @@ const H = {
   wait() { return Promise.resolve(); }
 };
 let G = null;
+let ME = 0;   // arayüzden (ya da sunucudan) hamle yapan koltuk; tek kişilik oyunda hep 0
+function setMe(i) { ME = i; }
 
 /* ---------- Kurulum ---------- */
 function newGame(cfg, opts) {
@@ -33,7 +35,7 @@ function startHand() {
   G.maxSeries = 0; G.maxSeriesBy = ''; G.maxPairs = 0; G.maxPairsBy = ''; G.rec = { seri: null, cift: null };
   G.log = []; G.freshId = null; G.starter = starter;
   G.players = [0, 1, 2, 3].map(i => {
-    const human = i === 0 && !G.allBots;
+    const human = G.cfg.humans ? !!G.cfg.humans[i] : (i === 0 && !G.allBots);
     return {
       i, name: (G.cfg.names && G.cfg.names[i]) || SEATS[i], human, bot: !human, hand: [], slots: null,
       opened: false, openKind: null, openVal: 0, penalty: 0, penLog: [], sideTile: null, sideUsed: false, sideRef: null, sideReturned: false, acted: false, gostSaid: false, pairsThisTurn: 0, swapThisTurn: false, openSnap: null, regathered: false, discards: [], openedThisTurn: false
@@ -161,7 +163,7 @@ function awardRecord(P, kind, val) {
   H.sfx('okey');
 }
 function addPenalty(P, kind, label, amt, tileId) {
-  P.penLog.push({ k: kind, label, amt, tileId: tileId || 0 });
+  P.penLog.push({ eid: (G.eSeq = (G.eSeq || 0) + 1), k: kind, label, amt, tileId: tileId || 0 });
   P.penalty += amt;
   if (amt > 0) H.ev('penalty', { i: P.i, amt });
 }
@@ -458,8 +460,8 @@ function nextHand() {
 /* ---------- İnsan hamleleri ---------- */
 function humanTurnErr(needPhase) {
   if (!G || G.phase === 'over') return fail('El bitti.');
-  if (G.players[0].bot) return fail('Bot oyunu.');
-  if (G.turn !== 0) return fail('Sıra ' + G.players[G.turn].name + ' oyuncusunda, biraz bekle.');
+  if (G.players[ME].bot) return fail('Bot oyunu.');
+  if (G.turn !== ME) return fail('Sıra ' + G.players[G.turn].name + ' oyuncusunda, biraz bekle.');
   if (needPhase === 'draw' && G.phase !== 'draw') return fail('Bu turda zaten taş çektin. Şimdi bir taş atmalısın.');
   if (needPhase === 'discard' && G.phase !== 'discard') return fail('Önce yerden çekmeli ya da yandan taş almalısın.');
   return null;
@@ -467,24 +469,24 @@ function humanTurnErr(needPhase) {
 function hDraw(src) {
   const e = humanTurnErr('draw'); if (e) return e;
   if (src === 'side') {
-    const prev = G.players[3];
+    const prev = G.players[(ME + 3) % 4];
     if (!prev.discards.length) return fail('Yandan alınacak taş yok. ' + prev.name + ' henüz taş atmadı.');
     const top = prev.discards[prev.discards.length - 1];
-    const t = takeSide(0);
-    logEv(0, 'yandan aldı: ' + tileName(t));
+    const t = takeSide(ME);
+    logEv(ME, 'yandan aldı: ' + tileName(t));
     H.sfx('draw'); H.render();
     return { ok: true, tile: t, msg: 'Yandan aldın: ' + tileName(t) };
   }
   if (!G.deck.length) { endHandDraw(); return { ok: true }; }
-  const t = drawFromDeck(0);
-  logEv(0, 'yerden çekti');
+  const t = drawFromDeck(ME);
+  logEv(ME, 'yerden çekti');
   H.sfx('draw'); H.render();
   return { ok: true, tile: t, msg: 'Çektin: ' + tileName(t) };
 }
 function openPlanInfo(prefer, strict) {
-  const P = G.players[0];
+  const P = G.players[ME];
   const an = rackAnalysis(P.slots);
-  const needS = seriesNeed(), needP = pairsNeed();
+  const needS = seriesNeed(ME), needP = pairsNeed(ME);
   // Katlamalıda: tek taş kalacak şekilde (işlek yapmadan) eli bitirebiliyorsan rakibin sayısı aranmaz, 101 yeter
   const laid = an.melds.reduce((a, m) => a + m.items.length, 0);
   const finishOpen = G.cfg.mode === 'katlamali' && an.melds.length > 0 && an.points >= 101 && handOf(P).length - laid === 1;
@@ -498,7 +500,7 @@ function openPlanInfo(prefer, strict) {
 }
 function hOpen(prefer, strict) {
   const e = humanTurnErr('discard'); if (e) return e;
-  const P = G.players[0];
+  const P = G.players[ME];
   const snap0 = takeSnap(P);
   if (P.opened) return fail('Elini zaten açtın.');
   const want = prefer === 'cift' ? 'cift' : 'seri';
@@ -525,11 +527,11 @@ function hOpen(prefer, strict) {
     }
     pd.val += cur; bumpClock();
     if (handOf(P).length === 0) { restoreSnap(P, snap0); P.pend = pend0; H.render(); return fail(LAST_MSG); }
-    const need = want === 'cift' ? pairsNeed() : seriesNeed();
+    const need = want === 'cift' ? pairsNeed(ME) : seriesNeed(ME);
     const finishOpen = want === 'seri' && G.cfg.mode === 'katlamali' && pd.val >= 101 && handOf(P).length === 1;
     if (pd.val >= need || finishOpen) {
       // açılış tamam
-      P.opened = true; P.openKind = want; P.openVal = pd.val; P.openedThisTurn = true; H.ev('open', { i: 0, kind: want, val: pd.val });
+      P.opened = true; P.openKind = want; P.openVal = pd.val; P.openedThisTurn = true; H.ev('open', { i: ME, kind: want, val: pd.val });
       if (want === 'seri') {
         openCharge(P, pd.tiles, 'seri');
         if (pd.val > G.maxSeries) { G.maxSeries = pd.val; G.maxSeriesBy = P.name; }
@@ -542,7 +544,7 @@ function hOpen(prefer, strict) {
         H.banner('ÇİFT AÇTIN', pd.val + ' çift', 'good');
       }
       pd.tiles.forEach(t => noteUse(P, t));
-      logEv(0, (want === 'seri' ? 'El açtı: ' + pd.val + ' puan' : 'Çift açtı: ' + pd.val + ' çift'));
+      logEv(ME, (want === 'seri' ? 'El açtı: ' + pd.val + ' puan' : 'Çift açtı: ' + pd.val + ' çift'));
       P.openSnap = pd.snap; P.pend = null;
       H.sfx('open'); H.render();
       return { ok: true, msg: want === 'seri' ? 'Elini açtın: ' + P.openVal + ' puan.' : 'Çift açtın: ' + P.openVal + ' çift.', kind: want };
@@ -557,7 +559,7 @@ function hOpen(prefer, strict) {
         addPenalty(P, 'badopen', 'Yanlış el açma', 101);
         H.toast('Yanlış el açma! +101 ceza', 'bad');
         H.banner('YANLIŞ EL AÇMA', '+101 ceza', 'bad'); H.sfx('penalty');
-        logEv(0, 'yanlış el açtı (+101 ceza)');
+        logEv(ME, 'yanlış el açtı (+101 ceza)');
         return ' Yanlış el açtığın için +101 ceza yedin.';
       }
       const nm = tileName(P.sideTile);
@@ -566,17 +568,17 @@ function hOpen(prefer, strict) {
       addPenalty(P, 'badopen', 'Yanlış el açma', 101);
       H.toast('Yanlış el açma! Yandan aldığın taş geri gitti, +101 ceza', 'bad');
       H.banner('YANLIŞ EL AÇMA', '+101 ceza', 'bad'); H.sfx('penalty');
-      logEv(0, 'yanlış el açtı (+101 ceza), ' + nm + ' geri bırakıldı');
+      logEv(ME, 'yanlış el açtı (+101 ceza), ' + nm + ' geri bırakıldı');
       return ' Yandan aldığın taşla yanlış el açtığın için +101 ceza yedin, taş geri bırakıldı.';
     };
     if (prefer === 'cift') {
       let m = 'Çift açmak için en az ' + pl.needP + ' çift dizmelisin (şu an ' + pl.an.pairs.length + ').';
-      const tp = topOpen('cift', 0);
+      const tp = topOpen('cift', ME);
       if (G.cfg.mode === 'katlamali' && tp.v > 0) m = 'Katlamalı: ' + tp.by + ' ' + tp.v + ' çiftle açtı. En az ' + pl.needP + ' çift gerekli (şu an ' + pl.an.pairs.length + ').';
       return fail(m + sideFail());
     }
     let m = 'El açmak için perlerin toplamı en az ' + pl.needS + ' olmalı (şu an ' + pl.an.points + ').';
-    const ts = topOpen('seri', 0);
+    const ts = topOpen('seri', ME);
     if (G.cfg.mode === 'katlamali' && ts.v > 0) m = 'Katlamalı: ' + ts.by + ' ' + ts.v + ' puanla açtı. Elini açmak için en az ' + pl.needS + ' puan gerekli (şu an ' + pl.an.points + ').';
     if (pl.an.points === 0) m += ' Önce ıstakada en az 3 taşlı per dizmelisin.';
     return fail(m + sideFail());
@@ -584,11 +586,11 @@ function hOpen(prefer, strict) {
   let msg;
   if (pl.kind === 'seri' && pl.an.melds.some(m => m.items.some(x => x.t.fromPair))) return fail('Çiftten aldığın gösterge ile seri açamazsın.');
   if (pl.kind === 'seri') {
-    const pts = openSeries(0, pl.an.melds);
+    const pts = openSeries(ME, pl.an.melds);
     msg = 'Elini açtın: ' + pts + ' puan.';
     H.banner('EL AÇTIN', pts + ' puan', 'good');
   } else {
-    const n = openPairs(0, pl.an.pairs);
+    const n = openPairs(ME, pl.an.pairs);
     msg = 'Çift açtın: ' + n + ' çift. Artık çift ve seri perlere işleyebilirsin (bir turda perin her ucuna en fazla 2 taş).';
     H.banner('ÇİFT AÇTIN', n + ' çift', 'good');
   }
@@ -601,7 +603,7 @@ function hOpen(prefer, strict) {
 // Seçili taşları işle. meldId verilmezse uygun ilk pere işler.
 function hProcess(tileIds, meldId, side) {   // side: 'lo' (sol uç) / 'hi' (sağ uç) — taşın bırakıldığı taraf
   const e = humanTurnErr('discard'); if (e) return e;
-  const P = G.players[0];
+  const P = G.players[ME];
   const snap0 = takeSnap(P);
   if (!P.opened) return fail('Önce elini açmalısın, sonra taş işleyebilirsin.');
   markTurn(P, snap0);
@@ -615,7 +617,7 @@ function hProcess(tileIds, meldId, side) {   // side: 'lo' (sol uç) / 'hi' (sa�
     for (const m of melds) {
       if (m.kind !== 'series') continue;
       const o = extOpts(P, m, t);
-      if (o) { processTile(0, t, m, (side && o.find(x => x.side === side)) || o[0]); count++; done = true; logEv(0, tileName(t) + ' işledi'); break; }
+      if (o) { processTile(ME, t, m, (side && o.find(x => x.side === side)) || o[0]); count++; done = true; logEv(ME, tileName(t) + ' işledi'); break; }
       if (extendOptions(m, t)) blocked = true;
     }
     if (!done && blocked) lastErr = LIMIT_MSG;
@@ -629,14 +631,14 @@ function hProcess(tileIds, meldId, side) {   // side: 'lo' (sol uç) / 'hi' (sa�
 }
 function hLay() {
   const e = humanTurnErr('discard'); if (e) return e;
-  const P = G.players[0];
+  const P = G.players[ME];
   const snap0 = takeSnap(P);
   if (!P.opened) return fail('Önce elini açmalısın.');
   markTurn(P, snap0);
   if (P.openKind === 'cift') return hProcessPairs();
   const an = rackAnalysis(P.slots);
   if (!an.melds.length) return fail('Istakada indirilecek per yok. En az 3 taşlı bir per dizmelisin.');
-  layMelds(0, an.melds);
+  layMelds(ME, an.melds);
   H.sfx('open');
   if (handOf(P).length === 0) { restoreSnap(P, snap0); H.render(); return fail(LAST_MSG); }
   H.render();
@@ -669,7 +671,7 @@ function swapOkey(i, m, idx, t, t2) {
 // Tümünü işle: ıstakadaki işlenebilen tüm (okey olmayan) taşları perlere işler
 function hProcessAll() {
   const e = humanTurnErr('discard'); if (e) return e;
-  const P = G.players[0];
+  const P = G.players[ME];
   const snap0 = takeSnap(P);
   if (!P.opened) return fail('Önce elini açmalısın, sonra taş işleyebilirsin.');
   markTurn(P, snap0);
@@ -681,16 +683,16 @@ function hProcessAll() {
       for (const m of G.table) {
         if (m.kind !== 'series') continue;
         const o = extOpts(P, m, t);
-        if (o) { processTile(0, t, m, o[0]); logEv(0, tileName(t) + ' işledi'); count++; changed = true; break; }
+        if (o) { processTile(ME, t, m, o[0]); logEv(ME, tileName(t) + ' işledi'); count++; changed = true; break; }
       }
       if (changed) break;
       // okey / gösterge alma: masadaki okeyin yerine tutan taş konur, okey ele gelir
       for (const m of G.table) {
         const idx = m.items.findIndex((it, k) => (it.t.wild || it.t.gost) && canSwapAt(m, k, t));
         if (idx < 0) continue;
-        const joker = swapOkey(0, m, idx, t);
+        const joker = swapOkey(ME, m, idx, t);
         removeFromHand(P, t); noteUse(P, t); giveTile(P, joker);
-        logEv(0, 'okey çaldı (' + tileName(t) + ' koydu)');
+        logEv(ME, 'okey çaldı (' + tileName(t) + ' koydu)');
         count++; swaps++; changed = true; break;
       }
       if (changed) break;
@@ -704,7 +706,7 @@ function hProcessAll() {
 }
 function hSwap(tileId, meldId, idx) {
   const e = humanTurnErr(null); if (e) return e;
-  const P = G.players[0];
+  const P = G.players[ME];
   if (!P.opened) return fail('Okey ya da gösterge almak için önce elini açmalısın.');
   markTurn(P);
   const t = P.slots.find(x => x && x.id === tileId);
@@ -715,10 +717,10 @@ function hSwap(tileId, meldId, idx) {
     const pair = setSwapPair(m, idx, handOf(P));
     const names = need.cols.map(c => faceName(c, need.n)).join(' ve ');
     if (!pair || !pair.includes(t)) return hProcess([t.id], m.id);   // tek taş: okey alınmaz, sadece işlenir
-    const joker = swapOkey(0, m, idx, pair[0], pair[1]);
+    const joker = swapOkey(ME, m, idx, pair[0], pair[1]);
     pair.forEach(x => { removeFromHand(P, x); noteUse(P, x); });
     giveTile(P, joker);
-    logEv(0, 'okey çaldı (' + names + ' koydu)');
+    logEv(ME, 'okey çaldı (' + names + ' koydu)');
     H.sfx('open'); H.render();
     return { ok: true, msg: 'Okey aldın! Yerine ' + names + ' konuldu.' };
   }
@@ -726,10 +728,10 @@ function hSwap(tileId, meldId, idx) {
     const it = m.items[idx], o = m.kind === 'pair' ? m.items[1 - idx] : it;
     return fail((it.t.gost ? 'Göstergeyi' : 'Okeyi') + ' almak için yerine tam olarak ' + faceName(o.c, o.n) + ' taşını koymalısın.');
   }
-  const joker = swapOkey(0, m, idx, t);
+  const joker = swapOkey(ME, m, idx, t);
   removeFromHand(P, t); noteUse(P, t);
   giveTile(P, joker);
-  logEv(0, 'okey çaldı (' + tileName(t) + ' koydu)');
+  logEv(ME, 'okey çaldı (' + tileName(t) + ' koydu)');
   H.sfx('open');
   H.render();
   return { ok: true, msg: 'Okey aldın! Yerine ' + tileName(t) + ' konuldu.' };
@@ -739,7 +741,7 @@ function canPairLay(P) { return !!P.opened && P.openKind === 'seri' && G.players
 function hProcessPairs(tileIds) {
   if (tileIds) tileIds = [...new Set(tileIds)];   // aynı taş iki kez gönderilmesin
   const e = humanTurnErr('discard'); if (e) return e;
-  const P = G.players[0];
+  const P = G.players[ME];
   const snap0 = takeSnap(P);
   if (!P.opened) return fail('Önce elini çift olarak açmalısın.');
   markTurn(P, snap0);
@@ -766,7 +768,7 @@ function hProcessPairs(tileIds) {
     if (pairs.length > room) { pairs = pairs.slice(0, room); note = ' (bir turda en fazla 2 çift)'; }
     P.pairsThisTurn = (P.pairsThisTurn || 0) + pairs.length;
   }
-  addPairs(0, pairs);
+  addPairs(ME, pairs);
   H.sfx('open');
   if (handOf(P).length === 0) { restoreSnap(P, snap0); H.render(); return fail(LAST_MSG); }
   H.render();
@@ -774,7 +776,7 @@ function hProcessPairs(tileIds) {
 }
 function hDiscard(tileId) {
   const e = humanTurnErr('discard'); if (e) return e;
-  const P = G.players[0];
+  const P = G.players[ME];
   let t = P.slots.find(x => x && x.id === tileId);
   if (!t) return fail('Taş bulunamadı.');
   if (P.pend) {                                  // açılış tamamlanmadan taş atıldı: geri alınır, +101
@@ -782,7 +784,7 @@ function hDiscard(tileId) {
     restoreSnap(P, pd.snap);
     const pen = penOn('yanlisAcma');
     if (pen) { addPenalty(P, 'badopen', 'Yanlış el açma', 101); H.banner('YANLIŞ EL AÇMA', '+101 ceza', 'bad'); H.sfx('penalty'); }
-    logEv(0, 'açılışı tamamlayamadı' + (pen ? ' (+101 ceza)' : ''));
+    logEv(ME, 'açılışı tamamlayamadı' + (pen ? ' (+101 ceza)' : ''));
     if (P.sideTile && !P.sideUsed) {
       returnSide(P); H.render();
       return fail('Açılışını tamamlamadan taş atamazsın' + (pen ? ': +101 ceza yedin' : '') + '. Yandan aldığın taş geri bırakıldı, desteden çekmelisin.');
@@ -800,10 +802,10 @@ function hDiscard(tileId) {
   if (P.regathered && !P.opened && penOn('yanlisAcma')) {
     addPenalty(P, 'badopen', 'Yanlış el açma', 101);
     H.toast('Elini geri toplayıp yeniden açamadın: +101 ceza', 'bad'); H.sfx('penalty');
-    logEv(0, 'geri topladığı eli yeniden açamadı (+101 ceza)');
+    logEv(ME, 'geri topladığı eli yeniden açamadı (+101 ceza)');
     P.regathered = false;
   }
-  const r = doDiscard(0, t);
+  const r = doDiscard(ME, t);
   H.sfx('discard');
   if (r === 'finish') return { ok: true, finished: true };
   advanceTurn();
@@ -812,7 +814,7 @@ function hDiscard(tileId) {
 }
 function hReturnSide() {
   const e = humanTurnErr('discard'); if (e) return e;
-  const P = G.players[0];
+  const P = G.players[ME];
   if (P.pend && P.sideTile) {   // yarım kalan açılış önce geri toplanır (taş iki kez geri bırakılmasın)
     restoreSnap(P, P.pend.snap); P.pend = null; P.regathered = true;
   }
@@ -820,34 +822,34 @@ function hReturnSide() {
   const nm = tileName(P.sideTile);
   returnSide(P);
   P.turnSnap = null; P.openSnap = null;   // eski anlık görüntüler yandaki taşı içerir: Geri Topla onu ikinci kez getirmesin
-  logEv(0, 'yandan aldığı taşı geri bıraktı: ' + nm);
+  logEv(ME, 'yandan aldığı taşı geri bıraktı: ' + nm);
   H.sfx('discard'); H.render();
   return { ok: true, msg: nm + ' geri bırakıldı. Bu turda desteden çekmelisin.' };
 }
 // Geri Topla: bu turda açılan el (ve sonrasındaki işlemler) geri alınır
 function hRegather() {
   const e = humanTurnErr('discard'); if (e) return e;
-  const P = G.players[0];
+  const P = G.players[ME];
   if (P.pend) {
     restoreSnap(P, P.pend.snap); P.pend = null; P.regathered = true;
-    logEv(0, 'elini geri topladı'); H.sfx('discard'); H.render();
+    logEv(ME, 'elini geri topladı'); H.sfx('discard'); H.render();
     return { ok: true, msg: 'Elini geri topladın. Düzeltip yeniden açabilirsin.' + (penOn('yanlisAcma') ? ' Açamadan taş atarsan +101 ceza yersin.' : '') };
   }
   if (P.opened && !P.openedThisTurn && P.turnSnap) {   // önceden açık: bu turda işlenen/indirilen taşlar geri gelir, ceza yok
     restoreSnap(P, P.turnSnap); P.turnSnap = null;
-    logEv(0, 'bu turdaki işlemlerini geri topladı'); H.sfx('discard'); H.render();
+    logEv(ME, 'bu turdaki işlemlerini geri topladı'); H.sfx('discard'); H.render();
     return { ok: true, msg: 'Bu turda işlediğin taşlar ıstakana geri geldi. İstediğin gibi yeniden oynayabilirsin.' };
   }
   if (!P.opened || !P.openedThisTurn || !P.openSnap) return fail('Geri toplanacak bu turda yapılmış bir işlem yok.');
   restoreSnap(P, P.openSnap);
   P.openSnap = null; P.regathered = true;
-  logEv(0, 'elini geri topladı');
+  logEv(ME, 'elini geri topladı');
   H.sfx('discard'); H.render();
   return { ok: true, msg: 'Elini geri topladın. Düzeltip yeniden açabilirsin.' + (penOn('yanlisAcma') ? ' Açamazsan +101 ceza yersin.' : '') };
 }
 function hArrange(kind) {
-  if (!G || G.players[0].bot) return;
-  const P = G.players[0], tiles = handOf(P);
+  if (!G || G.players[ME].bot) return;
+  const P = G.players[ME], tiles = handOf(P);
   let groups;
   if (kind === 'seri') {
     const side = P.sideTile && !P.sideUsed && tiles.includes(P.sideTile) ? P.sideTile : undefined;
@@ -865,7 +867,7 @@ function hArrange(kind) {
   P.slots = arrangeSlots(groups);
 }
 // Taşı bir yuvaya araya sokarak bırak: komşular boşluğa doğru kayar (değiş-tokuş yok)
-function hInsert(from, s, after) { insertSlots(G.players[0].slots, from, s, after); }
+function hInsert(from, s, after) { insertSlots(G.players[ME].slots, from, s, after); }
 // taşı s yuvasının soluna/sağına yerleştir (dolu ise komşuları en yakın boşluğa kaydırır); saf dizi işlemi
 function insertSlots(S, from, s, after) {
   const a = S[from];
@@ -888,7 +890,7 @@ function insertSlots(S, from, s, after) {
   const b = S[s]; S[s] = a; S[from] = b;
 }
 function hMove(from, to) {
-  const P = G.players[0];
+  const P = G.players[ME];
   if (from === to || !P.slots[from]) return;
   const a = P.slots[from]; P.slots[from] = P.slots[to]; P.slots[to] = a;
 }
@@ -1112,7 +1114,31 @@ async function continueFlow() {
   if (ep === G.epoch) H.render();
 }
 
+/* ---------- Sunucu için durum kaydet / yükle ----------
+   JSON'a çevrilince aynı taş birden çok yerde ayrı nesne olur; yüklerken taşlar (id) ve ceza kayıtları (eid)
+   tek nesneye bağlanır. Anlık görüntülerdeki ceza kopyaları (vals) bilerek ayrı kalır. */
+function exportState() { return JSON.stringify(G); }
+function linkState(g) {
+  const tiles = new Map(), ents = new Map(), seen = new Set();
+  const isTile = o => typeof o.id === 'number' && 'c' in o && typeof o.n === 'number' && 'fake' in o && !o.items;
+  const walk = (o, key) => {
+    if (!o || typeof o !== 'object' || seen.has(o)) return o;
+    if (!Array.isArray(o) && isTile(o)) { const k = o.id; if (tiles.has(k)) return tiles.get(k); tiles.set(k, o); seen.add(o); return o; }
+    if (!Array.isArray(o) && typeof o.eid === 'number' && key !== 'vals') { if (ents.has(o.eid)) return ents.get(o.eid); ents.set(o.eid, o); }
+    seen.add(o);
+    if (Array.isArray(o)) { for (let j = 0; j < o.length; j++) o[j] = walk(o[j], key); }
+    else for (const k of Object.keys(o)) o[k] = walk(o[k], k);
+    return o;
+  };
+  // önce canlı yerler (el, masa, deste), sonra anlık görüntüler: kanonik nesne canlı olan olsun
+  for (const P of g.players) { if (P.slots) walk(P.slots, 'slots'); if (P.hand) walk(P.hand, 'hand'); walk(P.penLog, 'penLog'); }
+  walk(g.table, 'table'); walk(g.deck, 'deck');
+  walk(g, '');
+  return g;
+}
+function importState(str) { G = linkState(typeof str === 'string' ? JSON.parse(str) : str); return G; }
+
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { H, newGame, nextHand, getG: () => G, startHand, hDraw, hOpen, hProcess, hSwap, hProcessPairs, hProcessAll, hLay, canPairLay, hRegather, hReturnSide, hDiscard, hArrange, hMove, hInsert,
+  module.exports = { H, setMe, getMe: () => ME, exportState, importState, newGame, nextHand, getG: () => G, startHand, hDraw, hOpen, hProcess, hSwap, hProcessPairs, hProcessAll, hLay, canPairLay, hRegather, hReturnSide, hDiscard, hArrange, hMove, hInsert,
     doDiscard, finishHand, endHandDraw, openSeries, openPairs, addPairs, layMelds, takeSide, drawFromDeck, announceGost, canAnnounce, isGostTwin, openCharge, botTurn, continueFlow, seriesNeed, pairsNeed, handOf, advanceTurn };
 }
