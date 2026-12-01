@@ -21,10 +21,44 @@ import Rack, { rackGeom, slotAt } from './src/Rack';
 import TileFace, { TileBack, EmptyTile, NUM_FONT } from './src/Tile';
 const E = require('./src/engine');
 const GM = require('./src/game');
+import * as N from './src/net';
+import OnlineLobby from './src/OnlineLobby';
 
 const G = () => GM.getG();
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 GM.H.wait = sleep;   // masa ekranı açılmadan da botlar acele etmesin
+
+// ---------- çevrimiçi masa: hamleler sunucuya gider, ekran sunucudan gelen görünümle yenilenir ----------
+const NET = { on: false, masa: null, seat: 0, bet: 0, salon: 0, surum: -1, evNo: 0, deadline: 0, total: 45000, busy: false, onResult: null, onView: null, tAsk: 0 };
+// sunucudan gelen görünümü yükle; ıstakadaki dizilişini koru (yeni gelen taş boş yere oturur)
+function applyView(view, surum) {
+  if (surum !== undefined && surum < NET.surum) return;
+  if (surum !== undefined) NET.surum = surum;
+  const old = G() && G().net && G().handNo === view.handNo ? G().players[0].slots : null;
+  GM.importState(view);
+  const g = G(), S = g.players[0].slots;
+  if (old && S) {
+    const byId = new Map(S.filter(Boolean).map(t => [t.id, t]));
+    const out = new Array(S.length).fill(null), used = new Set();
+    old.forEach((t, k) => { if (t && byId.has(t.id)) { out[k] = byId.get(t.id); used.add(t.id); } });
+    S.forEach((t, k) => { if (t && !used.has(t.id)) { const j = out[k] ? out.findIndex(x => !x) : k; if (j >= 0) out[j] = t; used.add(t.id); } });
+    g.players[0].slots = out;
+  }
+}
+// hamle: çevrimdışında motor hemen çalışır; çevrimiçinde sunucuya gider, sonucu NET.onResult'a gelir
+function act(name, ...args) {
+  if (!NET.on) return GM[name](...args);
+  if (NET.busy) return null;
+  const g = G(); if (!g) return null;
+  NET.busy = true;
+  const raf = g.players[0].slots.map(t => (t ? t.id : null));
+  N.move(NET.masa, name, args, raf).then(res => {
+    NET.busy = false;
+    if (res && res.ok && res.gorunum) { applyView(res.gorunum, res.surum); NET.onView && NET.onView(); }
+    NET.onResult && NET.onResult(res && res.ok ? res.r : { ok: false, msg: (res && res.msg) || 'Sunucuya ulaşılamadı.' }, name, args, res);
+  });
+  return null;
+}
 const AV = ['#f29a32', '#c4366f', '#2389bd', '#e07d1d'];
 const fmt = n => (n < 0 ? '−' + Math.abs(n) : String(n));
 
@@ -52,6 +86,11 @@ function clockKey() {
 function clockState(who) {
   const g = G(); if (!g || g.phase === 'over') return null;
   const now = Date.now();
+  if (NET.on) {
+    if (!NET.deadline || (who === 'me') !== (g.turn === 0)) return null;
+    const left = Math.max(0, NET.deadline - now);
+    return { s: Math.ceil(left / 1000), p: Math.min(1, left / NET.total), left };
+  }
   if (who === 'me') {
     const key = clockKey(); if (!key) return null;
     if (key !== CLK.cKey) { CLK.cKey = key; CLK.cEnd = now + turnSec() * 1000; }
@@ -616,7 +655,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
   const sendChat = (t) => {
     say(0, t);
     const opts = BOT_REPLY[t];
-    if (opts && Math.random() < 0.85) {     // bir bot cevap verir
+    if (!NET.on && opts && Math.random() < 0.85) {     // bir bot cevap verir
       const i = 1 + Math.floor(Math.random() * 3);
       botSay(i, opts[Math.floor(Math.random() * opts.length)], 900 + Math.random() * 1800);
       if (t === 'Selamlar' && Math.random() < 0.5) botSay(1 + ((i) % 3), 'Selamlar', 2200 + Math.random() * 1500);
@@ -657,7 +696,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
     const id = setInterval(() => {
       const now = Date.now(), dt = Math.min(5, (now - last) / 1000); last = now;
       const gg = G();
-      if (!gg || gg.phase === 'over' || AppState.currentState !== 'active' || (CLK.tOut || 0) >= 2) return;
+      if (NET.on || !gg || gg.phase === 'over' || AppState.currentState !== 'active' || (CLK.tOut || 0) >= 2) return;
       L.ptTick(dt).forEach(m => toast(m, 'task'));
     }, 1000);
     return () => { clearInterval(id); L.saveWallet(); };
@@ -683,17 +722,68 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
       sfx: (k) => { sfx(k); if (k === 'penalty') warn(); },
       wait: (ms) => sleep(ms),
       ev: (name, d) => {
-        if (name === 'penalty' && d && d.amt >= 101) giftReact('penalty', d.i); else if (name === 'finish' && d) giftReact('win', d.i);
-        if (name === 'finish' && d && Math.random() < 0.6) { const o = [1, 2, 3].filter(k => k !== d.i); botSay(o[Math.floor(Math.random() * o.length)], d.i === 0 ? 'Tebrikler!' : 'Tebrikler ' + G().players[d.i].name, 1200); }
+        if (NET.on) { /* çevrimiçi: bot tepkisi yok */ } else if (name === 'penalty' && d && d.amt >= 101) giftReact('penalty', d.i); else if (name === 'finish' && d) giftReact('win', d.i);
+        if (!NET.on && name === 'finish' && d && Math.random() < 0.6) { const o = [1, 2, 3].filter(k => k !== d.i); botSay(o[Math.floor(Math.random() * o.length)], d.i === 0 ? 'Tebrikler!' : 'Tebrikler ' + G().players[d.i].name, 1200); }
         if (name === 'left' && d) setBig({ t: d.i === 0 ? d.left + ' taşın kaldı!' : genName(G().players[d.i].name) + ' ' + d.left + ' taşı kaldı', short: true, k: Date.now() });
         if (name === 'start' && d && d.i === 0) setBig({ t: 'Fazla taş sizde', sub: 'Taş çekmeden taş atın.', short: true, hold: 2150, k: Date.now() });
         if (name === 'gost' && d) setBig({ t: d.i === 0 ? 'Gösterge bende!' : 'Gösterge ' + locName(G().players[d.i].name), k: Date.now() });
-        L.taskEv(name, d).forEach(m => toast(m, 'task'));   // görevler
+        if (!NET.on) L.taskEv(name, d).forEach(m => toast(m, 'task'));   // görevler (çevrimiçinde sunucu sayar)
       },
-      handEnd: (rec, last) => { setTimeout(() => setHandEnd({ rec, last }), 900); },
+      handEnd: (rec, last) => { setTimeout(() => { const gg = G(); setHandEnd({ rec: rec || (gg && gg.hands[gg.hands.length - 1]), last }); }, 900); },
       turn: () => { if (G() && G().turn === 0) { bump(); sfx('turn'); } },   // sıra sende: ayrı ses
     });
     bumpRack();
+  }, []);
+
+  // ---------- çevrimiçi: sunucuyu dinle (sürüm değişince görünümü ve duyuruları al) ----------
+  const showNetSettle = (res) => {
+    const rot = a => [0, 1, 2, 3].map(k => (a || [0, 0, 0, 0])[(k + NET.seat) % 4]);
+    const pay = rot(res.odeme), fee = rot(res.ucret);
+    setHandEnd(null);
+    setSettle({ r: { pay, fee }, net: pay[0] - NET.bet, up: null });
+  };
+  useEffect(() => {
+    if (!NET.on) return;
+    let dead = false, busy = false;
+    NET.onView = () => bumpRack();
+    NET.onResult = (r, name, args, res) => {
+      if (name === 'hDraw' && r && r.ok && res && res.tile && NET.drop) {
+        const S = G().players[0].slots, from = S.findIndex(t => t && t.id === res.tile);
+        if (from >= 0 && from !== NET.drop.to) GM.hInsert(from, NET.drop.to, NET.drop.after);
+      }
+      NET.drop = null;
+      if (r && r.ok && name === 'hDiscard') CLK.tOut = 0;
+      feedback(r);
+    };
+    const playEvents = (list) => {
+      for (const e0 of list) {
+        if (!e0 || e0.no <= NET.evNo) continue;
+        NET.evNo = e0.no;
+        const e = N.eventFor(e0, NET.seat);
+        try { if (e.t === 'handEnd') GM.H.handEnd(null, e.args[0]); else if (GM.H[e.t]) GM.H[e.t](...(e.args || [])); } catch (x) { /* duyuru gösterilemedi */ }
+      }
+    };
+    const poll = async () => {
+      if (dead || busy) return; busy = true;
+      try {
+        const h = await N.tableHead(NET.masa);
+        if (dead || !h) return;
+        NET.deadline = h.son_tarih ? Date.parse(h.son_tarih) : 0;
+        NET.total = G() && G().phase === 'over' ? 10000 : 45000;
+        if (h.surum !== NET.surum && !NET.busy) {
+          const v = await N.myView(NET.masa);
+          if (!dead && v && v.surum >= NET.surum && !NET.busy) {
+            const prevTurn = G() ? G().turn : -1;
+            applyView(v.gorunum, v.surum); bumpRack();
+            if (G().turn === 0 && prevTurn !== 0 && G().phase !== 'over') GM.H.turn();
+          }
+        }
+        if (h.olay_no > NET.evNo) { const ev = await N.tableEvents(NET.masa); if (!dead && ev) playEvents(ev.olaylar || []); }
+        if (h.durum === 'bitti' && h.sonuc && !NET.result) { NET.result = h.sonuc; showNetSettle(h.sonuc); }
+      } catch (x) { /* bağlantı koptu: sonraki turda tekrar dener */ } finally { busy = false; }
+    };
+    poll(); const id = setInterval(poll, 900);
+    return () => { dead = true; clearInterval(id); NET.onResult = null; NET.onView = null; };
   }, []);
 
   // pencere açıkken süre durur; süre dolunca otomatik oyna
@@ -702,6 +792,10 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
     const id = setInterval(() => {
       const now = Date.now(), dt = now - (CLK.last || now); CLK.last = now;
       if (CLK.paused) { CLK.cEnd += dt; CLK.bEnd += dt; return; }
+      if (NET.on) {   // süre dolduysa sunucuya haber ver (sırası gelen kim olursa olsun; sunucu kontrol eder)
+        if (NET.deadline && now > NET.deadline + 1200 && now - NET.tAsk > 3000) { NET.tAsk = now; N.timeUp(NET.masa); }
+        return;
+      }
       const n = clockState('me');
       if (n && n.left <= 0 && !CLK.busy && !ghostRef.current) { autoPlay(toast); bumpRack(); }
     }, 250);
@@ -716,7 +810,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
   const geom = useMemo(() => rackGeom(rackW, u), [rackW, u]);
   const setMeldRef = useCallback((id, ref) => { if (ref) meldRefs.current[id] = ref; else delete meldRefs.current[id]; }, []);
 
-  const onGost = useCallback(() => { feedback(GM.announceGost(0)); }, [feedback]);
+  const onGost = useCallback(() => { feedback(act('announceGost', 0)); }, [feedback]);
   const onDrop = useCallback((from, to, after) => { GM.hInsert(from, to, after); sfx('place'); bumpRack(); }, [bumpRack]);
   const inRect = (r, x, y) => r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
   const measure = (ref) => new Promise(res => {
@@ -754,12 +848,12 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
     const x = rr.x + lx, y = rr.y + ly;
     const grow = r => r && { x: r.x - 2 * u, y: r.y - 2 * u, w: r.w + 4 * u, h: r.h + 4 * u };
     const [at, yan] = await Promise.all([measure(atRef), measure(yanRef)]);
-    if (inRect(grow(at), x, y)) { const r = GM.hDiscard(tile.id); if (r && r.ok) CLK.tOut = 0; feedback(r); return; }
-    if (inRect(grow(yan), x, y)) { if (P.sideTile && P.sideTile.id === tile.id) feedback(GM.hReturnSide()); return; }
+    if (inRect(grow(at), x, y)) { const r = act('hDiscard', tile.id); if (r && r.ok) CLK.tOut = 0; feedback(r); return; }
+    if (inRect(grow(yan), x, y)) { if (P.sideTile && P.sideTile.id === tile.id) feedback(act('hReturnSide')); return; }
     // biter taş destenin üstüne de bırakılabilir (eli bitirir)
     const dk = await measure(deckRef);
     if (inRect(grow(dk), x, y)) {
-      if (GM.handOf(P).length === 1) { const r = GM.hDiscard(tile.id); if (r && r.ok) CLK.tOut = 0; feedback(r); }
+      if (GM.handOf(P).length === 1) { const r = act('hDiscard', tile.id); if (r && r.ok) CLK.tOut = 0; feedback(r); }
       else feedback({ ok: false, msg: 'Desteye yalnız eli bitiren son taş bırakılır.' });
       return;
     }
@@ -774,17 +868,17 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
         const idx = Math.max(0, Math.min(m.items.length - 1, Math.floor((x - r.x - 0.35 * u * ms) / step)));
         const it = m.items[idx];
         // 1) tam okeyin (göstergenin) üstüne bırakıldıysa: okeyi al
-        if (it && (it.t.wild || it.t.gost) && E.canSwapAt(m, idx, tile)) { feedback(GM.hSwap(tile.id, m.id, idx)); return; }
+        if (it && (it.t.wild || it.t.gost) && E.canSwapAt(m, idx, tile)) { feedback(act('hSwap', tile.id, m.id, idx)); return; }
         // 3'lü aynı sayı perindeki okey: elinde eksik iki renk de varsa ikisi birlikte konur, okey gelir
-        if (it && it.t.wild && E.setSwapNeed(m, idx)) { const pr = E.setSwapPair(m, idx, GM.handOf(P)); if (pr && pr.includes(tile)) { feedback(GM.hSwap(tile.id, m.id, idx)); return; } }
-        if (P.opened && P.openKind === 'cift' && m.kind === 'pair') { feedback(GM.hProcessPairs([tile.id])); return; }
+        if (it && it.t.wild && E.setSwapNeed(m, idx)) { const pr = E.setSwapPair(m, idx, GM.handOf(P)); if (pr && pr.includes(tile)) { feedback(act('hSwap', tile.id, m.id, idx)); return; } }
+        if (P.opened && P.openKind === 'cift' && m.kind === 'pair') { feedback(act('hProcessPairs', [tile.id])); return; }
         // 2) pere işlenebiliyorsa: bırakılan tarafa (sol yarı → sol uç, sağ yarı → sağ uç)
         const side = x < r.x + r.w / 2 ? 'lo' : 'hi';
-        if (m.kind === 'series' && E.extendOptions(m, tile)) { feedback(GM.hProcess([tile.id], m.id, side)); return; }
+        if (m.kind === 'series' && E.extendOptions(m, tile)) { feedback(act('hProcess', [tile.id], m.id, side)); return; }
         // 3) işlenemiyor ama bu perdeki okeyi tutuyorsa: okeyi al (parmak tam okeyin üstünde olmasa da)
         const si = E.findSwapIdx(m, tile);
-        if (P.opened && si >= 0) { feedback(GM.hSwap(tile.id, m.id, si)); return; }
-        feedback(GM.hProcess([tile.id], m.id, side));
+        if (P.opened && si >= 0) { feedback(act('hSwap', tile.id, m.id, si)); return; }
+        feedback(act('hProcess', [tile.id], m.id, side));
         return;
       }
     }
@@ -793,7 +887,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
   // deste / yan taşını ıstakaya sürükleyerek çekme
   const ghostRef = useRef(null);
   const drawDrag = useCallback((src) => ({
-    tap: () => { const g = G(); if (g && g.turn === 0 && g.phase === 'draw') feedback(GM.hDraw(src)); },
+    tap: () => { const g = G(); if (g && g.turn === 0 && g.phase === 'draw') feedback(act('hDraw', src)); },
     start: (x, y) => {
       const g = G(); if (!g || g.turn !== 0 || g.phase !== 'draw') return;
       if (src === 'side' && !g.players[3].discards.length) return;
@@ -814,7 +908,8 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
       const bw = 0.35 * u;
       const hit = slotAt(geom, x - rr.x - bw, y - geom.tileH * 0.3 - rr.y - bw);
       if (!hit) return;            // ıstakaya bırakılmadı: taş yerinde kalır
-      const r = GM.hDraw(gh.src);
+      NET.drop = hit;
+      const r = act('hDraw', gh.src);
       if (r && r.ok && r.tile) {
         const S = G().players[0].slots, from = S.indexOf(r.tile);
         if (from >= 0 && from !== hit.to) GM.hInsert(from, hit.to, hit.after);
@@ -851,6 +946,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
     } else if (kind === 'win' && who === 0 && Math.random() < 0.5) setTimeout(() => botGift(1 + Math.floor(Math.random() * 3), Math.random() < 0.5 ? 'kahve' : 'gonul'), 1500);
   }, [botGift]);
   const sendGift = (i, cat, it) => {
+    if (NET.on) { toast('Çevrimiçi masada hediye yakında açılacak.', 'bad'); return; }
     if (!L.MODE.offline && L.wallet().chips < it[2]) { toast('Bu hediye için yeterli çipin yok.', 'bad'); return; }
     const why = giftBlock(giftOf(i), cat, it[2]);
     if (why) { toast(why === 'Kalıcı hediyesi var' ? 'Bu oyuncunun üzerinde kalıcı hediye var. Sadece Kalıcı bölümünden hediye gönderebilirsin.' : 'Oyuncunun üzerindeki hediyeden daha pahalı bir hediye seçmelisin.', 'bad'); return; }
@@ -908,10 +1004,11 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
   const modeLbl = (kat ? 'Katlamalı' : 'Klasik') + (g.cfg.team ? ' · Eşli' : '') + ' · El ' + Math.min(g.hands.length + (g.phase === 'over' ? 0 : 1), g.cfg.hands) + '/' + g.cfg.hands;
 
 
-  const leave = (flash) => { const gg = G(); if (gg) { gg.phase = 'over'; gg.epoch++; } onLeave(flash); };
+  const leave = (flash) => { if (NET.on) { NET.on = false; onLeave(flash); return; } const gg = G(); if (gg) { gg.phase = 'over'; gg.epoch++; } onLeave(flash); };
   const nextHand = () => {
     const last = handEnd && handEnd.last;
     setHandEnd(null);
+    if (NET.on) { if (last && NET.result) showNetSettle(NET.result); return; }   // çevrimiçi: sonraki eli sunucu dağıtır
     if (!last) { GM.nextHand(); bumpRack(); return; }
     // oyun bitti: çip hesabı (bir kez)
     const gg = G(), r = L.payouts(gg.totals, table.bet, !!gg.cfg.team), win = r.pay[0], net = win - table.bet;
@@ -997,10 +1094,10 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
           {g.turn === 0 && g.phase !== 'over' ? (
             // sıra bende: sağdaki oyuncunun kutusu yerine açma düğmeleri
             <View style={{ flex: 1, justifyContent: 'center', gap: 0.9 * u }}>
-              <ActBtn u={u} label="Seri Aç" sub={seriSub} pri disabled={!(seriOn && !(pd && pd.kind !== 'seri'))} onPress={() => feedback(!P.opened ? GM.hOpen('seri', true) : GM.hLay())} />
-              <ActBtn u={u} label="Çift Aç" sub={ciftSub} pri disabled={!(ciftOn && !(pd && pd.kind !== 'cift'))} onPress={() => feedback(!P.opened ? GM.hOpen('cift', true) : GM.hProcessPairs([]))} />
-              {P.opened && !hard ? <ActBtn u={u} label={'Tümünü\nİşle'} disabled={!disc} onPress={() => feedback(GM.hProcessAll())} /> : null}
-              {showRegather ? <ActBtn u={u} label={'Geri\nTopla'} disabled={!disc} onPress={() => feedback(GM.hRegather())} /> : null}
+              <ActBtn u={u} label="Seri Aç" sub={seriSub} pri disabled={!(seriOn && !(pd && pd.kind !== 'seri'))} onPress={() => feedback(!P.opened ? act('hOpen', 'seri', true) : act('hLay'))} />
+              <ActBtn u={u} label="Çift Aç" sub={ciftSub} pri disabled={!(ciftOn && !(pd && pd.kind !== 'cift'))} onPress={() => feedback(!P.opened ? act('hOpen', 'cift', true) : act('hProcessPairs', []))} />
+              {P.opened && !hard ? <ActBtn u={u} label={'Tümünü\nİşle'} disabled={!disc} onPress={() => feedback(act('hProcessAll'))} /> : null}
+              {showRegather ? <ActBtn u={u} label={'Geri\nTopla'} disabled={!disc} onPress={() => feedback(act('hRegather'))} /> : null}
             </View>
           ) : (
             <SidePlate u={u} i={1} g={g} cur={giftOf(1)} onGift={() => setGiftFor(1)} onInfo={() => setInfoFor(1)} />
@@ -1013,7 +1110,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
         <View style={{ width: 17.5 * u, alignItems: 'center', marginTop: -7.5 * u, alignSelf: 'stretch' }}>
           <Corner u={u} cref={yanRef} tile={ghost && ghost.src === 'side' ? prevOf(3) : lastOf(3)} hot={canSide && !!lastOf(3)} drag={sideDrag} />
           {disc && P.sideTile && !P.sideUsed ? (
-            <Pressable onPress={() => feedback(GM.hReturnSide())}
+            <Pressable onPress={() => feedback(act('hReturnSide'))}
               style={({ pressed }) => ({ marginTop: 0.8 * u, width: 15.5 * u, minHeight: 7.4 * u, borderRadius: 1.6 * u, borderWidth: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,187,51,0.18)', borderColor: 'rgba(255,187,51,0.7)', opacity: pressed ? 0.8 : 1 })}>
               <Text allowFontScaling={false} style={{ color: C.ink, fontWeight: '900', fontSize: 2.3 * u, lineHeight: 2.7 * u, textAlign: 'center' }}>{'Geri\nBırak'}</Text>
             </Pressable>
@@ -1295,7 +1392,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
                 <Btn u={u} pri label="Oyuna Dön" onPress={() => setMenuOpen(false)} />
                 <Btn u={u} label="Ayarlar" onPress={() => { setMenuOpen(false); setSetOpen(true); }} />
                 <Btn u={u} label="Kurallar" onPress={() => { setMenuOpen(false); setRulesOpen('rules'); }} />
-                <Btn u={u} label="Masadan Kalk" style={{ backgroundColor: 'rgba(255,107,94,0.25)', borderColor: 'rgba(255,107,94,0.6)' }} onPress={() => { setMenuOpen(false); L.recordGame(false, 0); leave(L.MODE.offline ? { m: 'Masadan kalktın' } : { m: 'Masadan kalktın: ' + L.chipFmt(table.bet) + ' çip gitti', bad: true }); }} />
+                <Btn u={u} label="Masadan Kalk" style={{ backgroundColor: 'rgba(255,107,94,0.25)', borderColor: 'rgba(255,107,94,0.6)' }} onPress={() => { setMenuOpen(false); if (NET.on) { leave({ m: 'Masadan ayrıldın. Oyun sürüyor: sıran gelince süre dolunca senin yerine oynanır. Geri dönmek için Çevrimiçi\'ye gir.' }); return; } L.recordGame(false, 0); leave(L.MODE.offline ? { m: 'Masadan kalktın' } : { m: 'Masadan kalktın: ' + L.chipFmt(table.bet) + ' çip gitti', bad: true }); }} />
               </View>
             </View>
           ) : null}
@@ -1437,10 +1534,30 @@ function Root() {
         <StatusBar hidden />
         <LoginScreen u={u} ins={ins} onHelp={() => setRulesOpen('howto')}
           onGuest={() => { L.MODE.offline = false; AsyncStorage.setItem(LOGIN_KEY, 'guest').catch(() => {}); setScreen('lobby'); }}
-          onOffline={() => { L.MODE.offline = true; AsyncStorage.setItem(LOGIN_KEY, 'offline').catch(() => {}); setScreen('lobby'); }} />
+          onOffline={() => { L.MODE.offline = true; AsyncStorage.setItem(LOGIN_KEY, 'offline').catch(() => {}); setScreen('lobby'); }}
+          onOnline={() => setScreen('online')} />
         <RulesModal u={u} visible={!!rulesOpen} howto={rulesOpen === 'howto'} onClose={() => setRulesOpen(false)} />
       </>
     );
+  }
+  if (screen === 'online') {
+    return (
+      <>
+        <StatusBar hidden />
+        <OnlineLobby u={u} ins={ins} onBack={() => setScreen('login')} onStart={({ masa, seat, view, surum, head }) => {
+          Object.assign(NET, { on: true, masa, seat, bet: head.bahis, salon: head.salon, surum: -1, evNo: head.olay_no || 0, deadline: head.son_tarih ? Date.parse(head.son_tarih) : 0, result: null, busy: false, drop: null });
+          applyView(view, surum);
+          CLK.tOut = 0; CLK.cKey = null;
+          setTable({ id: 'n' + masa, salon: head.salon, bet: head.bahis, ...head.ayar, net: true });
+          setScreen('game');
+        }} />
+      </>
+    );
+  }
+  if (screen === 'game' && table && table.net) {
+    return <Game key={table.id} set={set} saveSet={saveSet} table={table}
+      onLeave={() => { NET.on = false; setScreen('online'); }}
+      onAgain={() => { NET.on = false; setScreen('online'); }} />;
   }
   if (screen === 'game' && table) {
     return <Game key={table.id + ':' + GM.getG().epoch} set={set} saveSet={saveSet} table={table}
@@ -1484,7 +1601,7 @@ function Root() {
           </View>
         </View>
       </Sheet>
-      <LobbyScreen u={u} ins={ins} set={set} saveSet={saveSet} onStart={start} flash={flash} openSettings={() => setSetOpen(true)}
+      <LobbyScreen u={u} ins={ins} set={set} saveSet={saveSet} onStart={start} flash={flash} openSettings={() => setSetOpen(true)} onOnline={() => setScreen('online')}
         onLogout={() => { setSetOpen(false); AsyncStorage.removeItem(LOGIN_KEY).catch(() => {}); setTimeout(() => setScreen('login'), 400); }} />
       <SettingsModal u={u} visible={setOpen} set={set} saveSet={saveSet} onClose={() => setSetOpen(false)} onRules={() => { setSetOpen(false); setRulesOpen('rules'); }} onHowto={() => { setSetOpen(false); setRulesOpen('howto'); }} />
       <RulesModal u={u} visible={!!rulesOpen} howto={rulesOpen === 'howto'} onClose={() => { const h = rulesOpen === 'howto'; setRulesOpen(false); if (h) setSetOpen(true); }} />

@@ -138,7 +138,7 @@ function ArrowPick({ u, label, opts, val, onPick, pen }) {
   );
 }
 
-export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSettings, flash, onLogout }) {
+export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSettings, flash, onLogout, onOnline }) {
   const [, setTick] = useState(0);
   const re = () => setTick(t => t + 1);
   const [view, setView] = useState('home');
@@ -223,11 +223,13 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
           <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 1.9 * u }}>Seviye {lv.lv}</Text>
         </View>
       </Pressable>
+      <Pressable onLongPress={() => onOnline && onOnline()} delayLongPress={2000}>
       <View style={[styles.brand, { gap: 0.8 * u }]}>
         <Text allowFontScaling={false} style={{ color: '#e9d3ff', fontWeight: '700', fontSize: 2 * u, letterSpacing: 0.28 * u, alignSelf: 'center' }}>KAHVE USULÜ</Text>
         <Text allowFontScaling={false} style={{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 5.6 * u }}>101</Text>
         <Text allowFontScaling={false} style={{ color: C.ink, fontFamily: NUM_FONT, fontWeight: '700', fontSize: 3.2 * u, letterSpacing: 0.6 * u }}>OKEY</Text>
       </View>
+      </Pressable>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: u }}>
         {L.MODE.offline ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 0.8 * u, minHeight: 6.6 * u, paddingHorizontal: 1.8 * u, borderRadius: 1.6 * u, backgroundColor: '#14806a', borderWidth: 1, borderColor: '#3fd0a8' }}>

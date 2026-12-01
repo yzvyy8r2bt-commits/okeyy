@@ -94,13 +94,13 @@ async function baslat(m: any) {
 
 // ---------- oyun bitti: çipleri dağıt ----------
 async function bitir(m: any, G: any) {
-  const { pay } = M.payouts(G.totals, m.bahis, !!m.ayar.team);
+  const { pay, fee } = M.payouts(G.totals, m.bahis, !!m.ayar.team);
   for (let k = 0; k < 4; k++) {
     if (pay[k]) await cip(m.koltuk[k], pay[k]);
     const p = await oyuncu(m.koltuk[k]);
     if (p) await db.from('oyuncular').update({ oyun: p.oyun + 1, galibiyet: p.galibiyet + (pay[k] > m.bahis ? 1 : 0), xp: p.xp + 20 + (pay[k] > m.bahis ? 30 : 0) }).eq('id', p.id);
   }
-  await db.from('masalar').update({ durum: 'bitti', sonuc: { toplam: G.totals, odeme: pay }, son_tarih: null }).eq('id', m.id);
+  await db.from('masalar').update({ durum: 'bitti', sonuc: { toplam: G.totals, odeme: pay, ucret: fee }, son_tarih: null }).eq('id', m.id);
 }
 
 // ---------- süre doldu: sırası gelen yerine otomatik oyna ----------
@@ -198,12 +198,13 @@ Deno.serve(async (req) => {
             const ids = b.raf.filter((x: unknown) => x !== null);
             if (ids.length === byId.size && ids.every((id: number) => byId.has(id)) && new Set(ids).size === ids.length) P.slots = b.raf.map((id: number | null) => id === null ? null : byId.get(id));
           }
+          if (b.ad === 'announceGost') return M.announceGost(seat);
           return (M as any)[b.ad](...(Array.isArray(b.args) ? b.args : []));
         });
         if (!(await kaydet(m, v, out.state, out.G, out.ev))) return no('Masa az önce değişti, tekrar dene.');
         const r: any = out.r || {};
         if (out.G.finished) await bitir(m, out.G);
-        return ok({ r: { ok: r.ok !== false, msg: r.msg || '', kind: r.kind }, gorunum: M.viewFor(out.G, seat), surum: v + 1 });
+        return ok({ r: { ok: r.ok !== false, msg: r.msg || '', kind: r.kind }, tile: r.tile ? r.tile.id : undefined, gorunum: M.viewFor(out.G, seat), surum: v + 1 });
       }
       case 'sure': {
         const { m, g } = await masaOku(+b.masa); if (!m || !g || m.durum !== 'oynaniyor') return ok({});

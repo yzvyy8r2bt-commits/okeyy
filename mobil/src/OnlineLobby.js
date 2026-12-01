@@ -1,0 +1,249 @@
+// Çevrimiçi lobi (deneme): gerçek oyuncuların masaları sunucudan gelir.
+// Masa aç, boş koltuğa otur, 4 kişi olunca oyun başlar. Çipler sunucuda tutulur.
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { C, Btn, Toggle, Coin, NUM_FONT, Sheet } from './ui';
+import * as L from './lobby';
+import * as N from './net';
+
+const fmt = n => L.chipFmt(n || 0);
+const PENS = [['rekor', 'Rekorlu'], ['okeyCal', 'Okey çalma cezası'], ['herTas', 'Her taş cezalı'], ['yanAc', 'Yandan açma cezalı'], ['gosterge', 'Gösterge']];
+const tags = a => [a.team ? 'Eşli' : 'Tek', a.hands + ' El', a.mode === 'katlamali' ? 'Katlamalı' : 'Klasik', a.hard ? 'Yardımsız' : 'Yardımlı'];
+
+export default function OnlineLobby({ u, ins, onBack, onStart }) {
+  const [me, setMe] = useState(null);
+  const [err, setErr] = useState(null);
+  const [salon, setSalon] = useState(1);
+  const [tables, setTables] = useState(null);
+  const [seated, setSeated] = useState(null);     // oturduğum masa (bekleme)
+  const [create, setCreate] = useState(null);
+  const [msg, setMsg] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const mt = useRef(null);
+  const say = (m, bad) => { clearTimeout(mt.current); setMsg({ m, bad }); mt.current = setTimeout(() => setMsg(null), 3500); };
+
+  // giriş: misafir hesap (ilk seferde açılır), oturduğun masa varsa oraya dön
+  useEffect(() => {
+    let dead = false;
+    (async () => {
+      const r = await N.login();
+      if (dead) return;
+      if (!r.ok) { setErr(r.msg || 'Sunucuya bağlanılamadı.'); return; }
+      setMe(r.oyuncu);
+      if (r.masa) setSeated(r.masa);
+    })();
+    return () => { dead = true; clearTimeout(mt.current); };
+  }, []);
+  const refreshMe = useCallback(async () => { const p = await N.me(); if (p) setMe(p); }, []);
+
+  // masalar: 3 saniyede bir yenilenir
+  useEffect(() => {
+    if (!me) return;
+    let dead = false;
+    const load = async () => { const t = await N.tablesIn(salon); if (!dead && t) setTables(t); };
+    load(); const id = setInterval(load, 3000);
+    return () => { dead = true; clearInterval(id); };
+  }, [me, salon]);
+
+  // oturduğum masa: doldu mu, oyun başladı mı
+  const [wait, setWait] = useState(null);
+  useEffect(() => {
+    if (!seated) { setWait(null); return; }
+    let dead = false;
+    const look = async () => {
+      const h = await N.tableHead(seated);
+      if (dead) return;
+      if (!h) { setSeated(null); return; }
+      setWait(h);
+      if (h.durum === 'oynaniyor') {
+        const v = await N.myView(seated);
+        if (!dead && v) onStart({ masa: h.id, seat: v.koltuk, view: v.gorunum, surum: v.surum, head: h });
+      } else if (h.durum === 'bitti') setSeated(null);
+    };
+    look(); const id = setInterval(look, 1500);
+    return () => { dead = true; clearInterval(id); };
+  }, [seated]);
+
+  const sit = async (t) => {
+    if (busy) return; setBusy(true);
+    const r = await N.sit(t.id);
+    setBusy(false);
+    if (!r.ok) { say(r.msg, true); return; }
+    setSeated(t.id); refreshMe();
+  };
+  const leave = async () => {
+    if (!seated || busy) return; setBusy(true);
+    const r = await N.leave(seated);
+    setBusy(false);
+    if (!r.ok) { say(r.msg, true); return; }
+    setSeated(null); refreshMe();
+  };
+  const gift = async () => {
+    const r = await N.takeGift();
+    if (!r.ok) { say(r.msg, true); return; }
+    say(r.gun + '. gün hediyesi: +' + fmt(r.amt) + ' çip'); refreshMe();
+  };
+  const openCreate = () => {
+    const s = L.SALONS[salon];
+    setCreate({ bet: s.min, hands: s.hands[0], team: false, mode: 'katlamali', hard: false, pen: { rekor: true, okeyCal: true, herTas: true, yanAc: true, gosterge: true } });
+  };
+  const doCreate = async () => {
+    if (busy) return; setBusy(true);
+    const c = create;
+    const r = await N.createTable(salon, c.bet, { hands: c.hands, team: c.team, mode: c.mode, hard: c.hard, pen: c.pen });
+    setBusy(false);
+    if (!r.ok) { say(r.msg, true); return; }
+    setCreate(null); setSeated(r.masa); refreshMe();
+  };
+
+  const s = L.SALONS[salon];
+  const padX = Math.max(ins.left, ins.right, 2 * u);
+  if (err) return (
+    <View style={[st.root, { alignItems: 'center', justifyContent: 'center', padding: 4 * u }]}>
+      <Text allowFontScaling={false} style={{ color: C.bad, fontSize: 3.2 * u, fontWeight: '800', textAlign: 'center' }}>{err}</Text>
+      <View style={{ flexDirection: 'row', gap: 2 * u, marginTop: 3 * u }}>
+        <Btn u={u} pri label="Tekrar Dene" onPress={() => { setErr(null); N.login().then(r => (r.ok ? (setMe(r.oyuncu), r.masa && setSeated(r.masa)) : setErr(r.msg))); }} />
+        <Btn u={u} label="Geri" onPress={onBack} />
+      </View>
+    </View>
+  );
+  return (
+    <View style={[st.root, { paddingLeft: padX, paddingRight: padX, paddingTop: Math.max(ins.top, 1.4 * u) }]}>
+      {/* üst şerit */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1.6 * u, minHeight: 8 * u }}>
+        <Btn u={u} sm label="‹ Geri" onPress={onBack} />
+        <View>
+          <Text allowFontScaling={false} style={{ color: C.ink, fontWeight: '900', fontSize: 3 * u }}>{me ? me.ad : '…'}</Text>
+          <Text allowFontScaling={false} style={{ color: '#7ef0b5', fontWeight: '800', fontSize: 1.9 * u }}>● ÇEVRİMİÇİ (DENEME)</Text>
+        </View>
+        <View style={{ flex: 1 }} />
+        <View style={[st.pill, { paddingHorizontal: 1.6 * u, height: 6.4 * u, borderRadius: 3.2 * u, gap: u }]}>
+          <Coin s={3.2 * u} />
+          <Text allowFontScaling={false} style={{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3.2 * u }}>{me ? fmt(me.cip) : '…'}</Text>
+        </View>
+        <Btn u={u} sm label="Günlük Hediye" onPress={gift} />
+      </View>
+
+      {/* salon seçimi */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2 * u, marginTop: 1 * u }}>
+        <Btn u={u} sm label="◀" onPress={() => setSalon((salon + L.SALONS.length - 1) % L.SALONS.length)} />
+        <View style={{ alignItems: 'center', minWidth: 40 * u }}>
+          <Text allowFontScaling={false} style={{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 4 * u }}>{s.name}</Text>
+          <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2 * u }}>Bahis {L.chipShort(s.min)} – {L.chipShort(s.max)}</Text>
+        </View>
+        <Btn u={u} sm label="▶" onPress={() => setSalon((salon + 1) % L.SALONS.length)} />
+      </View>
+
+      {/* masalar */}
+      <ScrollView style={{ flex: 1, marginTop: 1.2 * u }} contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap: 1.4 * u, justifyContent: 'center', paddingBottom: 2 * u }}>
+        {tables === null ? <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.6 * u, marginTop: 6 * u }}>Masalar yükleniyor…</Text> : null}
+        {tables && !tables.length ? <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.6 * u, marginTop: 6 * u, textAlign: 'center' }}>Bu salonda bekleyen masa yok.{'\n'}"Masa Aç" ile ilk masayı sen aç.</Text> : null}
+        {(tables || []).map(t => {
+          const full = t.isim.filter(Boolean).length;
+          return (
+            <View key={t.id} style={[st.card, { width: '31%', borderRadius: 1.8 * u, padding: 1.4 * u }]}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 0.8 * u }}>
+                <Coin s={2.6 * u} />
+                <Text allowFontScaling={false} style={{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3 * u }}>{fmt(t.bahis)}</Text>
+                <View style={{ flex: 1 }} />
+                <Text allowFontScaling={false} style={{ color: C.ink, fontWeight: '800', fontSize: 2.4 * u }}>{full}/4</Text>
+              </View>
+              <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 1.9 * u, marginTop: 0.4 * u }}>{tags(t.ayar).join(' · ')}</Text>
+              <Text allowFontScaling={false} numberOfLines={2} style={{ color: '#7ef0b5', fontSize: 1.7 * u, marginTop: 0.3 * u }}>{PENS.filter(([k]) => t.ayar.pen && t.ayar.pen[k] !== false).map(([, n]) => n).join(' · ') || 'Cezasız'}</Text>
+              <Text allowFontScaling={false} numberOfLines={1} style={{ color: C.ink, fontSize: 2 * u, marginTop: 0.5 * u }}>{t.isim.filter(Boolean).join(', ')}</Text>
+              <Btn u={u} sm pri label={seated === t.id ? 'Buradasın' : 'Otur'} disabled={!!seated || full >= 4} onPress={() => sit(t)} style={{ marginTop: 0.8 * u }} />
+            </View>
+          );
+        })}
+      </ScrollView>
+
+      <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 1.6 * u, paddingBottom: Math.max(ins.bottom, 1.4 * u) }}>
+        <Btn u={u} pri label="Masa Aç" disabled={!!seated} onPress={openCreate} style={{ minWidth: 28 * u }} />
+      </View>
+
+      {msg ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 11 * u, alignItems: 'center' }}><Text allowFontScaling={false} style={{ color: msg.bad ? '#ffd0cb' : '#d6ffe9', backgroundColor: 'rgba(0,0,0,0.8)', overflow: 'hidden', borderRadius: 1.4 * u, paddingHorizontal: 2 * u, paddingVertical: 1 * u, fontSize: 2.5 * u, fontWeight: '700' }}>{msg.m}</Text></View> : null}
+
+      {/* bekleme: masaya oturdun */}
+      <Sheet visible={!!seated}>
+        <View style={st.bg}>
+          <View style={[st.modal, { width: '60%', borderRadius: 2.4 * u, padding: 3 * u, alignItems: 'center' }]}>
+            <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '900', fontSize: 4 * u }}>Masaya oturdun</Text>
+            {wait ? <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.3 * u, marginTop: 0.6 * u }}>{L.SALONS[wait.salon].name} · {fmt(wait.bahis)} çip · {tags(wait.ayar).join(' · ')}</Text> : null}
+            <View style={{ flexDirection: 'row', gap: 2 * u, marginTop: 2.4 * u }}>
+              {[0, 1, 2, 3].map(k => {
+                const n = wait && wait.isim[k];
+                return (
+                  <View key={k} style={{ alignItems: 'center', width: 16 * u }}>
+                    <View style={{ width: 7 * u, height: 7 * u, borderRadius: 3.5 * u, backgroundColor: n ? '#f29a32' : 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: n ? '#ffd27a' : 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' }}>
+                      <Text allowFontScaling={false} style={{ color: n ? '#2d1800' : C.muted, fontWeight: '900', fontSize: 3.2 * u }}>{n ? n[0] : '?'}</Text>
+                    </View>
+                    <Text allowFontScaling={false} numberOfLines={1} style={{ color: n ? C.ink : C.muted, fontSize: 2 * u, marginTop: 0.6 * u }}>{n || 'Boş'}</Text>
+                  </View>
+                );
+              })}
+            </View>
+            <Text allowFontScaling={false} style={{ color: C.ink, fontSize: 2.6 * u, marginTop: 2.4 * u, textAlign: 'center' }}>{wait ? 'Oyuncular bekleniyor: ' + wait.isim.filter(Boolean).length + '/4' : '…'}{'\n'}<Text style={{ color: C.muted, fontSize: 2.1 * u }}>4 kişi olunca oyun başlar ve bahis ortaya konur.</Text></Text>
+            <Btn u={u} label="Masadan Kalk" onPress={leave} style={{ marginTop: 2.4 * u, minWidth: 30 * u }} />
+          </View>
+        </View>
+      </Sheet>
+
+      {/* masa aç */}
+      <Sheet visible={!!create}>
+        <View style={st.bg}>
+          {create ? (
+            <View style={[st.modal, { width: '84%', maxHeight: '96%', borderRadius: 2.4 * u, padding: 2.4 * u }]}>
+              <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '900', fontSize: 4 * u, textAlign: 'center' }}>Masa Aç · {s.name}</Text>
+              <View style={{ flexDirection: 'row', gap: 2 * u, marginTop: 1.2 * u }}>
+                <View style={{ flex: 1, gap: 1 * u }}>
+                  <Row u={u} label="Bahis" val={fmt(create.bet)} onPrev={() => setCreate({ ...create, bet: Math.max(s.min, create.bet - s.step) })} onNext={() => setCreate({ ...create, bet: Math.min(s.max, create.bet + s.step) })} />
+                  <Row u={u} label="El sayısı" val={create.hands + ' El'} onPrev={() => setCreate({ ...create, hands: s.hands[(s.hands.indexOf(create.hands) + s.hands.length - 1) % s.hands.length] })} onNext={() => setCreate({ ...create, hands: s.hands[(s.hands.indexOf(create.hands) + 1) % s.hands.length] })} />
+                  <Row u={u} label="Oyun" val={create.mode === 'katlamali' ? 'Katlamalı' : 'Klasik'} onPrev={() => setCreate({ ...create, mode: create.mode === 'katlamali' ? 'klasik' : 'katlamali' })} onNext={() => setCreate({ ...create, mode: create.mode === 'katlamali' ? 'klasik' : 'katlamali' })} />
+                  <Row u={u} label="Biçim" val={create.team ? 'Eşli' : 'Tek'} onPrev={() => setCreate({ ...create, team: !create.team })} onNext={() => setCreate({ ...create, team: !create.team })} />
+                  <Row u={u} label="Yardım" val={create.hard ? 'Yardımsız' : 'Yardımlı'} onPrev={() => setCreate({ ...create, hard: !create.hard })} onNext={() => setCreate({ ...create, hard: !create.hard })} />
+                </View>
+                <View style={{ flex: 1.2 }}>
+                  {PENS.map(([k, n]) => (
+                    <Toggle key={k} u={u} label={n} on={create.pen[k] !== false} onPress={() => {
+                      const pen = { ...create.pen, [k]: create.pen[k] === false };
+                      if (k === 'herTas' && pen.herTas) pen.yanAc = true;
+                      if (k === 'yanAc' && !pen.yanAc) pen.herTas = false;
+                      setCreate({ ...create, pen });
+                    }} />
+                  ))}
+                </View>
+              </View>
+              <View style={{ flexDirection: 'row', gap: 1.6 * u, marginTop: 1.4 * u }}>
+                <Btn u={u} pri label="Masayı Aç ve Otur" onPress={doCreate} style={{ flex: 1.3 }} />
+                <Btn u={u} label="Vazgeç" onPress={() => setCreate(null)} style={{ flex: 1 }} />
+              </View>
+            </View>
+          ) : null}
+        </View>
+      </Sheet>
+    </View>
+  );
+}
+
+function Row({ u, label, val, onPrev, onNext }) {
+  return (
+    <View>
+      <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 1.9 * u, textAlign: 'center' }}>{label}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 0.8 * u }}>
+        <Btn u={u} sm label="‹" onPress={onPrev} style={{ width: 8 * u }} />
+        <View style={{ flex: 1, height: 6.6 * u, borderRadius: 1.2 * u, backgroundColor: 'rgba(0,0,0,0.35)', alignItems: 'center', justifyContent: 'center' }}>
+          <Text allowFontScaling={false} style={{ color: C.ink, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2.8 * u }}>{val}</Text>
+        </View>
+        <Btn u={u} sm label="›" onPress={onNext} style={{ width: 8 * u }} />
+      </View>
+    </View>
+  );
+}
+
+const st = StyleSheet.create({
+  root: { flex: 1, backgroundColor: '#1a0b33' },
+  pill: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.35)', borderWidth: 1, borderColor: 'rgba(255,187,51,0.4)' },
+  card: { backgroundColor: 'rgba(15,90,58,0.55)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
+  bg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' },
+  modal: { backgroundColor: '#241048', borderWidth: 1, borderColor: 'rgba(170,130,255,0.5)' },
+});

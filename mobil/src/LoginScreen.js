@@ -81,7 +81,7 @@ function LoginBtn({ u, bg, edge, icon, iconBox, label, onPress }) {
   );
 }
 
-export default function LoginScreen({ u, ins, onGuest, onOffline, onHelp }) {
+export default function LoginScreen({ u, ins, onGuest, onOffline, onHelp, onOnline }) {
   const [msg, setMsg] = useState(null);
   const t = useRef(null);
   const soon = (what) => {
@@ -108,7 +108,8 @@ export default function LoginScreen({ u, ins, onGuest, onOffline, onHelp }) {
       </Pressable>
 
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 18 * u }}>
-        <Logo u={u} />
+        {/* çevrimiçi deneme: logoya 2 saniye basılı tut */}
+        <Pressable onLongPress={() => { bump(); onOnline && onOnline(); }} delayLongPress={2000}><Logo u={u} /></Pressable>
         {FEATURES.onlineLogin ? <Pressable onPress={() => { bump(); onOffline(); }} style={({ pressed }) => [{ marginTop: 4.5 * u, flexDirection: 'row', alignItems: 'center', gap: 1.2 * u, height: 8 * u, paddingHorizontal: 4 * u, borderRadius: 4 * u,
           backgroundColor: '#14806a', borderWidth: 0.4 * u, borderColor: '#0a4a3d', borderBottomWidth: 0.9 * u }, pressed && { transform: [{ scale: 0.96 }] }]}>
           <Text allowFontScaling={false} style={{ fontSize: 3.6 * u }}>📴</Text>
