@@ -2,6 +2,7 @@
 // GitHub Actions'ta çalışır (node 20). Kullanım: node test/canli.js
 const URL = 'https://auldmowasprpkdlbnhnj.supabase.co';
 const KEY = 'sb_publishable_Rfg2quKE6-4_Zz8qF-_bvw_SMQFsxQv';
+const BET = 10000, SALON = 1;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let hata = 0;
 const kontrol = (sart, msg) => { console.log((sart ? '  ✓ ' : '  ✗ ') + msg); if (!sart) hata++; };
@@ -26,14 +27,15 @@ async function oku(u, yol) {
   const h = await istek(U[0], { a: 'hediye' }); kontrol(h.ok && h.amt === 10000, 'günlük hediye: ' + (h.amt || h.msg));
   const h2 = await istek(U[0], { a: 'hediye' }); kontrol(!h2.ok, 'ikinci hediye verilmedi: ' + h2.msg);
   console.log('2) masa aç, otur');
-  const ac = await istek(U[0], { a: 'masa_ac', salon: 0, bahis: 1000, ayar: { hands: 1, mode: 'katlamali', pen: {} } });
+  const ac = await istek(U[0], { a: 'masa_ac', salon: SALON, bahis: BET, ayar: { hands: 1, mode: 'katlamali', pen: {} } });
   kontrol(ac.ok, 'masa açıldı: ' + (ac.masa || ac.msg));
   const masa = ac.masa;
-  const ac2 = await istek(U[0], { a: 'masa_ac', salon: 0, bahis: 1000 }); kontrol(!ac2.ok, 'ikinci masa açılamadı: ' + ac2.msg);
+  const ac2 = await istek(U[0], { a: 'masa_ac', salon: SALON, bahis: BET }); kontrol(!ac2.ok, 'ikinci masa açılamadı: ' + ac2.msg);
   for (let k = 1; k < 4; k++) { const o = await istek(U[k], { a: 'otur', masa }); kontrol(o.ok, 'oyuncu ' + k + ' oturdu koltuk ' + o.koltuk + (o.ok ? '' : ' ' + o.msg)); }
+  if (!masa) throw new Error('masa yok');
   const [m0] = await oku(U[0], 'masalar?id=eq.' + masa + '&select=*');
   kontrol(m0 && m0.durum === 'oynaniyor', 'oyun başladı (' + (m0 && m0.durum) + ')');
-  const ben = await oku(U[0], 'oyuncular?select=cip'); kontrol(ben[0] && ben[0].cip === 59000, 'bahis kesildi: ' + (ben[0] && ben[0].cip));
+  const ben = await oku(U[0], 'oyuncular?select=cip'); kontrol(ben[0] && ben[0].cip === 60000 - BET, 'bahis kesildi: ' + (ben[0] && ben[0].cip));
   console.log('3) gizlilik');
   const gor = await oku(U[0], 'masa_gorunum?masa=eq.' + masa + '&select=koltuk,gorunum');
   kontrol(gor.length === 1, 'oyuncu sadece kendi görünümünü okuyabiliyor (' + gor.length + ' satır)');
@@ -77,7 +79,7 @@ async function oku(u, yol) {
   kontrol(mb.durum === 'bitti', 'oyun bitti, ' + adim + ' adım · toplam ' + JSON.stringify(mb.sonuc && mb.sonuc.toplam) + ' · ödeme ' + JSON.stringify(mb.sonuc && mb.sonuc.odeme));
   let top = 0; for (const u of U) { const [p] = await oku(u, 'oyuncular?select=cip,oyun'); top += p.cip; }
   const pay = mb.sonuc ? mb.sonuc.odeme.reduce((a, b) => a + b, 0) : 0;
-  kontrol(top === 4 * 50000 + 10000 - 4000 + pay, 'çipler doğru dağıtıldı (toplam ' + top + ')');
+  kontrol(top === 4 * 50000 + 10000 - 4 * BET + pay, 'çipler doğru dağıtıldı (toplam ' + top + ')');
   console.log(hata ? 'SORUN: ' + hata : 'SORUN YOK');
   process.exitCode = hata ? 1 : 0;
 })().catch(e => { console.log('HATA: ' + e.message); process.exitCode = 1; });
