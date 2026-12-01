@@ -227,7 +227,7 @@ Deno.serve(async (req) => {
           if (G._hazir.length >= 4) { G._hazir = []; M.nextHand(); }
         });
         await kaydet(m, v, { ...out.state, _prevKey: k0 }, out.G, out.ev);
-        return ok({ bekleyen: 4 - ((out.G._hazir || []).length || (out.G.phase === 'over' ? 0 : 4)) });
+        return ok({});
       }
       case 'sure': {
         const { m, g } = await masaOku(+b.masa); if (!m || !g || m.durum !== 'oynaniyor') return ok({});
