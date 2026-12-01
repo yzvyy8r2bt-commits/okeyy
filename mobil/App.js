@@ -435,9 +435,10 @@ function DrawSource({ drag, children }) {
 function DizBtn({ u, label, h, onPress }) {
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [{ position: 'absolute', bottom: 0, width: 13 * u, height: h, borderRadius: 1.8 * u,
-      backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', borderBottomWidth: 0.5 * u, borderBottomColor: 'rgba(0,0,0,0.4)',
+      backgroundColor: '#5a2c14', borderWidth: 1, borderColor: 'rgba(255,214,150,0.35)', borderBottomWidth: 0.5 * u, borderBottomColor: 'rgba(0,0,0,0.5)',
       alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.8, transform: [{ translateY: 1 }] }]}>
-      <Text allowFontScaling={false} style={{ color: C.ink, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3.4 * u, textAlign: 'center', lineHeight: 4.2 * u, letterSpacing: 0.15 * u }}>{label}</Text>
+      <Image pointerEvents="none" source={DOKU.ahsap} resizeMode="repeat" style={[StyleSheet.absoluteFill, { width: '100%', height: '100%', borderRadius: 1.6 * u, opacity: 0.9 }]} />
+      <Text allowFontScaling={false} style={{ textShadowColor: 'rgba(0,0,0,0.6)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 2, color: C.ink, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3.4 * u, textAlign: 'center', lineHeight: 4.2 * u, letterSpacing: 0.15 * u }}>{label}</Text>
     </Pressable>
   );
 }

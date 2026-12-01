@@ -84,6 +84,9 @@ function Dlg({ u, visible, children, wide }) {
 const H2 = ({ u, children }) => <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '900', fontSize: 4 * u, textAlign: 'center' }}>{children}</Text>;
 const Sub = ({ u, children, style }) => <Text allowFontScaling={false} style={[{ color: C.muted, fontSize: 2.1 * u, textAlign: 'center', marginTop: 0.6 * u }, style]}>{children}</Text>;
 
+// salon simgeleri: Çaycı, Kahveci, Usta, Efsane, Kral
+const SALON_ICON = ['🍵', '☕', '🎩', '🏆', '👑'];
+
 // ceza modları bilgisi penceresi
 const PEN_INFO = [
   ['Rekorlu', 'Büyük açana ödül verilir. 151–160 puanla seri ya da 7 çiftle açan −101, 161+ puanla ya da 8+ çiftle açan −202 kazanır. Daha yüksek açan çıkarsa ödül ona geçer.'],
@@ -270,6 +273,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
             <Pressable key={s.id} onPress={() => enterSalon(i)} style={[styles.salon, { backgroundColor: s.hue[0], borderRadius: 2.6 * u, paddingVertical: 2 * u, paddingHorizontal: 1.8 * u, gap: 0.8 * u }, !ok && { opacity: 0.55 }]}>
               <View style={[styles.salonDark, { backgroundColor: s.hue[1] }]} />
               <View style={[styles.salonDot, { width: 26 * u, height: 26 * u, borderRadius: 13 * u, right: -7 * u, bottom: -6 * u }]} />
+              <Text allowFontScaling={false} style={{ position: 'absolute', top: 1.4 * u, right: 1.6 * u, fontSize: 8 * u, opacity: 0.92 }}>{SALON_ICON[i] || ''}</Text>
               <Text allowFontScaling={false} style={{ color: '#fff', fontFamily: NUM_FONT, fontWeight: '800', fontSize: 4.6 * u }}>{s.name}</Text>
               <Text allowFontScaling={false} style={{ color: 'rgba(255,255,255,0.75)', fontSize: 2 * u, marginBottom: 'auto' }}>{s.sub}</Text>
               {[['Bahis', L.chipShort(s.min) + ' – ' + L.chipShort(s.max)], ['Giriş', L.chipShort(L.salonEntry(s)) + (s.maxIn ? ' – ' + L.chipShort(s.maxIn) : ' +')], ['El sayısı', s.hands.join(' · ')]].map(([k, v]) => (
@@ -311,6 +315,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
     return (
       <View key={t.id} style={{ width: '49%', height: 30 * u, marginBottom: 1.6 * u }}>
         <View style={[styles.felt, { borderRadius: 15 * u, borderWidth: 0.9 * u }, !ok && { opacity: 0.6 }]}>
+          <Image pointerEvents="none" source={DOKU.cuha} resizeMode="repeat" style={[StyleSheet.absoluteFill, { width: '100%', height: '100%', borderRadius: 14 * u }]} />
           {seat(2, { top: 0.8 * u, alignSelf: 'center' })}
           {seat(3, { left: 1.2 * u, top: '35%' })}
           {seat(1, { right: 1.2 * u, top: '35%' })}
@@ -751,7 +756,7 @@ const styles = StyleSheet.create({
   bottom: { flexDirection: 'row', justifyContent: 'center' },
   sh: { flexDirection: 'row', alignItems: 'center' },
   seg: { flexDirection: 'row', backgroundColor: 'rgba(0,0,0,0.35)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
-  felt: { flex: 1, backgroundColor: '#174a45', borderColor: '#5a2e14' },
+  felt: { flex: 1, backgroundColor: '#145a3c', borderColor: '#5a2e14' },
   seat: { position: 'absolute', alignItems: 'center' },
   free: { backgroundColor: '#3fd391', justifyContent: 'center', borderWidth: 2, borderColor: 'rgba(255,255,255,0.18)' },
   mid: { position: 'absolute', left: '22%', right: '22%', top: '30%', bottom: '30%', alignItems: 'center', justifyContent: 'center' },
