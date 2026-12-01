@@ -1,51 +1,161 @@
-// Robot oyuncular (sadece deneme için): bekleyen bir masaya oturur, sırası gelince taş çekip atar.
+// Robot oyuncular (sadece deneme için): bekleyen bir masaya oturur ve "usta" gibi oynar.
+// Kurallar (kullanıcının ayarları):
+//  - taş çekince 5-7 sn bekleyip atar; el açtıysa (süre sıfırlanır) 4-6 sn bekleyip atar
+//  - kendi ilk turunda asla el açmaz, ikinci turundan itibaren açabiliyorsa açar (seri ya da çift)
+//  - yüksek taş atmaz: elinde işe yaramayan en düşük taşı atar (işlek taş ve okey atmaz)
+// Her hamleyi önce kendi görünümü üzerinde dener, işe yarıyorsa sunucuya gönderir.
 // Kullanım: node test/robot.js <salon> <kaç robot> [masa no]
+const E = require('../mobil/src/engine');
+const GM = require('../mobil/src/game');
 const URL = 'https://auldmowasprpkdlbnhnj.supabase.co';
 const KEY = 'sb_publishable_Rfg2quKE6-4_Zz8qF-_bvw_SMQFsxQv';
 const SALON = +process.argv[2] || 1, KAC = Math.min(3, +process.argv[3] || 2), MASA = +process.argv[4] || 0;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+for (const k of ['render', 'log', 'toast', 'banner', 'sfx', 'handEnd', 'gameEnd', 'handStart', 'discarded', 'ev', 'turn']) GM.H[k] = () => {};
+
 async function misafir() {
   const r = await fetch(URL + '/auth/v1/signup', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: '{}' });
-  const j = await r.json(); if (!j.access_token) throw new Error(JSON.stringify(j)); return { token: j.access_token };
+  const j = await r.json(); if (!j.access_token) throw new Error(JSON.stringify(j)); return { token: j.access_token, tur: {} };
 }
 async function istek(u, body) {
   const r = await fetch(URL + '/functions/v1/oyun', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + u.token, 'Content-Type': 'application/json', 'x-region': 'eu-central-1' }, body: JSON.stringify(body) });
   try { return await r.json(); } catch { return { ok: false, msg: 'HTTP ' + r.status }; }
 }
 async function oku(u, yol) { const r = await fetch(URL + '/rest/v1/' + yol, { headers: { apikey: KEY, Authorization: 'Bearer ' + u.token } }); return r.json(); }
-(async () => {
+const gorunum = async (u, masa) => { const [row] = await oku(u, 'masa_gorunum?masa=eq.' + masa + '&select=gorunum'); return row && row.gorunum; };
+
+// ---------- akıl: görünüm üzerinde dene ----------
+const G = () => GM.getG();
+const me = () => G().players[0];
+const raf = () => me().slots.map(t => (t ? t.id : null));
+function load(v) { GM.importState(JSON.parse(JSON.stringify(v))); GM.setMe(0); }
+// sırayla denenecek hamleler: her biri yerelde işe yaradıysa (durum değiştiyse) plana eklenir
+function tryStep(plan, name, ...args) {
+  const before = GM.exportState(), r0 = raf();
+  const r = GM[name](...args);
+  if (!r || r.ok === false || GM.exportState() === before) { GM.importState(before); GM.setMe(0); return false; }
+  plan.push({ name, args, raf: r0 });
+  return true;
+}
+// açabiliyorsa aç (önce seri, olmazsa çift); yarım açılış (limit tutmadı) kabul edilmez
+function tryOpen(plan) {
+  for (const kind of ['seri', 'cift']) {
+    const before = GM.exportState();
+    GM.hArrange(kind);
+    const r0 = raf(), r = GM.hOpen(kind, true);
+    if (r && r.ok !== false && me().opened && !me().pend) { plan.push({ name: 'hOpen', args: [kind, true], raf: r0 }); return true; }
+    GM.importState(before); GM.setMe(0);
+  }
+  return false;
+}
+// açtıktan sonra: yeni per/çift indir, masadaki perlere işle
+function tryLay(plan) {
+  const P = me();
+  if (!P.opened) return;
+  for (let k = 0; k < 4; k++) {
+    let any = false;
+    if (P.openKind === 'cift' || GM.canPairLay(P)) { GM.hArrange('cift'); any = tryStep(plan, 'hProcessPairs') || any; }
+    if (P.openKind === 'seri') { GM.hArrange('seri'); any = tryStep(plan, 'hLay') || any; }
+    any = tryStep(plan, 'hProcessAll') || any;
+    if (!any) break;
+  }
+}
+// atılacak taş: perde/çiftte olmayan, işlek olmayan, okey olmayan en düşük taş
+function chooseDiscard() {
+  const P = me(), g = G(), hand = P.slots.filter(Boolean);
+  if (hand.length === 1) return hand[0];
+  GM.hArrange(P.opened && P.openKind === 'cift' ? 'cift' : 'seri');
+  const an = E.rackAnalysis(P.slots);
+  const inUse = t => an.meldIds.has(t.id) || (P.openKind === 'cift' && an.pairIds.has(t.id));
+  const wrong = t => g.table.length && E.isWrongDiscard(t, g.table);
+  const near = t => hand.filter(x => x !== t && !x.wild && ((x.c === t.c && Math.abs(x.n - t.n) <= 2) || (x.n === t.n && x.c !== t.c))).length;
+  const pool = hand.filter(t => !t.wild && !wrong(t) && !(P.sideTile && P.sideTile.id === t.id && !P.sideUsed));
+  const free = pool.filter(t => !inUse(t));
+  const list = (free.length ? free : pool.length ? pool : hand).slice();
+  list.sort((a, b) => (a.n - b.n) || (near(a) - near(b)));
+  return list[0];
+}
+// bir turun planı (taş çekildikten sonra)
+function planTurn(allowOpen) {
+  const plan = [];
+  if (!me().opened && allowOpen) tryOpen(plan);
+  tryLay(plan);
+  return plan;
+}
+
+async function robotTurn(u, masa, v) {
+  const key = v.handNo;
+  u.tur[key] = (u.tur[key] || 0) + 1;
+  const allowOpen = u.tur[key] >= 2;   // kendi ilk turunda asla açmaz
+  load(v);
+  if (GM.canAnnounce(me())) { await istek(u, { a: 'hamle', masa, ad: 'announceGost', args: [0] }); }
+  let opened = false;
+  if (v.phase === 'draw') {
+    // yandan alınan taş işe yarıyorsa (bu tur kullanılabiliyorsa) yandan al, yoksa desteden çek
+    let side = false;
+    const prev = G().players[3];
+    if (prev.discards.length && (me().opened || allowOpen)) {
+      load(v);
+      const r = GM.hDraw('side');
+      if (r && r.ok !== false) { planTurn(allowOpen); side = me().sideUsed; }
+    }
+    await sleep(800 + Math.random() * 700);
+    const d = await istek(u, { a: 'hamle', masa, ad: 'hDraw', args: [side ? 'side' : 'deck'] });
+    if (!d.ok || !d.r.ok) { console.log(u.ad, 'çekemedi:', d.msg || d.r.msg); return; }
+    v = d.gorunum;
+  }
+  // el aç / indir / işle
+  load(v);
+  const plan = planTurn(allowOpen);
+  if (plan.length) {
+    await sleep(1500 + Math.random() * 1500);
+    for (const st of plan) {
+      const r = await istek(u, { a: 'hamle', masa, ad: st.name, args: st.args, raf: st.raf });
+      if (!r.ok || !r.r.ok) { console.log(u.ad, st.name, 'olmadı:', r.msg || r.r.msg); break; }
+      if (st.name === 'hOpen') { opened = true; console.log(u.ad, 'el açtı (' + st.args[0] + ')'); }
+      v = r.gorunum;
+    }
+  }
+  // bekle, sonra at: el açtıysa 4-6 sn, açmadıysa 5-7 sn
+  await sleep((opened ? pick([4, 5, 6]) : pick([5, 6, 7])) * 1000);
+  v = await gorunum(u, masa);
+  if (!v || v.turn !== 0 || v.phase !== 'discard') return;
+  load(v);
+  if (me().sideTile && !me().sideUsed) { await istek(u, { a: 'hamle', masa, ad: 'hReturnSide', args: [], raf: raf() }); v = await gorunum(u, masa); if (v.phase === 'draw') { const d = await istek(u, { a: 'hamle', masa, ad: 'hDraw', args: ['deck'] }); v = d.gorunum; } load(v); }
+  if (me().pend) { await istek(u, { a: 'hamle', masa, ad: 'hRegather', args: [], raf: raf() }); v = await gorunum(u, masa); load(v); }
+  const t = chooseDiscard();
+  const r = await istek(u, { a: 'hamle', masa, ad: 'hDiscard', args: [t.id], raf: raf() });
+  if (!r.ok || !r.r.ok) {   // olmadıysa elindeki başka bir taşı dene
+    console.log(u.ad, 'atamadı:', r.msg || r.r.msg);
+    for (const x of me().slots.filter(Boolean).sort((a, b) => a.n - b.n)) { const r2 = await istek(u, { a: 'hamle', masa, ad: 'hDiscard', args: [x.id] }); if (r2.ok && r2.r.ok) break; }
+  } else if (me().slots.filter(Boolean).length === 1) console.log(u.ad, 'ELİ BİTİRDİ');
+}
+
+if (require.main !== module) module.exports = { load, planTurn, chooseDiscard, me, raf, G };
+else (async () => {
   const R = [];
   for (let k = 0; k < KAC; k++) { const u = await misafir(); const g = await istek(u, { a: 'giris' }); u.ad = g.oyuncu.ad; R.push(u); }
   console.log('Robotlar:', R.map(r => r.ad).join(', '));
-  // masa bul: verilen masa ya da salondaki en yeni bekleyen masa (10 dakika bekler)
   let masa = MASA;
   for (let t = 0; !masa && t < 200; t++) {
     const l = await oku(R[0], 'masalar?select=id,isim&durum=eq.bekliyor&salon=eq.' + SALON + '&order=id.desc&limit=5');
-    const m = (l || []).find(x => x.isim.filter(Boolean).length >= 1 && x.isim.filter(Boolean).length + KAC <= 4) || (l || [])[0];
-    if (m) masa = m.id; else { if (t % 10 === 0) console.log('Bekleyen masa yok, bekliyorum…'); await sleep(3000); }
+    const m = (l || []).find(x => x.isim.filter(Boolean).length + KAC <= 4) || null;
+    if (m) masa = m.id; else { if (t % 10 === 0) console.log('Uygun bekleyen masa yok, bekliyorum…'); await sleep(3000); }
   }
   if (!masa) { console.log('Masa bulunamadı.'); return; }
   for (const u of R) { const o = await istek(u, { a: 'otur', masa }); console.log(u.ad, o.ok ? 'oturdu (koltuk ' + o.koltuk + ')' : o.msg); }
   const bas = Date.now();
   while (Date.now() - bas < 45 * 60e3) {
-    const [m] = await oku(R[0], 'masalar?id=eq.' + masa + '&select=durum,isim');
+    const [m] = await oku(R[0], 'masalar?id=eq.' + masa + '&select=durum');
     if (!m) { console.log('Masa silindi.'); return; }
     if (m.durum === 'bitti') { console.log('Oyun bitti.'); return; }
     if (m.durum === 'bekliyor') { await sleep(2000); continue; }
     for (const u of R) {
-      const [row] = await oku(u, 'masa_gorunum?masa=eq.' + masa + '&select=gorunum');
-      if (!row) continue;
-      const v = row.gorunum;
-      if (v.phase === 'over' || v.turn !== 0) continue;
-      await sleep(1500 + Math.random() * 2000);
-      if (v.phase === 'draw') { const r = await istek(u, { a: 'hamle', masa, ad: 'hDraw', args: ['deck'] }); if (!r.ok) console.log(u.ad, 'çekemedi:', r.msg); }
-      const [row2] = await oku(u, 'masa_gorunum?masa=eq.' + masa + '&select=gorunum');
-      const v2 = row2.gorunum; if (v2.phase !== 'discard' || v2.turn !== 0) continue;
-      const el = v2.players[0].slots.filter(Boolean);
-      const t = el.find(x => x.id === v2.freshId && !x.wild) || el.filter(x => !x.wild).sort((a, b) => b.n - a.n)[0] || el[0];
-      const r = await istek(u, { a: 'hamle', masa, ad: 'hDiscard', args: [t.id] });
-      if (!r.ok) console.log(u.ad, 'atamadı:', r.msg);
+      const v = await gorunum(u, masa);
+      if (!v || v.phase === 'over' || v.turn !== 0) continue;
+      try { await robotTurn(u, masa, v); } catch (e) { console.log(u.ad, 'HATA', e.message); }
     }
-    await sleep(1000);
+    await sleep(700);
   }
 })().catch(e => console.log('HATA', e.message));
