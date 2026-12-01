@@ -849,6 +849,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
       if (Array.isArray(h.olaylar) && h.olay_no > NET.evNo) playEvents(h.olaylar);
       if (h.durum === 'bitti' && h.sonuc && !NET.result) { NET.result = h.sonuc; if (!handEndRef.current || NET.wantSettle) showNetSettle(h.sonuc); }
     };
+    GM.H.gift = (d) => { if (d && d.to === NET.seat && d.from !== NET.seat) { const gg = G(); const nm = gg ? gg.players[(d.from - NET.seat + 4) % 4].name : ''; toast(nm + ' sana ' + d.ad + ' gönderdi', 'alert'); } };
     const stop = N.listen(NET.masa, takeView, takeHead);
     poll(); const id = setInterval(poll, 2000);
     return () => { dead = true; clearInterval(id); stop(); NET.onResult = null; NET.onView = null; };
@@ -991,7 +992,10 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
 
   // ---------- hediyeler ----------
   const nameOf = i => { const gg = G(); return gg ? gg.players[i].name : ''; };
-  const giftOf = i => curGift(nameOf(i), tmpRef.current[i]);
+  const giftOf = i => {
+    if (NET.on) { const h = ((G() || {})._hediye || {})[(i + NET.seat) % 4]; return h ? { kind: 'tmp', em: h.ad, p: h.p } : null; }   // çevrimiçi: sunucudaki hediye
+    return curGift(nameOf(i), tmpRef.current[i]);
+  };
   const putGift = (i, item, cat) => { const t = placeGift(nameOf(i), item, cat); setTmpGifts(o => ({ ...o, [i]: t })); };
   const botGift = useCallback((from, catId) => {
     { const gg = G(); if (gg && gg.players[from] && L.social().blocked.includes(gg.players[from].name)) return; }   // engellenenin hediyesi gelmez
@@ -1014,7 +1018,18 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
     } else if (kind === 'win' && who === 0 && Math.random() < 0.5) setTimeout(() => botGift(1 + Math.floor(Math.random() * 3), Math.random() < 0.5 ? 'kahve' : 'gonul'), 1500);
   }, [botGift]);
   const sendGift = (i, cat, it) => {
-    if (NET.on) { toast('Çevrimiçi masada hediye yakında açılacak.', 'bad'); return; }
+    if (NET.on) {   // çevrimiçi: sunucu çipi düşer, hediye masadaki herkese görünür
+      if (cat.perm) { toast('Günlük ve kalıcı hediyeler çevrimiçinde yakında açılacak.', 'bad'); return; }
+      if (giftBlock(giftOf(i), cat, it[2])) { toast('Oyuncunun üzerindeki hediyeden daha pahalı bir hediye seçmelisin.', 'bad'); return; }
+      if ((NET.chips || 0) < it[2]) { toast('Bu hediye için yeterli çipin yok.', 'bad'); return; }
+      setGiftFor(null);
+      N.call('hediye_gonder', { masa: NET.masa, kime: (i + NET.seat) % 4, ad: it[0] }, 1).then(r => {
+        if (!r.ok) { toast(r.msg, 'bad'); return; }
+        if (r.cip !== undefined) NET.chips = r.cip;
+        sfx('tap');
+      });
+      return;
+    }
     if (!L.MODE.offline && L.wallet().chips < it[2]) { toast('Bu hediye için yeterli çipin yok.', 'bad'); return; }
     const why = giftBlock(giftOf(i), cat, it[2]);
     if (why) { toast(why === 'Kalıcı hediyesi var' ? 'Bu oyuncunun üzerinde kalıcı hediye var. Sadece Kalıcı bölümünden hediye gönderebilirsin.' : 'Oyuncunun üzerindeki hediyeden daha pahalı bir hediye seçmelisin.', 'bad'); return; }
@@ -1410,7 +1425,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
                     <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 1.9 * u }}>Seviye {i === 0 ? L.levelInfo(L.wallet().st.xp).lv : botLv(P.name)}</Text>
                   </View>
                   <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.4)', borderWidth: 1, borderColor: 'rgba(255,201,60,0.45)', borderRadius: 3 * u, paddingVertical: 0.6 * u, paddingHorizontal: 1.3 * u }}>
-                    <Coin s={2.4 * u} /><Text allowFontScaling={false} style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2.6 * u, color: '#ffe39a' }}>{L.chipFmt(L.wallet().chips)}</Text>
+                    <Coin s={2.4 * u} /><Text allowFontScaling={false} style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2.6 * u, color: '#ffe39a' }}>{L.chipFmt(NET.on ? NET.chips || 0 : L.wallet().chips)}</Text>
                   </View>
                 </View>
                 {(
@@ -1425,7 +1440,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
                     </View>
                     <ScrollView style={{ marginTop: 1.2 * u }} contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap: u }}>
                       {cat.items.slice().sort((a, b) => a[2] - b[2]).map(it => {
-                        const why = giftBlock(cur, cat, it[2]), off = !!why || L.wallet().chips < it[2];
+                        const why = giftBlock(cur, cat, it[2]), off = !!why || (NET.on ? (NET.chips || 0) < it[2] || !!cat.perm : L.wallet().chips < it[2]);
                         return (
                           <Pressable key={it[0]} disabled={off} onPress={() => sendGift(i, cat, it)} style={[{ width: 15 * u, alignItems: 'center', paddingVertical: u, borderRadius: 1.4 * u, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', backgroundColor: 'rgba(0,0,0,0.3)' }, off && { opacity: 0.4 }]}>
                             <Text allowFontScaling={false} numberOfLines={1} style={{ color: C.ink, fontWeight: '700', fontSize: 1.8 * u }}>{it[0]}</Text>
@@ -1618,7 +1633,8 @@ function Root() {
       <>
         <StatusBar hidden />
         <OnlineLobby u={u} ins={ins} onBack={() => setScreen('login')} onStart={({ masa, seat, view, surum, head }) => {
-          Object.assign(NET, { on: true, masa, seat, bet: head.bahis, salon: head.salon, surum: -1, evNo: head.olay_no || 0, deadline: head.son_tarih ? Date.parse(head.son_tarih) : 0, result: null, wantSettle: false, busy: false, drop: null });
+          Object.assign(NET, { on: true, masa, seat, bet: head.bahis, salon: head.salon, surum: -1, evNo: head.olay_no || 0, deadline: head.son_tarih ? Date.parse(head.son_tarih) : 0, result: null, wantSettle: false, busy: false, drop: null, chips: 0 });
+          N.me().then(p => { if (p) NET.chips = p.cip; });
           applyView(view, surum);
           CLK.tOut = 0; CLK.cKey = null;
           setTable({ id: 'n' + masa, salon: head.salon, bet: head.bahis, ...head.ayar, net: true });

@@ -125,9 +125,33 @@ function otoHamle(G: any) {
   for (const t of [first, ...hand]) { if (!t) continue; const r: any = M.hDiscard(t.id); if (G.turn !== i || G.phase === 'over' || (r && r.ok !== false)) return; }
 }
 
+// süre dolduysa sırası gelen yerine oyna (telefonlardan ya da zamanlayıcıdan çağrılır)
+async function sureIsle(masaId: number) {
+  const { m, g } = await masaOku(masaId); if (!m || !g || m.durum !== 'oynaniyor') return false;
+  const sonT = g.durum._dl || m.son_tarih;
+  if (!sonT || Date.now() < Date.parse(sonT) - 500) return false;
+  const v = g.durum._v;
+  const out = run(g.durum, () => otoHamle(M.getG()));
+  if (!(await kaydet(m, v, out.state, out.G, out.ev))) return false;
+  if (out.G.finished) await bitir(m, out.G);
+  return true;
+}
+let cronKey: string | null = null;
+async function cronOk(h: string | null) {
+  if (!h) return false;
+  if (!cronKey) { const { data } = await db.from('gizli_ayar').select('deger').eq('ad', 'cron').maybeSingle(); cronKey = data?.deger || null; }
+  return !!cronKey && h === cronKey;
+}
+
 // ---------- istekler ----------
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  // zamanlayıcı (veritabanı her 10 sn'de bir): süresi dolan bütün masalar ilerler, kimse bağlı olmasa bile
+  if (await cronOk(req.headers.get('x-cron'))) {
+    const { data: ms } = await db.from('masalar').select('id').eq('durum', 'oynaniyor').lt('son_tarih', new Date(Date.now() - 1500).toISOString()).limit(25);
+    let n = 0; for (const x of ms || []) { try { if (await sureIsle(x.id)) n++; } catch { /* sonraki turda */ } }
+    return ok({ n });
+  }
   const jwt = (req.headers.get('Authorization') || '').replace('Bearer ', '');
   let uid: string | undefined;
   try { const { data } = await (db.auth as any).getClaims(jwt); uid = data?.claims?.sub; } catch { /* aşağıda tekrar */ }
@@ -229,15 +253,21 @@ Deno.serve(async (req) => {
         await kaydet(m, v, { ...out.state, _prevKey: k0 }, out.G, out.ev);
         return ok({});
       }
-      case 'sure': {
-        const { m, g } = await masaOku(+b.masa); if (!m || !g || m.durum !== 'oynaniyor') return ok({});
-        const sonT = g.durum._dl || m.son_tarih;
-        if (!sonT || Date.now() < Date.parse(sonT) - 500) return ok({ bekle: true });
+      case 'sure': { await sureIsle(+b.masa); return ok({}); }
+      case 'hediye_gonder': {   // masadaki birine hediye: çip gönderenden düşer, hediye bu oyun boyunca görünür
+        const it = (M.HEDIYELER as any)[b.ad]; if (!it) return no('Hediye bulunamadı.');
+        if (it.perm) return no('Bu hediye çevrimiçinde yakında açılacak.');
+        const { m, g } = await masaOku(+b.masa); if (!m || !g || m.durum !== 'oynaniyor') return no('Oyun sürmüyor.');
+        const from = m.koltuk.indexOf(uid), to = +b.kime; if (from < 0 || !(to >= 0 && to < 4)) return no('Bu masada değilsin.');
+        const cur = (g.durum._hediye || {})[to];
+        if (cur && it.p <= cur.p) return no('Oyuncunun üzerindeki hediyeden daha pahalı bir hediye seçmelisin.');
+        try { await cip(uid, -it.p); } catch { return no('Bu hediye için yeterli çipin yok.'); }
         const v = g.durum._v;
-        const out = run(g.durum, () => otoHamle(M.getG()));
-        if (!(await kaydet(m, v, out.state, out.G, out.ev))) return ok({});
-        if (out.G.finished) await bitir(m, out.G);
-        return ok({});
+        const k0 = [g.durum.handNo, g.durum.turnNo, g.durum.clk || 0, g.durum.phase === 'over' ? 1 : 0, g.durum.finished ? 1 : 0].join(':');
+        const out = run(g.durum, () => { const G: any = M.getG(); G._hediye = { ...(G._hediye || {}), [to]: { ad: b.ad, p: it.p, from } }; });
+        out.ev.push({ t: 'gift', args: [{ from, to, ad: b.ad }] });
+        if (!(await kaydet(m, v, { ...out.state, _prevKey: k0 }, out.G, out.ev))) { await cip(uid, it.p); return no('Masa az önce değişti, tekrar dene.'); }
+        return ok({ cip: (await oyuncu(uid))?.cip });
       }
       default: return no('Bilinmeyen istek.');
     }

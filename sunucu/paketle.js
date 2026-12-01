@@ -9,6 +9,10 @@ const strip = s => s
 const eng = strip(src('engine.js')), game = strip(src('game.js'));
 const own = f => fs.readFileSync(path.join(__dirname, f), 'utf8').replace(/\nif \(typeof module !== 'undefined' && module\.exports\) module\.exports = \{[^\n]*\};\s*$/, '\n');
 const gor = own('gorunum.js'), kur = own('kurallar.js');
+// hediye fiyatları (telefondaki listeyle aynı): ad → { p: fiyat, cat: kategori, perm }
+const gd = fs.readFileSync(path.join(__dirname, '../mobil/src/giftData.js'), 'utf8');
+const cats = JSON.parse(gd.slice(gd.indexOf('GIFT_CATS = ') + 12).replace(/;\s*$/, '').trim().replace(/;[\s\S]*$/, ''));
+const HED = {}; for (const c of cats) for (const it of c.items) HED[it[0]] = { p: it[2], cat: c.id, perm: !!c.perm };
 if (/module\.exports/.test(eng + game + gor + kur)) throw new Error('module.exports temizlenemedi');
 if (/module\.exports/.test(gor + kur)) throw new Error('module.exports temizlenemedi (gorunum/kurallar)');
 const out = `// OTOMATİK ÜRETİLDİ (sunucu/paketle.js) — elle değiştirme. Kaynak: mobil/src/engine.js + game.js
@@ -16,7 +20,8 @@ ${eng}
 ${game}
 ${gor}
 ${kur}
-export { viewFor, eventFor, SALONS, START_CHIPS, DAILY_STREAK, TURN_SEC, HAND_GAP_SEC, payouts, cleanCfg, H, everOpened, setMe, exportState, importState, newGame, nextHand, setRng, mulberry, handOf, seriesNeed, pairsNeed, tileName, isGostTwin, canAnnounce, announceGost, canPairLay,
+const HEDIYELER = ${JSON.stringify(HED)};
+export { HEDIYELER, viewFor, eventFor, SALONS, START_CHIPS, DAILY_STREAK, TURN_SEC, HAND_GAP_SEC, payouts, cleanCfg, H, everOpened, setMe, exportState, importState, newGame, nextHand, setRng, mulberry, handOf, seriesNeed, pairsNeed, tileName, isGostTwin, canAnnounce, announceGost, canPairLay,
   hDraw, hOpen, hProcess, hSwap, hProcessPairs, hProcessAll, hLay, hRegather, hReturnSide, hDiscard, hArrange, hMove, hInsert, scoreHand };
 export const getG = () => G;
 `;
