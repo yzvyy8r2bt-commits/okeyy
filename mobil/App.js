@@ -351,11 +351,30 @@ function ActBtn({ u, label, sub, pri, disabled, onPress }) {
     </Pressable>
   );
 }
-function SidePlate({ u, i, g, cur, onGift, onInfo }) {
+// oyun başında bahis ortaya konunca oyuncu kutusunun üstünde yanıp söner: −10.000
+function BetTag({ u, fx, style }) {
+  const op = useRef(new Animated.Value(0)).current;
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    if (!fx) return;
+    setOn(true); op.setValue(0);
+    const blink = [];
+    for (let k = 0; k < 4; k++) blink.push(Animated.timing(op, { toValue: 1, duration: 220, useNativeDriver: true }), Animated.timing(op, { toValue: 0.25, duration: 260, useNativeDriver: true }));
+    Animated.sequence([...blink, Animated.timing(op, { toValue: 1, duration: 200, useNativeDriver: true }), Animated.delay(500), Animated.timing(op, { toValue: 0, duration: 350, useNativeDriver: true })]).start(() => setOn(false));
+  }, [fx && fx.k]);
+  if (!fx || !on) return null;
+  return (
+    <Animated.View pointerEvents="none" style={[{ position: 'absolute', zIndex: 30, alignSelf: 'center', opacity: op, paddingHorizontal: 1.2 * u, paddingVertical: 0.3 * u, borderRadius: 1.2 * u, backgroundColor: 'rgba(120,10,10,0.85)', borderWidth: 1, borderColor: '#ff8a7a' }, style]}>
+      <Text allowFontScaling={false} style={{ color: '#ffd9d4', fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3 * u }}>−{L.chipFmt(fx.amt)}</Text>
+    </Animated.View>
+  );
+}
+function SidePlate({ u, i, g, cur, onGift, onInfo, bet }) {
   const P = g.players[i], active = g.turn === i && g.phase !== 'over';
   return (
     <View style={{ flex: 1 }}>
     {active ? <ClockPill u={u} who="bot" style={{ position: 'absolute', top: -1.3 * u, right: -u, zIndex: 4, minWidth: 6.4 * u }} /> : null}
+    <BetTag u={u} fx={bet} style={{ top: -2 * u }} />
     <View style={[styles.plate, { borderRadius: 2 * u, padding: 1.1 * u, gap: 0.8 * u }, active && styles.plateOn]}>
       <Pressable onPress={onInfo} hitSlop={6} style={{ alignItems: 'center', gap: 0.8 * u, alignSelf: 'stretch' }}>
         <Avatar u={u} i={i} name={P.name} size={6.4} />
@@ -369,10 +388,11 @@ function SidePlate({ u, i, g, cur, onGift, onInfo }) {
   );
 }
 // karşı oyuncu (üst şeritte, .plate.top)
-function TopPlate({ u, g, cur, onGift, onInfo }) {
+function TopPlate({ u, g, cur, onGift, onInfo, bet }) {
   const P = g.players[2], active = g.turn === 2 && g.phase !== 'over';
   return (
     <View style={[styles.plate, styles.plateTop, { height: 9 * u, borderRadius: 2.2 * u, paddingHorizontal: 1.8 * u, gap: 1.6 * u, marginTop: 0.4 * u }, active && styles.plateOn]}>
+      <BetTag u={u} fx={bet} style={{ top: 1.6 * u }} />
       <Pressable onPress={onInfo} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 1.4 * u, flexShrink: 1 }}>
         <Avatar u={u} i={2} name={P.name} size={7.6} />
         <Text allowFontScaling={false} numberOfLines={1} style={[styles.nm, { fontSize: 3.8 * u, flexShrink: 1 }]}>{P.name}{g.cfg.team ? ' · Eşin' : ''}</Text>
@@ -678,6 +698,13 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
   const [rulesOpen, setRulesOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [settle, setSettle] = useState(null);       // oyun sonu çip hesabı
+  const [betFx, setBetFx] = useState(null);         // oyun başında −bahis yanıp söner
+  useEffect(() => {
+    const g0 = G();
+    if (!table || !table.bet || (L.MODE.offline && !table.net) || !g0 || g0.hands.length) return;
+    const t = setTimeout(() => setBetFx({ amt: table.bet, k: Date.now() }), 700);
+    return () => clearTimeout(t);
+  }, []);
   const [tmpGifts, setTmpGifts] = useState({});     // bu oyunluk hediyeler
   const [giftFor, setGiftFor] = useState(null);     // hediye penceresi açık olan oyuncu
   const [infoFor, setInfoFor] = useState(null);     // profil penceresi açık olan oyuncu
@@ -752,6 +779,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
     const pay = rot(res.odeme), fee = rot(res.ucret);
     setHandEnd(null);
     setSettle({ r: { pay, fee }, net: pay[0] - NET.bet, up: null });
+    N.me().then(p => { if (p) setSettle(st => (st ? { ...st, bal: p.cip } : st)); });
   };
   useEffect(() => {
     if (!NET.on) return;
@@ -1050,7 +1078,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
             {!L.MODE.offline ? <PtPill u={u} /> : null}
           </View>
         </View>
-        <TopPlate u={u} g={g} cur={giftOf(2)} onGift={() => setGiftFor(2)} onInfo={() => setInfoFor(2)} />
+        <TopPlate u={u} g={g} bet={betFx} cur={giftOf(2)} onGift={() => setGiftFor(2)} onInfo={() => setInfoFor(2)} />
         <View style={[styles.topActions, { gap: 0.8 * u }]}>
           <View>
             <Btn u={u} sm label="Sohbet" onPress={() => { setChatOpen(true); setUnread(0); }} />
@@ -1067,7 +1095,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
       <View style={[styles.board, { gap: u, marginTop: 0.8 * u }]}>
         <View style={[styles.col, { width: 17.5 * u, gap: 0.8 * u, paddingBottom: 6.5 * u }]}>
           <Corner u={u} tile={lastOf(2)} />
-          <SidePlate u={u} i={3} g={g} cur={giftOf(3)} onGift={() => setGiftFor(3)} onInfo={() => setInfoFor(3)} />
+          <SidePlate u={u} i={3} g={g} bet={betFx} cur={giftOf(3)} onGift={() => setGiftFor(3)} onInfo={() => setInfoFor(3)} />
         </View>
         <Mat u={u} title="SERİ PERLER" limit={kat ? String(GM.seriesNeed(P.opened ? -1 : 0)) : null} side="left" style={{ flex: 1, zIndex: 3 }}>
           <ScrollView style={{ marginBottom: 4.4 * u }} contentContainerStyle={[styles.melds, { padding: 1.2 * u, paddingTop: 3.4 * u, rowGap: u * ms, columnGap: 1.2 * u * ms }]}>
@@ -1111,7 +1139,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
               {showRegather ? <ActBtn u={u} label={'Geri\nTopla'} disabled={!disc} onPress={() => feedback(act('hRegather'))} /> : null}
             </View>
           ) : (
-            <SidePlate u={u} i={1} g={g} cur={giftOf(1)} onGift={() => setGiftFor(1)} onInfo={() => setInfoFor(1)} />
+            <SidePlate u={u} i={1} g={g} bet={betFx} cur={giftOf(1)} onGift={() => setGiftFor(1)} onInfo={() => setInfoFor(1)} />
           )}
         </View>
       </View>
@@ -1138,9 +1166,10 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
             </View>
           ) : null}
           <View style={[styles.srow, { gap: 1.2 * u }]}>
+            <BetTag u={u} fx={betFx} style={{ top: -4.4 * u, left: 6 * u, alignSelf: 'auto' }} />
             <View style={[styles.meplate, { height: 6 * u, borderRadius: 3 * u, paddingLeft: 0.6 * u, paddingRight: 1.4 * u, gap: 0.9 * u, flexShrink: 1, minWidth: 0, overflow: 'hidden' }, g.turn === 0 && g.phase !== 'over' && styles.plateOn]}>
               <Avatar u={u} i={0} name={P.name} size={4.8} />
-              <Text allowFontScaling={false} numberOfLines={1} style={[styles.nm, { fontSize: 2.4 * u, flexShrink: 1 }]}>{L.wallet().name}</Text>
+              <Text allowFontScaling={false} numberOfLines={1} style={[styles.nm, { fontSize: 2.4 * u, flexShrink: 1 }]}>{table.net ? P.name : L.wallet().name}</Text>
               {stateChips(u, P)}
             </View>
             <Pressable onPress={() => setGiftFor(0)} hitSlop={6} style={{ width: 9.6 * u, height: 9.6 * u, marginVertical: -1.8 * u, borderRadius: 1.6 * u, backgroundColor: 'rgba(0,0,0,0.3)', borderWidth: 1, borderStyle: 'dashed', borderColor: giftOf(0) ? 'rgba(255,255,255,0.16)' : 'rgba(255,187,51,0.55)', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -1238,7 +1267,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
               <View style={[styles.modal, { width: '86%', maxHeight: '96%', borderRadius: 2.4 * u, paddingVertical: 2.2 * u, paddingHorizontal: 2.6 * u }]}>
                 <Text allowFontScaling={false} style={[styles.modalT, { fontSize: 4.2 * u }]}>Oyun Bitti</Text>
                 <Text allowFontScaling={false} style={{ color: C.muted, textAlign: 'center', fontSize: 3.2 * u }}>{mine}</Text>
-                {L.MODE.offline ? (
+                {L.MODE.offline && !table.net ? (
                   <View style={{ marginVertical: 1.4 * u }}>
                     {[0, 1, 2, 3].sort((a, b) => g.totals[a] - g.totals[b]).map((i, k) => (
                       <View key={i} style={[styles.resRow, { paddingVertical: 0.7 * u }, i === 0 && { backgroundColor: 'rgba(255,187,51,0.1)' }]}>
@@ -1251,8 +1280,8 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
                 ) : <>
                 <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', marginVertical: 1.4 * u }}>
                   <Coin s={4 * u} />
-                  <Text allowFontScaling={false} style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: 4.4 * u, color: settle.net > 0 ? C.good : settle.net < 0 ? '#ff8a7a' : C.ink }}>{settle.net > 0 ? '+' + L.chipFmt(settle.net) : settle.net < 0 ? '−' + L.chipFmt(-settle.net) : '±0'} çip</Text>
-                  <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 3 * u, marginLeft: 1.4 * u }}>Bakiye: {L.chipFmt(L.wallet().chips)}</Text>
+                  <Text allowFontScaling={false} style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: 4.4 * u, color: settle.r.pay[0] > 0 ? C.good : C.ink }}>{settle.r.pay[0] > 0 ? '+' + L.chipFmt(settle.r.pay[0]) : '0'} çip</Text>
+                  <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 3 * u, marginLeft: 1.4 * u }}>Bakiye: {L.chipFmt(settle.bal !== undefined ? settle.bal : L.wallet().chips)}</Text>
                 </View>
                 {po.map(i => (
                   <View key={i} style={[styles.resRow, { paddingVertical: 0.7 * u }, i === 0 && { backgroundColor: 'rgba(255,187,51,0.1)' }]}>

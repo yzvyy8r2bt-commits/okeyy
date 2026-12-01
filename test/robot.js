@@ -1,6 +1,6 @@
 // Robot oyuncular (sadece deneme için): bekleyen bir masaya oturur ve "usta" gibi oynar.
 // Kurallar (kullanıcının ayarları):
-//  - taş çekince 5-7 sn bekleyip atar; el açtıysa (süre sıfırlanır) 4-6 sn bekleyip atar
+//  - taş atmadan önce 2, 3 ya da 4 sn bekler; açtıktan sonra işlediği/indirdiği her taş için 1 sn daha
 //  - kendi ilk turunda asla el açmaz, ikinci turundan itibaren açabiliyorsa açar (seri ya da çift)
 //  - yüksek taş atmaz: elinde işe yaramayan en düşük taşı atar (işlek taş ve okey atmaz)
 // Her hamleyi önce kendi görünümü üzerinde dener, işe yarıyorsa sunucuya gönderir.
@@ -90,7 +90,7 @@ async function robotTurn(u, masa, v) {
   const allowOpen = u.tur[key] >= 2;   // kendi ilk turunda asla açmaz
   load(v);
   if (GM.canAnnounce(me())) { await istek(u, { a: 'hamle', masa, ad: 'announceGost', args: [0] }); }
-  let opened = false;
+  let opened = false, islenen = 0;
   if (v.phase === 'draw') {
     // yandan alınan taş işe yarıyorsa (bu tur kullanılabiliyorsa) yandan al, yoksa desteden çek
     let side = false;
@@ -114,11 +114,12 @@ async function robotTurn(u, masa, v) {
       const r = await istek(u, { a: 'hamle', masa, ad: st.name, args: st.args, raf: st.raf });
       if (!r.ok || !r.r.ok) { console.log(u.ad, st.name, 'olmadı:', r.msg || r.r.msg); break; }
       if (st.name === 'hOpen') { opened = true; console.log(u.ad, 'el açtı (' + st.args[0] + ')'); }
+      else { const once = v.players[0].slots.filter(Boolean).length; islenen += Math.max(0, once - r.gorunum.players[0].slots.filter(Boolean).length); }
       v = r.gorunum;
     }
   }
-  // bekle, sonra at: el açtıysa 4-6 sn, açmadıysa 5-7 sn
-  await sleep((opened ? pick([4, 5, 6]) : pick([5, 6, 7])) * 1000);
+  // bekle, sonra at: 2-4 sn + işlenen taş başına 1 sn
+  await sleep((pick([2, 3, 4]) + islenen) * 1000);
   v = await gorunum(u, masa);
   if (!v || v.turn !== 0 || v.phase !== 'discard') return;
   load(v);
