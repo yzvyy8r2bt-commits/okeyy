@@ -13,7 +13,11 @@
       "requireFullScreen": true,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "CFBundleDisplayName": "101 Okey"
+        "CFBundleDisplayName": "101 Okey",
+        "CFBundleDevelopmentRegion": "tr",
+        "CFBundleLocalizations": [
+          "tr"
+        ]
       },
       "buildNumber": "1"
     },
