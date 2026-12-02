@@ -3,6 +3,8 @@ on: workflow_dispatch
 jobs:
   cek:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,6 +24,12 @@ jobs:
           (cd web-out && python3 -m http.server 8080 >/dev/null 2>&1 &)
           sleep 2
           node test/magaza.js http://localhost:8080 magaza
+      - name: Sonuçları dala yaz
+        if: always()
+        run: |
+          cd magaza && git init -q && git checkout -q -b magaza-sonuc && git add -A
+          git -c user.name=robot -c user.email=robot@example.com commit -qm "magaza $GITHUB_RUN_NUMBER"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" magaza-sonuc
       - uses: actions/upload-artifact@v4
         if: always()
         with:
