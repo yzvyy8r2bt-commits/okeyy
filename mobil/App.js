@@ -437,7 +437,7 @@ function DizBtn({ u, label, h, onPress }) {
     <Pressable onPress={onPress} style={({ pressed }) => [{ position: 'absolute', bottom: 0, width: 13 * u, height: h, borderRadius: 1.8 * u,
       backgroundColor: '#5a2c14', borderWidth: 1, borderColor: 'rgba(255,214,150,0.35)', borderBottomWidth: 0.5 * u, borderBottomColor: 'rgba(0,0,0,0.5)',
       alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.8, transform: [{ translateY: 1 }] }]}>
-      <Image pointerEvents="none" source={DOKU.ahsap} resizeMode="repeat" style={[StyleSheet.absoluteFill, { width: '100%', height: '100%', borderRadius: 1.6 * u, opacity: 0.9 }]} />
+      <Image pointerEvents="none" source={DOKU.ahsap} resizeMode="repeat" style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }, { borderRadius: 1.6 * u, opacity: 0.9 }]} />
       <Text allowFontScaling={false} style={{ textShadowColor: 'rgba(0,0,0,0.6)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 2, color: C.ink, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3.4 * u, textAlign: 'center', lineHeight: 4.2 * u, letterSpacing: 0.15 * u }}>{label}</Text>
     </Pressable>
   );
@@ -465,7 +465,7 @@ function Mat({ u, title, limit, side, children, style }) {
     <View onLayout={e => setSz({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
       style={[styles.mat, { borderRadius: 2.2 * u, borderWidth: 0.5 * u }, style]}>
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden', borderRadius: 1.8 * u }]}>
-        <Image source={DOKU.cuha} resizeMode="repeat" style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} />
+        <Image source={DOKU.cuha} resizeMode="repeat" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
         <View style={[StyleSheet.absoluteFill, { borderRadius: 1.8 * u, borderWidth: 0.25 * u, borderColor: 'rgba(255,214,140,0.28)' }]} />
         <View style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 2.4 * u, backgroundColor: 'rgba(0,0,0,0.18)' }} />
         {lines}
@@ -1140,7 +1140,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
   return (
     <View style={[styles.root, { paddingTop: pad.t, paddingRight: pad.r, paddingBottom: pad.b, paddingLeft: pad.l }]}>
       <StatusBar hidden />
-      <Image pointerEvents="none" source={DOKU.masa} resizeMode="cover" style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} />
+      <Image pointerEvents="none" source={DOKU.masa} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
       <BigFlash u={u} msg={big} />
       <ChatBubble u={u} text={bubbles[2]} style={{ top: 10 * u, alignSelf: 'center', left: '38%' }} />
       <ChatBubble u={u} text={bubbles[3]} style={{ top: 22 * u, left: Math.max(ins.left, 2 * u) + 20 * u }} />

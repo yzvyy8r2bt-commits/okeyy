@@ -273,7 +273,6 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
             <Pressable key={s.id} onPress={() => enterSalon(i)} style={[styles.salon, { backgroundColor: s.hue[0], borderRadius: 2.6 * u, paddingVertical: 2 * u, paddingHorizontal: 1.8 * u, gap: 0.8 * u }, !ok && { opacity: 0.55 }]}>
               <View style={[styles.salonDark, { backgroundColor: s.hue[1] }]} />
               <View style={[styles.salonDot, { width: 26 * u, height: 26 * u, borderRadius: 13 * u, right: -7 * u, bottom: -6 * u }]} />
-              <Text allowFontScaling={false} style={{ position: 'absolute', top: 1.4 * u, right: 1.6 * u, fontSize: 8 * u, opacity: 0.92 }}>{SALON_ICON[i] || ''}</Text>
               <Text allowFontScaling={false} style={{ color: '#fff', fontFamily: NUM_FONT, fontWeight: '800', fontSize: 4.6 * u }}>{s.name}</Text>
               <Text allowFontScaling={false} style={{ color: 'rgba(255,255,255,0.75)', fontSize: 2 * u, marginBottom: 'auto' }}>{s.sub}</Text>
               {[['Bahis', L.chipShort(s.min) + ' – ' + L.chipShort(s.max)], ['Giriş', L.chipShort(L.salonEntry(s)) + (s.maxIn ? ' – ' + L.chipShort(s.maxIn) : ' +')], ['El sayısı', s.hands.join(' · ')]].map(([k, v]) => (
@@ -315,7 +314,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
     return (
       <View key={t.id} style={{ width: '49%', height: 30 * u, marginBottom: 1.6 * u }}>
         <View style={[styles.felt, { borderRadius: 15 * u, borderWidth: 0.9 * u }, !ok && { opacity: 0.6 }]}>
-          <Image pointerEvents="none" source={DOKU.cuha} resizeMode="repeat" style={[StyleSheet.absoluteFill, { width: '100%', height: '100%', borderRadius: 14 * u }]} />
+          <Image pointerEvents="none" source={DOKU.cuha} resizeMode="repeat" style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }, { borderRadius: 14 * u }]} />
           {seat(2, { top: 0.8 * u, alignSelf: 'center' })}
           {seat(3, { left: 1.2 * u, top: '35%' })}
           {seat(1, { right: 1.2 * u, top: '35%' })}
@@ -375,7 +374,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
 
   return (
     <View style={[styles.root, { paddingTop: 1.4 * u + ins.top, paddingRight: 2 * u + ins.right, paddingBottom: 1.6 * u + ins.bottom, paddingLeft: 2 * u + ins.left, gap: 1.6 * u }]}>
-      <Image pointerEvents="none" source={DOKU.lobi} resizeMode="cover" style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} />
+      <Image pointerEvents="none" source={DOKU.lobi} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
       {top}
       {view === 'home' ? home : salonView}
       {msg ? (
