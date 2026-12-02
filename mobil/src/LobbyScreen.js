@@ -352,7 +352,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
     <View style={[{ backgroundColor: '#5a2e14', borderRadius: r, padding: 1.3 * u, overflow: 'hidden' }, st]}>
       <Image pointerEvents="none" source={DOKU.ahsap} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
       <View style={[styles.felt, { borderRadius: r - 1.3 * u, overflow: 'hidden', borderWidth: 0.3 * u, borderColor: 'rgba(0,0,0,0.35)' }]}>
-        <Image pointerEvents="none" source={DOKU.cuha} resizeMode="repeat" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+        <Image pointerEvents="none" source={DOKU.cuha} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
         {child}
       </View>
     </View>
@@ -382,15 +382,15 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
     return (
       <View style={{ flex: 1, paddingVertical: 1.2 * u }}>
         {rim(22 * u, (
-          <View style={[styles.mid, { left: '24%', right: '24%', top: '22%', bottom: '22%', gap: 0.9 * u }]}>
+          <View style={[styles.mid, { left: '18%', right: '18%', top: '22%', bottom: '22%', gap: 1.2 * u }]}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 0.7 * u }}>
               {L.tableTags(t).map(x => (
-                <Text key={x} allowFontScaling={false} style={{ fontSize: 2.1 * u, fontWeight: '900', letterSpacing: 0.1 * u, color: '#fff', backgroundColor: 'rgba(0,0,0,0.38)', paddingHorizontal: 1.2 * u, paddingVertical: 0.35 * u, borderRadius: 1.2 * u, overflow: 'hidden' }}>{String(x).toLocaleUpperCase('tr-TR')}</Text>
+                <Text key={x} allowFontScaling={false} style={{ fontSize: 2.6 * u, fontWeight: '900', letterSpacing: 0.1 * u, color: '#fff', backgroundColor: 'rgba(0,0,0,0.38)', paddingHorizontal: 1.2 * u, paddingVertical: 0.35 * u, borderRadius: 1.2 * u, overflow: 'hidden' }}>{String(x).toLocaleUpperCase('tr-TR')}</Text>
               ))}
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 0.6 * u }}>
               {L.modeList(t.pen).filter(m => m[1]).map(([x]) => (
-                <Text key={x} allowFontScaling={false} style={{ fontSize: 1.8 * u, fontWeight: '800', color: '#ffd7a8', backgroundColor: 'rgba(120,40,10,0.55)', paddingHorizontal: u, paddingVertical: 0.3 * u, borderRadius: u, overflow: 'hidden' }}>{x}</Text>
+                <Text key={x} allowFontScaling={false} style={{ fontSize: 2.1 * u, fontWeight: '800', color: '#ffd7a8', backgroundColor: 'rgba(120,40,10,0.55)', paddingHorizontal: u, paddingVertical: 0.3 * u, borderRadius: u, overflow: 'hidden' }}>{x}</Text>
               ))}
             </View>
           </View>
@@ -419,6 +419,9 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
           </View>
           <Btn u={u} sm label="▶" disabled={salon >= L.SALONS.length - 1} onPress={() => enterSalon(salon + 1)} />
         </View>
+        {list.length ? <View style={{ marginLeft: 'auto', backgroundColor: 'rgba(10,4,24,0.7)', borderRadius: 2 * u, paddingHorizontal: 1.8 * u, paddingVertical: 0.6 * u, borderWidth: 1, borderColor: 'rgba(255,187,51,0.35)' }}>
+          <Text allowFontScaling={false} style={{ color: C.ink, fontWeight: '800', fontSize: 2.2 * u }}>Masa <Text style={{ color: C.amber }}>{pgi + 1}</Text> / {list.length}</Text>
+        </View> : null}
       </View>
       {list.length ? (
         <GestureDetector gesture={swipe}>
@@ -426,9 +429,6 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
             {peek(pgi > 0, 'l')}
             <View style={{ flex: 1, marginHorizontal: 1.4 * u }}>{bigTable(list[pgi])}</View>
             {peek(pgi < list.length - 1, 'r')}
-            <View pointerEvents="none" style={[styles.pgTag, { bottom: -0.4 * u, borderRadius: 2 * u, paddingHorizontal: 1.6 * u, paddingVertical: 0.3 * u }]}>
-              <Text allowFontScaling={false} style={{ color: C.muted, fontWeight: '800', fontSize: 1.9 * u }}>Masa {pgi + 1} / {list.length}</Text>
-            </View>
           </View>
         </GestureDetector>
       ) : <View style={{ flex: 1, justifyContent: 'center' }}><Text allowFontScaling={false} style={{ width: '100%', textAlign: 'center', color: 'rgba(190,240,232,0.5)', fontSize: 2.6 * u }}>Bu filtrede boş yeri olan masa yok. Masa açabilirsin.</Text></View>}
