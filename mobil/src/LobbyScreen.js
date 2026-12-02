@@ -318,7 +318,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
     return (
       <View key={t.id} style={{ width: '49%', height: 30 * u, marginBottom: 1.6 * u }}>
         <View style={[styles.felt, { borderRadius: 15 * u, borderWidth: 0.9 * u }, !ok && { opacity: 0.6 }]}>
-          <Image pointerEvents="none" source={DOKU.cuha} resizeMode="repeat" style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }, { borderRadius: 14 * u }]} />
+          <Image pointerEvents="none" source={DOKU.cuha} resizeMode="cover" style={[{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }, { borderRadius: 14 * u }]} />
           {seat(2, { top: 0.8 * u, alignSelf: 'center' })}
           {seat(3, { left: 1.2 * u, top: '35%' })}
           {seat(1, { right: 1.2 * u, top: '35%' })}

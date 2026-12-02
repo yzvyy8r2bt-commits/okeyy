@@ -202,7 +202,7 @@ export default function Rack({ slots, geom, ver, marks, freshId, gbId, gbShow, h
   });
   return (
     <View style={[styles.rack, { width: g.width, height: g.height, borderRadius: 2.2 * g.u, borderWidth: 0.35 * g.u }, myTurn && styles.rackOn]}>
-      <Image pointerEvents="none" source={DOKU.ahsap} resizeMode="repeat" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, borderRadius: 1.9 * g.u }} />
+      <Image pointerEvents="none" source={DOKU.ahsap} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', borderRadius: 1.9 * g.u }} />
       <View style={[styles.rim, { height: 0.35 * g.u, borderTopLeftRadius: 2.2 * g.u, borderTopRightRadius: 2.2 * g.u }]} />
       {rows}
       {holes}
