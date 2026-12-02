@@ -625,12 +625,12 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         <Sub u={u}>Sadece seçtiğin özelliklerdeki masalar listelenir.</Sub>
         <ScrollView style={{ marginTop: 1.4 * u }}>
           {(() => {
-            const PO = [[undefined, 'Fark etmez'], [true, 'Açık'], [false, 'Kapalı']];
+            const PO = [[false, 'Kapalı'], [undefined, 'Fark etmez'], [true, 'Açık']];
             const items = [
-              ['Tek / Eşli', [['all', 'Fark etmez'], ['tek', 'Tek'], ['esli', 'Eşli']], filter.team, v => setFilter({ ...filter, team: v })],
-              ['Katlamalı / Klasik', [['all', 'Fark etmez'], ['katlamali', 'Katlamalı'], ['klasik', 'Klasik']], filter.mode, v => setFilter({ ...filter, mode: v })],
+              ['Tek / Eşli', [['tek', 'Tek'], ['all', 'Fark etmez'], ['esli', 'Eşli']], filter.team, v => setFilter({ ...filter, team: v })],
+              ['Katlamalı / Klasik', [['katlamali', 'Katlamalı'], ['all', 'Fark etmez'], ['klasik', 'Klasik']], filter.mode, v => setFilter({ ...filter, mode: v })],
               ['El sayısı', [['all', 'Fark etmez']].concat(s.hands.map(h => [h, h + ' El'])), filter.hands, v => setFilter({ ...filter, hands: v })],
-              ['Yardımlı / Yardımsız', [['all', 'Fark etmez'], ['yardimli', 'Yardımlı'], ['yardimsiz', 'Yardımsız']], filter.hard, v => setFilter({ ...filter, hard: v })],
+              ['Yardımlı / Yardımsız', [['yardimli', 'Yardımlı'], ['all', 'Fark etmez'], ['yardimsiz', 'Yardımsız']], filter.hard, v => setFilter({ ...filter, hard: v })],
             ].concat([['rekor', 'Rekorlu'], ['okeyCal', 'Okey çalma cezası'], ['herTas', 'Her taş cezalı'], ['yanAc', 'Yandan açma cezalı'], ['gosterge', 'Gösterge']].map(([k, n]) =>
               [n, PO, filter.pen[k], v => setFilter({ ...filter, pen: { ...filter.pen, [k]: v, ...(k === 'herTas' && v === true ? { yanAc: true } : {}) } }), true]));
             return (

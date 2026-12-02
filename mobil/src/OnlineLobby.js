@@ -217,8 +217,8 @@ export default function OnlineLobby({ u, ins, onBack, onStart, set }) {
           <View style={[st.modal, { width: '56%', borderRadius: 2.4 * u, padding: 2.6 * u, gap: 1.2 * u }]}>
             <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '900', fontSize: 4 * u, textAlign: 'center' }}>Masa Filtrele</Text>
             <Row u={u} label="El sayısı" val={flt.hands === 'any' ? 'Hepsi' : flt.hands + ' El'} onPrev={() => setFlt({ ...flt, hands: cyc(['any', ...s.hands], flt.hands, -1) })} onNext={() => setFlt({ ...flt, hands: cyc(['any', ...s.hands], flt.hands, 1) })} />
-            <Row u={u} label="Tek / Eşli" val={flt.team === 'any' ? 'Hepsi' : flt.team ? 'Eşli' : 'Tek'} onPrev={() => setFlt({ ...flt, team: cyc(['any', false, true], flt.team, -1) })} onNext={() => setFlt({ ...flt, team: cyc(['any', false, true], flt.team, 1) })} />
-            <Row u={u} label="Katlamalı / Klasik" val={flt.mode === 'any' ? 'Hepsi' : flt.mode === 'katlamali' ? 'Katlamalı' : 'Klasik'} onPrev={() => setFlt({ ...flt, mode: cyc(['any', 'katlamali', 'klasik'], flt.mode, -1) })} onNext={() => setFlt({ ...flt, mode: cyc(['any', 'katlamali', 'klasik'], flt.mode, 1) })} />
+            <Row u={u} label="Tek / Eşli" val={flt.team === 'any' ? 'Hepsi' : flt.team ? 'Eşli' : 'Tek'} onPrev={() => setFlt({ ...flt, team: cyc([false, 'any', true], flt.team, -1) })} onNext={() => setFlt({ ...flt, team: cyc([false, 'any', true], flt.team, 1) })} />
+            <Row u={u} label="Katlamalı / Klasik" val={flt.mode === 'any' ? 'Hepsi' : flt.mode === 'katlamali' ? 'Katlamalı' : 'Klasik'} onPrev={() => setFlt({ ...flt, mode: cyc(['katlamali', 'any', 'klasik'], flt.mode, -1) })} onNext={() => setFlt({ ...flt, mode: cyc(['katlamali', 'any', 'klasik'], flt.mode, 1) })} />
             <View style={{ flexDirection: 'row', gap: 1.4 * u, marginTop: 0.6 * u }}>
               <Btn u={u} pri label="Tamam" onPress={() => setFltOpen(false)} style={{ flex: 1 }} />
               <Btn u={u} label="Temizle" onPress={() => setFlt({ hands: 'any', team: 'any', mode: 'any' })} style={{ flex: 1 }} />
