@@ -350,9 +350,9 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   const botLv = n => { let h = 7; for (const ch of String(n)) h = (h * 31 + ch.charCodeAt(0)) % 9973; return 3 + h % 38; };
   const rim = (r, child, st) => (
     <View style={[{ backgroundColor: '#5a2e14', borderRadius: r, padding: 1.3 * u, overflow: 'hidden' }, st]}>
-      <Image pointerEvents="none" source={DOKU.ahsap} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+      <Image pointerEvents="none" source={DOKU.ahsap} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} />
       <View style={[styles.felt, { borderRadius: r - 1.3 * u, overflow: 'hidden', borderWidth: 0.3 * u, borderColor: 'rgba(0,0,0,0.35)' }]}>
-        <Image pointerEvents="none" source={DOKU.cuha} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+        <Image pointerEvents="none" source={DOKU.cuha} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} />
         {child}
       </View>
     </View>
