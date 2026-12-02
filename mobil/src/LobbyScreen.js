@@ -94,7 +94,7 @@ const PEN_INFO = [
   ['Her taş cezalı', 'Elini açmış oyuncu, senin attığın taşı yandan alıp yeni per ya da çift indirirse sana taş sayısı ×10 ceza yazılır (çiftte ×20). Ör: 7 attın → +70. Bu açıkken Yandan açma cezası da açıktır.'],
   ['Yandan açma cezalı', 'Attığın taşı alan oyuncu o taşla elini açarsa sana taş sayısı ×10 ceza yazılır, çift açarsa ×20. Ör: 9 attın, onunla seri açtı → +90.'],
   ['Gösterge', 'Ortadaki göstergenin eşi sendeyse elin başında, ilk taşı çekmeden taşa basılı tutup "Gösterge bende" de. Gösterge çiftte joker gibi olur. 4 el ve üstü oyunlarda göstergenin 10 katı silinir (ör. 4 → −40).'],
-  ['Katlamalı 101', 'El açmak için masadaki en yüksek açılışı geçmelisin (seri puanı ya da çift sayısı). Eşli oyunda eşinin açılışı sayılmaz. Klasik 101\'de 101 puan ya da 5 çift yeter.'],
+  ['Katlamalı 101', 'El açmak için masadaki en yüksek açılışı geçmelisin (seri puanı ya da çift sayısı). Eşli oyunda eşinin açılışı sayılmaz. Katlamasız 101\'de 101 puan ya da 5 çift yeter.'],
 ];
 function PenInfo({ u, visible, onClose }) {
   return (
@@ -704,7 +704,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
             const PO = [[false, 'Kapalı'], [undefined, 'Fark etmez'], [true, 'Açık']];
             const items = [
               ['Tek / Eşli', [['tek', 'Tek'], ['all', 'Fark etmez'], ['esli', 'Eşli']], filter.team, v => setFilter({ ...filter, team: v })],
-              ['Katlamalı / Klasik', [['katlamali', 'Katlamalı'], ['all', 'Fark etmez'], ['klasik', 'Klasik']], filter.mode, v => setFilter({ ...filter, mode: v })],
+              ['Katlamalı / Katlamasız', [['katlamali', 'Katlamalı'], ['all', 'Fark etmez'], ['klasik', 'Katlamasız']], filter.mode, v => setFilter({ ...filter, mode: v })],
               ['El sayısı', [['all', 'Fark etmez']].concat(s.hands.map(h => [h, h + ' El'])), filter.hands, v => setFilter({ ...filter, hands: v })],
               ['Yardımlı / Yardımsız', [['yardimli', 'Yardımlı'], ['all', 'Fark etmez'], ['yardimsiz', 'Yardımsız']], filter.hard, v => setFilter({ ...filter, hard: v })],
             ].concat([['rekor', 'Rekorlu'], ['okeyCal', 'Okey çalma cezası'], ['herTas', 'Her taş cezalı'], ['yanAc', 'Yandan açma cezalı'], ['gosterge', 'Gösterge']].map(([k, n]) =>
@@ -746,7 +746,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
                     <BetSlider u={u} min={cs.min} max={maxOk} step={cs.step} value={create.bet} onChange={v => setCreate(c => c && ({ ...c, bet: v }))} />
                     </>}
                     <Text allowFontScaling={false} style={[cLbl(u), { marginTop: 1.2 * u }]}>OYUN</Text>
-                    <SegFull u={u} opts={[['klasik', 'Klasik 101'], ['katlamali', 'Katlamalı 101']]} val={create.mode} onPick={v => setCreate({ ...create, mode: v })} />
+                    <SegFull u={u} opts={[['katlamali', 'Katlamalı 101'], ['klasik', 'Katlamasız 101']]} val={create.mode} onPick={v => setCreate({ ...create, mode: v })} />
                     <View style={{ flexDirection: 'row', gap: 1.2 * u }}>
                       <View style={{ flex: 1 }}>
                         <Text allowFontScaling={false} style={[cLbl(u), { marginTop: 1.2 * u }]}>BİÇİM</Text>

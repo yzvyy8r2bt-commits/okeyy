@@ -560,7 +560,7 @@ function SettingsModal({ u, visible, set, saveSet, onClose, onRules, onHowto, on
                 <StPick u={u} title="El sayısı" val={q.hands === 'any' ? ANY : q.hands + ' El'} onPrev={() => putQ('hands', cyc(QP_HANDS, q.hands, -1))} onNext={() => putQ('hands', cyc(QP_HANDS, q.hands, 1))} />
                 <StPick u={u} title="Tek / Eşli" val={q.team === 'any' ? ANY : q.team ? 'Eşli' : 'Tek'} onPrev={() => putQ('team', cyc([false, 'any', true], q.team, -1))} onNext={() => putQ('team', cyc([false, 'any', true], q.team, 1))} />
                 <StPick u={u} title="Yardımlı / Yardımsız" val={q.hard === 'any' ? ANY : q.hard ? 'Yardımsız' : 'Yardımlı'} onPrev={() => putQ('hard', cyc([false, 'any', true], q.hard, -1))} onNext={() => putQ('hard', cyc([false, 'any', true], q.hard, 1))} />
-                <StPick u={u} title="Katlamalı / Klasik" val={q.mode === 'any' ? ANY : q.mode === 'katlamali' ? 'Katlamalı' : 'Klasik'} onPrev={() => putQ('mode', cyc(['katlamali', 'any', 'klasik'], q.mode, -1))} onNext={() => putQ('mode', cyc(['katlamali', 'any', 'klasik'], q.mode, 1))} />
+                <StPick u={u} title="Katlamalı / Katlamasız" val={q.mode === 'any' ? ANY : q.mode === 'katlamali' ? 'Katlamalı' : 'Katlamasız'} onPrev={() => putQ('mode', cyc(['katlamali', 'any', 'klasik'], q.mode, -1))} onNext={() => putQ('mode', cyc(['katlamali', 'any', 'klasik'], q.mode, 1))} />
                 {QP_PEN.slice(0, 1).map(([k, n]) => {   // oklarla: fark etmez → açık → kapalı
                   const v = q.pen[k] === undefined ? 'any' : q.pen[k];
                   const go = d => { const nv = cyc([false, 'any', true], v, d), np = { ...q.pen, [k]: nv }; if (k === 'herTas' && nv === true) np.yanAc = true; putQ('pen', np); };
@@ -635,7 +635,7 @@ function ModeStrip({ u, g }) {
 }
 function TableInfo({ u, g, bet }) {
   const c = g.cfg;
-  const boxes = [[c.team ? 'EŞLİ' : 'TEK'], ['EL ' + Math.min(g.hands.length + (g.phase === 'over' ? 0 : 1), c.hands) + '/' + c.hands], [c.hard ? 'YARDIMSIZ' : 'YARDIMLI', false, !c.hard], [c.mode === 'katlamali' ? 'KATLAMALI' : 'KLASİK', c.mode === 'katlamali']];
+  const boxes = [[c.team ? 'EŞLİ' : 'TEK'], ['EL ' + Math.min(g.hands.length + (g.phase === 'over' ? 0 : 1), c.hands) + '/' + c.hands], [c.hard ? 'YARDIMSIZ' : 'YARDIMLI', false, !c.hard], [c.mode === 'katlamali' ? 'KATLAMALI' : 'KATLAMASIZ', c.mode === 'katlamali']];
   if (bet) boxes.push([L.chipFmt(bet), false, false, false, true]);
   const [h, setH] = useState(0);
   const gap = 0.5 * u, bh = h ? Math.max(1.6 * u, Math.min(3.4 * u, (h - gap * (boxes.length - 1)) / boxes.length)) : 3.4 * u;
@@ -1093,7 +1093,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
   const ciftLbl = P.opened ? 'Çift Aç' : pd && pd.kind === 'cift' ? 'Çift Aç (' + (pd.val + an.pairs.length) + '/' + GM.pairsNeed() + ')' : 'Çift Aç (' + an.pairs.length + ' Çift)';
   const showRegather = (P.opened && P.openedThisTurn && P.openSnap) || P.pend || (P.opened && !P.openedThisTurn && P.turnSnap);
   const penMine = P.penLog.reduce((a, e) => a + (e.amt > 0 ? e.amt : 0), 0);
-  const modeLbl = (kat ? 'Katlamalı' : 'Klasik') + (g.cfg.team ? ' · Eşli' : '') + ' · El ' + Math.min(g.hands.length + (g.phase === 'over' ? 0 : 1), g.cfg.hands) + '/' + g.cfg.hands;
+  const modeLbl = (kat ? 'Katlamalı' : 'Katlamasız') + (g.cfg.team ? ' · Eşli' : '') + ' · El ' + Math.min(g.hands.length + (g.phase === 'over' ? 0 : 1), g.cfg.hands) + '/' + g.cfg.hands;
 
 
   const leave = (flash) => { if (NET.on) { NET.on = false; onLeave(flash); return; } const gg = G(); if (gg) { gg.phase = 'over'; gg.epoch++; } onLeave(flash); };

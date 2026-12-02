@@ -9,7 +9,7 @@ import { DOKU } from './media';
 
 const fmt = n => L.chipFmt(n || 0);
 const PENS = [['rekor', 'Rekorlu'], ['okeyCal', 'Okey çalma cezası'], ['herTas', 'Her taş cezalı'], ['yanAc', 'Yandan açma cezalı'], ['gosterge', 'Gösterge']];
-const tags = a => [a.team ? 'Eşli' : 'Tek', a.hands + ' El', a.mode === 'katlamali' ? 'Katlamalı' : 'Klasik', a.hard ? 'Yardımsız' : 'Yardımlı'];
+const tags = a => [a.team ? 'Eşli' : 'Tek', a.hands + ' El', a.mode === 'katlamali' ? 'Katlamalı' : 'Katlamasız', a.hard ? 'Yardımsız' : 'Yardımlı'];
 
 export default function OnlineLobby({ u, ins, onBack, onStart, set }) {
   const [me, setMe] = useState(null);
@@ -218,7 +218,7 @@ export default function OnlineLobby({ u, ins, onBack, onStart, set }) {
             <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '900', fontSize: 4 * u, textAlign: 'center' }}>Masa Filtrele</Text>
             <Row u={u} label="El sayısı" val={flt.hands === 'any' ? 'Hepsi' : flt.hands + ' El'} onPrev={() => setFlt({ ...flt, hands: cyc(['any', ...s.hands], flt.hands, -1) })} onNext={() => setFlt({ ...flt, hands: cyc(['any', ...s.hands], flt.hands, 1) })} />
             <Row u={u} label="Tek / Eşli" val={flt.team === 'any' ? 'Hepsi' : flt.team ? 'Eşli' : 'Tek'} onPrev={() => setFlt({ ...flt, team: cyc([false, 'any', true], flt.team, -1) })} onNext={() => setFlt({ ...flt, team: cyc([false, 'any', true], flt.team, 1) })} />
-            <Row u={u} label="Katlamalı / Klasik" val={flt.mode === 'any' ? 'Hepsi' : flt.mode === 'katlamali' ? 'Katlamalı' : 'Klasik'} onPrev={() => setFlt({ ...flt, mode: cyc(['katlamali', 'any', 'klasik'], flt.mode, -1) })} onNext={() => setFlt({ ...flt, mode: cyc(['katlamali', 'any', 'klasik'], flt.mode, 1) })} />
+            <Row u={u} label="Katlamalı / Katlamasız" val={flt.mode === 'any' ? 'Hepsi' : flt.mode === 'katlamali' ? 'Katlamalı' : 'Katlamasız'} onPrev={() => setFlt({ ...flt, mode: cyc(['katlamali', 'any', 'klasik'], flt.mode, -1) })} onNext={() => setFlt({ ...flt, mode: cyc(['katlamali', 'any', 'klasik'], flt.mode, 1) })} />
             <View style={{ flexDirection: 'row', gap: 1.4 * u, marginTop: 0.6 * u }}>
               <Btn u={u} pri label="Tamam" onPress={() => setFltOpen(false)} style={{ flex: 1 }} />
               <Btn u={u} label="Temizle" onPress={() => setFlt({ hands: 'any', team: 'any', mode: 'any' })} style={{ flex: 1 }} />
@@ -259,7 +259,7 @@ export default function OnlineLobby({ u, ins, onBack, onStart, set }) {
                 <View style={{ flex: 1, gap: 1 * u }}>
                   <Row u={u} label="Bahis" val={fmt(create.bet)} onPrev={() => setCreate({ ...create, bet: Math.max(s.min, create.bet - s.step) })} onNext={() => setCreate({ ...create, bet: Math.min(s.max, create.bet + s.step) })} />
                   <Row u={u} label="El sayısı" val={create.hands + ' El'} onPrev={() => setCreate({ ...create, hands: s.hands[(s.hands.indexOf(create.hands) + s.hands.length - 1) % s.hands.length] })} onNext={() => setCreate({ ...create, hands: s.hands[(s.hands.indexOf(create.hands) + 1) % s.hands.length] })} />
-                  <Row u={u} label="Oyun" val={create.mode === 'katlamali' ? 'Katlamalı' : 'Klasik'} onPrev={() => setCreate({ ...create, mode: create.mode === 'katlamali' ? 'klasik' : 'katlamali' })} onNext={() => setCreate({ ...create, mode: create.mode === 'katlamali' ? 'klasik' : 'katlamali' })} />
+                  <Row u={u} label="Oyun" val={create.mode === 'katlamali' ? 'Katlamalı' : 'Katlamasız'} onPrev={() => setCreate({ ...create, mode: create.mode === 'katlamali' ? 'klasik' : 'katlamali' })} onNext={() => setCreate({ ...create, mode: create.mode === 'katlamali' ? 'klasik' : 'katlamali' })} />
                   <Row u={u} label="Biçim" val={create.team ? 'Eşli' : 'Tek'} onPrev={() => setCreate({ ...create, team: !create.team })} onNext={() => setCreate({ ...create, team: !create.team })} />
                   <Row u={u} label="Yardım" val={create.hard ? 'Yardımsız' : 'Yardımlı'} onPrev={() => setCreate({ ...create, hard: !create.hard })} onNext={() => setCreate({ ...create, hard: !create.hard })} />
                 </View>

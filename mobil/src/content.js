@@ -92,7 +92,7 @@ export const RULES = [
  {
   "t": "Yardımsız mod",
   "i": [
-   "Ayarlardan açılır, Klasik ve Katlamalı ile birlikte oynanır. Istakadaki per ve çift çizgileri görünmez, taş seçince işleyeceği perler parlamaz, işlek taş ipucu çalışmaz. Perleri kendin dizmelisin."
+   "Ayarlardan açılır, Katlamasız ve Katlamalı ile birlikte oynanır. Istakadaki per ve çift çizgileri görünmez, taş seçince işleyeceği perler parlamaz, işlek taş ipucu çalışmaz. Perleri kendin dizmelisin."
   ]
  },
  {

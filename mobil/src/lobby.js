@@ -132,7 +132,7 @@ export function modeList(pen) {
   return [['Rekorlu', on('rekor')], ['Okey çalma cezası', on('okeyCal')], ['Her taş cezalı', on('herTas')], ['Yandan açma cezalı', on('yanAc')], ['Gösterge', on('gosterge')]];
 }
 export function tableTags(t) {
-  return [t.team ? 'Eşli' : 'Tek', t.hands + ' El', t.mode === 'katlamali' ? 'Katlamalı' : 'Klasik', t.hard ? 'Yardımsız' : 'Yardımlı'];
+  return [t.team ? 'Eşli' : 'Tek', t.hands + ' El', t.mode === 'katlamali' ? 'Katlamalı' : 'Katlamasız', t.hard ? 'Yardımsız' : 'Yardımlı'];
 }
 export function payInfo(t) {
   const fee = Math.round(TABLE_FEE * 100), pot = t.bet * 4;
@@ -202,7 +202,7 @@ export const CHAINS = [
   ['seri', 'oyun', 'streak', [2, 3, 5, 7, 10], 3, '🔥', 'Durdurulamaz', 'Üst üste {n} oyun kazan.'],
   ['takim', 'oyun', 'wins_esli', [1, 5, 10, 25, 50, 100], 2, '🤝', 'Can Yoldaşı', 'Eşli oyunda {n} kez kazan.'],
   ['katla', 'oyun', 'wins_kat', [1, 5, 15, 40, 100, 250], 2, '📈', 'Katla Katla', 'Katlamalı oyunda {n} kez kazan.'],
-  ['klasik', 'oyun', 'wins_klasik', [1, 5, 15, 40, 100, 250], 2, '🎴', 'Eski Usul', 'Klasik 101\'de {n} kez kazan.'],
+  ['klasik', 'oyun', 'wins_klasik', [1, 5, 15, 40, 100, 250], 2, '🎴', 'Eski Usul', 'Katlamasız 101\'de {n} kez kazan.'],
   ['yardimsiz', 'oyun', 'wins_hard', [1, 5, 15, 40, 100], 3, '🐺', 'Gözü Kapalı', 'Yardımsız modda {n} kez kazan.'],
   ['acan', 'acma', 'open_seri', [10, 20, 30, 50, 100, 250, 500, 1000], 1, '🃏', 'Per Ustası', '{n} kez seri el aç.'],
   ['ciftac', 'acma', 'open_cift', [5, 10, 20, 40, 80, 150, 300], 1, '👯', 'İkiz Taşlar', '{n} kez çift aç.'],
