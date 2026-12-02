@@ -80,7 +80,7 @@ function act(name, ...args) {
   });
   return null;
 }
-const AV = ['#f29a32', '#c4366f', '#2389bd', '#e07d1d'];
+const AV = ['#f29a32', '#c4366f', '#2389bd', '#2fa864'];   // koltuk renkleri: masadaki perler de bu renkle işaretlenir
 const fmt = n => (n < 0 ? '−' + Math.abs(n) : String(n));
 
 // ---------- ayarlar (cihazda saklanır) ----------
@@ -483,13 +483,24 @@ function Mat({ u, title, limit, side, children, style }) {
     </View>
   );
 }
-function MeldView({ u, m, ms, setRef, over }) {
+function MeldView({ u, m, ms, setRef, over, who, fresh }) {
   const ref = useRef(null);
+  const glow = useRef(new Animated.Value(0)).current;
   useEffect(() => { setRef(m.id, ref); return () => setRef(m.id, null); }, [m.id]);
-  const w = 4.7 * u * ms, h = 6.5 * u * ms;
+  useEffect(() => {   // yeni açılan per birkaç kez parlar
+    if (!fresh) return;
+    const a = [];
+    for (let k = 0; k < 3; k++) a.push(Animated.timing(glow, { toValue: 1, duration: 280, useNativeDriver: true }), Animated.timing(glow, { toValue: 0.2, duration: 380, useNativeDriver: true }));
+    Animated.sequence([...a, Animated.timing(glow, { toValue: 1, duration: 250, useNativeDriver: true }), Animated.delay(1600), Animated.timing(glow, { toValue: 0, duration: 600, useNativeDriver: true })]).start();
+  }, []);
+  const w = 4.7 * u * ms, h = 6.5 * u * ms, col = AV[m.owner] || '#888', b = Math.max(2.2, 2.6 * ms) * u;
   return (
-    <View ref={ref} collapsable={false} style={[styles.meld, { padding: 0.35 * u * ms, gap: 0.15 * u * ms, borderRadius: 0.9 * u, borderWidth: 0.3 * u, borderColor: 'transparent' }, over && { borderColor: '#ffbb33', backgroundColor: 'rgba(255,187,51,0.3)' }]}>
+    <View ref={ref} collapsable={false} style={[styles.meld, { padding: 0.35 * u * ms, gap: 0.15 * u * ms, borderRadius: 0.9 * u, borderWidth: 0.3 * u, borderColor: col, backgroundColor: col + '55' }, over && { borderColor: '#ffbb33', backgroundColor: 'rgba(255,187,51,0.3)' }]}>
       {m.items.map((it, k) => <TileFace key={k} tile={it.t} w={w} h={h} fs={3.7 * u * ms} />)}
+      <Animated.View pointerEvents="none" style={{ position: 'absolute', top: -0.6 * u, left: -0.6 * u, right: -0.6 * u, bottom: -0.6 * u, borderRadius: 1.3 * u, borderWidth: 0.6 * u, borderColor: '#ffe066', opacity: glow }} />
+      {who ? <View pointerEvents="none" style={{ position: 'absolute', top: -b * 0.42, left: -b * 0.42, width: b, height: b, borderRadius: b, backgroundColor: col, borderWidth: 0.25 * u, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
+        <Text allowFontScaling={false} style={{ color: '#fff', fontFamily: NUM_FONT, fontWeight: '800', fontSize: b * 0.6 }}>{who[0].toLocaleUpperCase('tr-TR')}</Text>
+      </View> : null}
     </View>
   );
 }
@@ -1050,6 +1061,25 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
   };
 
   const g = G();
+  // yeni inen perler: el içinde ilk kez görülenler parlar (oyuna girerken masada olanlar parlamaz)
+  const seenRef = useRef(null);
+  if (g && (!g.table.length || !seenRef.current)) seenRef.current = { ids: new Set(g.table.map(m => m.id)), hand: g.hands.length };
+  if (g && seenRef.current.hand !== g.hands.length) seenRef.current = { ids: new Set(), hand: g.hands.length };
+  const isFresh = id => !!seenRef.current && !seenRef.current.ids.has(id);
+  useEffect(() => { if (g && seenRef.current) for (const m of g.table) seenRef.current.ids.add(m.id); });
+  // biri elini açınca masanın üstünde büyük duyuru
+  const opKey = !g ? '' : g.players.map(p => (p.opened ? 1 : 0)).join('') + ':' + g.hands.length;
+  const opPrev = useRef(null);
+  const [opBan, setOpBan] = useState(null);
+  useEffect(() => {
+    const prev = opPrev.current; opPrev.current = opKey;
+    if (!g || !prev || prev.split(':')[1] !== opKey.split(':')[1]) return;
+    const i = g.players.findIndex((p, k) => p.opened && prev[k] === '0');
+    if (i < 1) return;
+    const P2 = g.players[i];
+    setOpBan({ i, k: Date.now(), name: P2.name, txt: P2.openKind === 'cift' ? P2.openVal + ' ÇİFT' : 'SERİ ' + P2.openVal });
+  }, [opKey]);
+  useEffect(() => { if (!opBan) return; const t = setTimeout(() => setOpBan(null), 2800); return () => clearTimeout(t); }, [opBan && opBan.k]);
   if (!g) return <View style={styles.root} />;
   const P = g.players[0];
   const ycols = g.cfg.team ? [[0, 2], [1, 3]] : [[0], [1], [2], [3]];
@@ -1177,10 +1207,17 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
         </View>
         <Mat u={u} title="SERİ PERLER" limit={kat ? String(GM.seriesNeed(P.opened ? -1 : 0)) : null} side="left" style={{ flex: 1, zIndex: 3 }}>
           <ScrollView onLayout={e => { const { width: w, height: h } = e.nativeEvent.layout; if (!seriBox || Math.abs(seriBox.w - w) > 2 || Math.abs(seriBox.h - h) > 2) setSeriBox({ w, h }); }} style={{ marginBottom: 4.4 * u }} contentContainerStyle={[styles.melds, { padding: 1.2 * u, paddingTop: 3.4 * u, rowGap: u * ms, columnGap: 1.2 * u * ms }]}>
-            {series.length ? series.map(m => <MeldView key={m.id} u={u} m={m} ms={ms} setRef={setMeldRef} over={over === String(m.id)} />)
+            {series.length ? series.map(m => <MeldView key={m.id} u={u} m={m} ms={ms} setRef={setMeldRef} over={over === String(m.id)} who={nameOf(m.owner)} fresh={isFresh(m.id)} />)
               : <Text allowFontScaling={false} style={[styles.emptyNote, { fontSize: 2.6 * u }]}>Masada henüz açılmış seri per yok.</Text>}
           </ScrollView>
           <ModeStrip u={u} g={g} />
+          {opBan ? (
+            <View pointerEvents="none" style={{ position: 'absolute', top: '36%', alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 1.2 * u, paddingVertical: 1 * u, paddingHorizontal: 2.4 * u, borderRadius: 3 * u, backgroundColor: 'rgba(12,6,28,0.92)', borderWidth: 0.4 * u, borderColor: AV[opBan.i], zIndex: 20 }}>
+              <Avatar u={u} i={opBan.i} name={opBan.name} size={5.4} />
+              <Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 3.2 * u }}>{opBan.name} elini açtı</Text>
+              <Text allowFontScaling={false} style={{ color: '#111', backgroundColor: '#ffd23f', fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3.2 * u, paddingHorizontal: 1.2 * u, borderRadius: 1.2 * u, overflow: 'hidden' }}>{opBan.txt}</Text>
+            </View>
+          ) : null}
         </Mat>
         <View onLayout={e => setMidBox({ x: e.nativeEvent.layout.x, w: e.nativeEvent.layout.width })} style={[styles.mid, { width: 12 * u, gap: 0.8 * u }]}>
           <TableInfo u={u} g={g} bet={table && !L.MODE.offline ? table.bet : 0} />
@@ -1200,7 +1237,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
               const cap = Math.max(7, Math.ceil(pairs.length / 3));
               return (
                 <View key={c} style={{ width: '33.33%', alignItems: 'center', gap: 0.8 * u * msP }}>
-                  {pairs.slice(c * cap, (c + 1) * cap).map(m => <MeldView key={m.id} u={u} m={m} ms={msP} setRef={setMeldRef} over={over === String(m.id)} />)}
+                  {pairs.slice(c * cap, (c + 1) * cap).map(m => <MeldView key={m.id} u={u} m={m} ms={msP} setRef={setMeldRef} over={over === String(m.id)} who={nameOf(m.owner)} fresh={isFresh(m.id)} />)}
                 </View>
               );
             })}
