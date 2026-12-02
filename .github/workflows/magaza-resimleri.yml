@@ -1,0 +1,29 @@
+name: "Mağaza resimleri"
+on: workflow_dispatch
+jobs:
+  cek:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Web sürümünü hazırla
+        working-directory: mobil
+        run: |
+          npm install
+          npx expo install react-native-web @expo/metro-runtime
+          npm i --no-save react-dom@$(node -p "require('react/package.json').version")
+          npx expo export -p web --output-dir ../web-out
+      - name: Resimleri çek
+        run: |
+          npm i --no-save playwright
+          npx playwright install --with-deps chromium
+          (cd web-out && python3 -m http.server 8080 >/dev/null 2>&1 &)
+          sleep 2
+          node test/magaza.js http://localhost:8080 magaza
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: magaza
+          path: magaza
