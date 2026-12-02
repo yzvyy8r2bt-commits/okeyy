@@ -163,6 +163,10 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   const [rename, setRename] = useState(null);
   const [create, setCreate] = useState(null);     // { bet, mode, team, hands, hard, pen }
   const [wait, setWait] = useState(null);         // { t, cfg, left }
+  const [pg, setPg] = useState(0);                // salonda görünen masa sırası (tek büyük masa)
+  const pgStep = useRef(() => {});
+  const swipe = useMemo(() => Gesture.Pan().runOnJS(true).activeOffsetX([-18, 18]).failOffsetY([-24, 24])
+    .onEnd(e => { if (e.translationX < -45) pgStep.current(1); else if (e.translationX > 45) pgStep.current(-1); }), []);
   const msgT = useRef(null);
   const w = L.wallet(), lv = L.levelInfo(w.st.xp);
 
@@ -209,7 +213,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   };
   const enterSalon = (i) => {
     if (!L.canEnter(L.SALONS[i])) { say(L.enterMsg(L.SALONS[i]), true); return; }
-    setSalon(i); setView('salon');
+    setSalon(i); setView('salon'); setPg(0);
   };
   const openCreate = () => {
     const s = L.SALONS[salon];
@@ -340,6 +344,69 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       </View>
     );
   };
+
+  const pgi = Math.max(0, Math.min(pg, list.length - 1));
+  pgStep.current = d => setPg(x => Math.max(0, Math.min(list.length - 1, Math.min(x, list.length - 1) + d)));
+  const botLv = n => { let h = 7; for (const ch of String(n)) h = (h * 31 + ch.charCodeAt(0)) % 9973; return 3 + h % 38; };
+  const rim = (r, child, st) => (
+    <View style={[{ backgroundColor: '#5a2e14', borderRadius: r, padding: 1.3 * u, overflow: 'hidden' }, st]}>
+      <Image pointerEvents="none" source={DOKU.ahsap} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+      <View style={[styles.felt, { borderRadius: r - 1.3 * u, overflow: 'hidden', borderWidth: 0.3 * u, borderColor: 'rgba(0,0,0,0.35)' }]}>
+        <Image pointerEvents="none" source={DOKU.cuha} resizeMode="repeat" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+        {child}
+      </View>
+    </View>
+  );
+  const peek = (on, side) => (
+    <View style={{ width: 9 * u, justifyContent: 'center' }}>
+      {on ? <View pointerEvents="none" style={{ position: 'absolute', top: '8%', bottom: '8%', width: 30 * u, opacity: 0.4, [side === 'l' ? 'right' : 'left']: 0 }}>{rim(15 * u, null, { flex: 1 })}</View> : null}
+      <Pressable disabled={!on} onPress={() => pgStep.current(side === 'l' ? -1 : 1)} hitSlop={2 * u}
+        style={[styles.pgArrow, { width: 7 * u, height: 7 * u, borderRadius: 7 * u, alignSelf: 'center' }, !on && { opacity: 0.25 }]}>
+        <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '900', fontSize: 4.4 * u, lineHeight: 5 * u, marginTop: -0.4 * u }}>{side === 'l' ? '‹' : '›'}</Text>
+      </Pressable>
+    </View>
+  );
+  const bigTable = (t) => {
+    const ok = L.canSit(t.bet);
+    const seat = (i, pos) => t.seats[i]
+      ? <View key={i} style={[styles.seat, pos, { gap: 0.4 * u }]}>
+          <Av u={u} name={t.seats[i]} size={7} />
+          <View style={{ backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 1.2 * u, paddingHorizontal: 1.2 * u, paddingVertical: 0.2 * u, alignItems: 'center' }}>
+            <Text allowFontScaling={false} numberOfLines={1} style={{ color: '#fff', fontWeight: '800', fontSize: 2 * u, maxWidth: 16 * u }}>{t.seats[i]}</Text>
+            <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '700', fontSize: 1.5 * u }}>Seviye {botLv(t.seats[i])}</Text>
+          </View>
+        </View>
+      : <Pressable key={i} disabled={!ok} onPress={() => sitAt(t)} style={[styles.seat, pos, styles.free, { width: 9.5 * u, height: 9.5 * u, borderRadius: 9.5 * u, borderWidth: 0.5 * u }, !ok && { backgroundColor: '#3b4a48' }]}>
+          <Text allowFontScaling={false} style={{ fontWeight: '900', fontSize: 2.4 * u, color: ok ? '#052b1e' : '#9fb3ae' }}>OTUR</Text>
+        </Pressable>;
+    return (
+      <View style={{ flex: 1, paddingVertical: 1.2 * u }}>
+        {rim(22 * u, (
+          <View style={[styles.mid, { left: '24%', right: '24%', top: '22%', bottom: '22%', gap: 0.9 * u }]}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 0.7 * u }}>
+              {L.tableTags(t).map(x => (
+                <Text key={x} allowFontScaling={false} style={{ fontSize: 2.1 * u, fontWeight: '900', letterSpacing: 0.1 * u, color: '#fff', backgroundColor: 'rgba(0,0,0,0.38)', paddingHorizontal: 1.2 * u, paddingVertical: 0.35 * u, borderRadius: 1.2 * u, overflow: 'hidden' }}>{String(x).toLocaleUpperCase('tr-TR')}</Text>
+              ))}
+            </View>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 0.6 * u }}>
+              {L.modeList(t.pen).filter(m => m[1]).map(([x]) => (
+                <Text key={x} allowFontScaling={false} style={{ fontSize: 1.8 * u, fontWeight: '800', color: '#ffd7a8', backgroundColor: 'rgba(120,40,10,0.55)', paddingHorizontal: u, paddingVertical: 0.3 * u, borderRadius: u, overflow: 'hidden' }}>{x}</Text>
+              ))}
+            </View>
+          </View>
+        ), [{ flex: 1 }, !ok && { opacity: 0.7 }])}
+        <View pointerEvents="none" style={[styles.bet, { position: 'absolute', top: 3.2 * u, left: 6 * u, borderRadius: 2.4 * u, paddingVertical: 0.6 * u, paddingHorizontal: 1.6 * u, gap: 0.6 * u, borderWidth: 0.3 * u, borderColor: 'rgba(255,201,60,0.5)' }]}>
+          {L.MODE.offline ? <Text allowFontScaling={false} style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3 * u, color: '#7ef0c8' }}>Çipsiz</Text>
+            : <><Coin s={3 * u} /><Text allowFontScaling={false} style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3.4 * u, color: GOLD }}>{L.chipShort(t.bet)}</Text></>}
+        </View>
+        {seat(2, { top: 0, alignSelf: 'center' })}
+        {seat(3, { left: 2 * u, top: '33%' })}
+        {seat(1, { right: 2 * u, top: '33%' })}
+        {seat(0, { bottom: 0, alignSelf: 'center' })}
+        {!ok ? <Text allowFontScaling={false} style={{ position: 'absolute', bottom: 1.6 * u, right: 6 * u, fontSize: 1.8 * u, color: '#ffb3a8', backgroundColor: '#1a0b36', paddingHorizontal: u, paddingVertical: 0.3 * u, borderRadius: u, overflow: 'hidden' }}>Bu masa için {L.chipShort(t.bet * L.ENTRY_MULT)} çip gerekir</Text> : null}
+      </View>
+    );
+  };
   const salonView = (
     <>
       <View style={[styles.sh, { gap: 1.6 * u }]}>
@@ -353,11 +420,20 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
           <Btn u={u} sm label="▶" disabled={salon >= L.SALONS.length - 1} onPress={() => enterSalon(salon + 1)} />
         </View>
       </View>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', padding: 0.4 * u }}>
-        {list.length ? list.map(tableCard) : <Text allowFontScaling={false} style={{ width: '100%', textAlign: 'center', color: 'rgba(190,240,232,0.5)', fontSize: 2.6 * u, marginTop: 6 * u }}>Bu filtrede boş yeri olan masa yok. Masa açabilirsin.</Text>}
-      </ScrollView>
+      {list.length ? (
+        <GestureDetector gesture={swipe}>
+          <View style={{ flex: 1, flexDirection: 'row', alignItems: 'stretch' }}>
+            {peek(pgi > 0, 'l')}
+            <View style={{ flex: 1, marginHorizontal: 1.4 * u }}>{bigTable(list[pgi])}</View>
+            {peek(pgi < list.length - 1, 'r')}
+            <View pointerEvents="none" style={[styles.pgTag, { bottom: -0.4 * u, borderRadius: 2 * u, paddingHorizontal: 1.6 * u, paddingVertical: 0.3 * u }]}>
+              <Text allowFontScaling={false} style={{ color: C.muted, fontWeight: '800', fontSize: 1.9 * u }}>Masa {pgi + 1} / {list.length}</Text>
+            </View>
+          </View>
+        </GestureDetector>
+      ) : <View style={{ flex: 1, justifyContent: 'center' }}><Text allowFontScaling={false} style={{ width: '100%', textAlign: 'center', color: 'rgba(190,240,232,0.5)', fontSize: 2.6 * u }}>Bu filtrede boş yeri olan masa yok. Masa açabilirsin.</Text></View>}
       <View style={[styles.bottom, { gap: 1.4 * u }]}>
-        <Btn u={u} label="Yenile" onPress={() => { L.genTables(salon); re(); }} />
+        <Btn u={u} label="Yenile" onPress={() => { L.genTables(salon); setPg(0); re(); }} />
         <Btn u={u} pri label="Masa Aç" onPress={openCreate} />
         <Btn u={u} pri label="Hemen Oyna" onPress={quick} style={{ minWidth: 34 * u }} />
         <Btn u={u} pri={fCount > 0} label={fCount ? 'Masa Filtrele · ' + fCount : '⚙ Masa Filtrele'} onPress={() => setFOpen(true)} />
@@ -760,6 +836,8 @@ const styles = StyleSheet.create({
   free: { backgroundColor: '#3fd391', justifyContent: 'center', borderWidth: 2, borderColor: 'rgba(255,255,255,0.18)' },
   mid: { position: 'absolute', left: '22%', right: '22%', top: '30%', bottom: '30%', alignItems: 'center', justifyContent: 'center' },
   bet: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.45)' },
+  pgArrow: { backgroundColor: 'rgba(20,8,40,0.85)', borderWidth: 2, borderColor: 'rgba(255,187,51,0.55)', alignItems: 'center', justifyContent: 'center' },
+  pgTag: { position: 'absolute', alignSelf: 'center', left: '42%', right: '42%', alignItems: 'center', backgroundColor: 'rgba(10,4,24,0.75)' },
   msg: { position: 'absolute', alignSelf: 'center', backgroundColor: '#2c1252', maxWidth: '70%' },
   modalBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' },
   modal: { backgroundColor: '#24104a', borderWidth: 1, borderColor: '#6b3fa8' },
