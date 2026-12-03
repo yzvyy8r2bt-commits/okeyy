@@ -540,14 +540,16 @@ function StRow({ u, ic, label, children }) {
   );
 }
 const stArrow = u => ({ width: 9 * u, height: 6.4 * u, borderRadius: 1.2 * u, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' });
-function StPick({ u, title, val, onPrev, onNext }) {
+function StPick({ u, title, val, onPrev, onNext, pen }) {
+  // ceza seçicileri Masa Filtrele'deki gibi: Açık yeşil, Kapalı kırmızı
+  const pt = pen && val === 'Açık' ? { bg: 'rgba(40,140,90,0.35)', fg: '#7ef0b5' } : pen && val === 'Kapalı' ? { bg: 'rgba(140,40,40,0.32)', fg: '#ff9a9a' } : null;
   return (
     <View style={{ marginBottom: 0.8 * u }}>
       <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2 * u, textAlign: 'center', marginBottom: 0.4 * u }}>{title}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 0.8 * u }}>
         <Pressable onPress={onPrev} hitSlop={6} style={({ pressed }) => [stArrow(u), pressed && { opacity: 0.6 }]}><Text allowFontScaling={false} style={{ color: C.ink, fontWeight: '900', fontSize: 5 * u, marginTop: -0.6 * u }}>‹</Text></Pressable>
-        <Pressable onPress={onNext} style={[{ flex: 1, height: 6.4 * u, borderRadius: 1.2 * u, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' }, tone(val) && { backgroundColor: tone(val).bg, borderWidth: 2, borderColor: tone(val).bd }]}>
-          <Text allowFontScaling={false} style={{ color: tone(val) ? tone(val).fg : C.ink, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3.4 * u }}>{val}</Text>
+        <Pressable onPress={onNext} style={[{ flex: 1, height: 6.4 * u, borderRadius: 1.2 * u, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' }, tone(val) && { backgroundColor: tone(val).bg, borderWidth: 2, borderColor: tone(val).bd }, pt && { backgroundColor: pt.bg, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' }]}>
+          <Text allowFontScaling={false} style={{ color: pt ? pt.fg : tone(val) ? tone(val).fg : C.ink, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3.4 * u }}>{val}</Text>
         </Pressable>
         <Pressable onPress={onNext} hitSlop={6} style={({ pressed }) => [stArrow(u), pressed && { opacity: 0.6 }]}><Text allowFontScaling={false} style={{ color: C.ink, fontWeight: '900', fontSize: 5 * u, marginTop: -0.6 * u }}>›</Text></Pressable>
       </View>
@@ -576,14 +578,14 @@ function SettingsModal({ u, visible, set, saveSet, onClose, onRules, onHowto, on
                 {QP_PEN.slice(0, 1).map(([k, n]) => {   // oklarla: fark etmez → açık → kapalı
                   const v = q.pen[k] === undefined ? 'any' : q.pen[k];
                   const go = d => { const nv = cyc([false, 'any', true], v, d), np = { ...q.pen, [k]: nv }; if (k === 'herTas' && nv === true) np.yanAc = true; putQ('pen', np); };
-                  return <StPick key={k} u={u} title={n} val={v === 'any' ? ANY : v ? 'Açık' : 'Kapalı'} onPrev={() => go(-1)} onNext={() => go(1)} />;
+                  return <StPick key={k} u={u} pen title={n} val={v === 'any' ? ANY : v ? 'Açık' : 'Kapalı'} onPrev={() => go(-1)} onNext={() => go(1)} />;
                 })}
               </View>
               <View style={[styles.stBox, { borderRadius: 1.6 * u, padding: 1.6 * u }]}>
                 {QP_PEN.slice(1).map(([k, n]) => {   // oklarla: fark etmez → açık → kapalı
                   const v = q.pen[k] === undefined ? 'any' : q.pen[k];
                   const go = d => { const nv = cyc([false, 'any', true], v, d), np = { ...q.pen, [k]: nv }; if (k === 'herTas' && nv === true) np.yanAc = true; putQ('pen', np); };
-                  return <StPick key={k} u={u} title={n} val={v === 'any' ? ANY : v ? 'Açık' : 'Kapalı'} onPrev={() => go(-1)} onNext={() => go(1)} />;
+                  return <StPick key={k} u={u} pen title={n} val={v === 'any' ? ANY : v ? 'Açık' : 'Kapalı'} onPrev={() => go(-1)} onNext={() => go(1)} />;
                 })}
                 <Text allowFontScaling={false} style={[styles.stBoxH, { fontSize: 3 * u, marginTop: 'auto', paddingTop: 0.6 * u }]}>GENEL AYARLAR</Text>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 1.6 * u }}>
