@@ -122,6 +122,32 @@ function analyzeMeld(tiles) {
   if (r && s) return r.value >= s.value ? r : s;
   return r || s;
 }
+// Istakadaki seri: taşlar soldan sağa artan sırada olmalı (7-9-8 per sayılmaz, 7-8-9 sayılır).
+// Okeyin değeri durduğu yere göre belli olur: 7-okey-9 → okey 8.
+function orderedRun(tiles) {
+  const len = tiles.length;
+  if (len < 3 || len > 13) return null;
+  let start = null, color = null;
+  for (let k = 0; k < len; k++) {
+    const t = tiles[k]; if (t.wild) continue;
+    if (color === null) color = t.c; else if (t.c !== color) return null;
+    const st = t.n - k;
+    if (start === null) start = st; else if (st !== start) return null;
+  }
+  if (start === null || start < 1 || start + len - 1 > 13) return null;
+  const items = tiles.map((t, k) => ({ t, c: color, n: start + k, p: start + k }));
+  return { kind: 'series', type: 'run', items, value: items.reduce((a, i) => a + i.p, 0) };
+}
+function rackMeld(tiles) {
+  if (tiles.length === 3 && tiles.filter(t => t.wild).length === 2) {
+    const ri = tiles.findIndex(t => !t.wild);
+    if (ri === 0 && tiles[0].n <= 11) return orderedRun(tiles);
+    return analyzeSet(tiles);
+  }
+  const r = orderedRun(tiles), s = analyzeSet(tiles);
+  if (r && s) return r.value >= s.value ? r : s;
+  return r || s;
+}
 // Yan yana duran bir grubu en iyi şekilde perlere böl (aradaki tek taşları atlayabilir)
 function parseGroup(g) {
   // Yan yana duran grubun TÜM taşları perlere bölünebilmeli; araya karışan alakasız (okey olmayan) taş varsa grup per sayılmaz.
@@ -133,7 +159,7 @@ function parseGroup(g) {
     if (g[i - 1].wild && dp[i - 1] >= 0) { dp[i] = dp[i - 1]; from[i] = { skip: true }; }
     for (let j = i - 3; j >= 0 && i - j <= 13; j--) {
       if (dp[j] < 0) continue;
-      const a = analyzeMeld(g.slice(j, i));
+      const a = rackMeld(g.slice(j, i));
       if (a && dp[j] + a.value > dp[i]) { dp[i] = dp[j] + a.value; from[i] = { j, a }; }
     }
   }

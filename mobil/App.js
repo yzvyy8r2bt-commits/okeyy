@@ -327,7 +327,9 @@ function stateChips(u, P) {
   const net = P.penLog.reduce((a, e) => a + e.amt, 0);   // ceza ve ödüllerin toplamı: sadece rakam (−60, +40)
   return (
     <>
-      {!P.opened ? <Chip u={u}>Kapalı</Chip> : P.openKind === 'seri' ? <Chip u={u} kind="ok">Açtı · {P.openVal}</Chip> : <Chip u={u} kind="gold">Çift · {P.openVal}</Chip>}
+      {P.opened ? (   // elini açan oyuncu: dolu renkli, büyük rozet (kapalıyken hiçbir şey yazmaz)
+        <Text allowFontScaling={false} style={{ fontSize: 2.6 * u, fontFamily: NUM_FONT, fontWeight: '900', color: P.openKind === 'seri' ? '#fff' : '#2a1600', backgroundColor: P.openKind === 'seri' ? '#1fa463' : '#ffc23d', borderWidth: 0.25 * u, borderColor: P.openKind === 'seri' ? '#8ff5c4' : '#fff1b8', borderRadius: 99, overflow: 'hidden', paddingHorizontal: 1.3 * u, paddingVertical: 0.25 * u }}>{P.openKind === 'seri' ? 'AÇTI · ' + P.openVal : 'ÇİFT · ' + P.openVal}</Text>
+      ) : null}
       {net ? <Chip u={u} kind={net > 0 ? 'bad' : 'gold'}>{net > 0 ? '+' + net : '−' + (-net)}</Chip> : null}
       {P.gostSaid ? <Chip u={u} kind="gold">Gösterge</Chip> : null}
       {(() => { const n = GM.handOf(P).length; return P.opened && n >= 1 && n <= 3 ? <Chip u={u} kind="bad">{n} taş</Chip> : null; })()}
@@ -1207,7 +1209,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
         </View>
         <Mat u={u} title="SERİ PERLER" limit={kat ? String(GM.seriesNeed(P.opened ? -1 : 0)) : null} side="left" style={{ flex: 1, zIndex: 3 }}>
           <ScrollView onLayout={e => { const { width: w, height: h } = e.nativeEvent.layout; if (!seriBox || Math.abs(seriBox.w - w) > 2 || Math.abs(seriBox.h - h) > 2) setSeriBox({ w, h }); }} style={{ marginBottom: 4.4 * u }} contentContainerStyle={[styles.melds, { padding: 1.2 * u, paddingTop: 3.4 * u, rowGap: u * ms, columnGap: 1.2 * u * ms }]}>
-            {series.length ? series.map(m => <MeldView key={m.id} u={u} m={m} ms={ms} setRef={setMeldRef} over={over === String(m.id)} who={nameOf(m.owner)} fresh={isFresh(m.id)} />)
+            {series.length ? series.map(m => <MeldView key={m.id} u={u} m={m} ms={ms} setRef={setMeldRef} over={over === String(m.id)} fresh={isFresh(m.id)} />)
               : <Text allowFontScaling={false} style={[styles.emptyNote, { fontSize: 2.6 * u }]}>Masada henüz açılmış seri per yok.</Text>}
           </ScrollView>
           <ModeStrip u={u} g={g} />
@@ -1237,7 +1239,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
               const cap = Math.max(7, Math.ceil(pairs.length / 3));
               return (
                 <View key={c} style={{ width: '33.33%', alignItems: 'center', gap: 0.8 * u * msP }}>
-                  {pairs.slice(c * cap, (c + 1) * cap).map(m => <MeldView key={m.id} u={u} m={m} ms={msP} setRef={setMeldRef} over={over === String(m.id)} who={nameOf(m.owner)} fresh={isFresh(m.id)} />)}
+                  {pairs.slice(c * cap, (c + 1) * cap).map(m => <MeldView key={m.id} u={u} m={m} ms={msP} setRef={setMeldRef} over={over === String(m.id)} fresh={isFresh(m.id)} />)}
                 </View>
               );
             })}
