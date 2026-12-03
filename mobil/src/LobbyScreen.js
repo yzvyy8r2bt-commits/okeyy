@@ -404,12 +404,12 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
           <View style={[styles.mid, { left: '18%', right: '18%', top: '22%', bottom: '22%', gap: 1.2 * u }]}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 0.7 * u }}>
               {L.tableTags(t).map(x => (
-                <Text key={x} allowFontScaling={false} style={{ fontSize: 2.6 * u, fontWeight: '900', letterSpacing: 0.1 * u, color: '#fff', backgroundColor: 'rgba(0,0,0,0.38)', paddingHorizontal: 1.2 * u, paddingVertical: 0.35 * u, borderRadius: 1.2 * u, overflow: 'hidden' }}>{String(x).toLocaleUpperCase('tr-TR')}</Text>
+                <Text key={x} allowFontScaling={false} style={{ fontSize: 2.6 * u, fontWeight: '900', letterSpacing: 0.1 * u, color: '#fff', backgroundColor: tone(x) ? tone(x).bg : 'rgba(0,0,0,0.38)', borderWidth: tone(x) ? 0.25 * u : 0, borderColor: tone(x) ? tone(x).bd : 'transparent', paddingHorizontal: 1.2 * u, paddingVertical: 0.35 * u, borderRadius: 1.2 * u, overflow: 'hidden' }}>{String(x).toLocaleUpperCase('tr-TR')}</Text>
               ))}
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 0.6 * u }}>
               {L.modeList(t.pen).filter(m => m[1]).map(([x]) => (
-                <Text key={x} allowFontScaling={false} style={{ fontSize: 2.1 * u, fontWeight: '800', color: '#ffd7a8', backgroundColor: 'rgba(120,40,10,0.55)', paddingHorizontal: u, paddingVertical: 0.3 * u, borderRadius: u, overflow: 'hidden' }}>{x}</Text>
+                <Text key={x} allowFontScaling={false} style={{ fontSize: 2.1 * u, fontWeight: '800', color: '#f1e6ff', backgroundColor: 'rgba(112,58,196,0.88)', borderWidth: 0.2 * u, borderColor: '#b99cff', paddingHorizontal: u, paddingVertical: 0.3 * u, borderRadius: u, overflow: 'hidden' }}>{x}</Text>
               ))}
             </View>
           </View>

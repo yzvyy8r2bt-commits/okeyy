@@ -1062,6 +1062,8 @@ function botPickDiscard(P) {
 async function botTurn(i) {
   const ep = G.epoch, P = G.players[i];
   const alive = () => ep === G.epoch && G.phase !== 'over';
+  // normal hızda: taş atma ~3 sn sürer; işlenen/indirilen her taş +0,5 sn, el açınca +1 sn
+  const t0 = Date.now(); let extra = 0;
   await H.wait(botDelay()); if (!alive()) return;
   if (canAnnounce(P)) announceGost(i);
   if (G.phase === 'draw') {
@@ -1072,11 +1074,12 @@ async function botTurn(i) {
     H.sfx('draw'); H.render();
     await H.wait(botDelay()); if (!alive()) return;
   }
-  if (!P.opened) {
+  if (!P.opened && G.turnNo > 4) {   // ilk turda el açmaz
     const snapB = takeSnap(P);
     let k = botTryOpen(P);
     if (k && P.hand.length === 0) { restoreSnap(P, snapB); k = null; }
     if (k) {
+      extra += 1000;
       H.sfx('open');
       H.banner(P.name + ' EL AÇTI', k === 'seri' ? P.openVal + ' puan' : P.openVal + ' çift', 'info');
       H.render();
@@ -1084,18 +1087,20 @@ async function botTurn(i) {
     }
   }
   if (P.opened) {
-    const snapP = takeSnap(P);
+    const snapP = takeSnap(P), h0 = P.hand.length;
     let n = botProcess(P);
     if (n && P.hand.length === 0) { restoreSnap(P, snapP); n = botProcessLimited(P); }
     if (n) {
+      extra += 500 * Math.max(0, h0 - P.hand.length);
       H.sfx('open'); H.render();
       await H.wait(botDelay()); if (!alive()) return;
     }
   }
   if (P.opened && P.sideTile && !P.sideUsed) {
-    const snapL = takeSnap(P);
+    const snapL = takeSnap(P), h1 = P.hand.length;
     botLaySide(P);
     if (P.hand.length === 0) restoreSnap(P, snapL);
+    if (P.sideUsed) extra += 500 * Math.max(0, h1 - P.hand.length + 1);
     if (P.sideUsed) { H.sfx('open'); H.render(); await H.wait(botDelay()); if (!alive()) return; }
   }
   if (P.sideTile && !P.sideUsed) {
@@ -1103,6 +1108,10 @@ async function botTurn(i) {
     returnSide(P);
     if (G.deck.length) { drawFromDeck(i); logEv(i, 'yerden taş çekti'); }
     else { endHandDraw(); return; }
+  }
+  if (G.cfg.speed !== 'fast') {
+    const left = 3000 + extra - (Date.now() - t0);
+    if (left > 0) { await H.wait(left); if (!alive()) return; }
   }
   const t = botPickDiscard(P);
   const r = doDiscard(i, t);
