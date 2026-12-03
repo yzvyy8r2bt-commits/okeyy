@@ -11,12 +11,13 @@ export const C = {
 
 export const cyc = (arr, v, d) => { const i = arr.indexOf(v); return arr[(i + d + arr.length) % arr.length]; };
 
-export function Btn({ u, label, onPress, pri, sm, disabled, style }) {
+export function Btn({ u, label, onPress, pri, sm, disabled, style, wood }) {
   return (
     <Pressable disabled={disabled} onPress={onPress} style={({ pressed }) => [
       styles.btn, { minHeight: (sm ? 6.6 : 7.4) * u, paddingHorizontal: (sm ? 1.6 : 2 * 1) * u, borderRadius: 1.6 * u },
-      pri && [styles.btnPri, { borderBottomWidth: 0.4 * u }], disabled && { opacity: 0.36 }, pressed && { transform: [{ translateY: 1 }], opacity: 0.85 }, style]}>
-      <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.btnTxt, { fontSize: (sm ? 2.8 : 2.9) * u }, pri && { color: C.amberInk }]}>{label}</Text>
+      wood && !pri && { backgroundColor: '#4a2a12', borderColor: '#c9933f', borderWidth: 0.3 * u },
+      pri && [styles.btnPri, { borderBottomWidth: 0.4 * u }, wood && { borderColor: '#ffe08a', borderWidth: 0.3 * u, borderBottomWidth: 0.5 * u }], disabled && { opacity: 0.36 }, pressed && { transform: [{ translateY: 1 }], opacity: 0.85 }, style]}>
+      <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.btnTxt, { fontSize: (sm ? 2.8 : 2.9) * u }, wood && !pri && { color: '#f6e7c8' }, pri && { color: C.amberInk }]}>{label}</Text>
     </Pressable>
   );
 }

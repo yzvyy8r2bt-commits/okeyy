@@ -78,4 +78,5 @@ export const DOKU = {
   ahsap: require('../assets/doku/ahsap.png'),
   masa: require('../assets/doku/masa_arka.jpg'),
   lobi: require('../assets/doku/lobi_arka.jpg'),
+  cay: require('../assets/doku/cay.png'),
 };
