@@ -2,7 +2,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, Modal, TextInput, Image, Animated, Easing } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { C, Btn, Toggle, Coin, NUM_FONT, Sheet } from './ui';
+import { C, Btn, Toggle, Coin, NUM_FONT, Sheet, tone } from './ui';
 import * as L from './lobby';
 import { FEATURES } from './config';
 import { DOKU } from './media';
@@ -35,8 +35,8 @@ function SegFull({ u, opts, val, onPick }) {
   return (
     <View style={[styles.seg, { borderRadius: 1.4 * u, padding: 0.5 * u, flexDirection: 'row' }]}>
       {opts.map(([v, label]) => (
-        <Pressable key={String(v)} onPress={() => onPick(v)} style={[{ flex: 1, height: 6.6 * u, borderRadius: 1.2 * u, alignItems: 'center', justifyContent: 'center' }, val === v && { backgroundColor: C.amber }]}>
-          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ fontSize: 2.8 * u, fontWeight: '800', color: val === v ? C.amberInk : C.ink, paddingHorizontal: 0.4 * u }}>{label}</Text>
+        <Pressable key={String(v)} onPress={() => onPick(v)} style={[{ flex: 1, height: 6.6 * u, borderRadius: 1.2 * u, alignItems: 'center', justifyContent: 'center' }, val === v && { backgroundColor: tone(label) ? tone(label).bg : C.amber }]}>
+          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ fontSize: 2.8 * u, fontWeight: '800', color: val === v ? (tone(label) ? '#fff' : C.amberInk) : C.ink, paddingHorizontal: 0.4 * u }}>{label}</Text>
         </Pressable>
       ))}
     </View>
@@ -121,8 +121,9 @@ function ArrowPick({ u, label, opts, val, onPick, pen }) {
   const i = Math.max(0, opts.findIndex(o => o[0] === val));
   const go = d => onPick(opts[(i + d + opts.length) % opts.length][0]);
   const v = opts[i][0];
-  const col = v === undefined || v === 'all' ? C.ink : pen ? (v ? '#7ef0b5' : '#ff9a9a') : C.amber;
-  const bg = v === undefined || v === 'all' ? 'rgba(0,0,0,0.4)' : pen ? (v ? 'rgba(40,140,90,0.35)' : 'rgba(140,40,40,0.32)') : 'rgba(245,166,35,0.18)';
+  const tn = tone(opts[i][1]);
+  const col = tn ? tn.fg : v === undefined || v === 'all' ? C.ink : pen ? (v ? '#7ef0b5' : '#ff9a9a') : C.amber;
+  const bg = tn ? tn.bg : v === undefined || v === 'all' ? 'rgba(0,0,0,0.4)' : pen ? (v ? 'rgba(40,140,90,0.35)' : 'rgba(140,40,40,0.32)') : 'rgba(245,166,35,0.18)';
   const arrow = d => (
     <Pressable onPress={() => go(d)} hitSlop={8} style={({ pressed }) => ({ width: 7 * u, height: 6.4 * u, borderRadius: 1.4 * u, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? 'rgba(120,90,200,0.7)' : 'rgba(90,60,160,0.55)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' })}>
       <Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 3.2 * u }}>{d < 0 ? '‹' : '›'}</Text>
@@ -133,7 +134,7 @@ function ArrowPick({ u, label, opts, val, onPick, pen }) {
       <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.2 * u, fontWeight: '700', textAlign: 'center', marginBottom: 0.5 * u }}>{label}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 0.8 * u }}>
         {arrow(-1)}
-        <Pressable onPress={() => go(1)} style={{ flex: 1, height: 6.4 * u, borderRadius: 1.4 * u, alignItems: 'center', justifyContent: 'center', backgroundColor: bg, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' }}>
+        <Pressable onPress={() => go(1)} style={{ flex: 1, height: 6.4 * u, borderRadius: 1.4 * u, alignItems: 'center', justifyContent: 'center', backgroundColor: bg, borderWidth: tn ? 2 : 1, borderColor: tn ? tn.bd : 'rgba(255,255,255,0.12)' }}>
           <Text allowFontScaling={false} style={{ color: col, fontWeight: '900', fontSize: 2.8 * u }}>{opts[i][1]}</Text>
         </Pressable>
         {arrow(1)}

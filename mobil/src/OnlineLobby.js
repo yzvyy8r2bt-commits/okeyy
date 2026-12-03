@@ -2,7 +2,7 @@
 // Masa aç, boş koltuğa otur, 4 kişi olunca oyun başlar. Çipler sunucuda tutulur.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet, Image } from 'react-native';
-import { C, Btn, Toggle, Coin, NUM_FONT, Sheet, cyc } from './ui';
+import { C, Btn, Toggle, Coin, NUM_FONT, Sheet, cyc, tone } from './ui';
 import * as L from './lobby';
 import * as N from './net';
 import { DOKU } from './media';
@@ -292,8 +292,8 @@ function Row({ u, label, val, onPrev, onNext }) {
       <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 1.9 * u, textAlign: 'center' }}>{label}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 0.8 * u }}>
         <Btn u={u} sm label="‹" onPress={onPrev} style={{ width: 8 * u }} />
-        <View style={{ flex: 1, height: 6.6 * u, borderRadius: 1.2 * u, backgroundColor: 'rgba(0,0,0,0.35)', alignItems: 'center', justifyContent: 'center' }}>
-          <Text allowFontScaling={false} style={{ color: C.ink, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2.8 * u }}>{val}</Text>
+        <View style={[{ flex: 1, height: 6.6 * u, borderRadius: 1.2 * u, backgroundColor: 'rgba(0,0,0,0.35)', alignItems: 'center', justifyContent: 'center' }, tone(val) && { backgroundColor: tone(val).bg, borderWidth: 2, borderColor: tone(val).bd }]}>
+          <Text allowFontScaling={false} style={{ color: tone(val) ? tone(val).fg : C.ink, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2.8 * u }}>{val}</Text>
         </View>
         <Btn u={u} sm label="›" onPress={onNext} style={{ width: 8 * u }} />
       </View>

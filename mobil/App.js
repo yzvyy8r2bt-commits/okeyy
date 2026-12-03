@@ -15,7 +15,7 @@ import LobbyScreen from './src/LobbyScreen';
 import LoginScreen from './src/LoginScreen';
 const LOGIN_KEY = 'okey101.login';
 import { GIFT_CATS, GiftIcon, curGift, giftBlock, placeGift, botLv, loadPerm } from './src/gifts';
-import { C, Btn, Toggle, Pick, cyc, Coin, Sheet } from './src/ui';
+import { C, Btn, Toggle, Pick, cyc, Coin, Sheet, tone } from './src/ui';
 import { GestureHandlerRootView, Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Rack, { rackGeom, slotAt } from './src/Rack';
@@ -546,8 +546,8 @@ function StPick({ u, title, val, onPrev, onNext }) {
       <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2 * u, textAlign: 'center', marginBottom: 0.4 * u }}>{title}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 0.8 * u }}>
         <Pressable onPress={onPrev} hitSlop={6} style={({ pressed }) => [stArrow(u), pressed && { opacity: 0.6 }]}><Text allowFontScaling={false} style={{ color: C.ink, fontWeight: '900', fontSize: 5 * u, marginTop: -0.6 * u }}>‹</Text></Pressable>
-        <Pressable onPress={onNext} style={{ flex: 1, height: 6.4 * u, borderRadius: 1.2 * u, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' }}>
-          <Text allowFontScaling={false} style={{ color: C.ink, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3.4 * u }}>{val}</Text>
+        <Pressable onPress={onNext} style={[{ flex: 1, height: 6.4 * u, borderRadius: 1.2 * u, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' }, tone(val) && { backgroundColor: tone(val).bg, borderWidth: 2, borderColor: tone(val).bd }]}>
+          <Text allowFontScaling={false} style={{ color: tone(val) ? tone(val).fg : C.ink, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3.4 * u }}>{val}</Text>
         </Pressable>
         <Pressable onPress={onNext} hitSlop={6} style={({ pressed }) => [stArrow(u), pressed && { opacity: 0.6 }]}><Text allowFontScaling={false} style={{ color: C.ink, fontWeight: '900', fontSize: 5 * u, marginTop: -0.6 * u }}>›</Text></Pressable>
       </View>

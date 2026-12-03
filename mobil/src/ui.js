@@ -39,12 +39,19 @@ export function Toggle({ u, label, desc, on, onPress, big }) {
   );
 }
 
+// seçilince renk: Katlamalı kırmızı, Yardımlı yeşil
+export function tone(label) {
+  const t = String(label || '').trim();
+  if (t === 'Katlamalı' || t === 'Katlamalı 101') return { bg: '#b3261e', bd: '#ff8a80', fg: '#fff' };
+  if (t === 'Yardımlı') return { bg: '#1f8a4c', bd: '#7ef0b5', fg: '#fff' };
+  return null;
+}
 export function Pick({ u, title, val, onPrev, onNext }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 0.8 * u }}>
       <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.1 * u, flex: 1 }}>{title}</Text>
       <Btn u={u} sm label="‹" onPress={onPrev} />
-      <Text allowFontScaling={false} style={{ color: C.ink, fontWeight: '800', fontSize: 2.4 * u, minWidth: 14 * u, textAlign: 'center' }}>{val}</Text>
+      <Text allowFontScaling={false} style={[{ color: C.ink, fontWeight: '800', fontSize: 2.4 * u, minWidth: 14 * u, textAlign: 'center', borderRadius: u, overflow: 'hidden' }, tone(val) && { backgroundColor: tone(val).bg, color: tone(val).fg }]}>{val}</Text>
       <Btn u={u} sm label="›" onPress={onNext} />
     </View>
   );
