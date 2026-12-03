@@ -355,7 +355,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
 
   const pgi = Math.max(0, Math.min(pg, list.length - 1));
   const slide = k => Animated.timing(pos, { toValue: k, duration: 460, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-  car.current.base = pgi; car.current.n = Math.max(1, list.length); car.current.D = Math.max(120, carW * 0.5);
+  car.current.base = pgi; car.current.n = Math.max(1, list.length); car.current.D = Math.max(120, carW * 0.47);
   const lk = salon + ':' + list.map(t => t.id).join(',');
   if (car.current.lk !== lk) { car.current.lk = lk; pos.setValue(pgi); }   // filtre/yenile: atlıkarınca yerine otursun
   car.current.go = k => { car.current.base = k; slide(k); setPg(k); };
@@ -440,7 +440,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         <GestureDetector gesture={swipe}>
           <View style={{ flex: 1, overflow: 'hidden' }} onLayout={e => { setCarW(e.nativeEvent.layout.width); setCarH(e.nativeEvent.layout.height); }}>
             {carW ? (() => {
-              const CW = carW * 0.7, D = carW * 0.5, out = [];
+              const CW = carW * 0.64, D = carW * 0.47, out = [];
               for (let k = Math.max(0, pgi - 2); k <= Math.min(list.length - 1, pgi + 2); k++) {
                 const off = Animated.subtract(k, pos);
                 const tx = off.interpolate({ inputRange: [-2, -1, 0, 1, 2], outputRange: [-1.55 * D, -D, 0, D, 1.55 * D] });
