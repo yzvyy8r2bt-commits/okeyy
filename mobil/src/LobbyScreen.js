@@ -391,15 +391,15 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
             <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '700', fontSize: 1.5 * u }}>Seviye {botLv(t.seats[i])}</Text>
           </View>
         </View>
-      : <Pressable key={i} disabled={!ok} onPress={() => sitAt(t)} style={[styles.seat, pos, { width: 9.5 * u, height: 9.5 * u, borderRadius: 9.5 * u, borderWidth: 0.55 * u, backgroundColor: '#2c9e3a', borderColor: '#d9f7c8', elevation: 4, shadowColor: '#000', shadowOpacity: 0.45, shadowRadius: 4, shadowOffset: { width: 0, height: 2 } }, !ok && { backgroundColor: '#3b4a48', borderColor: '#7d8b88' }]}>
+      : <Pressable key={i} disabled={!ok} onPress={() => sitAt(t)} style={[styles.seat, pos, { alignItems: 'center', justifyContent: 'center', width: 9.5 * u, height: 9.5 * u, borderRadius: 9.5 * u, borderWidth: 0.55 * u, backgroundColor: '#2c9e3a', borderColor: '#d9f7c8', elevation: 4, shadowColor: '#000', shadowOpacity: 0.45, shadowRadius: 4, shadowOffset: { width: 0, height: 2 } }, !ok && { backgroundColor: '#3b4a48', borderColor: '#7d8b88' }]}>
           <View pointerEvents="none" style={{ position: 'absolute', top: 0.6 * u, left: 1.4 * u, right: 1.4 * u, height: 3 * u, borderRadius: 3 * u, backgroundColor: 'rgba(255,255,255,0.22)' }} />
           <Text allowFontScaling={false} style={{ fontWeight: '900', fontSize: 2.4 * u, color: ok ? '#fff' : '#9fb3ae', textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 2, textShadowOffset: { width: 0, height: 1 } }}>OTUR</Text>
         </Pressable>;
     return (
       <View style={{ flex: 1, paddingVertical: 1.2 * u }}>
         {rim(22 * u, (<>
-          <Image pointerEvents="none" source={DOKU.cay} resizeMode="contain" style={{ position: 'absolute', bottom: 1.2 * u, left: '10%', width: 5.4 * u, height: 7.2 * u }} />
-          <Image pointerEvents="none" source={DOKU.cay} resizeMode="contain" style={{ position: 'absolute', bottom: 1.2 * u, right: '10%', width: 5.4 * u, height: 7.2 * u }} />
+          <Image pointerEvents="none" source={DOKU.cay} resizeMode="contain" style={{ position: 'absolute', bottom: 1.4 * u, left: '9%', width: 7.5 * u, height: 10 * u }} />
+          <Image pointerEvents="none" source={DOKU.cay} resizeMode="contain" style={{ position: 'absolute', bottom: 1.4 * u, right: '9%', width: 7.5 * u, height: 10 * u }} />
           <View style={[styles.mid, { left: '18%', right: '18%', top: '22%', bottom: '22%', gap: 1.2 * u }]}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 0.7 * u }}>
               {L.tableTags(t).map(x => (
