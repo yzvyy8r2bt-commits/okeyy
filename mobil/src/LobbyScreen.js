@@ -1,6 +1,6 @@
 // Lobi ekranı: salonlar, masalar, masa açma, bekleme, günlük hediye, profil (web sürümünün düzeni)
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, ScrollView, Modal, TextInput, Image } from 'react-native';
+import { View, Text, Pressable, StyleSheet, ScrollView, Modal, TextInput, Image, Animated, Easing } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { C, Btn, Toggle, Coin, NUM_FONT, Sheet } from './ui';
 import * as L from './lobby';
@@ -165,8 +165,16 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   const [wait, setWait] = useState(null);         // { t, cfg, left }
   const [pg, setPg] = useState(0);                // salonda görünen masa sırası (tek büyük masa)
   const pgStep = useRef(() => {});
-  const swipe = useMemo(() => Gesture.Pan().runOnJS(true).activeOffsetX([-18, 18]).failOffsetY([-24, 24])
-    .onEnd(e => { if (e.translationX < -45) pgStep.current(1); else if (e.translationX > 45) pgStep.current(-1); }), []);
+  // masa atlıkarınca: ortadaki masa büyük, yandakiler küçük ve kenarlardan görünür; kaydırınca yavaşça yer değiştirir
+  const pos = useRef(new Animated.Value(0)).current;
+  const car = useRef({ base: 0, D: 300, n: 1, go: () => {} });
+  const [carW, setCarW] = useState(0), [carH, setCarH] = useState(0);
+  const swipe = useMemo(() => Gesture.Pan().runOnJS(true).activeOffsetX([-12, 12]).failOffsetY([-24, 24])
+    .onUpdate(e => { const c = car.current; pos.setValue(Math.max(-0.35, Math.min(c.n - 0.65, c.base - e.translationX / c.D))); })
+    .onEnd(e => {
+      const c = car.current, cur = c.base - e.translationX / c.D - (e.velocityX / c.D) * 0.12;
+      c.go(Math.max(0, Math.min(c.n - 1, Math.round(cur))));
+    }), []);
   const msgT = useRef(null);
   const w = L.wallet(), lv = L.levelInfo(w.st.xp);
 
@@ -213,7 +221,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   };
   const enterSalon = (i) => {
     if (!L.canEnter(L.SALONS[i])) { say(L.enterMsg(L.SALONS[i]), true); return; }
-    setSalon(i); setView('salon'); setPg(0);
+    setSalon(i); setView('salon'); setPg(0); pos.setValue(0);
   };
   const openCreate = () => {
     const s = L.SALONS[salon];
@@ -346,7 +354,12 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   };
 
   const pgi = Math.max(0, Math.min(pg, list.length - 1));
-  pgStep.current = d => setPg(x => Math.max(0, Math.min(list.length - 1, Math.min(x, list.length - 1) + d)));
+  const slide = k => Animated.timing(pos, { toValue: k, duration: 460, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  car.current.base = pgi; car.current.n = Math.max(1, list.length); car.current.D = Math.max(120, carW * 0.5);
+  const lk = salon + ':' + list.map(t => t.id).join(',');
+  if (car.current.lk !== lk) { car.current.lk = lk; pos.setValue(pgi); }   // filtre/yenile: atlıkarınca yerine otursun
+  car.current.go = k => { car.current.base = k; slide(k); setPg(k); };
+  pgStep.current = d => car.current.go(Math.max(0, Math.min(list.length - 1, pgi + d)));
   const botLv = n => { let h = 7; for (const ch of String(n)) h = (h * 31 + ch.charCodeAt(0)) % 9973; return 3 + h % 38; };
   const rim = (r, child, st) => (
     <View style={[{ backgroundColor: '#5a2e14', borderRadius: r, padding: 1.3 * u, overflow: 'hidden' }, st]}>
@@ -425,10 +438,31 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       </View>
       {list.length ? (
         <GestureDetector gesture={swipe}>
-          <View style={{ flex: 1, flexDirection: 'row', alignItems: 'stretch' }}>
-            {peek(pgi > 0, 'l')}
-            <View style={{ flex: 1, marginHorizontal: 1.4 * u }}>{bigTable(list[pgi])}</View>
-            {peek(pgi < list.length - 1, 'r')}
+          <View style={{ flex: 1, overflow: 'hidden' }} onLayout={e => { setCarW(e.nativeEvent.layout.width); setCarH(e.nativeEvent.layout.height); }}>
+            {carW ? (() => {
+              const CW = carW * 0.7, D = carW * 0.5, out = [];
+              for (let k = Math.max(0, pgi - 2); k <= Math.min(list.length - 1, pgi + 2); k++) {
+                const off = Animated.subtract(k, pos);
+                const tx = off.interpolate({ inputRange: [-2, -1, 0, 1, 2], outputRange: [-1.55 * D, -D, 0, D, 1.55 * D] });
+                const sc = off.interpolate({ inputRange: [-2, -1, 0, 1, 2], outputRange: [0.4, 0.56, 1, 0.56, 0.4] });
+                const op = off.interpolate({ inputRange: [-2, -1.4, -1, 0, 1, 1.4, 2], outputRange: [0, 0.75, 0.85, 1, 0.85, 0.75, 0] });
+                const mid = k === pgi;
+                out.push(
+                  <Animated.View key={list[k].id} pointerEvents={mid ? 'auto' : 'box-only'}
+                    style={{ position: 'absolute', top: 0, height: carH, left: (carW - CW) / 2, width: CW, zIndex: mid ? 3 : 1, opacity: op, transform: [{ translateX: tx }, { scale: sc }] }}>
+                    {bigTable(list[k])}
+                    {!mid ? <Pressable onPress={() => car.current.go(k)} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} /> : null}
+                  </Animated.View>
+                );
+              }
+              return out;
+            })() : null}
+            {[['l', pgi > 0], ['r', pgi < list.length - 1]].map(([side, on]) => (
+              <Pressable key={side} disabled={!on} onPress={() => pgStep.current(side === 'l' ? -1 : 1)} hitSlop={2 * u}
+                style={[styles.pgArrow, { position: 'absolute', zIndex: 5, top: '42%', [side === 'l' ? 'left' : 'right']: 0.6 * u, width: 6.6 * u, height: 6.6 * u, borderRadius: 6.6 * u }, !on && { opacity: 0 }]}>
+                <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '900', fontSize: 4.2 * u, lineHeight: 4.8 * u, marginTop: -0.4 * u }}>{side === 'l' ? '‹' : '›'}</Text>
+              </Pressable>
+            ))}
           </View>
         </GestureDetector>
       ) : <View style={{ flex: 1, justifyContent: 'center' }}><Text allowFontScaling={false} style={{ width: '100%', textAlign: 'center', color: 'rgba(190,240,232,0.5)', fontSize: 2.6 * u }}>Bu filtrede boş yeri olan masa yok. Masa açabilirsin.</Text></View>}
