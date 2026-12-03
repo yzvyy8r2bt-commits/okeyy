@@ -798,12 +798,12 @@ function takeSide(i) {
   P.sideTile = t; P.sideUsed = false; P.sideRef = null;
   const e = prev.penLog.find(x => x.k === 'wrong' && x.tileId === t.id);
   if (e) {
-    // işlek/okey taşı yandan alındı: atanın 101 cezası taş×10'a düşer, alana ceza yok
-    P.sideRef = { victim: prev.i, entry: e, old: { k: e.k, label: e.label, amt: e.amt } };
-    const na = t.n * 10;
-    prev.penalty += na - e.amt; e.amt = na; e.k = 'side'; e.label = 'İşlek taş yandan alındı (' + t.n + '×10)';
-    logEv(i, prev.name + ' işlek taşı yandan alındı: ceza ' + na);
-    H.toast(prev.name + ' cezası 101 yerine ' + na + ' oldu (' + t.n + '×10)', 'good');
+    // işlek/okey taşı yandan alındı: atanın 101 cezası silinir (taş geri bırakılırsa geri yazılır)
+    const k = prev.penLog.indexOf(e);
+    prev.penLog.splice(k, 1); prev.penalty -= e.amt;
+    P.sideRef = { victim: prev.i, entry: e, idx: k };
+    logEv(i, prev.name + ' işlek taşı yandan alındı: 101 cezası silindi');
+    H.toast(prev.name + ' işlek attı ama taş yandan alındı: 101 cezası silindi', 'good');
   }
   return t;
 }
@@ -813,9 +813,10 @@ function returnSide(P) {
   if (P.slots) { const k = P.slots.indexOf(t); if (k >= 0) P.slots[k] = null; }
   else { const k = P.hand.indexOf(t); if (k >= 0) P.hand.splice(k, 1); }
   prev.discards.push(t);
-  if (P.sideRef && prev.penLog.includes(P.sideRef.entry)) {
-    const e = P.sideRef.entry, o = P.sideRef.old;
-    prev.penalty += o.amt - e.amt; e.amt = o.amt; e.k = o.k; e.label = o.label;
+  if (P.sideRef && P.sideRef.entry && !prev.penLog.includes(P.sideRef.entry)) {
+    // kullanılmadan geri bırakıldı: işlek cezası geri yazılır
+    const e = P.sideRef.entry;
+    prev.penLog.splice(Math.min(P.sideRef.idx, prev.penLog.length), 0, e); prev.penalty += e.amt;
   }
   P.sideTile = null; P.sideUsed = false; P.sideRef = null; P.sideReturned = true;
   G.phase = 'draw';
@@ -1589,6 +1590,8 @@ function botPickDiscard(P) {
 async function botTurn(i) {
   const ep = G.epoch, P = G.players[i];
   const alive = () => ep === G.epoch && G.phase !== 'over';
+  // normal hızda: taş atma ~3 sn sürer; işlenen/indirilen her taş +0,5 sn, el açınca +1 sn
+  const t0 = Date.now(); let extra = 0;
   await H.wait(botDelay()); if (!alive()) return;
   if (canAnnounce(P)) announceGost(i);
   if (G.phase === 'draw') {
@@ -1599,11 +1602,12 @@ async function botTurn(i) {
     H.sfx('draw'); H.render();
     await H.wait(botDelay()); if (!alive()) return;
   }
-  if (!P.opened) {
+  if (!P.opened && G.turnNo > 4) {   // ilk turda el açmaz
     const snapB = takeSnap(P);
     let k = botTryOpen(P);
     if (k && P.hand.length === 0) { restoreSnap(P, snapB); k = null; }
     if (k) {
+      extra += 1000;
       H.sfx('open');
       H.banner(P.name + ' EL AÇTI', k === 'seri' ? P.openVal + ' puan' : P.openVal + ' çift', 'info');
       H.render();
@@ -1611,18 +1615,20 @@ async function botTurn(i) {
     }
   }
   if (P.opened) {
-    const snapP = takeSnap(P);
+    const snapP = takeSnap(P), h0 = P.hand.length;
     let n = botProcess(P);
     if (n && P.hand.length === 0) { restoreSnap(P, snapP); n = botProcessLimited(P); }
     if (n) {
+      extra += 500 * Math.max(0, h0 - P.hand.length);
       H.sfx('open'); H.render();
       await H.wait(botDelay()); if (!alive()) return;
     }
   }
   if (P.opened && P.sideTile && !P.sideUsed) {
-    const snapL = takeSnap(P);
+    const snapL = takeSnap(P), h1 = P.hand.length;
     botLaySide(P);
     if (P.hand.length === 0) restoreSnap(P, snapL);
+    if (P.sideUsed) extra += 500 * Math.max(0, h1 - P.hand.length + 1);
     if (P.sideUsed) { H.sfx('open'); H.render(); await H.wait(botDelay()); if (!alive()) return; }
   }
   if (P.sideTile && !P.sideUsed) {
@@ -1630,6 +1636,10 @@ async function botTurn(i) {
     returnSide(P);
     if (G.deck.length) { drawFromDeck(i); logEv(i, 'yerden taş çekti'); }
     else { endHandDraw(); return; }
+  }
+  if (G.cfg.speed !== 'fast') {
+    const left = 3000 + extra - (Date.now() - t0);
+    if (left > 0) { await H.wait(left); if (!alive()) return; }
   }
   const t = botPickDiscard(P);
   const r = doDiscard(i, t);

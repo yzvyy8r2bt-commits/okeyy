@@ -271,12 +271,12 @@ function takeSide(i) {
   P.sideTile = t; P.sideUsed = false; P.sideRef = null;
   const e = prev.penLog.find(x => x.k === 'wrong' && x.tileId === t.id);
   if (e) {
-    // işlek/okey taşı yandan alındı: atanın 101 cezası taş×10'a düşer, alana ceza yok
-    P.sideRef = { victim: prev.i, entry: e, old: { k: e.k, label: e.label, amt: e.amt } };
-    const na = t.n * 10;
-    prev.penalty += na - e.amt; e.amt = na; e.k = 'side'; e.label = 'İşlek taş yandan alındı (' + t.n + '×10)';
-    logEv(i, prev.name + ' işlek taşı yandan alındı: ceza ' + na);
-    H.toast(prev.name + ' cezası 101 yerine ' + na + ' oldu (' + t.n + '×10)', 'good');
+    // işlek/okey taşı yandan alındı: atanın 101 cezası silinir (taş geri bırakılırsa geri yazılır)
+    const k = prev.penLog.indexOf(e);
+    prev.penLog.splice(k, 1); prev.penalty -= e.amt;
+    P.sideRef = { victim: prev.i, entry: e, idx: k };
+    logEv(i, prev.name + ' işlek taşı yandan alındı: 101 cezası silindi');
+    H.toast(prev.name + ' işlek attı ama taş yandan alındı: 101 cezası silindi', 'good');
   }
   return t;
 }
@@ -286,9 +286,10 @@ function returnSide(P) {
   if (P.slots) { const k = P.slots.indexOf(t); if (k >= 0) P.slots[k] = null; }
   else { const k = P.hand.indexOf(t); if (k >= 0) P.hand.splice(k, 1); }
   prev.discards.push(t);
-  if (P.sideRef && prev.penLog.includes(P.sideRef.entry)) {
-    const e = P.sideRef.entry, o = P.sideRef.old;
-    prev.penalty += o.amt - e.amt; e.amt = o.amt; e.k = o.k; e.label = o.label;
+  if (P.sideRef && P.sideRef.entry && !prev.penLog.includes(P.sideRef.entry)) {
+    // kullanılmadan geri bırakıldı: işlek cezası geri yazılır
+    const e = P.sideRef.entry;
+    prev.penLog.splice(Math.min(P.sideRef.idx, prev.penLog.length), 0, e); prev.penalty += e.amt;
   }
   P.sideTile = null; P.sideUsed = false; P.sideRef = null; P.sideReturned = true;
   G.phase = 'draw';
