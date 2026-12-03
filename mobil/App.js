@@ -328,7 +328,7 @@ function stateChips(u, P) {
   return (
     <>
       {P.opened ? (   // elini açan oyuncu: dolu renkli, büyük rozet (kapalıyken hiçbir şey yazmaz)
-        <Text allowFontScaling={false} style={{ fontSize: 2.6 * u, fontFamily: NUM_FONT, fontWeight: '900', color: P.openKind === 'seri' ? '#fff' : '#2a1600', backgroundColor: P.openKind === 'seri' ? '#1fa463' : '#ffc23d', borderWidth: 0.25 * u, borderColor: P.openKind === 'seri' ? '#8ff5c4' : '#fff1b8', borderRadius: 99, overflow: 'hidden', paddingHorizontal: 1.3 * u, paddingVertical: 0.25 * u }}>{P.openKind === 'seri' ? 'AÇTI · ' + P.openVal : 'ÇİFT · ' + P.openVal}</Text>
+        <Text allowFontScaling={false} style={{ fontSize: 2.6 * u, fontFamily: NUM_FONT, fontWeight: '900', color: P.openKind === 'seri' ? '#fff' : '#2a1600', backgroundColor: P.openKind === 'seri' ? '#1fa463' : '#ffc23d', borderWidth: 0.25 * u, borderColor: P.openKind === 'seri' ? '#8ff5c4' : '#fff1b8', borderRadius: 99, overflow: 'hidden', paddingHorizontal: 1.3 * u, paddingVertical: 0.25 * u }}>{(P.openKind === 'seri' ? 'SERİ ' : 'ÇİFT ') + P.openVal}</Text>
       ) : null}
       {net ? <Chip u={u} kind={net > 0 ? 'bad' : 'gold'}>{net > 0 ? '+' + net : '−' + (-net)}</Chip> : null}
       {P.gostSaid ? <Chip u={u} kind="gold">Gösterge</Chip> : null}
@@ -497,9 +497,8 @@ function MeldView({ u, m, ms, setRef, over, who, fresh }) {
   }, []);
   const w = 4.7 * u * ms, h = 6.5 * u * ms, col = AV[m.owner] || '#888', b = Math.max(2.2, 2.6 * ms) * u;
   return (
-    <View ref={ref} collapsable={false} style={[styles.meld, { padding: 0.35 * u * ms, gap: 0.15 * u * ms, borderRadius: 0.9 * u, borderWidth: 0.3 * u, borderColor: col, backgroundColor: col + '55' }, over && { borderColor: '#ffbb33', backgroundColor: 'rgba(255,187,51,0.3)' }]}>
+    <View ref={ref} collapsable={false} style={[styles.meld, { padding: 0.35 * u * ms, gap: 0.15 * u * ms, borderRadius: 0.9 * u, borderWidth: 0.3 * u, borderColor: 'transparent' }, over && { borderColor: '#ffbb33', backgroundColor: 'rgba(255,187,51,0.3)' }]}>
       {m.items.map((it, k) => <TileFace key={k} tile={it.t} w={w} h={h} fs={3.7 * u * ms} />)}
-      <Animated.View pointerEvents="none" style={{ position: 'absolute', top: -0.6 * u, left: -0.6 * u, right: -0.6 * u, bottom: -0.6 * u, borderRadius: 1.3 * u, borderWidth: 0.6 * u, borderColor: '#ffe066', opacity: glow }} />
       {who ? <View pointerEvents="none" style={{ position: 'absolute', top: -b * 0.42, left: -b * 0.42, width: b, height: b, borderRadius: b, backgroundColor: col, borderWidth: 0.25 * u, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
         <Text allowFontScaling={false} style={{ color: '#fff', fontFamily: NUM_FONT, fontWeight: '800', fontSize: b * 0.6 }}>{who[0].toLocaleUpperCase('tr-TR')}</Text>
       </View> : null}
