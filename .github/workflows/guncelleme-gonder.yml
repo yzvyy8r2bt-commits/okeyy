@@ -38,6 +38,10 @@ jobs:
       - run: npm install
       - run: npx expo install --fix || true
       - run: eas update --channel "${{ github.event.inputs.kanal }}" --message "${{ github.event.inputs.mesaj }}" --non-interactive
+      # deneme (APK) paketi yüklü telefonlar da aynı güncellemeyi alsın
+      - name: Deneme kanalı da aynı güncellemeyi görsün
+        if: github.event.inputs.kanal == 'production'
+        run: eas channel:edit preview --branch production --non-interactive || (eas channel:create preview --non-interactive && eas channel:edit preview --branch production --non-interactive) || true
       # güncellemenin yaklaşık indirme boyutu: oyun açılışta bunu okuyup oyuncuya gösterir
       - name: Boyut dosyası
         if: github.event.inputs.kanal == 'production'
