@@ -242,11 +242,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         </View>
       </Pressable>
       <Pressable onLongPress={() => onOnline && onOnline()} delayLongPress={2000}>
-      <View style={[styles.brand, { gap: 0.8 * u }]}>
-        <Text allowFontScaling={false} style={{ color: '#e9d3ff', fontWeight: '700', fontSize: 2 * u, letterSpacing: 0.28 * u, alignSelf: 'center' }}>KAHVE USULÜ</Text>
-        <Text allowFontScaling={false} style={{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 5.6 * u }}>101</Text>
-        <Text allowFontScaling={false} style={{ color: C.ink, fontFamily: NUM_FONT, fontWeight: '700', fontSize: 3.2 * u, letterSpacing: 0.6 * u }}>OKEY</Text>
-      </View>
+      <Image source={DOKU.logo} resizeMode="contain" style={{ width: 25 * u, height: 8.6 * u, marginVertical: -0.8 * u }} />
       </Pressable>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: u }}>
         {L.MODE.offline ? (
@@ -260,7 +256,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         ) : <>
         {FEATURES.ads ? <Btn u={u} wood sm label={adBtn.label} disabled={adBtn.dis} onPress={() => setAdOpen(true)} style={{ paddingHorizontal: 1.4 * u }} /> : null}
         <Pressable onPress={() => setPtOpen(true)} style={({ pressed }) => [styles.ptBtn, { minHeight: 6.6 * u, borderRadius: 1.6 * u, paddingHorizontal: 1.2 * u, gap: 0.8 * u }, pressed && { opacity: 0.85 }]}>
-          <Text allowFontScaling={false} style={{ fontSize: 2.6 * u }}>⏱</Text>
+          <Image source={DOKU.ik.kronometre} resizeMode="contain" style={{ width: 3.6 * u, height: 3.6 * u }} />
           <View style={{ gap: 0.4 * u }}>
             <Text allowFontScaling={false} style={{ color: C.ink, fontWeight: '700', fontSize: 1.6 * u }}>{ptG ? L.ptLabel(ptG[0]) + ' → +' + L.chipShort(ptG[1]) : 'Hepsi alındı'}</Text>
             <View style={{ height: 0.7 * u, borderRadius: 9, backgroundColor: 'rgba(255,255,255,0.15)', overflow: 'hidden' }}><View style={{ width: ptPct + '%', height: '100%', backgroundColor: C.good }} /></View>
@@ -270,9 +266,9 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
           <Coin s={3 * u} />
           <Text allowFontScaling={false} style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3 * u, color: GOLD }}>{L.chipFmt(w.chips)}</Text>
         </View>
-        <Btn u={u} wood sm pri={L.giftReady()} label={L.giftReady() ? 'Günlük Hediye · ' + L.nextGiftDay() + '. gün' : 'Hediye Alındı'} onPress={() => setGift(true)} />
+        <Btn u={u} wood sm icon={DOKU.ik.hediye} pri={L.giftReady()} label={L.giftReady() ? 'Günlük Hediye · ' + L.nextGiftDay() + '. gün' : 'Hediye Alındı'} onPress={() => setGift(true)} />
         </>}
-        <Btn u={u} wood sm label="Ayarlar" onPress={openSettings} />
+        <Btn u={u} wood sm icon={DOKU.ik.ayar} label="Ayarlar" onPress={openSettings} />
       </View>
     </View>
   );
@@ -290,8 +286,11 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
               <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: '#fff3d6', fontWeight: '700', fontSize: 1.8 * u, paddingHorizontal: 1.2 * u, textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } }}>— {s.sub} —</Text>
               <View style={{ position: 'absolute', top: '62.5%', bottom: '4%', left: '9%', right: '9%', justifyContent: 'space-between' }}>
                 {[['Bahis', L.chipShort(s.min) + ' – ' + L.chipShort(s.max)], ['Giriş', L.chipShort(L.salonEntry(s)) + (s.maxIn ? ' – ' + L.chipShort(s.maxIn) : ' +')], ['El Sayısı', s.hands.join(' - ')]].map(([k, v]) => (
-                  <View key={k} style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 0.6 * u }}>
-                    <Text allowFontScaling={false} style={{ color: 'rgba(255,240,210,0.85)', fontWeight: '700', fontSize: 1.8 * u }}>{k}</Text>
+                  <View key={k} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 0.6 * u }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 0.5 * u }}>
+                      <Image source={k === 'El Sayısı' ? DOKU.ik.kupa : DOKU.ik.kisiler} resizeMode="contain" style={{ width: 2.6 * u, height: 2.6 * u }} />
+                      <Text allowFontScaling={false} style={{ color: 'rgba(255,240,210,0.85)', fontWeight: '700', fontSize: 1.8 * u }}>{k}</Text>
+                    </View>
                     <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ flexShrink: 1, color: '#fff', fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2.6 * u, textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } }}>{v}</Text>
                   </View>
                 ))}

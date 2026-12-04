@@ -1,7 +1,8 @@
 // Ortak arayüz parçaları (masa ve lobi)
 import React, { useEffect, useRef } from 'react';
-import { View, Text, Pressable, StyleSheet, Animated } from 'react-native';
+import { View, Text, Pressable, StyleSheet, Animated, Image } from 'react-native';
 import { NUM_FONT } from './Tile';
+import { DOKU } from './media';
 export { NUM_FONT };
 
 export const C = {
@@ -11,13 +12,16 @@ export const C = {
 
 export const cyc = (arr, v, d) => { const i = arr.indexOf(v); return arr[(i + d + arr.length) % arr.length]; };
 
-export function Btn({ u, label, onPress, pri, sm, disabled, style, wood }) {
+export function Btn({ u, label, onPress, pri, sm, disabled, style, wood, icon }) {
   return (
     <Pressable disabled={disabled} onPress={onPress} style={({ pressed }) => [
       styles.btn, { minHeight: (sm ? 6.6 : 7.4) * u, paddingHorizontal: (sm ? 1.6 : 2 * 1) * u, borderRadius: 1.6 * u },
       wood && !pri && { backgroundColor: '#4a2a12', borderColor: '#c9933f', borderWidth: 0.3 * u },
       pri && [styles.btnPri, { borderBottomWidth: 0.4 * u }, wood && { borderColor: '#ffe08a', borderWidth: 0.3 * u, borderBottomWidth: 0.5 * u }], disabled && { opacity: 0.36 }, pressed && { transform: [{ translateY: 1 }], opacity: 0.85 }, style]}>
-      <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.btnTxt, { fontSize: (sm ? 2.8 : 2.9) * u }, wood && !pri && { color: '#f6e7c8' }, pri && { color: C.amberInk }]}>{label}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 0.8 * u }}>
+        {icon ? <Image source={icon} resizeMode="contain" style={{ width: 4 * u, height: 4 * u }} /> : null}
+        <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.btnTxt, { fontSize: (sm ? 2.8 : 2.9) * u }, wood && !pri && { color: '#f6e7c8' }, pri && { color: C.amberInk }]}>{label}</Text>
+      </View>
     </Pressable>
   );
 }
@@ -59,7 +63,7 @@ export function Pick({ u, title, val, onPrev, onNext }) {
 
 // altın çip simgesi
 export function Coin({ s }) {
-  return <View style={{ width: s, height: s, borderRadius: s, backgroundColor: '#ffc93c', borderWidth: Math.max(1, s * 0.09), borderColor: '#b8740a', marginRight: s * 0.35 }} />;
+  return <Image source={DOKU.ik.cip} resizeMode="contain" style={{ width: s * 1.25, height: s * 1.25, marginRight: s * 0.3 }} />;
 }
 
 const styles = StyleSheet.create({

@@ -9,4 +9,4 @@ for (const g of ['altin-kolye', 'altin-semaver', 'ayran', 'baklava', 'biberon', 
 // Expo Go denemesi: geliştiricinin (senin) misafir adı
 export const DEV_NAME = 'C331903';
 
-export const DOKU = { cuha: { uri: B + 'doku/cuha.png' }, ahsap: { uri: B + 'doku/ahsap.png' }, masa: { uri: B + 'doku/masa_arka.jpg' }, lobi: { uri: B + 'doku/lobi_arka.jpg' }, cay: { uri: B + 'doku/cay.png' }, salon: [0, 1, 2, 3, 4].map(i => ({ uri: B + 'doku/salon' + i + '.png' })) };
+export const DOKU = { cuha: { uri: B + 'doku/cuha.png' }, ahsap: { uri: B + 'doku/ahsap.png' }, masa: { uri: B + 'doku/masa_arka.jpg' }, lobi: { uri: B + 'doku/lobi_arka.jpg' }, cay: { uri: B + 'doku/cay.png' }, salon: [0, 1, 2, 3, 4].map(i => ({ uri: B + 'doku/salon' + i + '.png' })), logo: { uri: B + 'doku/logo.png' }, ik: Object.fromEntries(['kronometre', 'hediye', 'ayar', 'kisiler', 'kupa', 'cip'].map(n => [n, { uri: B + 'doku/ik_' + n + '.png' }])) };

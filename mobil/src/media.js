@@ -80,4 +80,6 @@ export const DOKU = {
   lobi: require('../assets/doku/lobi_arka.jpg'),
   salon: [require('../assets/doku/salon0.png'), require('../assets/doku/salon1.png'), require('../assets/doku/salon2.png'), require('../assets/doku/salon3.png'), require('../assets/doku/salon4.png')],
   cay: require('../assets/doku/cay.png'),
+  logo: require('../assets/doku/logo.png'),
+  ik: { kronometre: require('../assets/doku/ik_kronometre.png'), hediye: require('../assets/doku/ik_hediye.png'), ayar: require('../assets/doku/ik_ayar.png'), kisiler: require('../assets/doku/ik_kisiler.png'), kupa: require('../assets/doku/ik_kupa.png'), cip: require('../assets/doku/ik_cip.png') },
 };
