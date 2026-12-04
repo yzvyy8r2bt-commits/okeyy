@@ -14,11 +14,15 @@ export const cyc = (arr, v, d) => { const i = arr.indexOf(v); return arr[(i + d 
 
 // üç parçalı resimli zemin (sol uç · esneyen orta · sağ uç): düğme her genişlikte bozulmadan uzar
 export function Skin({ src, style }) {
+  const [h, setH] = React.useState(0);   // uçların genişliği yüksekliğe göre (resim oranı 0,55)
+  const cw = h * 0.55;
   return (
-    <View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, flexDirection: 'row' }, style]}>
-      <Image source={src[0]} resizeMode="stretch" style={{ height: '100%', aspectRatio: 0.55 }} />
-      <Image source={src[1]} resizeMode="stretch" style={{ flex: 1, height: '100%' }} />
-      <Image source={src[2]} resizeMode="stretch" style={{ height: '100%', aspectRatio: 0.55 }} />
+    <View pointerEvents="none" onLayout={e => setH(e.nativeEvent.layout.height)} style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, flexDirection: 'row' }, style]}>
+      {h ? <>
+        <Image source={src[0]} resizeMode="stretch" style={{ width: cw, height: h }} />
+        <Image source={src[1]} resizeMode="stretch" style={{ flex: 1, height: h }} />
+        <Image source={src[2]} resizeMode="stretch" style={{ width: cw, height: h }} />
+      </> : null}
     </View>
   );
 }
