@@ -27,6 +27,7 @@ const STEP = (seed) => {
 (async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 956, height: 440 }, deviceScaleFactor: 3, hasTouch: true });
+  const errs = []; page.on('pageerror', e => errs.push(String(e && e.stack || e))); page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); }); process.on('exit', () => require('fs').writeFileSync(OUT + '/hatalar.txt', errs.join('\n---\n')));
   await page.goto(URL);
   await page.waitForFunction(() => window.__R, null, { timeout: 45000 });
   await page.evaluate(() => window.__R.skip()); await page.waitForTimeout(1500);

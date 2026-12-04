@@ -202,7 +202,7 @@ export default function Rack({ slots, geom, ver, marks, freshId, gbId, gbShow, h
   });
   return (
     <View style={[styles.rack, { width: g.width, height: g.height, borderRadius: 2.2 * g.u, borderWidth: 0.35 * g.u }, myTurn && styles.rackOn]}>
-      <Image pointerEvents="none" source={DOKU.istaka} resizeMode="stretch" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} />
+      <Image pointerEvents="none" source={DOKU.istaka} resizeMode="stretch" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', borderRadius: 1.9 * g.u }} />
       {holes}
       <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: g.cellW, height: g.tileH + 0.6 * g.u, borderRadius: 0.8 * g.u,
         borderWidth: 0.35 * g.u, borderColor: '#ffbb33', backgroundColor: 'rgba(255,187,51,0.28)', opacity: hlOp, transform: hlPos.getTranslateTransform() }} />
@@ -212,7 +212,7 @@ export default function Rack({ slots, geom, ver, marks, freshId, gbId, gbShow, h
 }
 
 const styles = StyleSheet.create({
-  rack: { overflow: 'hidden', backgroundColor: '#4a2412', borderColor: '#b9853f', shadowColor: '#000', shadowOpacity: 0.55, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } },
+  rack: { overflow: 'visible', backgroundColor: '#4a2412', borderColor: '#b9853f', shadowColor: '#000', shadowOpacity: 0.55, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } },
   rackOn: { borderColor: '#ffbb33', shadowColor: '#ffbb33', shadowOpacity: 0.45, shadowRadius: 12, shadowOffset: { width: 0, height: 0 } },
   rim: { position: 'absolute', left: 0, right: 0, top: 0, backgroundColor: 'rgba(255,187,51,0.45)' },
   row: { position: 'absolute', backgroundColor: 'rgba(22,8,2,0.55)', borderBottomWidth: 1, borderBottomColor: 'rgba(255,200,140,0.18)' },
