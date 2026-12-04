@@ -403,10 +403,10 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       <View style={{ flex: 1, paddingVertical: 1.2 * u }}>
         <View style={[{ flex: 1 }, !ok && { opacity: 0.7 }]}>
           <Image pointerEvents="none" source={DOKU.masaUst} resizeMode="stretch" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} />
-          <Image pointerEvents="none" source={DOKU.sus.cay} resizeMode="contain" style={{ position: 'absolute', bottom: '12%', left: '11%', width: 6.4 * u, height: 9.6 * u }} />
-          <Image pointerEvents="none" source={DOKU.sus.cip} resizeMode="contain" style={{ position: 'absolute', bottom: '12%', right: '11%', width: 7.4 * u, height: 7.4 * u }} />
-          <Image pointerEvents="none" source={DOKU.sus.seker} resizeMode="contain" style={{ position: 'absolute', top: '14%', right: '13%', width: 6 * u, height: 6 * u }} />
-          <Image pointerEvents="none" source={DOKU.sus.zar} resizeMode="contain" style={{ position: 'absolute', top: '16%', left: '15%', width: 4 * u, height: 4.2 * u, transform: [{ rotate: '-12deg' }] }} />
+          <Image pointerEvents="none" source={DOKU.sus.cay} resizeMode="contain" style={{ position: 'absolute', bottom: '9%', left: '9%', width: 8.5 * u, height: 12 * u }} />
+          <Image pointerEvents="none" source={DOKU.sus.cip} resizeMode="contain" style={{ position: 'absolute', bottom: '10%', right: '9%', width: 11.6 * u, height: 9 * u }} />
+          <Image pointerEvents="none" source={DOKU.sus.seker} resizeMode="contain" style={{ position: 'absolute', top: '11%', right: '11%', width: 9 * u, height: 10 * u }} />
+          <Image pointerEvents="none" source={DOKU.sus.zar} resizeMode="contain" style={{ position: 'absolute', top: '13%', left: '13%', width: 7.6 * u, height: 8.5 * u, transform: [{ rotate: '-10deg' }] }} />
           <View style={[styles.mid, { left: '18%', right: '18%', top: '22%', bottom: '22%', gap: 1.2 * u }]}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 0.7 * u }}>
               {L.tableTags(t).map(x => (
