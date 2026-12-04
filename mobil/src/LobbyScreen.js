@@ -316,84 +316,21 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   const fCount = ['team', 'mode', 'hands', 'hard'].filter(k => filter[k] !== 'all').length + Object.values(filter.pen).filter(v => v !== undefined).length;
   const tableCard = (t) => {
     const ok = L.canSit(t.bet);
-    const seat = (i, pos) => t.seats[i]
-      ? <View key={i} style={[styles.seat, pos]}><Av u={u} name={t.seats[i]} size={4.4} sm /><Text allowFontScaling={false} numberOfLines={1} style={{ color: '#e7fffb', fontSize: 1.6 * u, maxWidth: 12 * u }}>{t.seats[i]}</Text></View>
-      : <Pressable key={i} disabled={!ok} onPress={() => sitAt(t)} style={[styles.seat, pos, styles.free, { width: 7.2 * u, height: 7.2 * u, borderRadius: 7.2 * u }, !ok && { backgroundColor: '#3b4a48' }]}>
-          <Text allowFontScaling={false} style={{ fontWeight: '800', fontSize: 1.9 * u, color: ok ? '#052b1e' : '#9fb3ae' }}>Otur</Text>
-        </Pressable>;
-    return (
-      <View key={t.id} style={{ width: '49%', height: 30 * u, marginBottom: 1.6 * u }}>
-        <View style={[styles.felt, { borderRadius: 15 * u, borderWidth: 0.9 * u }, !ok && { opacity: 0.6 }]}>
-          <Image pointerEvents="none" source={DOKU.cuha} resizeMode="cover" style={[{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }, { borderRadius: 14 * u }]} />
-          {seat(2, { top: 0.8 * u, alignSelf: 'center' })}
-          {seat(3, { left: 1.2 * u, top: '35%' })}
-          {seat(1, { right: 1.2 * u, top: '35%' })}
-          {seat(0, { bottom: 0.8 * u, alignSelf: 'center' })}
-          <View style={[styles.mid, { gap: 0.6 * u }]}>
-            <View style={[styles.bet, { borderRadius: 2 * u, paddingVertical: 0.5 * u, paddingHorizontal: 1.2 * u }]}>
-              {L.MODE.offline ? <Text allowFontScaling={false} style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2.6 * u, color: '#7ef0c8' }}>Çipsiz</Text>
-                : <><Coin s={2.6 * u} /><Text allowFontScaling={false} style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2.8 * u, color: GOLD }}>{L.chipShort(t.bet)}</Text></>}
-            </View>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 0.5 * u, maxWidth: 52 * u }}>
-              {L.tableTags(t).map(x => (
-                <Text key={x} allowFontScaling={false} style={{ fontSize: 1.7 * u, fontWeight: '700', color: C.ink, backgroundColor: 'rgba(255,255,255,0.12)', paddingHorizontal: 0.8 * u, paddingVertical: 0.25 * u, borderRadius: u, overflow: 'hidden' }}>{x}</Text>
-              ))}
-            </View>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 0.5 * u, maxWidth: 52 * u }}>
-              {L.modeList(t.pen).map(([x, on]) => (   // açık ceza yeşil ✓, kapalı kırmızı ✗
-                <Text key={x} allowFontScaling={false} style={{ fontSize: 2.1 * u, fontWeight: '800', color: '#fff', backgroundColor: on ? 'rgba(31,138,76,0.92)' : 'rgba(179,38,30,0.92)', borderWidth: 0.2 * u, borderColor: on ? '#7ef0b5' : '#ff8a80', paddingHorizontal: u, paddingVertical: 0.3 * u, borderRadius: u, overflow: 'hidden' }}>{on ? '✓ ' : '✗ '}{x}</Text>
-              ))}
-            </View>
-          </View>
-        </View>
-        {!ok ? <Text allowFontScaling={false} style={{ position: 'absolute', bottom: -1.2 * u, alignSelf: 'center', fontSize: 1.5 * u, color: '#ffb3a8', backgroundColor: '#1a0b36', paddingHorizontal: 0.8 * u, borderRadius: u, overflow: 'hidden' }}>Bu masa için {L.chipShort(t.bet * L.ENTRY_MULT)} çip gerekir</Text> : null}
-      </View>
-    );
-  };
-
-  const pgi = Math.max(0, Math.min(pg, list.length - 1));
-  const slide = k => Animated.timing(pos, { toValue: k, duration: 460, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-  car.current.base = pgi; car.current.n = Math.max(1, list.length); car.current.D = Math.max(120, carW * 0.47);
-  const lk = salon + ':' + list.map(t => t.id).join(',');
-  if (car.current.lk !== lk) { car.current.lk = lk; pos.setValue(pgi); }   // filtre/yenile: atlıkarınca yerine otursun
-  car.current.go = k => { car.current.base = k; slide(k); setPg(k); };
-  pgStep.current = d => car.current.go(Math.max(0, Math.min(list.length - 1, pgi + d)));
-  const botLv = n => { let h = 7; for (const ch of String(n)) h = (h * 31 + ch.charCodeAt(0)) % 9973; return 3 + h % 38; };
-  const rim = (r, child, st) => (   // ahşap çerçeve + çuha + dikiş çizgisi (kahvehane masası)
-    <View style={[{ backgroundColor: '#6b3a17', borderRadius: r, padding: 2 * u, overflow: 'hidden', borderWidth: 0.4 * u, borderColor: '#2a1206' }, st]}>
-      <Image pointerEvents="none" source={DOKU.ahsap} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} />
-      <View pointerEvents="none" style={{ position: 'absolute', top: 0.5 * u, left: 0.5 * u, right: 0.5 * u, bottom: 0.5 * u, borderRadius: r, borderWidth: 0.35 * u, borderColor: 'rgba(255,214,150,0.28)' }} />
-      <View style={[styles.felt, { backgroundColor: '#1d7a3a', borderRadius: r - 2 * u, overflow: 'hidden', borderWidth: 0.4 * u, borderColor: 'rgba(0,0,0,0.45)' }]}>
-        <Image pointerEvents="none" source={DOKU.cuha} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', opacity: 0.85 }} />
-        <View pointerEvents="none" style={{ position: 'absolute', top: 1.4 * u, left: 1.4 * u, right: 1.4 * u, bottom: 1.4 * u, borderRadius: Math.max(2 * u, r - 3.6 * u), borderWidth: 0.25 * u, borderStyle: 'dashed', borderColor: 'rgba(235,255,225,0.3)' }} />
-        {child}
-      </View>
-    </View>
-  );
-  const peek = (on, side) => (
-    <View style={{ width: 9 * u, justifyContent: 'center' }}>
-      {on ? <View pointerEvents="none" style={{ position: 'absolute', top: '8%', bottom: '8%', width: 30 * u, opacity: 0.4, [side === 'l' ? 'right' : 'left']: 0 }}>{rim(15 * u, null, { flex: 1 })}</View> : null}
-      <Pressable disabled={!on} onPress={() => pgStep.current(side === 'l' ? -1 : 1)} hitSlop={2 * u}
-        style={[styles.pgArrow, { width: 7 * u, height: 7 * u, borderRadius: 7 * u, alignSelf: 'center' }, !on && { opacity: 0.25 }]}>
-        <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '900', fontSize: 4.4 * u, lineHeight: 5 * u, marginTop: -0.4 * u }}>{side === 'l' ? '‹' : '›'}</Text>
-      </Pressable>
-    </View>
-  );
-  const bigTable = (t) => {
-    const ok = L.canSit(t.bet);
-    const seat = (i, pos) => t.seats[i]
-      ? <View key={i} style={[styles.seat, pos, { gap: 0.4 * u }]}>
-          <Av u={u} name={t.seats[i]} size={7} />
-          <View style={{ paddingHorizontal: 2 * u, paddingVertical: 0.5 * u, alignItems: 'center', marginTop: -0.8 * u }}>
+    // yan koltuklar dikey (avatar üstte, isim altta), üst/alt koltuklar yatay: süslerle çakışmasın
+    const seat = (i, pos, row) => t.seats[i]
+      ? <View key={i} pointerEvents="box-none" style={[styles.seat, pos, row && { flexDirection: 'row' }, { gap: (row ? 0 : 0.2) * u }]}>
+          <Av u={u} name={t.seats[i]} size={12} />
+          <View style={{ paddingHorizontal: 2.6 * u, paddingVertical: 0.7 * u, alignItems: 'center', ...(row ? { marginLeft: -1.6 * u } : { marginTop: -1.6 * u }) }}>
             <Skin src={DOKU.btn.etiket} />
-            <Text allowFontScaling={false} numberOfLines={1} style={{ color: '#fff', fontWeight: '800', fontSize: 2 * u, maxWidth: 16 * u }}>{t.seats[i]}</Text>
-            <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '700', fontSize: 1.5 * u }}>Seviye {botLv(t.seats[i])}</Text>
+            <Text allowFontScaling={false} numberOfLines={1} style={{ color: '#fff', fontWeight: '900', fontSize: 3.4 * u, maxWidth: 22 * u }}>{t.seats[i]}</Text>
+            <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '800', fontSize: 2.4 * u, marginTop: -0.3 * u }}>Seviye {botLv(t.seats[i])}</Text>
           </View>
         </View>
-      : <Pressable key={i} disabled={!ok} onPress={() => sitAt(t)} style={[styles.seat, pos, { alignItems: 'center', justifyContent: 'center', width: 10 * u, height: 10 * u }, !ok && { opacity: 0.55 }]}>
+      : <Pressable key={i} disabled={!ok} onPress={() => sitAt(t)} style={[styles.seat, pos, { alignItems: 'center', justifyContent: 'center', width: 15 * u, height: 15 * u }, !ok && { opacity: 0.55 }]}>
           <Image pointerEvents="none" source={DOKU.btn.otur} resizeMode="contain" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} />
-          <Text allowFontScaling={false} style={{ fontWeight: '900', fontSize: 2.4 * u, color: ok ? '#fff' : '#9fb3ae', textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 2, textShadowOffset: { width: 0, height: 1 } }}>OTUR</Text>
+          <Text allowFontScaling={false} style={{ fontWeight: '900', fontSize: 3.4 * u, color: ok ? '#fff' : '#9fb3ae', textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 2, textShadowOffset: { width: 0, height: 1 } }}>OTUR</Text>
         </Pressable>;
+    const side = (i, pos) => <View key={'s' + i} pointerEvents="box-none" style={[{ position: 'absolute', top: 0, bottom: 0, justifyContent: 'center' }, pos]}>{seat(i, { position: 'relative' })}</View>;
     return (
       <View style={{ flex: 1, paddingVertical: 1.2 * u }}>
         <View style={[{ flex: 1 }, !ok && { opacity: 0.7 }]}>
@@ -402,7 +339,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
           <Image pointerEvents="none" source={DOKU.sus.cip} resizeMode="contain" style={{ position: 'absolute', bottom: '10%', right: '9%', width: 11.6 * u, height: 9 * u }} />
           <Image pointerEvents="none" source={DOKU.sus.seker} resizeMode="contain" style={{ position: 'absolute', top: '11%', right: '11%', width: 9 * u, height: 10 * u }} />
           <Image pointerEvents="none" source={DOKU.sus.zar} resizeMode="contain" style={{ position: 'absolute', top: '13%', left: '13%', width: 7 * u, height: 7.8 * u, transform: [{ rotate: '-10deg' }] }} />
-          <View style={[styles.mid, { left: '18%', right: '18%', top: '22%', bottom: '22%', gap: 1.2 * u }]}>
+          <View style={[styles.mid, { left: '19%', right: '19%', top: '23%', bottom: '23%', gap: 1.2 * u }]}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 0.7 * u }}>
               {L.tableTags(t).map(x => (
                 <Text key={x} allowFontScaling={false} style={{ fontSize: 2.6 * u, fontWeight: '900', letterSpacing: 0.1 * u, color: '#fff', backgroundColor: tone(x) ? tone(x).bg : 'rgba(0,0,0,0.38)', borderWidth: tone(x) ? 0.25 * u : 0, borderColor: tone(x) ? tone(x).bd : 'transparent', paddingHorizontal: 1.2 * u, paddingVertical: 0.35 * u, borderRadius: 1.2 * u, overflow: 'hidden' }}>{String(x).toLocaleUpperCase('tr-TR')}</Text>
@@ -419,10 +356,10 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
           {L.MODE.offline ? <Text allowFontScaling={false} style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3 * u, color: '#7ef0c8' }}>Çipsiz</Text>
             : <><Coin s={3 * u} /><Text allowFontScaling={false} style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3.4 * u, color: GOLD }}>{L.chipShort(t.bet)}</Text></>}
         </View>
-        {seat(2, { top: 0, alignSelf: 'center' })}
-        {seat(3, { left: 2 * u, top: '33%' })}
-        {seat(1, { right: 2 * u, top: '33%' })}
-        {seat(0, { bottom: 0, alignSelf: 'center' })}
+        {seat(2, { top: -0.6 * u, alignSelf: 'center' }, true)}
+        {side(3, { left: 1 * u })}
+        {side(1, { right: 1 * u })}
+        {seat(0, { bottom: -0.6 * u, alignSelf: 'center' }, true)}
         {!ok ? <Text allowFontScaling={false} style={{ position: 'absolute', bottom: 1.6 * u, right: 6 * u, fontSize: 1.8 * u, color: '#ffb3a8', backgroundColor: '#1a0b36', paddingHorizontal: u, paddingVertical: 0.3 * u, borderRadius: u, overflow: 'hidden' }}>Bu masa için {L.chipShort(t.bet * L.ENTRY_MULT)} çip gerekir</Text> : null}
       </View>
     );
