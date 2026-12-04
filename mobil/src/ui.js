@@ -26,6 +26,17 @@ export function Skin({ src, style }) {
     </View>
   );
 }
+// dokuz parçalı çerçeve: köşeler sabit (k), kenarlar ve orta esner — her boyutta bozulmadan
+export function Frame9({ src, k, style }) {
+  const I = (s, st) => <Image source={s} resizeMode="stretch" style={st} />;
+  return (
+    <View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }, style]}>
+      <View style={{ flexDirection: 'row', height: k }}>{I(src.tl, { width: k, height: k })}{I(src.t, { flex: 1, height: k })}{I(src.tr, { width: k, height: k })}</View>
+      <View style={{ flexDirection: 'row', flex: 1 }}>{I(src.l, { width: k, height: '100%' })}{I(src.c, { flex: 1, height: '100%' })}{I(src.r, { width: k, height: '100%' })}</View>
+      <View style={{ flexDirection: 'row', height: k }}>{I(src.bl, { width: k, height: k })}{I(src.b, { flex: 1, height: k })}{I(src.br, { width: k, height: k })}</View>
+    </View>
+  );
+}
 export function Btn({ u, label, onPress, pri, sm, disabled, style, wood = true, icon }) {   // varsayılan: resimli ahşap / turuncu düğme
   return (
     <Pressable disabled={disabled} onPress={onPress} style={({ pressed }) => [

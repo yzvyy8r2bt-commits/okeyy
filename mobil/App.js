@@ -15,7 +15,7 @@ import LobbyScreen from './src/LobbyScreen';
 import LoginScreen from './src/LoginScreen';
 const LOGIN_KEY = 'okey101.login';
 import { GIFT_CATS, GiftIcon, curGift, giftBlock, placeGift, botLv, loadPerm } from './src/gifts';
-import { C, Btn, Toggle, Pick, cyc, Coin, Sheet, tone, SlotBox, ArrowBtn } from './src/ui';
+import { C, Btn, Toggle, Pick, cyc, Coin, Sheet, tone, SlotBox, ArrowBtn, Frame9, Skin } from './src/ui';
 import { GestureHandlerRootView, Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Rack, { rackGeom, slotAt } from './src/Rack';
@@ -388,7 +388,8 @@ function SidePlate({ u, i, g, cur, onGift, onInfo, bet }) {
     <View style={{ flex: 1 }}>
     {active ? <ClockPill u={u} who="bot" style={{ position: 'absolute', top: -1.3 * u, right: -u, zIndex: 4, minWidth: 6.4 * u }} /> : null}
     <BetTag u={u} fx={bet} style={{ top: -2 * u }} />
-    <View style={[styles.plate, { borderRadius: 2 * u, padding: 1.1 * u, gap: 0.8 * u }, active && styles.plateOn]}>
+    <View style={[styles.plate, { borderRadius: 2 * u, padding: 1.4 * u, gap: 0.8 * u }, active && styles.plateOn]}>
+      <Frame9 src={DOKU.deri} k={3 * u} />
       <Pressable onPress={onInfo} hitSlop={6} style={{ alignItems: 'center', gap: 0.8 * u, alignSelf: 'stretch' }}>
         <Avatar u={u} i={i} name={P.name} size={6.4} />
         <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.nm, { fontSize: 3 * u }]}>{P.name}</Text>
@@ -405,6 +406,7 @@ function TopPlate({ u, g, cur, onGift, onInfo, bet }) {
   const P = g.players[2], active = g.turn === 2 && g.phase !== 'over';
   return (
     <View style={[styles.plate, styles.plateTop, { height: 9 * u, borderRadius: 2.2 * u, paddingHorizontal: 1.8 * u, gap: 1.6 * u, marginTop: 0.4 * u }, active && styles.plateOn]}>
+      <Frame9 src={DOKU.deri} k={3 * u} />
       <BetTag u={u} fx={bet} style={{ top: 1.6 * u }} />
       <Pressable onPress={onInfo} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 1.4 * u, flexShrink: 1 }}>
         <Avatar u={u} i={2} name={P.name} size={7.6} />
@@ -466,14 +468,9 @@ function Mat({ u, title, limit, side, children, style }) {
   }
   return (
     <View onLayout={e => setSz({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
-      style={[styles.mat, { borderRadius: 2.2 * u, borderWidth: 0.5 * u }, style]}>
-      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden', borderRadius: 1.8 * u }]}>
-        <Image source={DOKU.cuha} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} />
-        <View style={[StyleSheet.absoluteFill, { borderRadius: 1.8 * u, borderWidth: 0.25 * u, borderColor: 'rgba(255,214,140,0.28)' }]} />
-        <View style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 2.4 * u, backgroundColor: 'rgba(0,0,0,0.18)' }} />
-        {lines}
-      </View>
-      <Text allowFontScaling={false} style={[styles.matTitle, { top: 0.6 * u, right: 1.2 * u, fontSize: 1.7 * u }]}>{title}</Text>
+      style={[styles.mat, { borderRadius: 2.2 * u, padding: 1.2 * u }, style]}>
+      <Frame9 src={DOKU.pano} k={4.4 * u} />
+      <Text allowFontScaling={false} style={[styles.matTitle, { top: 1.9 * u, right: 3 * u, fontSize: 1.7 * u }]}>{title}</Text>
       {limit ? (   // açma limiti: masanın üst kenarına oturan yuvarlak rozet; taşların başladığı yerin üstünde kalır
         <View pointerEvents="none" style={[styles.limWrap, { top: -2.6 * u, left: 1.6 * u, flexDirection: 'column' }]}>
           <View style={[styles.limPill, { height: 5 * u, minWidth: 8 * u, borderRadius: 2.5 * u, borderWidth: 0.35 * u, paddingHorizontal: 1.2 * u }]}>
@@ -509,7 +506,8 @@ function MeldView({ u, m, ms, setRef, over, who, fresh }) {
 function CenterBox({ u, label, children, drag, cref }) {
   return (
     <DrawSource drag={drag}>
-      <View ref={cref} collapsable={false} style={[styles.box, { borderRadius: 1.5 * u, paddingVertical: 0.8 * u }]}>
+      <View ref={cref} collapsable={false} style={[styles.box, { borderRadius: 1.5 * u, paddingVertical: 1.1 * u }]}>
+        <Frame9 src={DOKU.deri} k={2.2 * u} />
         {children}
         <Text allowFontScaling={false} style={[styles.boxLbl, { fontSize: 1.6 * u, marginTop: 0.7 * u }]}>{label}</Text>
       </View>
@@ -1173,7 +1171,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
   return (
     <View style={[styles.root, { paddingTop: pad.t, paddingRight: pad.r, paddingBottom: pad.b, paddingLeft: pad.l }]}>
       <StatusBar hidden />
-      <Image pointerEvents="none" source={DOKU.masa} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+      <Image pointerEvents="none" source={DOKU.masa} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, width: win.width, height: win.height }} />
       <BigFlash u={u} msg={big} />
       <ChatBubble u={u} text={bubbles[2]} style={{ top: 10 * u, alignSelf: 'center', left: '38%' }} />
       <ChatBubble u={u} text={bubbles[3]} style={{ top: 22 * u, left: Math.max(ins.left, 2 * u) + 20 * u }} />
@@ -1288,6 +1286,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
           <View style={[styles.srow, { gap: 1.2 * u }]}>
             <BetTag u={u} fx={betFx} style={{ top: -4.4 * u, left: 6 * u, alignSelf: 'auto' }} />
             <Pressable onPress={() => setInfoFor(0)} style={[styles.meplate, { height: 6 * u, borderRadius: 3 * u, paddingLeft: 0.6 * u, paddingRight: 1.4 * u, gap: 0.9 * u, flexShrink: 1, minWidth: 0, overflow: 'hidden' }, g.turn === 0 && g.phase !== 'over' && styles.plateOn]}>
+              <Skin src={DOKU.bilgi} />
               <Avatar u={u} i={0} name={P.name} size={4.8} />
               <Text allowFontScaling={false} numberOfLines={1} style={[styles.nm, { fontSize: 2.4 * u, flexShrink: 1 }]}>{table.net ? P.name : L.wallet().name}</Text>
               {stateChips(u, P)}
@@ -1857,15 +1856,15 @@ const styles = StyleSheet.create({
   btnTxt: { color: C.ink, fontWeight: '700' },
   board: { flex: 1, flexDirection: 'row', minHeight: 0 },
   col: { justifyContent: 'space-between' },
-  plate: { flex: 1, backgroundColor: C.panel, borderWidth: 1, borderColor: C.line, alignItems: 'center', overflow: 'hidden' },
+  plate: { flex: 1, alignItems: 'center', overflow: 'hidden' },
   // telefonda 'flex: 0' kutuyu içeriği kadar açar; tarayıcıda aynısı için ayrıca flexBasis gerekir
   // (telefonda flexBasis:'auto' + plate'in flex:1'i kutuyu sıfıra indiriyordu)
   plateTop: { flex: 0, flexDirection: 'row', ...(Platform.OS === 'web' ? { flexBasis: 'auto' } : {}) },
-  plateOn: { borderColor: C.amber, shadowColor: C.amber, shadowOpacity: 0.45, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } },
+  plateOn: { borderWidth: 0.35 * 8, borderColor: C.amber, shadowColor: C.amber, shadowOpacity: 0.55, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } },
   nm: { color: C.ink, fontWeight: '800', maxWidth: '100%' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
   shelf: { flex: 1, alignSelf: 'stretch', borderTopWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.12)' },
-  mat: { backgroundColor: '#145a3c', borderColor: '#2b140a', shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 4 },
+  mat: {},
   limWrap: { position: 'absolute', zIndex: 5, flexDirection: 'row', alignItems: 'center' },
   limPill: { backgroundColor: '#24489c', borderColor: '#a9c2ff', alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 4, shadowOffset: { width: 0, height: 2 } },
   limTip: { backgroundColor: '#a9c2ff', transform: [{ rotate: '45deg' }], zIndex: -1 },
@@ -1877,12 +1876,12 @@ const styles = StyleSheet.create({
   meld: { flexDirection: 'row', backgroundColor: 'rgba(0,0,0,0.3)' },
   emptyNote: { width: '100%', textAlign: 'center', color: 'rgba(190,240,232,0.5)' },
   mid: { justifyContent: 'flex-end' },
-  box: { alignItems: 'center', justifyContent: 'center', backgroundColor: C.panel, borderWidth: 1, borderColor: C.line },
+  box: { alignItems: 'center', justifyContent: 'center' },
   boxLbl: { fontWeight: '700', color: C.muted, letterSpacing: 0.4 },
   toast: { backgroundColor: '#2c1252', shadowColor: '#000', shadowOpacity: 0.45, shadowRadius: 5 },
   me: { flexDirection: 'row', alignItems: 'flex-start' },
   srow: { flexDirection: 'row', alignItems: 'flex-end' },
-  meplate: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.panel, borderWidth: 1, borderColor: C.line },
+  meplate: { flexDirection: 'row', alignItems: 'center' },
   bannerWrap: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
   banner: { backgroundColor: '#1b5e8e', alignItems: 'center' },
   modalBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' },
