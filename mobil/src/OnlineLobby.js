@@ -130,6 +130,7 @@ export default function OnlineLobby({ u, ins, onBack, onStart, set }) {
   return (
     <View style={[st.root, { paddingLeft: padX, paddingRight: padX, paddingTop: Math.max(ins.top, 1.4 * u) }]}>
       <Image pointerEvents="none" source={DOKU.lobi} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+      <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(20,8,2,0.28)' }} />
       {/* üst şerit */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1.6 * u, minHeight: 8 * u }}>
         <Btn u={u} sm label="‹ Geri" onPress={onBack} />

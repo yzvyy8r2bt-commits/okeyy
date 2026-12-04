@@ -491,6 +491,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   return (
     <View style={[styles.root, { paddingTop: 1.4 * u + ins.top, paddingRight: 2 * u + ins.right, paddingBottom: 1.6 * u + ins.bottom, paddingLeft: 2 * u + ins.left, gap: 1.6 * u }]}>
       <Image pointerEvents="none" source={DOKU.lobi} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+      <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(20,8,2,0.28)' }} />
       {top}
       {view === 'home' ? home : salonView}
       {msg ? (
