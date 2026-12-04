@@ -64,7 +64,7 @@ const STEP = (seed) => {
     await shot('giris');
     await page.evaluate(() => { window.__R.L.MODE.offline = false; window.__R.setScreen('lobby'); }); await page.waitForTimeout(800);
     await shot('lobi');
-    for (const t of ['Kahveci', 'Masalara bak']) { const b = page.getByText(t).first(); if (await b.count()) { await b.click().catch(() => {}); await page.waitForTimeout(600); } }
+    for (const t of ['Müdavim', 'Masalara bak']) { const b = page.getByText(t).first(); if (await b.count()) { await b.click().catch(() => {}); await page.waitForTimeout(600); } }
     await shot('masalar');
     for (const [btn, tag] of [['Masa Filtrele', 'filtre'], ['Masa Aç', 'masa_ac']]) {
       const b = page.getByText(btn).first();

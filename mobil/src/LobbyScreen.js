@@ -84,7 +84,7 @@ function Dlg({ u, visible, children, wide }) {
 const H2 = ({ u, children }) => <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '900', fontSize: 4 * u, textAlign: 'center' }}>{children}</Text>;
 const Sub = ({ u, children, style }) => <Text allowFontScaling={false} style={[{ color: C.muted, fontSize: 2.1 * u, textAlign: 'center', marginTop: 0.6 * u }, style]}>{children}</Text>;
 
-// salon simgeleri: Çaycı, Kahveci, Usta, Efsane, Kral
+// salon simgeleri: Çaycı, Müdavim, Usta, Efsane, Kral
 const SALON_ICON = ['🍵', '☕', '🎩', '🏆', '👑'];
 
 // ceza modları bilgisi penceresi

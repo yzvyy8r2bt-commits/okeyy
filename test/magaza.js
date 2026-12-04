@@ -34,7 +34,7 @@ const STEP = (seed) => {
   const shot = async (tag) => { await page.waitForTimeout(500); await page.screenshot({ path: `${OUT}/${String(++n).padStart(3, '0')}_${tag}.png` }); };
   await page.evaluate(() => { window.__R.L.MODE.offline = false; window.__R.setScreen('lobby'); }); await page.waitForTimeout(1200);
   await shot('lobi');
-  for (const t of ['Kahveci', 'Masalara bak']) { const b = page.getByText(t).first(); if (await b.count()) { await b.click().catch(() => {}); await page.waitForTimeout(900); } }
+  for (const t of ['Müdavim', 'Masalara bak']) { const b = page.getByText(t).first(); if (await b.count()) { await b.click().catch(() => {}); await page.waitForTimeout(900); } }
   await shot('salon');
   for (const [btn, tag] of [['Masa Aç', 'masa_ac'], ['Masa Filtrele', 'filtre'], ['Ceza Modları Bilgisi', 'ceza_bilgi']]) {
     const b = page.getByText(btn).first();
