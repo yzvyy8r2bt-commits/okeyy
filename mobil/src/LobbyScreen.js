@@ -2,7 +2,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, Modal, TextInput, Image, useWindowDimensions, Animated, Easing } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { C, Btn, Toggle, Coin, NUM_FONT, Sheet, tone, Skin, SlotBox, ArrowBtn, slotOf } from './ui';
+import { C, Btn, Toggle, Coin, NUM_FONT, Sheet, tone, Skin, SlotBox, ArrowBtn, slotOf, Frame9 } from './ui';
 import * as L from './lobby';
 import { FEATURES } from './config';
 import { DOKU } from './media';
@@ -77,7 +77,7 @@ function Dlg({ u, visible, children, wide }) {
   return (
     <Sheet visible={visible}>
       <View style={styles.modalBg}>
-        <View style={[styles.modal, { width: wide ? '86%' : '62%', maxHeight: '94%', borderRadius: 2.4 * u, padding: 2.4 * u }]}>{children}</View>
+        <View style={[styles.modal, { width: wide ? '86%' : '62%', maxHeight: '94%', borderRadius: 2.4 * u, padding: 2.4 * u }]}><Frame9 src={DOKU.panel} k={5.5 * u} />{children}</View>
       </View>
     </Sheet>
   );
@@ -528,7 +528,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       {/* profil — web'deki düzen: kart, sekmeler (İstatistikler · Görevler · Seviye) */}
       <Sheet visible={prof}>
         <View style={styles.modalBg}>
-          <View style={[styles.modal, { width: '76%', maxHeight: '96%', borderRadius: 2.4 * u, padding: 2.4 * u }]}>
+          <View style={[styles.modal, { width: '76%', maxHeight: '96%', borderRadius: 2.4 * u, padding: 2.4 * u }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
             <View style={{ flexDirection: 'row', gap: 2 * u }}>
               <View style={[styles.pfCard, { flex: 1.6, borderRadius: 2 * u, padding: 1.6 * u, gap: 2 * u }]}>
                 <View style={{ width: 16 * u, height: 16 * u, borderRadius: 2 * u, backgroundColor: '#f7a624', alignItems: 'center', justifyContent: 'center' }}>
@@ -705,7 +705,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       {/* deneme reklamı (mağaza sürümünde gerçek reklam gelecek) */}
       <Sheet visible={adPlay !== null}>
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', alignItems: 'center', justifyContent: 'center' }}>
-          <View style={[styles.modal, { width: '62%', borderRadius: 2.4 * u, padding: 2.4 * u, alignItems: 'center', gap: 1.4 * u }]}>
+          <View style={[styles.modal, { width: '62%', borderRadius: 2.4 * u, padding: 2.4 * u, alignItems: 'center', gap: 1.4 * u }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
             <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 1.8 * u }}>Deneme reklamı · mağaza sürümünde gerçek reklam gelecek</Text>
             <Text allowFontScaling={false} style={{ fontSize: 10 * u, lineHeight: 12 * u }}>☕</Text>
             <Text allowFontScaling={false} style={{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 4.4 * u }}>Kahve Usulü 101 Okey</Text>
@@ -774,7 +774,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       <Sheet visible={!!create}>
         <View style={styles.modalBg}>
           {create ? (
-            <View style={[styles.modal, { width: '80%', maxHeight: '96%', borderRadius: 2.4 * u, paddingHorizontal: 3 * u, paddingVertical: 2.4 * u }]}>
+            <View style={[styles.modal, { width: '80%', maxHeight: '96%', borderRadius: 2.4 * u, paddingHorizontal: 3 * u, paddingVertical: 2.4 * u }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
               <Text allowFontScaling={false} style={{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 6.4 * u, letterSpacing: 0.3 * u }}>MASA AÇ · {cs.name.toLocaleUpperCase('tr-TR')}</Text>
               <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.6 * u, marginBottom: 1.4 * u }}>{L.MODE.offline ? 'Çevrimdışı masa: çip yok, istediğin gibi kur.' : 'Bahis: herkes ortaya koyar, en düşük puanlı oyuncu ortadakini alır.'}</Text>
               <ScrollView>
@@ -887,7 +887,7 @@ const styles = StyleSheet.create({
   pgTag: { position: 'absolute', alignSelf: 'center', left: '42%', right: '42%', alignItems: 'center', backgroundColor: 'rgba(10,4,24,0.75)' },
   msg: { position: 'absolute', alignSelf: 'center', backgroundColor: '#2c1252', maxWidth: '80%' },
   modalBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' },
-  modal: { backgroundColor: '#24104a', borderWidth: 1, borderColor: '#6b3fa8' },
+  modal: { overflow: 'hidden' },
   mrow: { flexDirection: 'row', justifyContent: 'center', gap: 10 },
   dg: { alignItems: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', backgroundColor: 'rgba(0,0,0,0.3)' },
   pfRow: { flexDirection: 'row', alignItems: 'center' },

@@ -561,7 +561,7 @@ function SettingsModal({ u, visible, set, saveSet, onClose, onRules, onHowto, on
   return (
     <Sheet visible={visible}>
       <View style={styles.modalBg}>
-        <View style={[styles.modal, { width: '84%', maxHeight: '94%', borderRadius: 2.4 * u, padding: 2.4 * u }]}>
+        <View style={[styles.modal, { width: '84%', maxHeight: '94%', borderRadius: 2.4 * u, padding: 2.4 * u }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
           <Text allowFontScaling={false} style={{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 6 * u, letterSpacing: 0.3 * u, marginBottom: u }}>AYARLAR</Text>
           <ScrollView>
             <View style={{ flexDirection: 'row', gap: 2 * u }}>
@@ -609,7 +609,7 @@ function RulesModal({ u, visible, onClose, howto }) {
   return (
       <Sheet visible={visible}>
         <View style={styles.modalBg}>
-          <View style={[styles.modal, { width: '86%', maxHeight: '92%', borderRadius: 2.4 * u, padding: 2.4 * u }]}>
+          <View style={[styles.modal, { width: '86%', maxHeight: '92%', borderRadius: 2.4 * u, padding: 2.4 * u }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
             <Text allowFontScaling={false} style={[styles.modalT, { fontSize: 4.2 * u }]}>{howto ? 'Nasıl Oynanır?' : 'Kurallar'}</Text>
             <ScrollView>
               {howto ? HOWTO.map((t, k) => <Text key={'h' + k} allowFontScaling={false} style={[styles.ruleLi, { fontSize: 2.4 * u, marginTop: 0.9 * u }]}>• {t}</Text>)
@@ -1330,7 +1330,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
       <Sheet visible={!!handEnd}>
         <View style={styles.modalBg}>
           {handEnd ? (
-            <View style={[styles.modal, { width: '86%', maxHeight: '96%', borderRadius: 2.4 * u, paddingVertical: 2 * u, paddingHorizontal: 2.4 * u }]}>
+            <View style={[styles.modal, { width: '86%', maxHeight: '96%', borderRadius: 2.4 * u, paddingVertical: 2 * u, paddingHorizontal: 2.4 * u }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
               <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[styles.modalT, { fontSize: 4.8 * u }]}>{handEnd.rec.title}</Text>
               {handEnd.rec.tags.length ? <Text allowFontScaling={false} style={{ color: C.muted, textAlign: 'center', fontSize: 3.6 * u, marginBottom: 0.6 * u }}>{handEnd.rec.tags.join(' · ')}</Text> : null}
               {g.cfg.team ? [[0, 2], [1, 3]].map((tm, k) => {
@@ -1383,7 +1383,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
               : g.totals[0] === best ? 'Tebrikler, oyunu sen kazandın!' : g.players[order[0]].name + ' oyunu kazandı.';
             const po = [0, 1, 2, 3].sort((a, b) => settle.r.pay[b] - settle.r.pay[a]);
             return (
-              <View style={[styles.modal, { width: '86%', maxHeight: '96%', borderRadius: 2.4 * u, paddingVertical: 2.2 * u, paddingHorizontal: 2.6 * u }]}>
+              <View style={[styles.modal, { width: '86%', maxHeight: '96%', borderRadius: 2.4 * u, paddingVertical: 2.2 * u, paddingHorizontal: 2.6 * u }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
                 <Text allowFontScaling={false} style={[styles.modalT, { fontSize: 4.2 * u }]}>Oyun Bitti</Text>
                 <Text allowFontScaling={false} style={{ color: C.muted, textAlign: 'center', fontSize: 3.2 * u }}>{mine}</Text>
                 {L.MODE.offline && !table.net ? (
@@ -1429,7 +1429,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
           {ptOpen ? (() => {
             const pt = L.ptState(), gl = L.PT_GOALS[pt.got], ptPct = gl ? Math.min(100, Math.floor(pt.sec * 100 / gl[0])) : 0;
             return (
-              <Pressable onPress={() => {}} style={[styles.modal, { width: '88%', maxHeight: '94%', borderRadius: 2.4 * u, padding: 2.4 * u }]}>
+              <Pressable onPress={() => {}} style={[styles.modal, { width: '88%', maxHeight: '94%', borderRadius: 2.4 * u, padding: 2.4 * u }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
                 <Text allowFontScaling={false} style={{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 5 * u, letterSpacing: 0.2 * u }}>OYUN SÜRESİ ÖDÜLLERİ</Text>
                 <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.2 * u, marginTop: 0.4 * u }}>Toplam oyun süren: <Text style={{ color: C.amber, fontWeight: '800' }}>{L.ptFmt(pt.sec)}</Text>. Süre sadece masada oyun oynarken işler; oyun bitince durur, yeni oyunda kaldığı yerden devam eder. Son ödülden sonra hepsi en baştan yeniden başlar.{(pt.round || 1) > 1 ? ' (' + pt.round + '. tur)' : ''}</Text>
                 <ScrollView style={{ marginTop: 1.4 * u, flexGrow: 0 }}>
@@ -1465,7 +1465,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
               </View>
             );
             return (
-              <Pressable onPress={() => {}} style={[styles.modal, { width: '70%', borderRadius: 2.4 * u, padding: 2.4 * u }]}>
+              <Pressable onPress={() => {}} style={[styles.modal, { width: '70%', borderRadius: 2.4 * u, padding: 2.4 * u }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1.6 * u }}>
                   <Avatar u={u} i={0} name={nm} size={9} />
                   <View style={{ flex: 1 }}>
@@ -1498,7 +1498,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
               </View>
             );
             return (
-              <Pressable onPress={() => {}} style={[styles.modal, { width: '70%', borderRadius: 2.4 * u, padding: 2.4 * u }]}>
+              <Pressable onPress={() => {}} style={[styles.modal, { width: '70%', borderRadius: 2.4 * u, padding: 2.4 * u }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1.6 * u }}>
                   <Avatar u={u} i={i} name={P.name} size={9} />
                   <View style={{ flex: 1 }}>
@@ -1526,7 +1526,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
       <Sheet visible={repFor !== null}>
         <Pressable style={styles.modalBg} onPress={() => setRepFor(null)}>
           {repFor !== null ? (
-            <Pressable onPress={() => {}} style={[styles.modal, { width: '70%', borderRadius: 2.4 * u, padding: 2.4 * u }]}>
+            <Pressable onPress={() => {}} style={[styles.modal, { width: '70%', borderRadius: 2.4 * u, padding: 2.4 * u }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
               <Text allowFontScaling={false} style={[styles.modalT, { fontSize: 4.2 * u }]}>{g.players[repFor].name} oyuncusunu bildir</Text>
               <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.6 * u, textAlign: 'center', marginBottom: 1.4 * u }}>Sebebi seç. Bildirimin ekibimiz tarafından incelenir.</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: u, justifyContent: 'center' }}>
@@ -1549,7 +1549,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
             const nm = i === 0 ? L.wallet().name : P.name;
             const mpTxt = i === 0 ? mp.replace('Bu oyuncuya', 'Kendine') : mp;
             return (
-              <View style={[styles.modal, { width: '88%', maxHeight: '94%', borderRadius: 2.4 * u, padding: 2.2 * u }]}>
+              <View style={[styles.modal, { width: '88%', maxHeight: '94%', borderRadius: 2.4 * u, padding: 2.2 * u }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1.2 * u }}>
                   <Avatar u={u} i={i} name={nm} size={6} />
                   <View style={{ flex: 1 }}>
@@ -1565,8 +1565,9 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
                     {mpTxt ? <Text allowFontScaling={false} style={{ color: '#ffe39a', fontSize: 1.9 * u, marginTop: u }}>{mpTxt}</Text> : null}
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 0.6 * u, marginTop: 1.2 * u }}>
                       {GIFT_CATS.map(c => (
-                        <Pressable key={c.id} onPress={() => setGcat(c.id)} style={{ paddingHorizontal: 1.4 * u, paddingVertical: 0.7 * u, borderRadius: u, backgroundColor: c.id === cat.id ? C.amber : 'rgba(255,255,255,0.1)' }}>
-                          <Text allowFontScaling={false} style={{ fontWeight: '800', fontSize: 2.1 * u, color: c.id === cat.id ? C.amberInk : C.ink }}>{c.name}</Text>
+                        <Pressable key={c.id} onPress={() => setGcat(c.id)} style={{ paddingHorizontal: 2.4 * u, height: 5.4 * u, justifyContent: 'center' }}>
+                          <Skin src={c.id === cat.id ? DOKU.sekmesec : DOKU.sekme} />
+                          <Text allowFontScaling={false} style={{ fontWeight: '900', fontSize: 2.3 * u, color: c.id === cat.id ? '#3a1d00' : '#f6e7c8' }}>{c.name}</Text>
                         </Pressable>
                       ))}
                     </View>
@@ -1574,10 +1575,11 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
                       {cat.items.slice().sort((a, b) => a[2] - b[2]).map(it => {
                         const why = giftBlock(cur, cat, it[2]), off = !!why || (NET.on ? (NET.chips || 0) < it[2] || !!cat.perm : L.wallet().chips < it[2]);
                         return (
-                          <Pressable key={it[0]} disabled={off} onPress={() => sendGift(i, cat, it)} style={[{ width: 15 * u, alignItems: 'center', paddingVertical: u, borderRadius: 1.4 * u, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', backgroundColor: 'rgba(0,0,0,0.3)' }, off && { opacity: 0.4 }]}>
-                            <Text allowFontScaling={false} numberOfLines={1} style={{ color: C.ink, fontWeight: '700', fontSize: 1.8 * u }}>{it[0]}</Text>
-                            <GiftIcon name={it[0]} size={8 * u} />
-                            <View style={{ flexDirection: 'row', alignItems: 'center' }}><Coin s={1.8 * u} /><Text allowFontScaling={false} style={{ color: '#ffe39a', fontWeight: '800', fontSize: 1.9 * u }}>{L.chipShort(it[2])}</Text></View>
+                          <Pressable key={it[0]} disabled={off} onPress={() => sendGift(i, cat, it)} style={({ pressed }) => [{ width: (cat.forever ? 23 : 18.5) * u, alignItems: 'center', paddingTop: 1.2 * u, paddingBottom: 1.4 * u, paddingHorizontal: 0.8 * u }, off && { opacity: 0.4 }, pressed && { transform: [{ scale: 0.96 }] }]}>
+                            <Frame9 src={DOKU.kart} k={2.6 * u} />
+                            <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ color: C.ink, fontWeight: '800', fontSize: 2.1 * u }}>{it[0]}</Text>
+                            <GiftIcon name={it[0]} size={(cat.forever ? 13 : 10.5) * u} />
+                            <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 1.6 * u, height: 3.6 * u }}><Skin src={DOKU.fiyat} /><Coin s={2 * u} /><Text allowFontScaling={false} style={{ color: '#ffe39a', fontWeight: '800', fontSize: 2.1 * u }}>{L.chipShort(it[2])}</Text></View>
                             {why ? <Text allowFontScaling={false} style={{ color: '#ffb3a8', fontSize: 1.4 * u }}>{why}</Text> : null}
                           </Pressable>
                         );
@@ -1599,7 +1601,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
       <Sheet visible={menuOpen}>
         <View style={styles.modalBg}>
           {table ? (
-            <View style={[styles.modal, { borderRadius: 2.4 * u, padding: 3 * u }]}>
+            <View style={[styles.modal, { borderRadius: 2.4 * u, padding: 3 * u }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
               <Text allowFontScaling={false} style={[styles.modalT, { fontSize: 4.2 * u }]}>Masa</Text>
               <Text allowFontScaling={false} style={{ color: C.muted, textAlign: 'center', fontSize: 2.2 * u }}>{L.MODE.offline ? 'Çevrimdışı · çipsiz' : 'Bahis ' + L.chipFmt(table.bet) + ' çip'} · {L.tableTags(table).join(' · ')}</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 0.6 * u, marginTop: u }}>
@@ -1623,7 +1625,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
       {/* yazboz: eşli oyunda takım sütunları */}
       <Sheet visible={scoreOpen}>
         <Pressable style={styles.modalBg} onPress={() => setScoreOpen(false)}>
-          <View style={[styles.modal, { width: '86%', maxHeight: '96%', borderRadius: 2.4 * u, paddingVertical: 2.2 * u, paddingHorizontal: 3 * u }]}>
+          <View style={[styles.modal, { width: '86%', maxHeight: '96%', borderRadius: 2.4 * u, paddingVertical: 2.2 * u, paddingHorizontal: 3 * u }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
             <Text allowFontScaling={false} style={[styles.modalT, { fontSize: 4.2 * u }]}>Yazboz</Text>
             <View style={[styles.resRow, { paddingVertical: 0.6 * u }]}>
               <Text allowFontScaling={false} style={{ width: 10 * u, color: C.muted, fontSize: 2.6 * u }}>El</Text>
@@ -1885,7 +1887,7 @@ const styles = StyleSheet.create({
   bannerWrap: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
   banner: { backgroundColor: '#1b5e8e', alignItems: 'center' },
   modalBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' },
-  modal: { width: '70%', backgroundColor: '#24104a', borderWidth: 1, borderColor: '#6b3fa8' },
+  modal: { width: '70%', overflow: 'hidden' },
   modalT: { color: C.amber, fontWeight: '900', textAlign: 'center', marginBottom: 6 },
   resRow: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.08)' },
   resName: { color: '#fff', fontWeight: '800' },
