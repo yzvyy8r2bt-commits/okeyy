@@ -81,5 +81,11 @@ export const DOKU = {
   salon: [require('../assets/doku/salon0.png'), require('../assets/doku/salon1.png'), require('../assets/doku/salon2.png'), require('../assets/doku/salon3.png'), require('../assets/doku/salon4.png')],
   cay: require('../assets/doku/cay.png'),
   logo: require('../assets/doku/logo.png'),
+  masaUst: require('../assets/doku/masa_ust.png'),
+  sus: { cay: require('../assets/doku/sus_cay.png'), cip: require('../assets/doku/sus_cip.png'), zar: require('../assets/doku/sus_zar.png'), seker: require('../assets/doku/sus_seker.png') },
+  btn: { otur: require('../assets/doku/btn_otur.png'), ok: require('../assets/doku/btn_ok.png'),
+    tur: [require('../assets/doku/btn_tur_l.png'), require('../assets/doku/btn_tur_m.png'), require('../assets/doku/btn_tur_r.png')],
+    ahsap: [require('../assets/doku/btn_ahsap_l.png'), require('../assets/doku/btn_ahsap_m.png'), require('../assets/doku/btn_ahsap_r.png')],
+    etiket: [require('../assets/doku/btn_etiket_l.png'), require('../assets/doku/btn_etiket_m.png'), require('../assets/doku/btn_etiket_r.png')] },
   ik: { kronometre: require('../assets/doku/ik_kronometre.png'), hediye: require('../assets/doku/ik_hediye.png'), ayar: require('../assets/doku/ik_ayar.png'), kisiler: require('../assets/doku/ik_kisiler.png'), kupa: require('../assets/doku/ik_kupa.png'), cip: require('../assets/doku/ik_cip.png') },
 };

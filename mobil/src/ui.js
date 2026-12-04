@@ -12,12 +12,23 @@ export const C = {
 
 export const cyc = (arr, v, d) => { const i = arr.indexOf(v); return arr[(i + d + arr.length) % arr.length]; };
 
+// üç parçalı resimli zemin (sol uç · esneyen orta · sağ uç): düğme her genişlikte bozulmadan uzar
+export function Skin({ src, style }) {
+  return (
+    <View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, flexDirection: 'row' }, style]}>
+      <Image source={src[0]} resizeMode="stretch" style={{ height: '100%', aspectRatio: 0.55 }} />
+      <Image source={src[1]} resizeMode="stretch" style={{ flex: 1, height: '100%' }} />
+      <Image source={src[2]} resizeMode="stretch" style={{ height: '100%', aspectRatio: 0.55 }} />
+    </View>
+  );
+}
 export function Btn({ u, label, onPress, pri, sm, disabled, style, wood, icon }) {
   return (
     <Pressable disabled={disabled} onPress={onPress} style={({ pressed }) => [
       styles.btn, { minHeight: (sm ? 6.6 : 7.4) * u, paddingHorizontal: (sm ? 1.6 : 2 * 1) * u, borderRadius: 1.6 * u },
-      wood && !pri && { backgroundColor: '#4a2a12', borderColor: '#c9933f', borderWidth: 0.3 * u },
-      pri && [styles.btnPri, { borderBottomWidth: 0.4 * u }, wood && { borderColor: '#ffe08a', borderWidth: 0.3 * u, borderBottomWidth: 0.5 * u }], disabled && { opacity: 0.36 }, pressed && { transform: [{ translateY: 1 }], opacity: 0.85 }, style]}>
+      pri && [styles.btnPri, { borderBottomWidth: 0.4 * u }],
+      wood && { backgroundColor: 'transparent', borderWidth: 0, borderBottomWidth: 0, paddingHorizontal: (sm ? 2.4 : 2.8) * u }, disabled && { opacity: 0.36 }, pressed && { transform: [{ translateY: 1 }], opacity: 0.85 }, style]}>
+      {wood ? <Skin src={pri ? DOKU.btn.tur : DOKU.btn.ahsap} /> : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 0.8 * u }}>
         {icon ? <Image source={icon} resizeMode="contain" style={{ width: 4 * u, height: 4 * u }} /> : null}
         <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.btnTxt, { fontSize: (sm ? 2.8 : 2.9) * u }, wood && !pri && { color: '#f6e7c8' }, pri && { color: C.amberInk }]}>{label}</Text>

@@ -2,7 +2,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, Modal, TextInput, Image, useWindowDimensions, Animated, Easing } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { C, Btn, Toggle, Coin, NUM_FONT, Sheet, tone } from './ui';
+import { C, Btn, Toggle, Coin, NUM_FONT, Sheet, tone, Skin } from './ui';
 import * as L from './lobby';
 import { FEATURES } from './config';
 import { DOKU } from './media';
@@ -389,20 +389,24 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
     const seat = (i, pos) => t.seats[i]
       ? <View key={i} style={[styles.seat, pos, { gap: 0.4 * u }]}>
           <Av u={u} name={t.seats[i]} size={7} />
-          <View style={{ backgroundColor: 'rgba(28,14,4,0.88)', borderRadius: 1.2 * u, paddingHorizontal: 1.3 * u, paddingVertical: 0.25 * u, alignItems: 'center', borderWidth: 0.2 * u, borderColor: 'rgba(214,160,70,0.6)', marginTop: -0.8 * u }}>
+          <View style={{ paddingHorizontal: 2 * u, paddingVertical: 0.5 * u, alignItems: 'center', marginTop: -0.8 * u }}>
+            <Skin src={DOKU.btn.etiket} />
             <Text allowFontScaling={false} numberOfLines={1} style={{ color: '#fff', fontWeight: '800', fontSize: 2 * u, maxWidth: 16 * u }}>{t.seats[i]}</Text>
             <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '700', fontSize: 1.5 * u }}>Seviye {botLv(t.seats[i])}</Text>
           </View>
         </View>
-      : <Pressable key={i} disabled={!ok} onPress={() => sitAt(t)} style={[styles.seat, pos, { alignItems: 'center', justifyContent: 'center', width: 9.5 * u, height: 9.5 * u, borderRadius: 9.5 * u, borderWidth: 0.55 * u, backgroundColor: '#2c9e3a', borderColor: '#d9f7c8', elevation: 4, shadowColor: '#000', shadowOpacity: 0.45, shadowRadius: 4, shadowOffset: { width: 0, height: 2 } }, !ok && { backgroundColor: '#3b4a48', borderColor: '#7d8b88' }]}>
-          <View pointerEvents="none" style={{ position: 'absolute', top: 0.6 * u, left: 1.4 * u, right: 1.4 * u, height: 3 * u, borderRadius: 3 * u, backgroundColor: 'rgba(255,255,255,0.22)' }} />
+      : <Pressable key={i} disabled={!ok} onPress={() => sitAt(t)} style={[styles.seat, pos, { alignItems: 'center', justifyContent: 'center', width: 10 * u, height: 10 * u }, !ok && { opacity: 0.55 }]}>
+          <Image pointerEvents="none" source={DOKU.btn.otur} resizeMode="contain" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} />
           <Text allowFontScaling={false} style={{ fontWeight: '900', fontSize: 2.4 * u, color: ok ? '#fff' : '#9fb3ae', textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 2, textShadowOffset: { width: 0, height: 1 } }}>OTUR</Text>
         </Pressable>;
     return (
       <View style={{ flex: 1, paddingVertical: 1.2 * u }}>
-        {rim(22 * u, (<>
-          <Image pointerEvents="none" source={DOKU.cay} resizeMode="contain" style={{ position: 'absolute', bottom: 1.4 * u, left: '9%', width: 7.5 * u, height: 10 * u }} />
-          <Image pointerEvents="none" source={DOKU.cay} resizeMode="contain" style={{ position: 'absolute', bottom: 1.4 * u, right: '9%', width: 7.5 * u, height: 10 * u }} />
+        <View style={[{ flex: 1 }, !ok && { opacity: 0.7 }]}>
+          <Image pointerEvents="none" source={DOKU.masaUst} resizeMode="stretch" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} />
+          <Image pointerEvents="none" source={DOKU.sus.cay} resizeMode="contain" style={{ position: 'absolute', bottom: '12%', left: '11%', width: 6.4 * u, height: 9.6 * u }} />
+          <Image pointerEvents="none" source={DOKU.sus.cip} resizeMode="contain" style={{ position: 'absolute', bottom: '12%', right: '11%', width: 7.4 * u, height: 7.4 * u }} />
+          <Image pointerEvents="none" source={DOKU.sus.seker} resizeMode="contain" style={{ position: 'absolute', top: '14%', right: '13%', width: 6 * u, height: 6 * u }} />
+          <Image pointerEvents="none" source={DOKU.sus.zar} resizeMode="contain" style={{ position: 'absolute', top: '16%', left: '15%', width: 4 * u, height: 4.2 * u, transform: [{ rotate: '-12deg' }] }} />
           <View style={[styles.mid, { left: '18%', right: '18%', top: '22%', bottom: '22%', gap: 1.2 * u }]}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 0.7 * u }}>
               {L.tableTags(t).map(x => (
@@ -415,7 +419,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
               ))}
             </View>
           </View>
-        </>), [{ flex: 1 }, !ok && { opacity: 0.7 }])}
+        </View>
         <View pointerEvents="none" style={[styles.bet, { position: 'absolute', top: 3.2 * u, left: 6 * u, borderRadius: 2.4 * u, paddingVertical: 0.6 * u, paddingHorizontal: 1.6 * u, gap: 0.6 * u, borderWidth: 0.3 * u, borderColor: 'rgba(255,201,60,0.5)' }]}>
           {L.MODE.offline ? <Text allowFontScaling={false} style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3 * u, color: '#7ef0c8' }}>Çipsiz</Text>
             : <><Coin s={3 * u} /><Text allowFontScaling={false} style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3.4 * u, color: GOLD }}>{L.chipShort(t.bet)}</Text></>}
@@ -467,8 +471,8 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
             })() : null}
             {[['l', pgi > 0], ['r', pgi < list.length - 1]].map(([side, on]) => (
               <Pressable key={side} disabled={!on} onPress={() => pgStep.current(side === 'l' ? -1 : 1)} hitSlop={2 * u}
-                style={[styles.pgArrow, { position: 'absolute', zIndex: 5, top: '42%', [side === 'l' ? 'left' : 'right']: 0.6 * u, width: 6.6 * u, height: 6.6 * u, borderRadius: 6.6 * u }, !on && { opacity: 0 }]}>
-                <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '900', fontSize: 4.2 * u, lineHeight: 4.8 * u, marginTop: -0.4 * u }}>{side === 'l' ? '‹' : '›'}</Text>
+                style={[{ position: 'absolute', zIndex: 5, top: '40%', [side === 'l' ? 'left' : 'right']: 0.6 * u, width: 7.4 * u, height: 7.8 * u }, !on && { opacity: 0 }]}>
+                <Image source={DOKU.btn.ok} resizeMode="contain" style={{ width: '100%', height: '100%', transform: side === 'r' ? [{ scaleX: -1 }] : [] }} />
               </Pressable>
             ))}
           </View>
