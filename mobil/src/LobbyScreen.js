@@ -408,8 +408,8 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
               ))}
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 0.6 * u }}>
-              {L.modeList(t.pen).filter(m => m[1]).map(([x]) => (
-                <Text key={x} allowFontScaling={false} style={{ fontSize: 2.1 * u, fontWeight: '800', color: '#f1e6ff', backgroundColor: 'rgba(112,58,196,0.88)', borderWidth: 0.2 * u, borderColor: '#b99cff', paddingHorizontal: u, paddingVertical: 0.3 * u, borderRadius: u, overflow: 'hidden' }}>{x}</Text>
+              {L.modeList(t.pen).map(([x, on]) => (   // açık ceza yeşil ✓, kapalı kırmızı ✗
+                <Text key={x} allowFontScaling={false} style={{ fontSize: 2.1 * u, fontWeight: '800', color: '#fff', backgroundColor: on ? 'rgba(31,138,76,0.92)' : 'rgba(179,38,30,0.92)', borderWidth: 0.2 * u, borderColor: on ? '#7ef0b5' : '#ff8a80', paddingHorizontal: u, paddingVertical: 0.3 * u, borderRadius: u, overflow: 'hidden' }}>{on ? '✓ ' : '✗ '}{x}</Text>
               ))}
             </View>
           </View>
