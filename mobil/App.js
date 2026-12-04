@@ -1660,6 +1660,8 @@ function Root() {
   const [splashDone, setSplashDone] = useState(false);
   const [tip] = useState(() => TIPS[Math.floor(Math.random() * TIPS.length)]);
   useEffect(() => { const t = setTimeout(() => setSplashDone(true), 2500); return () => clearTimeout(t); }, []);   // ipucu okunabilsin
+  const prog = useRef(new Animated.Value(0)).current;   // yükleme çubuğu: 2,5 sn'de dolar
+  useEffect(() => { Animated.timing(prog, { toValue: 1, duration: 2400, useNativeDriver: false }).start(); }, []);
   const [upd, setUpd] = useState(undefined);   // undefined: bakılıyor, null: yok, {mb}: yeni güncelleme var
   const [updBusy, setUpdBusy] = useState(false);
   const [updErr, setUpdErr] = useState(false);
@@ -1710,15 +1712,15 @@ function Root() {
   });
 
   if (!ready || !splashDone || upd === undefined || upd) return (   // açılış: logo + ipucu (online sürümde bağlanma süresi burada geçer)
-    <View style={[styles.root, { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 * u }]}>
-      <Text allowFontScaling={false} style={{ color: C.muted, fontWeight: '800', fontSize: 2.8 * u, letterSpacing: 0.8 * u }}>KAHVE USULÜ</Text>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
-        <Text allowFontScaling={false} style={[styles.brandB, { fontSize: 14 * u }]}>101</Text>
-        <Text allowFontScaling={false} style={[styles.brandS, { fontSize: 7 * u, letterSpacing: 1.2 * u, marginLeft: 1.6 * u }]}>OKEY</Text>
-      </View>
-      <View style={{ marginTop: 3 * u, maxWidth: 120 * u, paddingVertical: 1.6 * u, paddingHorizontal: 2.4 * u, borderRadius: 2 * u, backgroundColor: 'rgba(0,0,0,0.3)', borderWidth: 1, borderColor: 'rgba(255,201,60,0.35)' }}>
-        <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '900', fontSize: 2.6 * u, textAlign: 'center', marginBottom: 0.6 * u }}>💡 İPUCU</Text>
-        <Text allowFontScaling={false} style={{ color: '#efe6ff', fontSize: 3 * u, lineHeight: 4.2 * u, textAlign: 'center' }}>{tip}</Text>
+    <View style={[styles.root, { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 * u, backgroundColor: '#1a0c06' }]}>
+      <Image pointerEvents="none" source={DOKU.acilis} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, width: win.width, height: win.height }} />
+      <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, width: win.width, height: win.height, backgroundColor: 'rgba(12,4,0,0.45)' }} />
+      <Image source={DOKU.logoKare} resizeMode="contain" style={{ width: 40 * u, height: 40 * u }} />
+      <View style={{ marginTop: 2.4 * u, width: 118 * u, paddingVertical: 2 * u, paddingLeft: 13 * u, paddingRight: 4 * u, minHeight: 15 * u, justifyContent: 'center' }}>
+        <Frame9 src={DOKU.ipucu} k={3.6 * u} />
+        <Image source={DOKU.ampul} resizeMode="contain" style={{ position: 'absolute', left: 2.4 * u, top: '50%', marginTop: -4.6 * u, width: 9 * u, height: 9.2 * u }} />
+        <Text allowFontScaling={false} style={{ color: '#ffc93c', fontWeight: '900', fontSize: 2.6 * u, letterSpacing: 0.3 * u, marginBottom: 0.4 * u }}>İPUCU</Text>
+        <Text allowFontScaling={false} style={{ color: '#fff3dc', fontSize: 2.9 * u, lineHeight: 4 * u }}>{tip}</Text>
       </View>
       {upd ? (
         <View style={{ marginTop: 2.4 * u, alignItems: 'center', paddingVertical: 1.8 * u, paddingHorizontal: 3 * u, borderRadius: 2 * u, backgroundColor: 'rgba(20,8,40,0.92)', borderWidth: 1, borderColor: C.amber }}>
@@ -1747,7 +1749,15 @@ function Root() {
           {updErr ? <Text allowFontScaling={false} style={{ color: '#ffaaa2', fontSize: 2.4 * u, marginTop: 1 * u }}>İndirilemedi. İnternetini kontrol edip tekrar dene.</Text> : null}
         </View>
       ) : (
-        <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.4 * u, marginTop: 2.4 * u }}>Yükleniyor…</Text>
+        <View style={{ marginTop: 3 * u, alignItems: 'center' }}>
+          <View style={{ width: 90 * u, height: 5.2 * u }}>
+            <Skin src={DOKU.cubuk} />
+            <Animated.View style={{ position: 'absolute', top: 0, left: 0, bottom: 0, overflow: 'hidden', width: prog.interpolate({ inputRange: [0, 1], outputRange: [5.2 * u, 90 * u] }) }}>
+              <View style={{ width: 90 * u, height: 5.2 * u }}><Skin src={DOKU.cubukDolu} /></View>
+            </Animated.View>
+          </View>
+          <Text allowFontScaling={false} style={{ color: '#f3dcb0', fontWeight: '700', fontSize: 2.4 * u, marginTop: u, textShadowColor: '#000', textShadowRadius: 3 }}>Yükleniyor…</Text>
+        </View>
       )}
     </View>
   );

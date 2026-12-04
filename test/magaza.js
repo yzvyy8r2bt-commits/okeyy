@@ -30,9 +30,10 @@ const STEP = (seed) => {
   const errs = []; page.on('pageerror', e => errs.push(String(e && e.stack || e))); page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); }); process.on('exit', () => require('fs').writeFileSync(OUT + '/hatalar.txt', errs.join('\n---\n')));
   await page.goto(URL);
   await page.waitForFunction(() => window.__R, null, { timeout: 45000 });
-  await page.evaluate(() => window.__R.skip()); await page.waitForTimeout(1500);
   let n = 0;
   const shot = async (tag) => { await page.waitForTimeout(500); await page.screenshot({ path: `${OUT}/${String(++n).padStart(3, '0')}_${tag}.png` }); };
+  await page.waitForTimeout(400); await shot('acilis');
+  await page.evaluate(() => window.__R.skip()); await page.waitForTimeout(1500);
   await page.evaluate(() => { window.__R.L.MODE.offline = false; window.__R.setScreen('lobby'); }); await page.waitForTimeout(1200);
   await shot('lobi');
   for (const t of ['Müdavim', 'Masalara bak']) { const b = page.getByText(t).first(); if (await b.count()) { await b.click().catch(() => {}); await page.waitForTimeout(900); } }
