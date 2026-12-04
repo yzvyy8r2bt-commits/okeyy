@@ -1,7 +1,7 @@
 // Çevrimiçi lobi (deneme): gerçek oyuncuların masaları sunucudan gelir.
 // Masa aç, boş koltuğa otur, 4 kişi olunca oyun başlar. Çipler sunucuda tutulur.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { View, Text, Pressable, ScrollView, StyleSheet, Image } from 'react-native';
+import { View, Text, Pressable, ScrollView, StyleSheet, Image, useWindowDimensions } from 'react-native';
 import { C, Btn, Toggle, Coin, NUM_FONT, Sheet, cyc, tone } from './ui';
 import * as L from './lobby';
 import * as N from './net';
@@ -12,6 +12,7 @@ const PENS = [['rekor', 'Rekorlu'], ['okeyCal', 'Okey çalma cezası'], ['herTas
 const tags = a => [a.team ? 'Eşli' : 'Tek', a.hands + ' El', a.mode === 'katlamali' ? 'Katlamalı' : 'Katlamasız', a.hard ? 'Yardımsız' : 'Yardımlı'];
 
 export default function OnlineLobby({ u, ins, onBack, onStart, set }) {
+  const WIN = useWindowDimensions();   // arka plan resmi tüm ekranı kaplasın
   const [me, setMe] = useState(null);
   const [err, setErr] = useState(null);
   const [salon, setSalon] = useState(1);
@@ -129,7 +130,7 @@ export default function OnlineLobby({ u, ins, onBack, onStart, set }) {
   );
   return (
     <View style={[st.root, { paddingLeft: padX, paddingRight: padX, paddingTop: Math.max(ins.top, 1.4 * u) }]}>
-      <Image pointerEvents="none" source={DOKU.lobi} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+      <Image pointerEvents="none" source={DOKU.lobi} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, width: WIN.width, height: WIN.height }} />
       <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(20,8,2,0.28)' }} />
       {/* üst şerit */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1.6 * u, minHeight: 8 * u }}>
