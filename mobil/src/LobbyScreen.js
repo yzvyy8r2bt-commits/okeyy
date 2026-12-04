@@ -284,21 +284,22 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         {L.SALONS.map((s, i) => {
           const ok = L.canEnter(s);
           return (
-            <Pressable key={s.id} onPress={() => enterSalon(i)} style={[styles.salon, { backgroundColor: s.hue[0], borderRadius: 2.6 * u, paddingVertical: 2 * u, paddingHorizontal: 1.8 * u, gap: 0.8 * u }, !ok && { opacity: 0.55 }]}>
-              <View style={[styles.salonDark, { backgroundColor: s.hue[1] }]} />
-              <View style={[styles.salonDot, { width: 26 * u, height: 26 * u, borderRadius: 13 * u, right: -7 * u, bottom: -6 * u }]} />
-              <Text allowFontScaling={false} style={{ color: '#fff', fontFamily: NUM_FONT, fontWeight: '800', fontSize: 4.6 * u }}>{s.name}</Text>
-              <Text allowFontScaling={false} style={{ color: 'rgba(255,255,255,0.75)', fontSize: 2 * u, marginBottom: 'auto' }}>{s.sub}</Text>
-              {[['Bahis', L.chipShort(s.min) + ' – ' + L.chipShort(s.max)], ['Giriş', L.chipShort(L.salonEntry(s)) + (s.maxIn ? ' – ' + L.chipShort(s.maxIn) : ' +')], ['El sayısı', s.hands.join(' · ')]].map(([k, v]) => (
-                <View key={k}>
-                  <Text allowFontScaling={false} style={{ color: 'rgba(255,255,255,0.7)', fontSize: 1.9 * u, letterSpacing: 0.15 * u }}>{k.toLocaleUpperCase('tr-TR')}</Text>
-                  <Text allowFontScaling={false} style={{ color: '#fff', fontFamily: NUM_FONT, fontWeight: '700', fontSize: 3.8 * u, lineHeight: 4.4 * u }}>{v}</Text>
-                </View>
-              ))}
-              <Text allowFontScaling={false} style={[{ marginTop: 0.6 * u, fontWeight: '700', fontSize: 2.1 * u, paddingVertical: 0.6 * u, paddingHorizontal: 1.4 * u, borderRadius: 2 * u, overflow: 'hidden' },
-                ok ? { backgroundColor: 'rgba(255,255,255,0.16)', color: '#fff' } : { backgroundColor: 'rgba(0,0,0,0.45)', color: '#ffb3a8' }]}>
-                {ok ? 'Masalara bak' : L.tooRich(s) ? 'Çipin bu salon için fazla' : 'Yetersiz çip'}
-              </Text>
+            <Pressable key={s.id} onPress={() => enterSalon(i)} style={[{ flex: 1, alignItems: 'center' }, !ok && { opacity: 0.6 }]}>
+              <Image pointerEvents="none" source={DOKU.salon[i]} resizeMode="stretch" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} />
+              <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ marginTop: '6%', color: '#fff', fontFamily: NUM_FONT, fontWeight: '800', fontSize: 4.2 * u, textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } }}>{s.name}</Text>
+              <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: '#fff3d6', fontWeight: '700', fontSize: 1.8 * u, paddingHorizontal: 1.2 * u, textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } }}>— {s.sub} —</Text>
+              <View style={{ position: 'absolute', top: '62.5%', bottom: '4%', left: '9%', right: '9%', justifyContent: 'space-between' }}>
+                {[['Bahis', L.chipShort(s.min) + ' – ' + L.chipShort(s.max)], ['Giriş', L.chipShort(L.salonEntry(s)) + (s.maxIn ? ' – ' + L.chipShort(s.maxIn) : ' +')], ['El Sayısı', s.hands.join(' - ')]].map(([k, v]) => (
+                  <View key={k} style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 0.6 * u }}>
+                    <Text allowFontScaling={false} style={{ color: 'rgba(255,240,210,0.85)', fontWeight: '700', fontSize: 1.8 * u }}>{k}</Text>
+                    <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ flexShrink: 1, color: '#fff', fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2.6 * u, textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } }}>{v}</Text>
+                  </View>
+                ))}
+                <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[{ alignSelf: 'stretch', textAlign: 'center', fontWeight: '800', fontSize: 2 * u, paddingVertical: 0.6 * u, borderRadius: 2 * u, overflow: 'hidden', borderWidth: 0.2 * u },
+                  ok ? { backgroundColor: '#f5a623', color: '#3a1d00', borderColor: '#ffe08a' } : { backgroundColor: 'rgba(0,0,0,0.55)', color: '#ffd27a', borderColor: 'rgba(255,255,255,0.15)' }]}>
+                  {ok ? 'Masalara bak ›' : L.tooRich(s) ? 'Çipin bu salon için fazla' : 'Yetersiz çip'}
+                </Text>
+              </View>
             </Pressable>
           );
         })}
