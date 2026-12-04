@@ -2,7 +2,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, Modal, TextInput, Image, useWindowDimensions, Animated, Easing } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { C, Btn, Toggle, Coin, NUM_FONT, Sheet, tone, Skin } from './ui';
+import { C, Btn, Toggle, Coin, NUM_FONT, Sheet, tone, Skin, SlotBox, ArrowBtn, slotOf } from './ui';
 import * as L from './lobby';
 import { FEATURES } from './config';
 import { DOKU } from './media';
@@ -35,8 +35,9 @@ function SegFull({ u, opts, val, onPick }) {
   return (
     <View style={[styles.seg, { borderRadius: 1.4 * u, padding: 0.5 * u, flexDirection: 'row' }]}>
       {opts.map(([v, label]) => (
-        <Pressable key={String(v)} onPress={() => onPick(v)} style={[{ flex: 1, height: 6.6 * u, borderRadius: 1.2 * u, alignItems: 'center', justifyContent: 'center' }, val === v && { backgroundColor: tone(label) ? tone(label).bg : C.amber }]}>
-          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ fontSize: 2.8 * u, fontWeight: '800', color: val === v ? (tone(label) ? '#fff' : C.amberInk) : C.ink, paddingHorizontal: 0.4 * u }}>{label}</Text>
+        val === v ? <SlotBox key={String(v)} u={u} label={label} h={6.6 * u} onPress={() => onPick(v)} />
+        : <Pressable key={String(v)} onPress={() => onPick(v)} style={{ flex: 1, height: 6.6 * u, borderRadius: 1.2 * u, alignItems: 'center', justifyContent: 'center' }}>
+          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ fontSize: 2.8 * u, fontWeight: '800', color: C.ink, paddingHorizontal: 0.4 * u }}>{label}</Text>
         </Pressable>
       ))}
     </View>
@@ -60,8 +61,8 @@ function BetSlider({ u, min, max, step, value, onChange }) {
   return (
     <GestureDetector gesture={gesture}>
       <View onLayout={e => setW(e.nativeEvent.layout.width)} style={{ height: 5 * u, justifyContent: 'center' }}>
-        <View style={{ height: 1.1 * u, borderRadius: u, backgroundColor: 'rgba(0,0,0,0.55)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' }} />
-        <View style={{ position: 'absolute', left: f * Math.max(0, w - knob), width: knob, height: 3.6 * u, borderRadius: 2 * u, backgroundColor: '#fff', shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } }} />
+        <View style={{ height: 2 * u }}><Skin src={DOKU.ui.yol} /></View>
+        <Image source={DOKU.ui.tutamac} resizeMode="contain" style={{ position: 'absolute', left: f * Math.max(0, w - knob), width: knob, height: knob }} />
       </View>
     </GestureDetector>
   );
@@ -124,19 +125,13 @@ function ArrowPick({ u, label, opts, val, onPick, pen }) {
   const tn = tone(opts[i][1]);
   const col = tn ? tn.fg : v === undefined || v === 'all' ? C.ink : pen ? (v ? '#7ef0b5' : '#ff9a9a') : C.amber;
   const bg = tn ? tn.bg : v === undefined || v === 'all' ? 'rgba(0,0,0,0.4)' : pen ? (v ? 'rgba(40,140,90,0.35)' : 'rgba(140,40,40,0.32)') : 'rgba(245,166,35,0.18)';
-  const arrow = d => (
-    <Pressable onPress={() => go(d)} hitSlop={8} style={({ pressed }) => ({ width: 7 * u, height: 6.4 * u, borderRadius: 1.4 * u, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? 'rgba(120,90,200,0.7)' : 'rgba(90,60,160,0.55)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' })}>
-      <Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 3.2 * u }}>{d < 0 ? '‹' : '›'}</Text>
-    </Pressable>
-  );
+  const arrow = d => <ArrowBtn u={u} dir={d} s={6.8 * u} onPress={() => go(d)} />;
   return (
     <View style={{ width: '100%', marginBottom: 1.2 * u }}>
       <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.2 * u, fontWeight: '700', textAlign: 'center', marginBottom: 0.5 * u }}>{label}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 0.8 * u }}>
         {arrow(-1)}
-        <Pressable onPress={() => go(1)} style={{ flex: 1, height: 6.4 * u, borderRadius: 1.4 * u, alignItems: 'center', justifyContent: 'center', backgroundColor: bg, borderWidth: tn ? 2 : 1, borderColor: tn ? tn.bd : 'rgba(255,255,255,0.12)' }}>
-          <Text allowFontScaling={false} style={{ color: col, fontWeight: '900', fontSize: 2.8 * u }}>{opts[i][1]}</Text>
-        </Pressable>
+        <SlotBox u={u} label={opts[i][1]} onPress={() => go(1)} />
         {arrow(1)}
       </View>
     </View>

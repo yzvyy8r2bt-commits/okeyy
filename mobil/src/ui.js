@@ -50,14 +50,39 @@ export function Toggle({ u, label, desc, on, onPress, big }) {
         <Text allowFontScaling={false} style={{ color: on ? C.ink : C.muted, fontWeight: '700', fontSize: 2.4 * k * u }}>{label}</Text>
         {desc ? <Text allowFontScaling={false} numberOfLines={big ? 1 : 2} adjustsFontSizeToFit={big} minimumFontScale={0.75} style={{ color: C.muted, fontSize: 1.75 * k * u }}>{desc}</Text> : null}
       </View>
-      <View style={{ width: sq, height: sq, borderRadius: 1.2 * u, alignItems: 'center', justifyContent: 'center', borderWidth: 1,
-        backgroundColor: on ? '#1f9d63' : '#9a2a2a', borderColor: on ? '#7ef0b5' : '#ff9a9a' }}>
-        <Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 3.2 * k * u }}>{on ? '✓' : '✕'}</Text>
-      </View>
+      <Image source={on ? DOKU.ui.tik : DOKU.ui.carpi} resizeMode="contain" style={{ width: sq * 1.1, height: sq * 1.1 }} />
     </Pressable>
   );
 }
 
+// seçici kutusunun resmi: Katlamalı/Kapalı kırmızı, Yardımlı mavi, Açık yeşil, Fark etmez koyu, diğer seçimler altın
+export function slotOf(label) {
+  const t = String(label || '').trim();
+  if (t === 'Katlamalı' || t === 'Katlamalı 101' || t === 'Kapalı') return 'kirmizi';
+  if (t === 'Yardımlı') return 'mavi';
+  if (t === 'Açık') return 'yesil';
+  if (t === 'Fark etmez' || t === '') return 'koyu';
+  return 'altin';
+}
+// resimli değer kutusu (dokununca sıradaki seçenek)
+export function SlotBox({ u, label, onPress, h, fs, font, style }) {
+  const k = slotOf(label);
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => [{ flex: 1, height: h || 6.4 * u, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 * u }, pressed && { opacity: 0.85 }, style]}>
+      <Skin src={DOKU.slot[k]} />
+      <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: k === 'altin' ? '#3a1d00' : '#fff', fontFamily: font, fontWeight: '900', fontSize: fs || 2.8 * u, textShadowColor: k === 'altin' ? 'transparent' : 'rgba(0,0,0,0.5)', textShadowRadius: 2, textShadowOffset: { width: 0, height: 1 } }}>{label}</Text>
+    </Pressable>
+  );
+}
+// resimli ok düğmesi (ahşap kare, altın ok)
+export function ArrowBtn({ u, dir, onPress, s }) {
+  const z = s || 6.6 * u;
+  return (
+    <Pressable onPress={onPress} hitSlop={8} style={({ pressed }) => [{ width: z, height: z }, pressed && { opacity: 0.7, transform: [{ scale: 0.95 }] }]}>
+      <Image source={DOKU.ui.ok} resizeMode="contain" style={{ width: '100%', height: '100%', transform: dir > 0 ? [{ scaleX: -1 }] : [] }} />
+    </Pressable>
+  );
+}
 // seçilince renk: Katlamalı kırmızı, Yardımlı mavi
 export function tone(label) {
   const t = String(label || '').trim();

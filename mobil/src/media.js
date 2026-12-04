@@ -82,6 +82,8 @@ export const DOKU = {
   cay: require('../assets/doku/cay.png'),
   logo: require('../assets/doku/logo.png'),
   masaUst: require('../assets/doku/masa_ust.png'),
+  slot: { koyu: [require('../assets/doku/slot_koyu_l.png'), require('../assets/doku/slot_koyu_m.png'), require('../assets/doku/slot_koyu_r.png')], yesil: [require('../assets/doku/slot_yesil_l.png'), require('../assets/doku/slot_yesil_m.png'), require('../assets/doku/slot_yesil_r.png')], kirmizi: [require('../assets/doku/slot_kirmizi_l.png'), require('../assets/doku/slot_kirmizi_m.png'), require('../assets/doku/slot_kirmizi_r.png')], mavi: [require('../assets/doku/slot_mavi_l.png'), require('../assets/doku/slot_mavi_m.png'), require('../assets/doku/slot_mavi_r.png')], altin: [require('../assets/doku/slot_altin_l.png'), require('../assets/doku/slot_altin_m.png'), require('../assets/doku/slot_altin_r.png')] },
+  ui: { ok: require('../assets/doku/ui_ok.png'), tik: require('../assets/doku/ui_tik.png'), carpi: require('../assets/doku/ui_carpi.png'), acik: require('../assets/doku/ui_acik.png'), kapali: require('../assets/doku/ui_kapali.png'), tutamac: require('../assets/doku/ui_tutamac.png'), yol: [require('../assets/doku/ui_yol_l.png'), require('../assets/doku/ui_yol_m.png'), require('../assets/doku/ui_yol_r.png')] },
   sus: { cay: require('../assets/doku/sus_cay.png'), cip: require('../assets/doku/sus_cip.png'), zar: require('../assets/doku/sus_zar.png'), seker: require('../assets/doku/sus_seker.png') },
   btn: { otur: require('../assets/doku/btn_otur.png'), ok: require('../assets/doku/btn_ok.png'),
     tur: [require('../assets/doku/btn_tur_l.png'), require('../assets/doku/btn_tur_m.png'), require('../assets/doku/btn_tur_r.png')],

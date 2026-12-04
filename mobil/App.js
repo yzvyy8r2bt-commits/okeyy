@@ -15,7 +15,7 @@ import LobbyScreen from './src/LobbyScreen';
 import LoginScreen from './src/LoginScreen';
 const LOGIN_KEY = 'okey101.login';
 import { GIFT_CATS, GiftIcon, curGift, giftBlock, placeGift, botLv, loadPerm } from './src/gifts';
-import { C, Btn, Toggle, Pick, cyc, Coin, Sheet, tone } from './src/ui';
+import { C, Btn, Toggle, Pick, cyc, Coin, Sheet, tone, SlotBox, ArrowBtn } from './src/ui';
 import { GestureHandlerRootView, Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Rack, { rackGeom, slotAt } from './src/Rack';
@@ -526,8 +526,8 @@ const qpOf = st => ({ hands: 'any', team: 'any', hard: 'any', mode: 'any', pen: 
 // açma/kapama düğmesi (web'deki st-sw)
 function Switch({ u, on, onPress }) {
   return (
-    <Pressable onPress={onPress} hitSlop={8} style={{ width: 9 * u, height: 4.6 * u, borderRadius: 3 * u, backgroundColor: on ? '#4fe0a3' : 'rgba(255,255,255,0.18)', padding: 0.5 * u, alignItems: on ? 'flex-end' : 'flex-start' }}>
-      <View style={{ width: 3.6 * u, height: 3.6 * u, borderRadius: 2 * u, backgroundColor: '#fff' }} />
+    <Pressable onPress={onPress} hitSlop={8} style={{ width: 9.6 * u, height: 5.5 * u }}>
+      <Image source={on ? DOKU.ui.acik : DOKU.ui.kapali} resizeMode="contain" style={{ width: '100%', height: '100%' }} />
     </Pressable>
   );
 }
@@ -548,11 +548,9 @@ function StPick({ u, title, val, onPrev, onNext, pen }) {
     <View style={{ marginBottom: 0.8 * u }}>
       <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2 * u, textAlign: 'center', marginBottom: 0.4 * u }}>{title}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 0.8 * u }}>
-        <Pressable onPress={onPrev} hitSlop={6} style={({ pressed }) => [stArrow(u), pressed && { opacity: 0.6 }]}><Text allowFontScaling={false} style={{ color: C.ink, fontWeight: '900', fontSize: 5 * u, marginTop: -0.6 * u }}>‹</Text></Pressable>
-        <Pressable onPress={onNext} style={[{ flex: 1, height: 6.4 * u, borderRadius: 1.2 * u, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' }, tone(val) && { backgroundColor: tone(val).bg, borderWidth: 2, borderColor: tone(val).bd }, pt && { backgroundColor: pt.bg, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' }]}>
-          <Text allowFontScaling={false} style={{ color: pt ? pt.fg : tone(val) ? tone(val).fg : C.ink, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3.4 * u }}>{val}</Text>
-        </Pressable>
-        <Pressable onPress={onNext} hitSlop={6} style={({ pressed }) => [stArrow(u), pressed && { opacity: 0.6 }]}><Text allowFontScaling={false} style={{ color: C.ink, fontWeight: '900', fontSize: 5 * u, marginTop: -0.6 * u }}>›</Text></Pressable>
+        <ArrowBtn u={u} dir={-1} s={6.6 * u} onPress={onPrev} />
+        <SlotBox u={u} label={val} onPress={onNext} fs={3.2 * u} font={NUM_FONT} />
+        <ArrowBtn u={u} dir={1} s={6.6 * u} onPress={onNext} />
       </View>
     </View>
   );
