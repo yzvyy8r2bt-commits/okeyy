@@ -26,7 +26,7 @@ export function Skin({ src, style }) {
     </View>
   );
 }
-export function Btn({ u, label, onPress, pri, sm, disabled, style, wood, icon }) {
+export function Btn({ u, label, onPress, pri, sm, disabled, style, wood = true, icon }) {   // varsayılan: resimli ahşap / turuncu düğme
   return (
     <Pressable disabled={disabled} onPress={onPress} style={({ pressed }) => [
       styles.btn, { minHeight: (sm ? 6.6 : 7.4) * u, paddingHorizontal: (sm ? 1.6 : 2 * 1) * u, borderRadius: 1.6 * u },
