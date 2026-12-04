@@ -47,6 +47,11 @@ const STEP = (seed) => {
       pen: Object.fromEntries(PENS.map(p => [p, true])) };
     await page.evaluate(c => window.__R.play(c), cfg); await page.waitForTimeout(1500);
     await shot(`oyun${g}_basla`);
+    if (g === 0) for (const cat of [null, 'Kalıcı']) {
+      const h = page.getByText('Hediye').first(); if (await h.count()) { await h.click().catch(() => {}); await page.waitForTimeout(900);
+        if (cat) { const c = page.getByText(cat, { exact: true }).first(); if (await c.count()) { await c.click().catch(() => {}); await page.waitForTimeout(700); } }
+        await shot('hediye' + (cat ? '_kalici' : '')); const k = page.getByText('Kapat', { exact: true }).last(); if (await k.count()) await k.click().catch(() => {}); await page.waitForTimeout(600); }
+    }
     for (let i = 0; i < 160; i++) {
       await page.evaluate(STEP, 1000 + g * 977 + i * 13).catch(() => 'hata');
       const st = await page.evaluate(() => { const G = window.__R.GM.getG(); return { over: G.phase === 'over', op: G.players.filter(p => p.opened).length, me: G.players[0].opened, t: G.turn, ph: G.phase }; });
