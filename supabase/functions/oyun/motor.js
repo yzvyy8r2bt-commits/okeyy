@@ -122,7 +122,7 @@ function analyzeMeld(tiles) {
   if (r && s) return r.value >= s.value ? r : s;
   return r || s;
 }
-// Istakadaki seri: taşlar soldan sağa artan sırada olmalı (7-9-8 per sayılmaz, 7-8-9 sayılır).
+// Istakadaki seri: taşlar sırayla dizilmeli (7-8-9 ya da 9-8-7 sayılır, 7-9-8 sayılmaz).
 // Okeyin değeri durduğu yere göre belli olur: 7-okey-9 → okey 8.
 function orderedRun(tiles) {
   const len = tiles.length;
@@ -142,9 +142,11 @@ function rackMeld(tiles) {
   if (tiles.length === 3 && tiles.filter(t => t.wild).length === 2) {
     const ri = tiles.findIndex(t => !t.wild);
     if (ri === 0 && tiles[0].n <= 11) return orderedRun(tiles);
+    if (ri === 2 && tiles[2].n <= 11) return orderedRun(tiles.slice().reverse());   // 9-okey-okey ters: 11-10-9 değil, okey-okey-9 = 9,10,11 tersten
     return analyzeSet(tiles);
   }
-  const r = orderedRun(tiles), s = analyzeSet(tiles);
+  // seri soldan sağa artan (7-8-9) ya da azalan (9-8-7) olabilir; karışık (7-9-8) sayılmaz
+  const r = orderedRun(tiles) || orderedRun(tiles.slice().reverse()), s = analyzeSet(tiles);
   if (r && s) return r.value >= s.value ? r : s;
   return r || s;
 }
