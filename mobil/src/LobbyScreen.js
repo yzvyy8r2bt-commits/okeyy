@@ -829,10 +829,15 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         {wait ? (
           <ScrollView contentContainerStyle={{ alignItems: 'center' }}>
             <H2 u={u}>Masaya Oturdun</H2>
-            <Sub u={u}>{L.SALONS[wait.t.salon].name} · {L.tableTags(wait.t).join(' · ')}</Sub>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 0.6 * u, marginTop: u }}>
+            <Sub u={u} style={{ fontSize: 2.6 * u, fontWeight: '800', color: C.ink }}>{L.SALONS[wait.t.salon].name} Salonu</Sub>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 0.8 * u, marginTop: 1.2 * u }}>
+              {L.tableTags(wait.t).map(x => (
+                <Text key={x} allowFontScaling={false} style={{ fontSize: 3 * u, fontWeight: '900', letterSpacing: 0.1 * u, color: '#fff', backgroundColor: tone(x) ? tone(x).bg : 'rgba(0,0,0,0.45)', borderWidth: 0.25 * u, borderColor: tone(x) ? tone(x).bd : 'rgba(255,255,255,0.2)', paddingHorizontal: 1.6 * u, paddingVertical: 0.5 * u, borderRadius: 1.4 * u, overflow: 'hidden' }}>{String(x).toLocaleUpperCase('tr-TR')}</Text>
+              ))}
+            </View>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 0.8 * u, marginTop: u }}>
               {L.modeList(wait.t.pen).map(([n, on]) => (
-                <Text key={n} allowFontScaling={false} style={{ fontSize: 1.9 * u, fontWeight: '700', color: on ? '#7ef0b5' : '#ff9a9a', borderWidth: 1, borderColor: on ? 'rgba(126,240,181,0.55)' : 'rgba(255,120,120,0.45)', borderRadius: u, paddingHorizontal: u, paddingVertical: 0.4 * u }}>{on ? '✓ ' : '✕ '}{n}</Text>
+                <Text key={n} allowFontScaling={false} style={{ fontSize: 2.5 * u, fontWeight: '800', color: '#fff', backgroundColor: on ? 'rgba(31,138,76,0.92)' : 'rgba(179,38,30,0.92)', borderWidth: 0.2 * u, borderColor: on ? '#7ef0b5' : '#ff8a80', borderRadius: 1.2 * u, paddingHorizontal: 1.3 * u, paddingVertical: 0.4 * u, overflow: 'hidden' }}>{on ? '✓ ' : '✗ '}{n}</Text>
               ))}
             </View>
             <View style={{ flexDirection: 'row', gap: 3 * u, marginVertical: 1.4 * u }}>
@@ -847,7 +852,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
             <View style={[styles.bet, { borderRadius: 2 * u, paddingVertical: 0.6 * u, paddingHorizontal: 1.6 * u }]}>
               <Coin s={3.4 * u} /><Text allowFontScaling={false} style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3.6 * u, color: GOLD }}>{L.chipFmt(wait.t.bet)}</Text>
             </View>
-            <Sub u={u} style={{ maxWidth: '92%' }}>{L.payInfo(wait.t)}</Sub></>}
+            </>}
             <Text allowFontScaling={false} style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: 7 * u, color: C.amber, marginTop: u }}>{wait.left}</Text>
             <Sub u={u}>Oyun {wait.left} saniye içinde başlıyor.{L.MODE.offline ? '' : ' Başlayınca bahsin ortaya konur.'}</Sub>
             <View style={[styles.mrow, { marginTop: 1.6 * u }]}>
