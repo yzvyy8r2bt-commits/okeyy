@@ -30,6 +30,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 GM.H.wait = sleep;   // masa ekranı açılmadan da botlar acele etmesin
 
 // ---------- çevrimiçi masa: hamleler sunucuya gider, ekran sunucudan gelen görünümle yenilenir ----------
+const GOLD = '#ffe39a';
 const NET = { on: false, masa: null, seat: 0, bet: 0, salon: 0, surum: -1, evNo: 0, deadline: 0, total: 45000, busy: false, onResult: null, onView: null, tAsk: 0 };
 // sunucudan gelen görünümü yükle; ıstakadaki dizilişini koru (yeni gelen taş boş yere oturur)
 function applyView(view, surum) {
@@ -166,7 +167,7 @@ function ClockPill({ u, who, style }) {
 
 // ---------- küçük parçalar ----------
 // oyun süresi ödülü: oynarken sıradaki ödül ve kalan süre görünür (kendi kendine her saniye yenilenir)
-function PtPill({ u }) {
+function PtPill({ u, onPress }) {
   const [, setT] = useState(0);
   useEffect(() => { const id = setInterval(() => setT(t => t + 1), 1000); return () => clearInterval(id); }, []);
   const p = L.ptState(), gl = L.PT_GOALS[p.got];
@@ -175,13 +176,13 @@ function PtPill({ u }) {
   const h = Math.floor(left / 3600), m = Math.floor((left % 3600) / 60), sc = left % 60;
   const lt = h ? h + ' sa ' + m + ' dk' : m + ':' + String(sc).padStart(2, '0');
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 0.6 * u, paddingHorizontal: 0.9 * u, paddingVertical: 0.35 * u, borderRadius: 1.2 * u, backgroundColor: 'rgba(0,0,0,0.35)', borderWidth: 1, borderColor: 'rgba(126,240,181,0.35)' }}>
+    <Pressable onPress={onPress} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 0.6 * u, paddingHorizontal: 0.9 * u, paddingVertical: 0.35 * u, borderRadius: 1.2 * u, backgroundColor: 'rgba(0,0,0,0.35)', borderWidth: 1, borderColor: 'rgba(126,240,181,0.35)' }}>
       <Text allowFontScaling={false} style={{ fontSize: 1.8 * u }}>⏱</Text>
       <View style={{ width: 9 * u, height: 0.8 * u, borderRadius: 9, backgroundColor: 'rgba(255,255,255,0.15)', overflow: 'hidden' }}>
         <View style={{ width: pct + '%', height: '100%', backgroundColor: C.good }} />
       </View>
       <Text allowFontScaling={false} numberOfLines={1} style={{ color: '#7ef0b5', fontWeight: '800', fontSize: 1.8 * u }}>+{L.chipShort(gl[1])} · {lt}</Text>
-    </View>
+    </Pressable>
   );
 }
 // el sonu açıklamalarından sadece rakamlar: "El açamadı 202" → 202, "Yandan taşı açıldı (1×20) +20" → +20
@@ -746,6 +747,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
   const [tmpGifts, setTmpGifts] = useState({});     // bu oyunluk hediyeler
   const [giftFor, setGiftFor] = useState(null);     // hediye penceresi açık olan oyuncu
   const [infoFor, setInfoFor] = useState(null);     // profil penceresi açık olan oyuncu
+  const [ptOpen, setPtOpen] = useState(false);      // süre ödülleri listesi
   const [repFor, setRepFor] = useState(null);       // bildir (şikayet) penceresi
   const [social, setSocial] = useState(() => L.social());
   const [gcat, setGcat] = useState('kahve');
@@ -879,7 +881,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
   }, []);
 
   // pencere açıkken süre durur; süre dolunca otomatik oyna
-  useEffect(() => { CLK.paused = !!(giftFor !== null || infoFor !== null || repFor !== null || settle || handEnd || scoreOpen || setOpen || rulesOpen || menuOpen); }, [giftFor, infoFor, repFor, settle, handEnd, scoreOpen, setOpen, rulesOpen, menuOpen]);
+  useEffect(() => { CLK.paused = !!(ptOpen || giftFor !== null || infoFor !== null || repFor !== null || settle || handEnd || scoreOpen || setOpen || rulesOpen || menuOpen); }, [ptOpen, giftFor, infoFor, repFor, settle, handEnd, scoreOpen, setOpen, rulesOpen, menuOpen]);
   useEffect(() => {
     const id = setInterval(() => {
       const now = Date.now(), dt = now - (CLK.last || now); CLK.last = now;
@@ -1182,12 +1184,14 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
 
       {/* ---- üst şerit ---- */}
       <View style={[styles.top, { height: 8.2 * u, gap: 1.5 * u }]}>
-        <View style={styles.brand}>
-          <Text allowFontScaling={false} style={[styles.brandB, { fontSize: 6.4 * u }]}>101</Text>
-          <Text allowFontScaling={false} style={[styles.brandS, { fontSize: 3.6 * u, letterSpacing: 0.7 * u, marginLeft: 0.8 * u }]}>OKEY</Text>
-          <View style={{ marginLeft: 1.4 * u, alignSelf: 'center', gap: 0.5 * u, flexShrink: 0 }}>
-            {!L.MODE.offline ? <PtPill u={u} /> : null}
-          </View>
+        <View style={[styles.brand, { gap: 0.6 * u, alignItems: 'flex-start', flexDirection: 'column', justifyContent: 'center' }]}>
+          {(table.net ? NET.chips : !L.MODE.offline) ? (   // sol üst: çipim + süre ödülü (dokununca ödül listesi)
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 0.6 * u, paddingHorizontal: 1.2 * u, paddingVertical: 0.3 * u, borderRadius: 2 * u, backgroundColor: 'rgba(0,0,0,0.45)', borderWidth: 1, borderColor: 'rgba(255,201,60,0.45)' }}>
+              <Coin s={2.6 * u} />
+              <Text allowFontScaling={false} style={{ color: GOLD, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2.6 * u }}>{L.chipFmt(table.net ? (NET.chips || 0) : L.wallet().chips)}</Text>
+            </View>
+          ) : null}
+          {!L.MODE.offline && !table.net ? <PtPill u={u} onPress={() => setPtOpen(true)} /> : null}
         </View>
         <TopPlate u={u} g={g} bet={betFx} cur={giftOf(2)} onGift={() => setGiftFor(2)} onInfo={() => setInfoFor(2)} />
         <View style={[styles.topActions, { gap: 0.8 * u }]}>
@@ -1285,11 +1289,11 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
           ) : null}
           <View style={[styles.srow, { gap: 1.2 * u }]}>
             <BetTag u={u} fx={betFx} style={{ top: -4.4 * u, left: 6 * u, alignSelf: 'auto' }} />
-            <View style={[styles.meplate, { height: 6 * u, borderRadius: 3 * u, paddingLeft: 0.6 * u, paddingRight: 1.4 * u, gap: 0.9 * u, flexShrink: 1, minWidth: 0, overflow: 'hidden' }, g.turn === 0 && g.phase !== 'over' && styles.plateOn]}>
+            <Pressable onPress={() => setInfoFor(0)} style={[styles.meplate, { height: 6 * u, borderRadius: 3 * u, paddingLeft: 0.6 * u, paddingRight: 1.4 * u, gap: 0.9 * u, flexShrink: 1, minWidth: 0, overflow: 'hidden' }, g.turn === 0 && g.phase !== 'over' && styles.plateOn]}>
               <Avatar u={u} i={0} name={P.name} size={4.8} />
               <Text allowFontScaling={false} numberOfLines={1} style={[styles.nm, { fontSize: 2.4 * u, flexShrink: 1 }]}>{table.net ? P.name : L.wallet().name}</Text>
               {stateChips(u, P)}
-            </View>
+            </Pressable>
             <Pressable onPress={() => setGiftFor(0)} hitSlop={6} style={{ width: 9.6 * u, height: 9.6 * u, marginVertical: -1.8 * u, borderRadius: 1.6 * u, backgroundColor: 'rgba(0,0,0,0.3)', borderWidth: 1, borderStyle: 'dashed', borderColor: giftOf(0) ? 'rgba(255,255,255,0.16)' : 'rgba(255,187,51,0.55)', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
               {giftOf(0) ? <GiftIcon name={giftOf(0).em} size={9 * u} /> : (
                 <View style={{ alignItems: 'center' }}>
@@ -1423,9 +1427,61 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
       </Sheet>
 
       {/* oyuncu profili: masadaki oyuncunun adına/resmine dokununca */}
+      <Sheet visible={ptOpen}>
+        <Pressable style={styles.modalBg} onPress={() => setPtOpen(false)}>
+          <Pressable onPress={() => {}} style={[styles.modal, { width: '72%', maxHeight: '92%', borderRadius: 2.4 * u, padding: 2.2 * u }]}>
+            <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '900', fontSize: 3.6 * u, textAlign: 'center' }}>Oyun Süresi Ödülleri</Text>
+            <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.1 * u, textAlign: 'center', marginBottom: 1.2 * u }}>Masada oynadığın süre biriktikçe ödülleri sırayla kazanırsın. Şu ana kadar: {L.ptFmt(L.ptState().sec)}</Text>
+            <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap: 0.8 * u }}>
+              {L.PT_GOALS.map(([sec, amt], k) => {
+                const got = k < L.ptState().got, next = k === L.ptState().got;
+                return (
+                  <View key={k} style={{ width: '24%', flexGrow: 1, alignItems: 'center', paddingVertical: 0.8 * u, borderRadius: 1.2 * u, borderWidth: next ? 2 : 1, borderColor: next ? C.amber : 'rgba(255,255,255,0.12)', backgroundColor: got ? 'rgba(31,138,76,0.35)' : 'rgba(0,0,0,0.3)' }}>
+                    <Text allowFontScaling={false} style={{ color: got ? '#7ef0b5' : C.ink, fontWeight: '800', fontSize: 2.2 * u }}>{got ? '✓ ' : ''}{L.ptLabel(sec)}</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 0.5 * u }}><Coin s={2.2 * u} /><Text allowFontScaling={false} style={{ color: GOLD, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2.4 * u }}>{L.chipShort(amt)}</Text></View>
+                  </View>
+                );
+              })}
+            </ScrollView>
+            <Btn u={u} pri label="Tamam" style={{ marginTop: 1.4 * u }} onPress={() => setPtOpen(false)} />
+          </Pressable>
+        </Pressable>
+      </Sheet>
       <Sheet visible={infoFor !== null}>
         <Pressable style={styles.modalBg} onPress={() => setInfoFor(null)}>
-          {infoFor !== null ? (() => {
+          {infoFor === 0 ? (() => {   // kendi profilim
+            const w = L.wallet(), lv = L.levelInfo(w.st.xp), pct = w.st.games ? Math.round(w.st.wins * 100 / w.st.games) : 0;
+            const nm = table.net ? g.players[0].name : w.name;
+            const box = (k, v) => (
+              <View key={k} style={{ flex: 1, minWidth: 18 * u, alignItems: 'center', paddingVertical: u, borderRadius: 1.4 * u, backgroundColor: 'rgba(0,0,0,0.3)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' }}>
+                <Text allowFontScaling={false} style={{ color: '#ffe39a', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 3.6 * u }}>{v}</Text>
+                <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.2 * u, marginTop: 0.2 * u }}>{k}</Text>
+              </View>
+            );
+            return (
+              <Pressable onPress={() => {}} style={[styles.modal, { width: '70%', borderRadius: 2.4 * u, padding: 2.4 * u }]}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1.6 * u }}>
+                  <Avatar u={u} i={0} name={nm} size={9} />
+                  <View style={{ flex: 1 }}>
+                    <Text allowFontScaling={false} numberOfLines={1} style={{ color: C.ink, fontWeight: '900', fontSize: 4.2 * u }}>{nm}</Text>
+                    {!table.net ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: u, marginTop: 0.4 * u }}>
+                      <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.6 * u }}>Seviye {lv.lv}</Text>
+                      <View style={{ flex: 1, maxWidth: 24 * u, height: 1.2 * u, borderRadius: u, backgroundColor: 'rgba(255,255,255,0.12)', overflow: 'hidden' }}><View style={{ width: Math.round(lv.rest * 100 / lv.need) + '%', height: '100%', backgroundColor: C.amber }} /></View>
+                      <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2 * u }}>{lv.rest}/{lv.need} DP</Text>
+                    </View> : null}
+                  </View>
+                  {(table.net ? NET.chips : !L.MODE.offline) ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 0.6 * u }}><Coin s={3.4 * u} /><Text allowFontScaling={false} style={{ color: GOLD, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3.6 * u }}>{L.chipFmt(table.net ? (NET.chips || 0) : w.chips)}</Text></View> : null}
+                </View>
+                {!table.net ? <>
+                  <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '800', fontSize: 2.6 * u, letterSpacing: 0.3 * u, marginTop: 1.8 * u, marginBottom: 0.8 * u }}>İSTATİSTİKLER</Text>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: u }}>
+                    {box('Oyun', L.chipFmt(w.st.games))}{box('Kazanılan', L.chipFmt(w.st.wins))}{box('Kazanma', '%' + pct)}{box('En büyük kazanç', L.chipShort(w.st.best))}
+                  </View>
+                </> : null}
+                <Btn u={u} pri label="Kapat" style={{ marginTop: 2 * u }} onPress={() => setInfoFor(null)} />
+              </Pressable>
+            );
+          })() : infoFor !== null ? (() => {
             const i = infoFor, P = g.players[i], st = L.botStats(P.name), lv = botLv(P.name);
             const fr = social.friends.includes(P.name), bl = social.blocked.includes(P.name);
             const tog = key => { const n = L.toggleSocial(key, P.name); setSocial({ ...n }); toast(key === 'friends' ? (n.friends.includes(P.name) ? P.name + ' arkadaşlarına eklendi' : P.name + ' arkadaşlıktan çıkarıldı') : (n.blocked.includes(P.name) ? P.name + ' engellendi: hediyelerini ve mesajlarını görmeyeceksin' : P.name + ' oyuncusunun engeli kaldırıldı'), 'info'); };
