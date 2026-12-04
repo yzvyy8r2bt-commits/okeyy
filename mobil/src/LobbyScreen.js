@@ -280,7 +280,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         {L.SALONS.map((s, i) => {
           const ok = L.canEnter(s);
           return (
-            <Pressable key={s.id} onPress={() => enterSalon(i)} style={[{ flex: 1, alignItems: 'center' }, !ok && { opacity: 0.82 }]}>
+            <Pressable key={s.id} onPress={() => enterSalon(i)} style={[{ flex: 1, alignItems: 'center' }, !ok && { opacity: 0.5 }]}>
               <Image pointerEvents="none" source={DOKU.salon[i]} resizeMode="stretch" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} />
               <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ marginTop: '6%', color: '#fff', fontFamily: NUM_FONT, fontWeight: '800', fontSize: 4.2 * u, textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } }}>{s.name}</Text>
               <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: '#fff3d6', fontWeight: '700', fontSize: 1.8 * u, paddingHorizontal: 1.2 * u, textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } }}>— {s.sub} —</Text>
@@ -294,7 +294,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
                     <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ flexShrink: 1, color: '#fff', fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2.6 * u, textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } }}>{v}</Text>
                   </View>
                 ))}
-                <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[{ alignSelf: 'stretch', textAlign: 'center', fontWeight: '800', fontSize: 2 * u, paddingVertical: 0.6 * u, borderRadius: 2 * u, overflow: 'hidden', borderWidth: 0.2 * u },
+                <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[{ alignSelf: 'stretch', textAlign: 'center', fontWeight: '900', fontSize: 2.8 * u, paddingVertical: 1.1 * u, borderRadius: 2.4 * u, overflow: 'hidden', borderWidth: 0.3 * u },
                   ok ? { backgroundColor: '#f5a623', color: '#3a1d00', borderColor: '#ffe08a' } : { backgroundColor: 'rgba(0,0,0,0.55)', color: '#ffd27a', borderColor: 'rgba(255,255,255,0.15)' }]}>
                   {ok ? 'Masalara bak ›' : L.tooRich(s) ? 'Çipin bu salon için fazla' : 'Yetersiz çip'}
                 </Text>
@@ -496,8 +496,8 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       {top}
       {view === 'home' ? home : salonView}
       {msg ? (
-        <View pointerEvents="none" style={[styles.msg, { top: 9 * u, borderRadius: 1.4 * u, paddingVertical: u, paddingHorizontal: 2 * u }, msg.bad && { backgroundColor: '#7a1d22' }]}>
-          <Text allowFontScaling={false} style={{ color: '#fff', fontSize: 2.3 * u, fontWeight: '700', textAlign: 'center' }}>{msg.m}</Text>
+        <View pointerEvents="none" style={[styles.msg, { top: 9 * u, borderRadius: 2 * u, paddingVertical: 1.8 * u, paddingHorizontal: 3.2 * u, borderWidth: 0.3 * u, borderColor: 'rgba(255,255,255,0.35)' }, msg.bad && { backgroundColor: '#7a1d22' }]}>
+          <Text allowFontScaling={false} style={{ color: '#fff', fontSize: 3.4 * u, fontWeight: '800', textAlign: 'center' }}>{msg.m}</Text>
         </View>
       ) : null}
 
@@ -880,7 +880,7 @@ const styles = StyleSheet.create({
   bet: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.45)' },
   pgArrow: { backgroundColor: '#4a2a12', borderWidth: 2, borderColor: '#c9933f', alignItems: 'center', justifyContent: 'center' },
   pgTag: { position: 'absolute', alignSelf: 'center', left: '42%', right: '42%', alignItems: 'center', backgroundColor: 'rgba(10,4,24,0.75)' },
-  msg: { position: 'absolute', alignSelf: 'center', backgroundColor: '#2c1252', maxWidth: '70%' },
+  msg: { position: 'absolute', alignSelf: 'center', backgroundColor: '#2c1252', maxWidth: '80%' },
   modalBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' },
   modal: { backgroundColor: '#24104a', borderWidth: 1, borderColor: '#6b3fa8' },
   mrow: { flexDirection: 'row', justifyContent: 'center', gap: 10 },
