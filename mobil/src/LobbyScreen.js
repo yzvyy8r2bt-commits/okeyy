@@ -282,6 +282,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
           return (
             <Pressable key={s.id} onPress={() => enterSalon(i)} style={{ flex: 1, alignItems: 'center' }}>
               <Image pointerEvents="none" source={DOKU.salon[i]} resizeMode="stretch" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} />
+              {!ok ? <View pointerEvents="none" style={{ position: 'absolute', top: '1.5%', bottom: '1.5%', left: '3%', right: '3%', borderRadius: 3.4 * u, backgroundColor: 'rgba(10,5,2,0.55)' }} /> : null}
               <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ marginTop: '6%', color: '#fff', fontFamily: NUM_FONT, fontWeight: '800', fontSize: 4.2 * u, textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } }}>{s.name}</Text>
               <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: '#fff3d6', fontWeight: '700', fontSize: 1.8 * u, paddingHorizontal: 1.2 * u, textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } }}>— {s.sub} —</Text>
               <View style={{ position: 'absolute', top: '62.5%', bottom: '4%', left: '9%', right: '9%', justifyContent: 'space-between' }}>
@@ -299,7 +300,6 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
                   {ok ? 'Masalara bak ›' : L.tooRich(s) ? 'Çipin bu salon için fazla' : 'Yetersiz çip'}
                 </Text>
               </View>
-              {!ok ? <View pointerEvents="none" style={{ position: 'absolute', top: '1.5%', bottom: '1.5%', left: '3%', right: '3%', borderRadius: 3.4 * u, backgroundColor: 'rgba(10,5,2,0.55)' }} /> : null}
             </Pressable>
           );
         })}
