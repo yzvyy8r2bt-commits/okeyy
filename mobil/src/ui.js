@@ -39,11 +39,11 @@ export function Toggle({ u, label, desc, on, onPress, big }) {
   );
 }
 
-// seçilince renk: Katlamalı kırmızı, Yardımlı yeşil
+// seçilince renk: Katlamalı kırmızı, Yardımlı mavi
 export function tone(label) {
   const t = String(label || '').trim();
   if (t === 'Katlamalı' || t === 'Katlamalı 101') return { bg: '#b3261e', bd: '#ff8a80', fg: '#fff' };
-  if (t === 'Yardımlı') return { bg: '#1f8a4c', bd: '#7ef0b5', fg: '#fff' };
+  if (t === 'Yardımlı') return { bg: '#1f63c4', bd: '#8cc4ff', fg: '#fff' };
   return null;
 }
 export function Pick({ u, title, val, onPrev, onNext }) {
