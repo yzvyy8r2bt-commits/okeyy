@@ -763,14 +763,11 @@ function hProcessPairs(tileIds) {
   }
   let note = '';
   if (P.openKind !== 'cift') {
-    // seri açan bir turda en fazla 2 çift indirebilir
-    const room = 2 - (P.pairsThisTurn || 0);
-    if (room <= 0) return fail('Seri açan oyuncu bir turda en fazla 2 çift indirebilir. Sıra tekrar sana gelince 2 çift daha indirebilirsin.');
+    // seri açan, masada çift açan varken istediği kadar çift indirebilir (yandan alınan taşın çifti önce)
     if (P.sideTile && !P.sideUsed) {
       const k = pairs.findIndex(pr => pr.includes(P.sideTile));
       if (k > 0) pairs.unshift(pairs.splice(k, 1)[0]);
     }
-    if (pairs.length > room) { pairs = pairs.slice(0, room); note = ' (bir turda en fazla 2 çift)'; }
     P.pairsThisTurn = (P.pairsThisTurn || 0) + pairs.length;
   }
   addPairs(ME, pairs);

@@ -1184,7 +1184,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
 
       {/* ---- üst şerit ---- */}
       <View style={[styles.top, { height: 8.2 * u, gap: 1.5 * u }]}>
-        <View style={[styles.brand, { gap: 0.6 * u, alignItems: 'flex-start', flexDirection: 'column', justifyContent: 'center' }]}>
+        <View style={[styles.brand, { gap: 0.8 * u, alignItems: 'center', flexDirection: 'row' }]}>
           {(table.net ? NET.chips : !L.MODE.offline) ? (   // sol üst: çipim + süre ödülü (dokununca ödül listesi)
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 0.6 * u, paddingHorizontal: 1.2 * u, paddingVertical: 0.3 * u, borderRadius: 2 * u, backgroundColor: 'rgba(0,0,0,0.45)', borderWidth: 1, borderColor: 'rgba(255,201,60,0.45)' }}>
               <Coin s={2.6 * u} />
