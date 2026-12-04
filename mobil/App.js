@@ -655,7 +655,7 @@ function TableInfo({ u, g, bet }) {
   return (
     <View pointerEvents="none" onLayout={e => setH(e.nativeEvent.layout.height)} style={{ flex: 1, minHeight: 0, justifyContent: 'center', gap }}>
       {boxes.map(([t, red, green, mode, chip]) => (
-        <View key={t} style={{ height: bh, borderRadius: 0.9 * u, backgroundColor: red ? '#8e1f2c' : green ? '#17734a' : mode ? 'rgba(120,70,190,0.55)' : 'rgba(6,10,30,0.75)', borderWidth: 1, borderColor: red ? '#c0394a' : green ? '#3fd08c' : mode ? 'rgba(190,150,255,0.5)' : chip ? 'rgba(255,200,80,0.55)' : 'rgba(255,255,255,0.12)', flexDirection: 'row', gap: 0.4 * u, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 0.5 * u }}>
+        <View key={t} style={{ height: bh, borderRadius: 0.9 * u, backgroundColor: red ? '#8e1f2c' : green ? '#1f63c4' : mode ? 'rgba(120,70,190,0.55)' : 'rgba(6,10,30,0.75)', borderWidth: 1, borderColor: red ? '#c0394a' : green ? '#8cc4ff' : mode ? 'rgba(190,150,255,0.5)' : chip ? 'rgba(255,200,80,0.55)' : 'rgba(255,255,255,0.12)', flexDirection: 'row', gap: 0.4 * u, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 0.5 * u }}>
           {chip ? <Coin s={Math.min(2.2 * u, bh * 0.6)} /> : null}
           <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: chip ? '#ffe39a' : '#fff', fontFamily: NUM_FONT, fontWeight: '800', fontSize: Math.min(2.3 * u, bh * 0.62) }}>{t}</Text>
         </View>
