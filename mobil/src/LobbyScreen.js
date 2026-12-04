@@ -284,7 +284,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         {L.SALONS.map((s, i) => {
           const ok = L.canEnter(s);
           return (
-            <Pressable key={s.id} onPress={() => enterSalon(i)} style={[{ flex: 1, alignItems: 'center' }, !ok && { opacity: 0.6 }]}>
+            <Pressable key={s.id} onPress={() => enterSalon(i)} style={[{ flex: 1, alignItems: 'center' }, !ok && { opacity: 0.82 }]}>
               <Image pointerEvents="none" source={DOKU.salon[i]} resizeMode="stretch" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} />
               <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ marginTop: '6%', color: '#fff', fontFamily: NUM_FONT, fontWeight: '800', fontSize: 4.2 * u, textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } }}>{s.name}</Text>
               <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: '#fff3d6', fontWeight: '700', fontSize: 1.8 * u, paddingHorizontal: 1.2 * u, textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } }}>— {s.sub} —</Text>
