@@ -1429,22 +1429,31 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
       {/* oyuncu profili: masadaki oyuncunun adına/resmine dokununca */}
       <Sheet visible={ptOpen}>
         <Pressable style={styles.modalBg} onPress={() => setPtOpen(false)}>
-          <Pressable onPress={() => {}} style={[styles.modal, { width: '72%', maxHeight: '92%', borderRadius: 2.4 * u, padding: 2.2 * u }]}>
-            <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '900', fontSize: 3.6 * u, textAlign: 'center' }}>Oyun Süresi Ödülleri</Text>
-            <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.1 * u, textAlign: 'center', marginBottom: 1.2 * u }}>Masada oynadığın süre biriktikçe ödülleri sırayla kazanırsın. Şu ana kadar: {L.ptFmt(L.ptState().sec)}</Text>
-            <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap: 0.8 * u }}>
-              {L.PT_GOALS.map(([sec, amt], k) => {
-                const got = k < L.ptState().got, next = k === L.ptState().got;
-                return (
-                  <View key={k} style={{ width: '24%', flexGrow: 1, alignItems: 'center', paddingVertical: 0.8 * u, borderRadius: 1.2 * u, borderWidth: next ? 2 : 1, borderColor: next ? C.amber : 'rgba(255,255,255,0.12)', backgroundColor: got ? 'rgba(31,138,76,0.35)' : 'rgba(0,0,0,0.3)' }}>
-                    <Text allowFontScaling={false} style={{ color: got ? '#7ef0b5' : C.ink, fontWeight: '800', fontSize: 2.2 * u }}>{got ? '✓ ' : ''}{L.ptLabel(sec)}</Text>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 0.5 * u }}><Coin s={2.2 * u} /><Text allowFontScaling={false} style={{ color: GOLD, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2.4 * u }}>{L.chipShort(amt)}</Text></View>
+          {ptOpen ? (() => {
+            const pt = L.ptState(), gl = L.PT_GOALS[pt.got], ptPct = gl ? Math.min(100, Math.floor(pt.sec * 100 / gl[0])) : 0;
+            return (
+              <Pressable onPress={() => {}} style={[styles.modal, { width: '88%', maxHeight: '94%', borderRadius: 2.4 * u, padding: 2.4 * u }]}>
+                <Text allowFontScaling={false} style={{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 5 * u, letterSpacing: 0.2 * u }}>OYUN SÜRESİ ÖDÜLLERİ</Text>
+                <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.2 * u, marginTop: 0.4 * u }}>Toplam oyun süren: <Text style={{ color: C.amber, fontWeight: '800' }}>{L.ptFmt(pt.sec)}</Text>. Süre sadece masada oyun oynarken işler; oyun bitince durur, yeni oyunda kaldığı yerden devam eder. Son ödülden sonra hepsi en baştan yeniden başlar.{(pt.round || 1) > 1 ? ' (' + pt.round + '. tur)' : ''}</Text>
+                <ScrollView style={{ marginTop: 1.4 * u, flexGrow: 0 }}>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 0.8 * u }}>
+                    {L.PT_GOALS.map((gg, k) => {
+                      const done = k < pt.got, cur = k === pt.got, pc = cur ? ptPct : done ? 100 : 0;
+                      return (
+                        <View key={k} style={{ width: '49.4%', flexDirection: 'row', alignItems: 'center', gap: u, minHeight: 5.2 * u, paddingHorizontal: 1.2 * u, borderRadius: u, backgroundColor: 'rgba(0,0,0,0.3)', borderWidth: cur ? 0.4 * u : 0, borderColor: C.amber }}>
+                          <Text allowFontScaling={false} style={{ width: 13 * u, color: done ? C.muted : C.ink, fontWeight: '700', fontSize: 2.2 * u }}>{L.ptLabel(gg[0])}</Text>
+                          <View style={{ flex: 1, height: 1 * u, borderRadius: 9, backgroundColor: 'rgba(255,255,255,0.12)', overflow: 'hidden' }}><View style={{ width: pc + '%', height: '100%', backgroundColor: done ? '#b07a2a' : C.amber }} /></View>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', width: 10 * u, opacity: done ? 0.6 : 1 }}><Coin s={2.2 * u} /><Text allowFontScaling={false} style={{ color: C.ink, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2.1 * u }}>{L.chipShort(gg[1])}</Text></View>
+                          <Text allowFontScaling={false} style={{ width: 8 * u, textAlign: 'right', color: C.good, fontWeight: '700', fontSize: 1.8 * u }}>{done ? 'Alındı ✓' : cur ? pc + '%' : ''}</Text>
+                        </View>
+                      );
+                    })}
                   </View>
-                );
-              })}
-            </ScrollView>
-            <Btn u={u} pri label="Tamam" style={{ marginTop: 1.4 * u }} onPress={() => setPtOpen(false)} />
-          </Pressable>
+                </ScrollView>
+                <Btn u={u} pri label="Kapat" style={{ marginTop: 1.6 * u, minHeight: 7.4 * u }} onPress={() => setPtOpen(false)} />
+              </Pressable>
+            );
+          })() : null}
         </Pressable>
       </Sheet>
       <Sheet visible={infoFor !== null}>
