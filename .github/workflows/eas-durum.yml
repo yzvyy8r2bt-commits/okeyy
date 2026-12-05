@@ -27,4 +27,9 @@ jobs:
       - name: Android son paket
         run: |
           eas build:list --platform android --limit 2 --json --non-interactive > /tmp/a.json || true
-          node -e "require('/tmp/a.json').forEach(b=>console.log('ANDROID',b.buildProfile,b.status,b.appBuildVersion,JSON.stringify(b.error||null),(b.artifacts||{}).buildUrl||''))"
+          node -e "require('/tmp/a.json').forEach(b=>console.log('ANDROID',b.buildProfile,b.channel,b.runtimeVersion,b.appVersion,b.sdkVersion,b.createdAt,b.status,b.appBuildVersion,JSON.stringify(b.error||null),(b.artifacts||{}).buildUrl||''))"
+      - name: Guncellemeler
+        run: |
+          eas update:list --branch production --limit 3 --json --non-interactive > /tmp/u.json || true
+          node -e "const j=require('/tmp/u.json');(j.currentPage||j).slice(0,6).forEach(x=>console.log('GUNCELLEME',x.platform,x.runtimeVersion,x.message,x.createdAt))" || cat /tmp/u.json | head -c 2000
+          eas channel:view production --json --non-interactive | head -c 1500 || true
