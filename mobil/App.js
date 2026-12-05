@@ -374,11 +374,11 @@ function ActBtn({ u, label, sub, pri, disabled, onPress, arrow }) {
   const ink = pri ? (disabled ? '#5b4a3a' : C.amberInk) : C.ink;
   return (
     <Pressable disabled={disabled} onPress={onPress} style={({ pressed }) => ({
-      minHeight: (sub ? 9.4 : 7.6) * u, alignItems: 'center', justifyContent: 'center', paddingLeft: arrow ? 4.4 * u : 1.4 * u, paddingRight: 1.4 * u,
+      minHeight: (sub ? 9 : 7.4) * u, alignSelf: 'stretch', marginHorizontal: -0.6 * u, alignItems: 'center', justifyContent: 'center', paddingLeft: arrow ? 4.6 * u : 2.2 * u, paddingRight: 2.2 * u,
       opacity: disabled ? (pri ? 0.85 : 0.5) : pressed ? 0.85 : 1, transform: [{ translateY: pressed ? 1 : 0 }] })}>
-      <Skin src={src} cr={0.8} />
-      <Text allowFontScaling={false} numberOfLines={2} style={{ color: ink, fontWeight: '900', fontSize: 2.9 * u, lineHeight: 3.3 * u, textAlign: 'center', textShadowColor: pri ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.6)', textShadowRadius: 2, textShadowOffset: { width: 0, height: 1 } }}>{label}</Text>
-      {sub ? <Text allowFontScaling={false} numberOfLines={1} style={{ color: ink, fontWeight: '800', fontSize: 2.2 * u, opacity: 0.85 }}>{sub}</Text> : null}
+      <Skin src={src} cr={pri ? 0.5 : 0.8} />
+      <Text allowFontScaling={false} numberOfLines={2} style={{ color: ink, fontWeight: '900', fontSize: 3.3 * u, lineHeight: 3.7 * u, textAlign: 'center', textShadowColor: pri ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.6)', textShadowRadius: 2, textShadowOffset: { width: 0, height: 1 } }}>{label}</Text>
+      {sub ? <Text allowFontScaling={false} numberOfLines={1} style={{ color: ink, fontWeight: '900', fontSize: 2.4 * u, opacity: 0.9 }}>{sub}</Text> : null}
     </Pressable>
   );
 }
