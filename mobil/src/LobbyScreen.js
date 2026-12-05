@@ -6,6 +6,7 @@ import { C, Btn, Toggle, Coin, NUM_FONT, Sheet, tone, Skin, SlotBox, ArrowBtn, s
 import * as L from './lobby';
 import { FEATURES } from './config';
 import { DOKU, GOREV } from './media';
+import * as ST from './store';
 
 const GOLD = '#ffe39a';
 const pfB = u => ({ color: C.ink, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2.8 * u });
@@ -151,6 +152,14 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   const [msg, setMsg] = useState(null);
   const [gift, setGift] = useState(false);
   const [ptOpen, setPtOpen] = useState(false);
+  // çip mağazası
+  const [shop, setShop] = useState(false);
+  const [fiyat, setFiyat] = useState({});
+  const [alim, setAlim] = useState(null);   // satın alınan paket (bekleniyor)
+  useEffect(() => ST.sonucDinle(r => { setAlim(null); re(); if (r && !r.iptal && r.msg) say(r.msg, !r.ok); }), []);
+  useEffect(() => { ST.magazaBaslat().catch(() => {}); }, []);   // yarım kalmış satın almaları tamamla
+  useEffect(() => { if (shop) ST.fiyatlariAl().then(f => setFiyat({ ...f })).catch(() => {}); }, [shop]);
+  const buy = async (pk) => { setAlim(pk.id); const r = await ST.satinAl(pk.id); if (!r.ok) { setAlim(null); say(r.msg, true); } };
   const [adOpen, setAdOpen] = useState(false);
   const [adPlay, setAdPlay] = useState(null);   // deneme reklamı: kalan saniye
   const [prof, setProf] = useState(false);
@@ -261,10 +270,11 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
             <View style={{ height: 0.7 * u, borderRadius: 9, backgroundColor: 'rgba(255,255,255,0.15)', overflow: 'hidden' }}><View style={{ width: ptPct + '%', height: '100%', backgroundColor: C.good }} /></View>
           </View>
         </Pressable>
-        <View style={[styles.chips, { borderRadius: 3 * u, paddingVertical: u, paddingHorizontal: 1.6 * u }]}>
+        <Pressable onPress={() => setShop(true)} style={({ pressed }) => [styles.chips, { borderRadius: 3 * u, paddingVertical: u, paddingLeft: 1.6 * u, paddingRight: 0.8 * u }, pressed && { opacity: 0.85 }]}>
           <Coin s={3 * u} />
           <Text allowFontScaling={false} style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3 * u, color: GOLD }}>{L.chipFmt(w.chips)}</Text>
-        </View>
+          <View style={{ width: 3.6 * u, height: 3.6 * u, borderRadius: 2 * u, marginLeft: 0.6 * u, backgroundColor: '#2fa864', borderWidth: 0.3 * u, borderColor: '#bff5cf', alignItems: 'center', justifyContent: 'center' }}><Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 2.8 * u, lineHeight: 3.2 * u }}>+</Text></View>
+        </Pressable>
         <Btn u={u} wood sm icon={DOKU.ik.hediye} pri={L.giftReady()} label={L.giftReady() ? 'Günlük Hediye · ' + L.nextGiftDay() + '. gün' : 'Hediye Alındı'} onPress={() => setGift(true)} />
         </>}
         <Btn u={u} wood sm icon={DOKU.ik.ayar} label="Ayarlar" onPress={openSettings} />
@@ -662,6 +672,31 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
           <Btn u={u} pri label="Çıkış Yap" onPress={() => { setLogoutAsk(false); setTimeout(() => onLogout && onLogout(), 400); }} />
           <Btn u={u} label="Vazgeç" onPress={() => setLogoutAsk(false)} />
         </View>
+      </Dlg>
+
+      {/* çip mağazası */}
+      <Dlg u={u} visible={shop} wide>
+        <Text allowFontScaling={false} style={{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 5 * u, letterSpacing: 0.2 * u, textAlign: 'center' }}>ÇİP MAĞAZASI</Text>
+        <Text allowFontScaling={false} style={{ color: '#f3dcb0', fontSize: 2.2 * u, textAlign: 'center', marginTop: 0.2 * u }}>Çipin: <Text style={{ color: GOLD, fontWeight: '900' }}>{L.chipFmt(w.chips)}</Text>{ST.magazaVar() ? '' : '  ·  Çip satın alma yeni sürümle gelecek'}</Text>
+        <ScrollView style={{ marginTop: 1.4 * u, flexGrow: 0 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 1.4 * u }}>
+            {ST.PAKETLER.map((pk, k) => (
+              <Pressable key={pk.id} disabled={!!alim} onPress={() => buy(pk)} style={({ pressed }) => [{ width: 24 * u, alignItems: 'center', paddingTop: 1.6 * u, paddingBottom: 1.4 * u }, pressed && { transform: [{ scale: 0.96 }] }, alim && alim !== pk.id && { opacity: 0.5 }]}>
+                <Frame9 src={k === 4 || k === 6 ? DOKU.kartsec : DOKU.kart} k={2.6 * u} />
+                {pk.etiket ? <View style={{ position: 'absolute', top: -1.2 * u, paddingHorizontal: 1.2 * u, paddingVertical: 0.3 * u, borderRadius: u, backgroundColor: '#c0392b', borderWidth: 0.25 * u, borderColor: '#ffd36b' }}><Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 1.7 * u }}>{pk.etiket}</Text></View> : null}
+                <Image source={DOKU.sus.cip} resizeMode="contain" style={{ width: (9 + k * 1.1) * u, height: (8 + k * 0.6) * u, marginTop: 0.4 * u }} />
+                <Text allowFontScaling={false} style={{ color: GOLD, fontFamily: NUM_FONT, fontWeight: '900', fontSize: 3.4 * u, marginTop: 0.4 * u }}>{L.chipShort(pk.cip)}</Text>
+                <Text allowFontScaling={false} style={{ color: '#f3dcb0', fontSize: 1.8 * u, marginTop: -0.2 * u }}>çip</Text>
+                <View style={{ marginTop: 0.8 * u, height: 5 * u, minWidth: 17 * u, paddingHorizontal: 2 * u, alignItems: 'center', justifyContent: 'center' }}>
+                  <Skin src={DOKU.btn.tur} />
+                  <Text allowFontScaling={false} style={{ color: '#3a1d00', fontWeight: '900', fontSize: 2.6 * u }}>{alim === pk.id ? 'Bekleniyor…' : (fiyat[pk.id] || pk.fiyat)}</Text>
+                </View>
+              </Pressable>
+            ))}
+          </View>
+        </ScrollView>
+        <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 1.7 * u, textAlign: 'center', marginTop: 1 * u }}>Çipler sadece oyun içinde kullanılır; gerçek paraya çevrilemez.</Text>
+        <Btn u={u} pri label="Kapat" style={{ marginTop: 1.2 * u, minHeight: 7 * u }} onPress={() => setShop(false)} />
       </Dlg>
 
       {/* oyun süresi ödülleri */}

@@ -55,7 +55,8 @@
           "resizeMode": "contain",
           "backgroundColor": "#1a0c06"
         }
-      ]
+      ],
+      "expo-iap"
     ],
     "extra": {
       "eas": {

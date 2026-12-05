@@ -1,0 +1,102 @@
+// Çip satın alma (App Store / Google Play). Satın alma sunucuda doğrulanır, sonra çip eklenir.
+// Not: eski sürümlerde (bu özellikten önce yapılmış paketlerde) mağaza modülü yoktur;
+// o zaman hiçbir şey çökmeden "yeni sürümle gelecek" denir.
+import { Platform } from 'react-native';
+import { SB_URL } from './net';
+import { wallet, saveWallet, chipFmt } from './lobby';
+
+export const PAKETLER = [
+  { id: 'cip_50bin', cip: 50_000, fiyat: '39 ₺' },
+  { id: 'cip_250bin', cip: 250_000, fiyat: '89 ₺' },
+  { id: 'cip_500bin', cip: 500_000, fiyat: '169 ₺' },
+  { id: 'cip_1_5mn', cip: 1_500_000, fiyat: '349 ₺' },
+  { id: 'cip_5mn', cip: 5_000_000, fiyat: '719 ₺', etiket: 'Popüler' },
+  { id: 'cip_25mn', cip: 25_000_000, fiyat: '1.499 ₺' },
+  { id: 'cip_100mn', cip: 100_000_000, fiyat: '2.500 ₺', etiket: 'En avantajlı' },
+];
+
+let IAP = null;
+function mod() {
+  if (IAP !== null) return IAP || null;
+  try {
+    if (Platform.OS === 'web') throw new Error('web');
+    const { requireOptionalNativeModule } = require('expo-modules-core');
+    if (!requireOptionalNativeModule('ExpoIap')) throw new Error('modül yok');
+    IAP = require('expo-iap');
+  } catch (e) { IAP = false; }
+  return IAP || null;
+}
+export const magazaVar = () => !!mod();
+
+const S = { bagli: false, fiyat: {}, dinle: null, cb: null, isliyor: new Set() };
+
+// sunucuya makbuzu göster, onaylanırsa çipi ekle (aynı satın alma iki kez eklenmez)
+async function isle(p) {
+  const key = p.id || p.purchaseToken;
+  if (!key || S.isliyor.has(key)) return;
+  S.isliyor.add(key);
+  try {
+    const w = wallet();
+    const body = Platform.OS === 'ios'
+      ? { platform: 'ios', token: p.purchaseToken, cihaz: w.name }
+      : { platform: 'android', data: p.dataAndroid, imza: p.signatureAndroid, cihaz: w.name };
+    const r = await fetch(SB_URL + '/functions/v1/satin-al', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    if (j.ok) {
+      if (!w.iap) w.iap = [];
+      let eklendi = 0;
+      if (!w.iap.includes(j.id)) { w.iap.push(j.id); w.chips = Math.round(w.chips + j.cip); eklendi = j.cip; saveWallet(); }
+      await mod().finishTransaction({ purchase: p, isConsumable: true }).catch(() => {});
+      S.cb && S.cb({ ok: true, cip: eklendi, msg: eklendi ? '+' + chipFmt(eklendi) + ' çip hesabına eklendi' : 'Bu satın alma zaten eklenmiş' });
+    } else if (j.msg === 'Bu satın alma daha önce kullanılmış') {
+      await mod().finishTransaction({ purchase: p, isConsumable: true }).catch(() => {});
+      S.cb && S.cb({ ok: false, msg: j.msg });
+    } else {
+      // doğrulanamadı: işlemi kapatma, oyun bir dahaki açılışta tekrar dener
+      S.cb && S.cb({ ok: false, msg: 'Satın alma doğrulanamadı, oyun tekrar deneyecek.' });
+    }
+  } catch (e) {
+    S.cb && S.cb({ ok: false, msg: 'Bağlantı yok, satın alma bir sonraki açılışta eklenecek.' });
+  } finally { S.isliyor.delete(key); }
+}
+
+// oyun açılınca bir kez: mağazaya bağlan, yarım kalmış satın almaları tamamla
+export async function magazaBaslat() {
+  const M = mod();
+  if (!M || S.bagli) return S.bagli;
+  try {
+    await M.initConnection();
+    S.bagli = true;
+    S.dinle = [
+      M.purchaseUpdatedListener(p => { isle(p); }),
+      M.purchaseErrorListener(e => { if (S.cb && e && e.code !== 'user-cancelled' && e.code !== 'E_USER_CANCELLED') S.cb({ ok: false, msg: 'Satın alma tamamlanamadı.' }); else S.cb && S.cb({ ok: false, iptal: true }); }),
+    ];
+    try { const ps = await M.getAvailablePurchases(); (ps || []).forEach(isle); } catch (e) { /* yok */ }
+  } catch (e) { S.bagli = false; }
+  return S.bagli;
+}
+
+// mağazadaki gerçek fiyatlar (yerel para birimiyle)
+export async function fiyatlariAl() {
+  const M = mod();
+  if (!M || !(await magazaBaslat())) return {};
+  try {
+    const ps = await M.fetchProducts({ skus: PAKETLER.map(p => p.id), type: 'in-app' });
+    (ps || []).forEach(p => { S.fiyat[p.id] = p.displayPrice || p.localizedPrice || ''; });
+  } catch (e) { /* ağ yok */ }
+  return S.fiyat;
+}
+
+export function sonucDinle(cb) { S.cb = cb; return () => { if (S.cb === cb) S.cb = null; }; }
+
+export async function satinAl(id) {
+  const M = mod();
+  if (!M) return { ok: false, msg: 'Çip satın alma yeni sürümle gelecek. Mağazadan oyunu güncelle.' };
+  if (!(await magazaBaslat())) return { ok: false, msg: 'Mağazaya bağlanılamadı.' };
+  if (!S.fiyat[id]) await fiyatlariAl();
+  if (!S.fiyat[id]) return { ok: false, msg: 'Bu paket şu an satışta değil.' };
+  try {
+    await M.requestPurchase({ request: { apple: { sku: id, quantity: 1 }, google: { skus: [id] } }, type: 'in-app' });
+    return { ok: true, bekle: true };
+  } catch (e) { return { ok: false, msg: 'Satın alma başlatılamadı.' }; }
+}
