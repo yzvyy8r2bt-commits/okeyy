@@ -142,6 +142,23 @@ function autoPlay(say) {
   } finally { CLK.busy = false; CLK.cKey = null; }
 }
 // saat çipi: kendi zamanlayıcısıyla yenilenir, masayı yeniden çizdirmez
+// sırası gelen oyuncunun plakası süre çubuğu gibi dolar ve süre azaldıkça boşalır (yeşil → sarı → kırmızı)
+function TimeFill({ u, who, vertical, r }) {
+  const [p, setP] = useState(() => { const c = clockState(who); return c ? c.p : 0; });
+  useEffect(() => {
+    const id = setInterval(() => { const c = clockState(who); setP(c ? c.p : 0); }, 120);
+    return () => clearInterval(id);
+  }, [who]);
+  if (!p) return null;
+  const col = p > 0.5 ? '#2fbf5b' : p > 0.25 ? '#f2b705' : '#e5402a';
+  const size = (p * 100) + '%';
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: r, overflow: 'hidden' }}>
+      <View style={[{ position: 'absolute', backgroundColor: col, opacity: 0.55 }, vertical ? { left: 0, right: 0, bottom: 0, height: size } : { top: 0, bottom: 0, left: 0, width: size }]} />
+      <View style={[{ position: 'absolute', backgroundColor: '#fff', opacity: 0.35 }, vertical ? { left: 0, right: 0, bottom: size, height: 0.35 * u, marginBottom: -0.35 * u } : { top: 0, bottom: 0, left: size, width: 0.35 * u, marginLeft: -0.35 * u }]} />
+    </View>
+  );
+}
 function ClockPill({ u, who, style }) {
   const [st, setSt] = useState(() => clockState(who));
   useEffect(() => {
@@ -390,6 +407,7 @@ function SidePlate({ u, i, g, cur, onGift, onInfo, bet }) {
     <BetTag u={u} fx={bet} style={{ top: -2 * u }} />
     <View style={[styles.plate, { borderRadius: 2 * u, padding: 1.4 * u, gap: 0.8 * u }, active && styles.plateOn]}>
       <Frame9 src={DOKU.deri} k={3 * u} />
+      {active ? <TimeFill u={u} who="bot" vertical r={2 * u} /> : null}
       <Pressable onPress={onInfo} hitSlop={6} style={{ alignItems: 'center', gap: 0.8 * u, alignSelf: 'stretch' }}>
         <Avatar u={u} i={i} name={P.name} size={6.4} />
         <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.nm, { fontSize: 3 * u }]}>{P.name}</Text>
@@ -407,6 +425,7 @@ function TopPlate({ u, g, cur, onGift, onInfo, bet }) {
   return (
     <View style={[styles.plate, styles.plateTop, { height: 9 * u, borderRadius: 2.2 * u, paddingHorizontal: 1.8 * u, gap: 1.6 * u, marginTop: 0.4 * u }, active && styles.plateOn]}>
       <Frame9 src={DOKU.deri} k={3 * u} />
+      {active ? <TimeFill u={u} who="bot" r={2.2 * u} /> : null}
       <BetTag u={u} fx={bet} style={{ top: 1.6 * u }} />
       <Pressable onPress={onInfo} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 1.4 * u, flexShrink: 1 }}>
         <Avatar u={u} i={2} name={P.name} size={7.6} />
@@ -1293,6 +1312,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
             <BetTag u={u} fx={betFx} style={{ top: -4.4 * u, left: 6 * u, alignSelf: 'auto' }} />
             <Pressable onPress={() => setInfoFor(0)} style={[styles.meplate, { height: 6 * u, borderRadius: 3 * u, paddingLeft: 0.6 * u, paddingRight: 1.4 * u, gap: 0.9 * u, flexShrink: 1, minWidth: 0, overflow: 'hidden' }, g.turn === 0 && g.phase !== 'over' && styles.plateOn]}>
               <Skin src={DOKU.bilgi} />
+              {g.turn === 0 && g.phase !== 'over' ? <TimeFill u={u} who="me" r={3 * u} /> : null}
               <Avatar u={u} i={0} name={P.name} size={4.8} />
               <Text allowFontScaling={false} numberOfLines={1} style={[styles.nm, { fontSize: 2.4 * u, flexShrink: 1 }]}>{table.net ? P.name : L.wallet().name}</Text>
               {stateChips(u, P)}
