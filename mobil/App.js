@@ -653,11 +653,11 @@ function TableInfo({ u, g, bet }) {
   const gap = 0.5 * u;
   const bh = h ? Math.max(1.8 * u, Math.min(3.4 * u, (h - gap * (boxes.length - 1)) / boxes.length)) : 3.4 * u;
   return (
-    <View pointerEvents="none" onLayout={e => { setH(e.nativeEvent.layout.height); setCw(e.nativeEvent.layout.width); }} style={{ flex: 1, minHeight: boxes.length * 2.7 * u + gap * (boxes.length - 1), justifyContent: 'center', gap }}>
+    <View pointerEvents="none" onLayout={e => { setH(e.nativeEvent.layout.height); setCw(e.nativeEvent.layout.width); }} style={{ flex: 1, minHeight: boxes.length * 3.2 * u + gap * (boxes.length - 1), justifyContent: 'center', gap }}>
       {boxes.map(([t, red, green, mode, chip], k) => (
         <View key={t} style={{ height: bh, alignSelf: 'stretch', borderRadius: 0.9 * u, backgroundColor: red ? '#8e1f2c' : green ? '#1f63c4' : mode ? 'rgba(120,70,190,0.55)' : 'rgba(6,10,30,0.75)', borderWidth: 1, borderColor: red ? '#c0394a' : green ? '#8cc4ff' : mode ? 'rgba(190,150,255,0.5)' : chip ? 'rgba(255,200,80,0.55)' : 'rgba(255,255,255,0.12)', flexDirection: 'row', gap: 0.4 * u, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 0.5 * u }}>
           {chip ? <Coin s={Math.min(2.2 * u, bh * 0.6)} /> : null}
-          <Text allowFontScaling={false} numberOfLines={1} style={{ color: chip ? '#ffe39a' : '#fff', fontFamily: NUM_FONT, fontWeight: '800', fontSize: Math.max(1.3 * u, Math.min(2.3 * u, bh * 0.62, cw ? (cw - 1.2 * u - (chip ? 2.6 * u : 0)) / (t.length * 0.6) : 2.3 * u)) }}>{t}</Text>
+          <Text allowFontScaling={false} numberOfLines={1} style={{ color: chip ? '#ffe39a' : '#fff', fontFamily: NUM_FONT, fontWeight: '800', fontSize: Math.max(1.3 * u, Math.min(2.3 * u, bh * 0.66, cw ? (cw - 1.2 * u - (chip ? 2.6 * u : 0)) / (t.length * 0.74) : 2.3 * u)) }}>{t}</Text>
         </View>
       ))}
     </View>
@@ -899,7 +899,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
   const u = Math.min(Hh / 100, (W - ins.left - ins.right) / 188);
   // orta sütun: masa bilgisi kutularına yer ayır, gösterge/deste taşı kalan yere sığsın
   const infoN = 4 + (table && !L.MODE.offline && table.bet ? 1 : 0);
-  const cth = midH ? Math.max(6.5 * u, Math.min(11 * u, (midH - (infoN * 2.7 * u + (infoN - 1) * 0.5 * u) - 2 * 4.9 * u - 1.6 * u) / 2)) : 11 * u;
+  const cth = midH ? Math.max(6.5 * u, Math.min(11 * u, (midH - (infoN * 3.2 * u + (infoN - 1) * 0.5 * u) - 2 * 4.9 * u - 1.6 * u) / 2)) : 11 * u;
   const pad = { t: u + ins.top, r: 1.6 * u + ins.right, b: 1.4 * u + ins.bottom * 0.3, l: 1.6 * u + ins.left };
   const rackW = W - pad.l - pad.r - 35 * u;
   const geom = useMemo(() => rackGeom(rackW, u), [rackW, u]);
