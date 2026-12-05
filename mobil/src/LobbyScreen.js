@@ -264,10 +264,10 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         ) : <>
         {FEATURES.ads ? <Btn u={u} wood sm label={adBtn.label} disabled={adBtn.dis} onPress={() => setAdOpen(true)} style={{ paddingHorizontal: 1.4 * u }} /> : null}
         <Pressable onPress={() => setPtOpen(true)} style={({ pressed }) => [styles.ptBtn, { minHeight: 6.6 * u, borderRadius: 1.6 * u, paddingHorizontal: 1.2 * u, gap: 0.8 * u }, pressed && { opacity: 0.85 }]}>
-          <Image source={DOKU.ik.kronometre} resizeMode="contain" style={{ width: 3.6 * u, height: 3.6 * u }} />
-          <View style={{ gap: 0.4 * u }}>
-            <Text allowFontScaling={false} style={{ color: C.ink, fontWeight: '700', fontSize: 1.6 * u }}>{ptG ? L.ptLabel(ptG[0]) + ' → +' + L.chipShort(ptG[1]) : 'Hepsi alındı'}</Text>
-            <View style={{ height: 0.7 * u, borderRadius: 9, backgroundColor: 'rgba(255,255,255,0.15)', overflow: 'hidden' }}><View style={{ width: ptPct + '%', height: '100%', backgroundColor: C.good }} /></View>
+          <Image source={DOKU.ik.kronometre} resizeMode="contain" style={{ width: 4.2 * u, height: 4.2 * u }} />
+          <View style={{ gap: 0.5 * u }}>
+            <Text allowFontScaling={false} style={{ color: '#fff3dc', fontWeight: '900', fontSize: 2.3 * u }}>{ptG ? L.ptLabel(ptG[0]) + ' → +' + L.chipShort(ptG[1]) : 'Hepsi alındı'}</Text>
+            <View style={{ height: 0.9 * u, borderRadius: 9, backgroundColor: 'rgba(255,255,255,0.15)', overflow: 'hidden' }}><View style={{ width: ptPct + '%', height: '100%', backgroundColor: C.good }} /></View>
           </View>
         </Pressable>
         <Pressable disabled={!ST.magazaVar()} onPress={() => setShop(true)} style={({ pressed }) => [styles.chips, { borderRadius: 3 * u, paddingVertical: u, paddingLeft: 1.6 * u, paddingRight: ST.magazaVar() ? 0.8 * u : 1.6 * u }, pressed && { opacity: 0.85 }]}>
@@ -306,7 +306,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
                 ))}
                 <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[{ alignSelf: 'stretch', textAlign: 'center', fontWeight: '900', fontSize: 2.8 * u, paddingVertical: 1.1 * u, borderRadius: 2.4 * u, overflow: 'hidden', borderWidth: 0.3 * u },
                   ok ? { backgroundColor: '#f5a623', color: '#3a1d00', borderColor: '#ffe08a' } : { backgroundColor: 'rgba(0,0,0,0.55)', color: '#ffd27a', borderColor: 'rgba(255,255,255,0.15)' }]}>
-                  {ok ? 'Masalara bak ›' : L.tooRich(s) ? 'Çipin bu salon için fazla' : 'Yetersiz çip'}
+                  {ok ? 'Masalara bak ›' : L.tooRich(s) ? 'Çipin çok fazla' : 'Yetersiz çip'}
                 </Text>
               </View>
             </Pressable>
