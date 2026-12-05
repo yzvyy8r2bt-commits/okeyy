@@ -17,47 +17,51 @@ export const cyc = (arr, v, d) => { const i = arr.indexOf(v); return arr[(i + d 
 const R = v => PixelRatio.roundToNearestPixel(v);
 const OV = 1;
 export function Skin({ src, style, cr = 0.55 }) {
-  const [h, setH] = React.useState(0);   // uçların genişliği yüksekliğe göre (resim oranı cr)
-  const cw = R(h * cr);
+  const [sz, setSz] = React.useState(null);   // uçların genişliği yüksekliğe göre (resim oranı cr)
+  const W = sz ? sz.w : 0, h = sz ? sz.h : 0, cw = R(h * cr);
   return (
-    <View pointerEvents="none" onLayout={e => setH(e.nativeEvent.layout.height)} style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }, style]}>
+    <View pointerEvents="none" onLayout={e => setSz({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }, style]}>
       {h ? <>
-        <Image source={src[1]} resizeMode="stretch" style={{ position: 'absolute', top: 0, bottom: 0, left: cw - OV, right: cw - OV }} />
-        <Image source={src[0]} resizeMode="stretch" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: cw }} />
-        <Image source={src[2]} resizeMode="stretch" style={{ position: 'absolute', top: 0, bottom: 0, right: 0, width: cw }} />
+        <Image source={src[1]} resizeMode="stretch" style={{ position: 'absolute', top: 0, left: cw - OV, width: Math.max(0, W - 2 * cw + 2 * OV), height: h }} />
+        <Image source={src[0]} resizeMode="stretch" style={{ position: 'absolute', top: 0, left: 0, width: cw, height: h }} />
+        <Image source={src[2]} resizeMode="stretch" style={{ position: 'absolute', top: 0, left: W - cw, width: cw, height: h }} />
       </> : null}
     </View>
   );
 }
 // dikey üç parça: üst ve alt uç genişliğe göre ölçeklenir, orta esner (Çift Diz / Seri Diz)
 export function VSkin({ src, style, tr = 167 / 180, br = 83 / 180 }) {
-  const [w, setW] = React.useState(0);
+  const [sz, setSz] = React.useState(null);
+  const w = sz ? sz.w : 0, H = sz ? sz.h : 0, t = R(w * tr), b = R(w * br);
   return (
-    <View pointerEvents="none" onLayout={e => setW(e.nativeEvent.layout.width)} style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }, style]}>
+    <View pointerEvents="none" onLayout={e => setSz({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }, style]}>
       {w ? <>
-        <Image source={src[1]} resizeMode="stretch" style={{ position: 'absolute', left: 0, right: 0, top: R(w * tr) - OV, bottom: R(w * br) - OV }} />
-        <Image source={src[0]} resizeMode="stretch" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: R(w * tr) }} />
-        <Image source={src[2]} resizeMode="stretch" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: R(w * br) }} />
+        <Image source={src[1]} resizeMode="stretch" style={{ position: 'absolute', left: 0, width: w, top: t - OV, height: Math.max(0, H - t - b + 2 * OV) }} />
+        <Image source={src[0]} resizeMode="stretch" style={{ position: 'absolute', left: 0, width: w, top: 0, height: t }} />
+        <Image source={src[2]} resizeMode="stretch" style={{ position: 'absolute', left: 0, width: w, top: H - b, height: b }} />
       </> : null}
     </View>
   );
 }
 // dokuz parçalı çerçeve: köşeler sabit (k), kenarlar ve orta esner — her boyutta bozulmadan
 export function Frame9({ src, k: k0, style }) {
-  const k = R(k0);
+  const [sz, setSz] = React.useState(null);
+  const k = R(k0), m = k - OV;
+  const W = sz ? sz.w : 0, H = sz ? sz.h : 0, iw = Math.max(0, W - 2 * m), ih = Math.max(0, H - 2 * m);
   const I = (s, st) => <Image source={s} resizeMode="stretch" style={[{ position: 'absolute' }, st]} />;
-  const m = k - OV;
   return (
-    <View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }, style]}>
-      {I(src.c, { top: m, bottom: m, left: m, right: m })}
-      {I(src.t, { top: 0, height: k, left: m, right: m })}
-      {I(src.b, { bottom: 0, height: k, left: m, right: m })}
-      {I(src.l, { left: 0, width: k, top: m, bottom: m })}
-      {I(src.r, { right: 0, width: k, top: m, bottom: m })}
-      {I(src.tl, { top: 0, left: 0, width: k, height: k })}
-      {I(src.tr, { top: 0, right: 0, width: k, height: k })}
-      {I(src.bl, { bottom: 0, left: 0, width: k, height: k })}
-      {I(src.br, { bottom: 0, right: 0, width: k, height: k })}
+    <View pointerEvents="none" onLayout={e => setSz({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }, style]}>
+      {sz ? <>
+        {I(src.c, { top: m, left: m, width: iw, height: ih })}
+        {I(src.t, { top: 0, left: m, width: iw, height: k })}
+        {I(src.b, { top: H - k, left: m, width: iw, height: k })}
+        {I(src.l, { top: m, left: 0, width: k, height: ih })}
+        {I(src.r, { top: m, left: W - k, width: k, height: ih })}
+        {I(src.tl, { top: 0, left: 0, width: k, height: k })}
+        {I(src.tr, { top: 0, left: W - k, width: k, height: k })}
+        {I(src.bl, { top: H - k, left: 0, width: k, height: k })}
+        {I(src.br, { top: H - k, left: W - k, width: k, height: k })}
+      </> : null}
     </View>
   );
 }
