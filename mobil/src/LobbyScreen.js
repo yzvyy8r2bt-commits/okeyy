@@ -270,10 +270,10 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
             <View style={{ height: 0.7 * u, borderRadius: 9, backgroundColor: 'rgba(255,255,255,0.15)', overflow: 'hidden' }}><View style={{ width: ptPct + '%', height: '100%', backgroundColor: C.good }} /></View>
           </View>
         </Pressable>
-        <Pressable onPress={() => setShop(true)} style={({ pressed }) => [styles.chips, { borderRadius: 3 * u, paddingVertical: u, paddingLeft: 1.6 * u, paddingRight: 0.8 * u }, pressed && { opacity: 0.85 }]}>
+        <Pressable disabled={!ST.magazaVar()} onPress={() => setShop(true)} style={({ pressed }) => [styles.chips, { borderRadius: 3 * u, paddingVertical: u, paddingLeft: 1.6 * u, paddingRight: ST.magazaVar() ? 0.8 * u : 1.6 * u }, pressed && { opacity: 0.85 }]}>
           <Coin s={3 * u} />
           <Text allowFontScaling={false} style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3 * u, color: GOLD }}>{L.chipFmt(w.chips)}</Text>
-          <View style={{ width: 3.6 * u, height: 3.6 * u, borderRadius: 2 * u, marginLeft: 0.6 * u, backgroundColor: '#2fa864', borderWidth: 0.3 * u, borderColor: '#bff5cf', alignItems: 'center', justifyContent: 'center' }}><Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 2.8 * u, lineHeight: 3.2 * u }}>+</Text></View>
+          {ST.magazaVar() ? <View style={{ width: 3.6 * u, height: 3.6 * u, borderRadius: 2 * u, marginLeft: 0.6 * u, backgroundColor: '#2fa864', borderWidth: 0.3 * u, borderColor: '#bff5cf', alignItems: 'center', justifyContent: 'center' }}><Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 2.8 * u, lineHeight: 3.2 * u }}>+</Text></View> : null}
         </Pressable>
         <Btn u={u} wood sm icon={DOKU.ik.hediye} pri={L.giftReady()} label={L.giftReady() ? 'Günlük Hediye · ' + L.nextGiftDay() + '. gün' : 'Hediye Alındı'} onPress={() => setGift(true)} />
         </>}
@@ -679,7 +679,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         <Text allowFontScaling={false} style={{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 5 * u, letterSpacing: 0.2 * u, textAlign: 'center' }}>ÇİP MAĞAZASI</Text>
         <Text allowFontScaling={false} style={{ color: '#f3dcb0', fontSize: 2.2 * u, textAlign: 'center', marginTop: 0.2 * u }}>Çipin: <Text style={{ color: GOLD, fontWeight: '900' }}>{L.chipFmt(w.chips)}</Text>{ST.magazaVar() ? '' : '  ·  Çip satın alma yeni sürümle gelecek'}</Text>
         <ScrollView style={{ marginTop: 1.4 * u, flexGrow: 0 }}>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 1.4 * u }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 1.4 * u, paddingTop: 1.4 * u }}>
             {ST.PAKETLER.map((pk, k) => (
               <Pressable key={pk.id} disabled={!!alim} onPress={() => buy(pk)} style={({ pressed }) => [{ width: 24 * u, alignItems: 'center', paddingTop: 1.6 * u, paddingBottom: 1.4 * u }, pressed && { transform: [{ scale: 0.96 }] }, alim && alim !== pk.id && { opacity: 0.5 }]}>
                 <Frame9 src={k === 4 || k === 6 ? DOKU.kartsec : DOKU.kart} k={2.6 * u} />
