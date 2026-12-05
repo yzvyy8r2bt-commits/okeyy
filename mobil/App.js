@@ -223,7 +223,7 @@ function ChatPanel({ u, ins, msgs, names, onSend, onClose }) {
     <View style={[StyleSheet.absoluteFill, { zIndex: 60, flexDirection: 'row' }]}>
       <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} onPress={onClose} />
       <View style={{ width: '56%', backgroundColor: 'rgba(16,8,32,0.97)', borderLeftWidth: 1, borderLeftColor: 'rgba(255,255,255,0.15)',
-        paddingTop: Math.max(ins.top, 1.6 * u), paddingBottom: Math.max(ins.bottom, 1.6 * u), paddingLeft: 1.6 * u, paddingRight: Math.max(ins.right, 1.6 * u) }}>
+        paddingTop: Math.max(Platform.OS === 'ios' ? ins.top : 0, 1.6 * u), paddingBottom: Math.max(ins.bottom, 1.6 * u), paddingLeft: 1.6 * u, paddingRight: Math.max(ins.right, 1.6 * u) }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: u, marginBottom: u }}>
           <Text allowFontScaling={false} style={{ flex: 1, color: C.amber, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 4 * u, letterSpacing: 0.2 * u }}>SOHBET</Text>
           <Btn u={u} sm label="✕" onPress={onClose} style={{ paddingHorizontal: 2 * u }} />
@@ -900,7 +900,8 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
   // orta sütun: masa bilgisi kutularına yer ayır, gösterge/deste taşı kalan yere sığsın
   const infoN = 4 + (table && !L.MODE.offline && table.bet ? 1 : 0);
   const cth = midH ? Math.max(6.5 * u, Math.min(11 * u, (midH - (infoN * 3.2 * u + (infoN - 1) * 0.5 * u) - 2 * 4.9 * u - 1.6 * u) / 2)) : 11 * u;
-  const pad = { t: u + ins.top, r: 1.6 * u + ins.right, b: 1.4 * u + ins.bottom * 0.3, l: 1.6 * u + ins.left };
+  // Android'de durum çubuğu gizli; üstteki boşluk (çentik payı) gereksiz yer kaplıyordu
+  const pad = { t: u + (Platform.OS === 'ios' ? ins.top : 0), r: 1.6 * u + ins.right, b: 1.4 * u + ins.bottom * 0.3, l: 1.6 * u + ins.left };
   const rackW = W - pad.l - pad.r - 35 * u;
   const geom = useMemo(() => rackGeom(rackW, u), [rackW, u]);
   const setMeldRef = useCallback((id, ref) => { if (ref) meldRefs.current[id] = ref; else delete meldRefs.current[id]; }, []);
