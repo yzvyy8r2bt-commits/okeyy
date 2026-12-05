@@ -649,17 +649,18 @@ function TableInfo({ u, g, bet }) {
   const boxes = [[c.team ? 'EŞLİ' : 'TEK'], ['EL ' + Math.min(g.hands.length + (g.phase === 'over' ? 0 : 1), c.hands) + '/' + c.hands], [c.hard ? 'YARDIMSIZ' : 'YARDIMLI', false, !c.hard], [c.mode === 'katlamali' ? 'KATLAMALI' : 'KATLAMASIZ', c.mode === 'katlamali']];
   if (bet) boxes.push([L.chipFmt(bet), false, false, false, true]);
   const [h, setH] = useState(0);
+  const [cw, setCw] = useState(0);
   // alan kısaysa (geniş ekranlı telefonlar) kutular iki sütuna dizilir, yazılar küçülmesin
   const gap = 0.5 * u, fit = n => h ? (h - gap * (n - 1)) / n : 3.4 * u;
-  const two = h > 0 && fit(boxes.length) < 2.8 * u;
+  const two = h > 0 && fit(boxes.length) < 2.4 * u;
   const rows = two ? Math.ceil(boxes.length / 2) : boxes.length;
   const bh = Math.max(1.6 * u, Math.min(3.4 * u, fit(rows)));
   return (
-    <View pointerEvents="none" onLayout={e => setH(e.nativeEvent.layout.height)} style={{ flex: 1, minHeight: 0, justifyContent: 'center', alignContent: 'center', gap, flexDirection: two ? 'row' : 'column', flexWrap: two ? 'wrap' : 'nowrap' }}>
+    <View pointerEvents="none" onLayout={e => { setH(e.nativeEvent.layout.height); setCw(e.nativeEvent.layout.width); }} style={{ flex: 1, minHeight: 0, justifyContent: 'center', alignContent: 'center', gap, flexDirection: two ? 'row' : 'column', flexWrap: two ? 'wrap' : 'nowrap' }}>
       {boxes.map(([t, red, green, mode, chip], k) => (
         <View key={t} style={{ height: bh, width: two ? (k === boxes.length - 1 && boxes.length % 2 ? '100%' : '48.5%') : undefined, borderRadius: 0.9 * u, backgroundColor: red ? '#8e1f2c' : green ? '#1f63c4' : mode ? 'rgba(120,70,190,0.55)' : 'rgba(6,10,30,0.75)', borderWidth: 1, borderColor: red ? '#c0394a' : green ? '#8cc4ff' : mode ? 'rgba(190,150,255,0.5)' : chip ? 'rgba(255,200,80,0.55)' : 'rgba(255,255,255,0.12)', flexDirection: 'row', gap: 0.4 * u, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 0.5 * u }}>
           {chip ? <Coin s={Math.min(2.2 * u, bh * 0.6)} /> : null}
-          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: chip ? '#ffe39a' : '#fff', fontFamily: NUM_FONT, fontWeight: '800', fontSize: Math.min(2.3 * u, bh * 0.62) }}>{t}</Text>
+          <Text allowFontScaling={false} numberOfLines={1} style={{ color: chip ? '#ffe39a' : '#fff', fontFamily: NUM_FONT, fontWeight: '800', fontSize: Math.max(1.3 * u, Math.min(2.3 * u, bh * 0.62, cw ? ((two && !(k === boxes.length - 1 && boxes.length % 2) ? cw * 0.485 : cw) - 1.4 * u - (chip ? 2.6 * u : 0)) / (t.length * 0.66) : 2.3 * u)) }}>{t}</Text>
         </View>
       ))}
     </View>
