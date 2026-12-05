@@ -229,17 +229,21 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   // ---------- üst şerit ----------
   const top = (
     <View style={[styles.top, { minHeight: 7 * u, gap: 2 * u }]}>
-      <Pressable onPress={() => setProf(true)} style={{ flexDirection: 'row', alignItems: 'center', gap: u }}>
-        <Av u={u} name={w.name} size={6} />
-        <View>
-          <Text allowFontScaling={false} style={{ color: C.ink, fontWeight: '800', fontSize: 2.8 * u }}>{w.name}</Text>
-          <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 1.9 * u }}>Seviye {lv.lv}</Text>
+      <Pressable onPress={() => setProf(true)} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center' }, pressed && { opacity: 0.85 }]}>
+        <View style={{ height: 7.4 * u, marginLeft: 4.4 * u, paddingLeft: 5.4 * u, paddingRight: 2.8 * u, justifyContent: 'center', minWidth: 26 * u }}>
+          <Skin src={DOKU.btn.ahsap} />
+          <Text allowFontScaling={false} numberOfLines={1} style={{ color: '#fff3dc', fontWeight: '900', fontSize: 3 * u, maxWidth: 24 * u }}>{w.name}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 0.8 * u, marginTop: 0.2 * u }}>
+            <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '900', fontSize: 2.1 * u }}>Seviye {lv.lv}</Text>
+            <View style={{ width: 8 * u, height: 0.9 * u, borderRadius: 9, backgroundColor: 'rgba(0,0,0,0.45)', overflow: 'hidden' }}><View style={{ width: Math.round(100 * lv.rest / lv.need) + '%', height: '100%', backgroundColor: C.amber }} /></View>
+          </View>
         </View>
+        <View style={{ position: 'absolute', left: 0, borderRadius: 9 * u, borderWidth: 0.4 * u, borderColor: '#ffd36b' }}><Av u={u} name={w.name} size={8.6} /></View>
       </Pressable>
       <Pressable onLongPress={() => onOnline && onOnline()} delayLongPress={2000}>
       <Image source={DOKU.logo} resizeMode="contain" style={{ width: 25 * u, height: 8.6 * u, marginVertical: -0.8 * u }} />
       </Pressable>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: u }}>
+      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: u }}>
         {L.MODE.offline ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 0.8 * u, minHeight: 6.6 * u, paddingHorizontal: 1.8 * u, borderRadius: 1.6 * u, backgroundColor: '#14806a', borderWidth: 1, borderColor: '#3fd0a8' }}>
             <Text allowFontScaling={false} style={{ fontSize: 2.6 * u }}>📴</Text>
