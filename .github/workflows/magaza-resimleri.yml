@@ -1,5 +1,10 @@
 name: "Mağaza resimleri"
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      boyut:
+        description: "Ekran boyutu (genişlik x yükseklik), ör. 800x360"
+        default: "956x440"
 jobs:
   cek:
     runs-on: ubuntu-latest
@@ -23,7 +28,7 @@ jobs:
           npx playwright install --with-deps chromium
           (cd web-out && python3 -m http.server 8080 >/dev/null 2>&1 &)
           sleep 2
-          node test/magaza.js http://localhost:8080 magaza
+          BOYUT="${{ github.event.inputs.boyut }}" node test/magaza.js http://localhost:8080 magaza
       - name: Sonuçları dala yaz
         if: always()
         run: |
