@@ -650,17 +650,14 @@ function TableInfo({ u, g, bet }) {
   if (bet) boxes.push([L.chipFmt(bet), false, false, false, true]);
   const [h, setH] = useState(0);
   const [cw, setCw] = useState(0);
-  // alan kısaysa (geniş ekranlı telefonlar) kutular iki sütuna dizilir, yazılar küçülmesin
-  const gap = 0.5 * u, fit = n => h ? (h - gap * (n - 1)) / n : 3.4 * u;
-  const two = h > 0 && fit(boxes.length) < 2.4 * u;
-  const rows = two ? Math.ceil(boxes.length / 2) : boxes.length;
-  const bh = Math.max(1.6 * u, Math.min(3.4 * u, fit(rows)));
+  const gap = 0.5 * u;
+  const bh = h ? Math.max(1.8 * u, Math.min(3.4 * u, (h - gap * (boxes.length - 1)) / boxes.length)) : 3.4 * u;
   return (
-    <View pointerEvents="none" onLayout={e => { setH(e.nativeEvent.layout.height); setCw(e.nativeEvent.layout.width); }} style={{ flex: 1, minHeight: 0, justifyContent: 'center', alignContent: 'center', gap, flexDirection: two ? 'row' : 'column', flexWrap: two ? 'wrap' : 'nowrap' }}>
+    <View pointerEvents="none" onLayout={e => { setH(e.nativeEvent.layout.height); setCw(e.nativeEvent.layout.width); }} style={{ flex: 1, minHeight: boxes.length * 2.7 * u + gap * (boxes.length - 1), justifyContent: 'center', gap }}>
       {boxes.map(([t, red, green, mode, chip], k) => (
-        <View key={t} style={{ height: bh, width: two ? (k === boxes.length - 1 && boxes.length % 2 ? '100%' : '48.5%') : undefined, borderRadius: 0.9 * u, backgroundColor: red ? '#8e1f2c' : green ? '#1f63c4' : mode ? 'rgba(120,70,190,0.55)' : 'rgba(6,10,30,0.75)', borderWidth: 1, borderColor: red ? '#c0394a' : green ? '#8cc4ff' : mode ? 'rgba(190,150,255,0.5)' : chip ? 'rgba(255,200,80,0.55)' : 'rgba(255,255,255,0.12)', flexDirection: 'row', gap: 0.4 * u, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 0.5 * u }}>
+        <View key={t} style={{ height: bh, alignSelf: 'stretch', borderRadius: 0.9 * u, backgroundColor: red ? '#8e1f2c' : green ? '#1f63c4' : mode ? 'rgba(120,70,190,0.55)' : 'rgba(6,10,30,0.75)', borderWidth: 1, borderColor: red ? '#c0394a' : green ? '#8cc4ff' : mode ? 'rgba(190,150,255,0.5)' : chip ? 'rgba(255,200,80,0.55)' : 'rgba(255,255,255,0.12)', flexDirection: 'row', gap: 0.4 * u, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 0.5 * u }}>
           {chip ? <Coin s={Math.min(2.2 * u, bh * 0.6)} /> : null}
-          <Text allowFontScaling={false} numberOfLines={1} style={{ color: chip ? '#ffe39a' : '#fff', fontFamily: NUM_FONT, fontWeight: '800', fontSize: Math.max(1.3 * u, Math.min(2.3 * u, bh * 0.62, cw ? ((two && !(k === boxes.length - 1 && boxes.length % 2) ? cw * 0.485 : cw) - 1.4 * u - (chip ? 2.6 * u : 0)) / (t.length * 0.66) : 2.3 * u)) }}>{t}</Text>
+          <Text allowFontScaling={false} numberOfLines={1} style={{ color: chip ? '#ffe39a' : '#fff', fontFamily: NUM_FONT, fontWeight: '800', fontSize: Math.max(1.3 * u, Math.min(2.3 * u, bh * 0.62, cw ? (cw - 1.2 * u - (chip ? 2.6 * u : 0)) / (t.length * 0.6) : 2.3 * u)) }}>{t}</Text>
         </View>
       ))}
     </View>
@@ -698,7 +695,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
   const win = useWindowDimensions();
   const [, setTick] = useState(0);
   const [rackVer, setRackVer] = useState(0);
-  const [midBox, setMidBox] = useState(null), [rackX, setRackX] = useState(0);
+  const [midBox, setMidBox] = useState(null), [rackX, setRackX] = useState(0), [midH, setMidH] = useState(0);
   const [seriBox, setSeriBox] = useState(null), [pairBox, setPairBox] = useState(null);   // per alanlarının boyu
   const msRef = useRef({ hand: null, s: 0, p: 0 });
   const [toasts, setToasts] = useState([]);
@@ -900,6 +897,9 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
   const W = Math.max(win.width, win.height), Hh = Math.min(win.width, win.height);
   // ekran oranı iPhone'dan dar olan telefonlarda (çoğu Android) her şey ekrana sığsın diye küçültülür
   const u = Math.min(Hh / 100, (W - ins.left - ins.right) / 188);
+  // orta sütun: masa bilgisi kutularına yer ayır, gösterge/deste taşı kalan yere sığsın
+  const infoN = 4 + (table && !L.MODE.offline && table.bet ? 1 : 0);
+  const cth = midH ? Math.max(6.5 * u, Math.min(11 * u, (midH - (infoN * 2.7 * u + (infoN - 1) * 0.5 * u) - 2 * 4.9 * u - 1.6 * u) / 2)) : 11 * u;
   const pad = { t: u + ins.top, r: 1.6 * u + ins.right, b: 1.4 * u + ins.bottom * 0.3, l: 1.6 * u + ins.left };
   const rackW = W - pad.l - pad.r - 35 * u;
   const geom = useMemo(() => rackGeom(rackW, u), [rackW, u]);
@@ -1227,13 +1227,13 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
             </View>
           ) : null}
         </Mat>
-        <View onLayout={e => setMidBox({ x: e.nativeEvent.layout.x, w: e.nativeEvent.layout.width })} style={[styles.mid, { width: 12 * u, gap: 0.8 * u }]}>
+        <View onLayout={e => { setMidBox({ x: e.nativeEvent.layout.x, w: e.nativeEvent.layout.width }); setMidH(e.nativeEvent.layout.height); }} style={[styles.mid, { width: 12 * u, gap: 0.8 * u }]}>
           <TableInfo u={u} g={g} bet={table && !L.MODE.offline ? table.bet : 0} />
           <CenterBox u={u} label="GÖSTERGE">
-            <TileFace tile={g.gosterge} w={9 * u} h={11 * u} fs={6.4 * u} />
+            <TileFace tile={g.gosterge} w={cth * 9 / 11} h={cth} fs={cth * 0.58} />
           </CenterBox>
           <CenterBox u={u} label="DESTE" drag={deckDrag} cref={deckRef}>
-            <TileBack w={9 * u} h={11 * u} fs={6.4 * u} count={g.deck.length} hot={canDraw} />
+            <TileBack w={cth * 9 / 11} h={cth} fs={cth * 0.58} count={g.deck.length} hot={canDraw} />
           </CenterBox>
         </View>
         <Mat u={u} title="ÇİFTLER" limit={kat ? String(GM.pairsNeed(P.opened ? -1 : 0)) : null} side="right" style={{ width: 34 * u, zIndex: 3 }}>
