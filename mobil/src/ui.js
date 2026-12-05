@@ -13,15 +13,28 @@ export const C = {
 export const cyc = (arr, v, d) => { const i = arr.indexOf(v); return arr[(i + d + arr.length) % arr.length]; };
 
 // üç parçalı resimli zemin (sol uç · esneyen orta · sağ uç): düğme her genişlikte bozulmadan uzar
-export function Skin({ src, style }) {
-  const [h, setH] = React.useState(0);   // uçların genişliği yüksekliğe göre (resim oranı 0,55)
-  const cw = h * 0.55;
+export function Skin({ src, style, cr = 0.55 }) {
+  const [h, setH] = React.useState(0);   // uçların genişliği yüksekliğe göre (resim oranı cr)
+  const cw = h * cr;
   return (
     <View pointerEvents="none" onLayout={e => setH(e.nativeEvent.layout.height)} style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, flexDirection: 'row' }, style]}>
       {h ? <>
         <Image source={src[0]} resizeMode="stretch" style={{ width: cw, height: h }} />
         <Image source={src[1]} resizeMode="stretch" style={{ flex: 1, height: h }} />
         <Image source={src[2]} resizeMode="stretch" style={{ width: cw, height: h }} />
+      </> : null}
+    </View>
+  );
+}
+// dikey üç parça: üst ve alt uç genişliğe göre ölçeklenir, orta esner (Çift Diz / Seri Diz)
+export function VSkin({ src, style, tr = 167 / 180, br = 83 / 180 }) {
+  const [w, setW] = React.useState(0);
+  return (
+    <View pointerEvents="none" onLayout={e => setW(e.nativeEvent.layout.width)} style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }, style]}>
+      {w ? <>
+        <Image source={src[0]} resizeMode="stretch" style={{ width: w, height: w * tr }} />
+        <Image source={src[1]} resizeMode="stretch" style={{ width: w, flex: 1 }} />
+        <Image source={src[2]} resizeMode="stretch" style={{ width: w, height: w * br }} />
       </> : null}
     </View>
   );

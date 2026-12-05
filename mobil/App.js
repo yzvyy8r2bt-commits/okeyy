@@ -15,7 +15,7 @@ import LobbyScreen from './src/LobbyScreen';
 import LoginScreen from './src/LoginScreen';
 const LOGIN_KEY = 'okey101.login';
 import { GIFT_CATS, GiftIcon, curGift, giftBlock, placeGift, botLv, loadPerm } from './src/gifts';
-import { C, Btn, Toggle, Pick, cyc, Coin, Sheet, tone, SlotBox, ArrowBtn, Frame9, Skin } from './src/ui';
+import { C, Btn, Toggle, Pick, cyc, Coin, Sheet, tone, SlotBox, ArrowBtn, Frame9, Skin, VSkin } from './src/ui';
 import { GestureHandlerRootView, Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Rack, { rackGeom, slotAt } from './src/Rack';
@@ -369,15 +369,16 @@ function GiftSlot({ u, cur, size, onPress }) {
 }
 // yan oyuncu kutusu (.plate)
 // sağ sütundaki büyük açma düğmesi (üstte ad, altta puan)
-function ActBtn({ u, label, sub, pri, disabled, onPress }) {
+function ActBtn({ u, label, sub, pri, disabled, onPress, arrow }) {
+  const src = pri ? (disabled ? DOKU.acBtnKapali : DOKU.acBtn) : DOKU.geriTopla;
+  const ink = pri ? (disabled ? '#5b4a3a' : C.amberInk) : C.ink;
   return (
     <Pressable disabled={disabled} onPress={onPress} style={({ pressed }) => ({
-      minHeight: (sub ? 9.4 : 7.6) * u, borderRadius: 1.6 * u, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 0.6 * u,
-      backgroundColor: pri ? C.amber : 'rgba(60,40,100,0.9)', borderWidth: 1, borderColor: pri ? '#ffd77a' : 'rgba(255,255,255,0.22)',
-      borderBottomWidth: pri ? 0.4 * u : 1, borderBottomColor: pri ? '#b97400' : 'rgba(255,255,255,0.22)',
-      opacity: disabled ? 0.38 : pressed ? 0.85 : 1, transform: [{ translateY: pressed ? 1 : 0 }] })}>
-      <Text allowFontScaling={false} numberOfLines={2} style={{ color: pri ? C.amberInk : C.ink, fontWeight: '900', fontSize: 2.9 * u, lineHeight: 3.3 * u, textAlign: 'center' }}>{label}</Text>
-      {sub ? <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ color: pri ? C.amberInk : C.muted, fontWeight: '800', fontSize: 2.2 * u, opacity: 0.85 }}>{sub}</Text> : null}
+      minHeight: (sub ? 9.4 : 7.6) * u, alignItems: 'center', justifyContent: 'center', paddingLeft: arrow ? 4.4 * u : 1.4 * u, paddingRight: 1.4 * u,
+      opacity: disabled ? (pri ? 0.85 : 0.5) : pressed ? 0.85 : 1, transform: [{ translateY: pressed ? 1 : 0 }] })}>
+      <Skin src={src} cr={0.8} />
+      <Text allowFontScaling={false} numberOfLines={2} style={{ color: ink, fontWeight: '900', fontSize: 2.9 * u, lineHeight: 3.3 * u, textAlign: 'center', textShadowColor: pri ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.6)', textShadowRadius: 2, textShadowOffset: { width: 0, height: 1 } }}>{label}</Text>
+      {sub ? <Text allowFontScaling={false} numberOfLines={1} style={{ color: ink, fontWeight: '800', fontSize: 2.2 * u, opacity: 0.85 }}>{sub}</Text> : null}
     </Pressable>
   );
 }
@@ -456,12 +457,11 @@ function DrawSource({ drag, children }) {
 }
 // köşe kutusu: atılan taş (9u × 11u)
 // ıstakanın yanındaki boy boy dizme düğmesi (yardımlı oyun)
-function DizBtn({ u, label, h, onPress }) {
+function DizBtn({ u, label, h, onPress, src }) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [{ position: 'absolute', bottom: 0, width: 13 * u, height: h, borderRadius: 1.8 * u,
-      backgroundColor: '#5a2c14', borderWidth: 1, borderColor: 'rgba(255,214,150,0.35)', borderBottomWidth: 0.5 * u, borderBottomColor: 'rgba(0,0,0,0.5)',
-      alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.8, transform: [{ translateY: 1 }] }]}>
-      <Image pointerEvents="none" source={DOKU.ahsap} resizeMode="cover" style={[{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }, { borderRadius: 1.6 * u, opacity: 0.9 }]} />
+    <Pressable onPress={onPress} style={({ pressed }) => [{ position: 'absolute', bottom: 0, width: 13 * u, height: h,
+      alignItems: 'center', justifyContent: 'center', paddingTop: Math.min(8 * u, h * 0.3) }, pressed && { opacity: 0.85, transform: [{ translateY: 1 }] }]}>
+      <VSkin src={src} />
       <Text allowFontScaling={false} style={{ textShadowColor: 'rgba(0,0,0,0.6)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 2, color: C.ink, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3.4 * u, textAlign: 'center', lineHeight: 4.2 * u, letterSpacing: 0.15 * u }}>{label}</Text>
     </Pressable>
   );
@@ -1279,7 +1279,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
               <ActBtn u={u} label="Seri Aç" sub={seriSub} pri disabled={!(seriOn && !(pd && pd.kind !== 'seri'))} onPress={() => feedback(!P.opened ? act('hOpen', 'seri', true) : act('hLay'))} />
               <ActBtn u={u} label="Çift Aç" sub={ciftSub} pri disabled={!(ciftOn && !(pd && pd.kind !== 'cift'))} onPress={() => feedback(!P.opened ? act('hOpen', 'cift', true) : act('hProcessPairs', []))} />
               {P.opened && !hard ? <ActBtn u={u} label={'Tümünü\nİşle'} disabled={!disc} onPress={() => feedback(act('hProcessAll'))} /> : null}
-              {showRegather ? <ActBtn u={u} label={'Geri\nTopla'} disabled={!disc} onPress={() => feedback(act('hRegather'))} /> : null}
+              {showRegather ? <ActBtn u={u} arrow label={'Geri\nTopla'} disabled={!disc} onPress={() => feedback(act('hRegather'))} /> : null}
             </View>
           ) : (
             <SidePlate u={u} i={1} g={g} bet={betFx} cur={giftOf(1)} onGift={() => setGiftFor(1)} onInfo={() => setInfoFor(1)} />
@@ -1293,11 +1293,12 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
           <Corner u={u} cref={yanRef} tile={ghost && ghost.src === 'side' ? prevOf(3) : lastOf(3)} hot={canSide && !!lastOf(3)} drag={sideDrag} />
           {disc && P.sideTile && !P.sideUsed ? (
             <Pressable onPress={() => feedback(act('hReturnSide'))}
-              style={({ pressed }) => ({ marginTop: 0.8 * u, width: 15.5 * u, minHeight: 7.4 * u, borderRadius: 1.6 * u, borderWidth: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,187,51,0.18)', borderColor: 'rgba(255,187,51,0.7)', opacity: pressed ? 0.8 : 1 })}>
-              <Text allowFontScaling={false} style={{ color: C.ink, fontWeight: '900', fontSize: 2.3 * u, lineHeight: 2.7 * u, textAlign: 'center' }}>{'Geri\nBırak'}</Text>
+              style={({ pressed }) => ({ marginTop: 0.8 * u, width: 15.5 * u, minHeight: 7.4 * u, alignItems: 'center', justifyContent: 'center', paddingLeft: 4.4 * u, paddingRight: 1.2 * u, opacity: pressed ? 0.8 : 1, transform: [{ translateY: pressed ? 1 : 0 }] })}>
+              <Skin src={DOKU.geriBirak} cr={0.8} />
+              <Text allowFontScaling={false} style={{ color: C.ink, fontWeight: '900', fontSize: 2.4 * u, lineHeight: 2.8 * u, textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 2, textShadowOffset: { width: 0, height: 1 } }}>{'Geri\nBırak'}</Text>
             </Pressable>
           ) : null}
-          {!hard ? <DizBtn u={u} label={'ÇİFT\nDİZ'} h={geom.height - (disc && P.sideTile && !P.sideUsed ? 9 * u : 0)} onPress={() => { if (NET.busy) return; GM.hArrange('cift'); bumpRack(); tick(); }} /> : null}
+          {!hard ? <DizBtn u={u} src={DOKU.dizCift} label={'ÇİFT\nDİZ'} h={geom.height - (disc && P.sideTile && !P.sideUsed ? 9 * u : 0)} onPress={() => { if (NET.busy) return; GM.hArrange('cift'); bumpRack(); tick(); }} /> : null}
         </View>
         <View onLayout={e => setRackX(e.nativeEvent.layout.x)} style={{ width: rackW, gap: 0.5 * u, zIndex: 10 }}>
           {midBox ? (   // puan rozeti: destenin tam altında, ucu ıstakaya değer
@@ -1340,7 +1341,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
         </View>
         <View style={{ width: 17.5 * u, alignItems: 'center', marginTop: -7.5 * u, alignSelf: 'stretch' }}>
           <Corner u={u} cref={atRef} tile={lastOf(0)} hot={disc} over={over === 'at'} />
-          {!hard ? <DizBtn u={u} label={'SERİ\nDİZ'} h={geom.height} onPress={() => { if (NET.busy) return; GM.hArrange('seri'); bumpRack(); tick(); }} /> : null}
+          {!hard ? <DizBtn u={u} src={DOKU.dizSeri} label={'SERİ\nDİZ'} h={geom.height} onPress={() => { if (NET.busy) return; GM.hArrange('seri'); bumpRack(); tick(); }} /> : null}
         </View>
       </View>
 
