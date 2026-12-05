@@ -1,6 +1,6 @@
 // Ortak arayüz parçaları (masa ve lobi)
 import React, { useEffect, useRef } from 'react';
-import { View, Text, Pressable, StyleSheet, Animated, Image } from 'react-native';
+import { View, Text, Pressable, StyleSheet, Animated, Image, PixelRatio } from 'react-native';
 import { NUM_FONT } from './Tile';
 import { DOKU } from './media';
 export { NUM_FONT };
@@ -13,15 +13,18 @@ export const C = {
 export const cyc = (arr, v, d) => { const i = arr.indexOf(v); return arr[(i + d + arr.length) % arr.length]; };
 
 // üç parçalı resimli zemin (sol uç · esneyen orta · sağ uç): düğme her genişlikte bozulmadan uzar
+// Parçalar 1 piksel üst üste biner: ekranda parça aralarında ince çizgi (dikiş) görünmesin
+const R = v => PixelRatio.roundToNearestPixel(v);
+const OV = 1;
 export function Skin({ src, style, cr = 0.55 }) {
   const [h, setH] = React.useState(0);   // uçların genişliği yüksekliğe göre (resim oranı cr)
-  const cw = h * cr;
+  const cw = R(h * cr);
   return (
-    <View pointerEvents="none" onLayout={e => setH(e.nativeEvent.layout.height)} style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, flexDirection: 'row' }, style]}>
+    <View pointerEvents="none" onLayout={e => setH(e.nativeEvent.layout.height)} style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }, style]}>
       {h ? <>
-        <Image source={src[0]} resizeMode="stretch" style={{ width: cw, height: h }} />
-        <Image source={src[1]} resizeMode="stretch" style={{ flex: 1, height: h }} />
-        <Image source={src[2]} resizeMode="stretch" style={{ width: cw, height: h }} />
+        <Image source={src[1]} resizeMode="stretch" style={{ position: 'absolute', top: 0, bottom: 0, left: cw - OV, right: cw - OV }} />
+        <Image source={src[0]} resizeMode="stretch" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: cw }} />
+        <Image source={src[2]} resizeMode="stretch" style={{ position: 'absolute', top: 0, bottom: 0, right: 0, width: cw }} />
       </> : null}
     </View>
   );
@@ -32,21 +35,29 @@ export function VSkin({ src, style, tr = 167 / 180, br = 83 / 180 }) {
   return (
     <View pointerEvents="none" onLayout={e => setW(e.nativeEvent.layout.width)} style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }, style]}>
       {w ? <>
-        <Image source={src[0]} resizeMode="stretch" style={{ width: w, height: w * tr }} />
-        <Image source={src[1]} resizeMode="stretch" style={{ width: w, flex: 1 }} />
-        <Image source={src[2]} resizeMode="stretch" style={{ width: w, height: w * br }} />
+        <Image source={src[1]} resizeMode="stretch" style={{ position: 'absolute', left: 0, right: 0, top: R(w * tr) - OV, bottom: R(w * br) - OV }} />
+        <Image source={src[0]} resizeMode="stretch" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: R(w * tr) }} />
+        <Image source={src[2]} resizeMode="stretch" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: R(w * br) }} />
       </> : null}
     </View>
   );
 }
 // dokuz parçalı çerçeve: köşeler sabit (k), kenarlar ve orta esner — her boyutta bozulmadan
-export function Frame9({ src, k, style }) {
-  const I = (s, st) => <Image source={s} resizeMode="stretch" style={st} />;
+export function Frame9({ src, k: k0, style }) {
+  const k = R(k0);
+  const I = (s, st) => <Image source={s} resizeMode="stretch" style={[{ position: 'absolute' }, st]} />;
+  const m = k - OV;
   return (
     <View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }, style]}>
-      <View style={{ flexDirection: 'row', height: k }}>{I(src.tl, { width: k, height: k })}{I(src.t, { flex: 1, height: k })}{I(src.tr, { width: k, height: k })}</View>
-      <View style={{ flexDirection: 'row', flex: 1 }}>{I(src.l, { width: k, height: '100%' })}{I(src.c, { flex: 1, height: '100%' })}{I(src.r, { width: k, height: '100%' })}</View>
-      <View style={{ flexDirection: 'row', height: k }}>{I(src.bl, { width: k, height: k })}{I(src.b, { flex: 1, height: k })}{I(src.br, { width: k, height: k })}</View>
+      {I(src.c, { top: m, bottom: m, left: m, right: m })}
+      {I(src.t, { top: 0, height: k, left: m, right: m })}
+      {I(src.b, { bottom: 0, height: k, left: m, right: m })}
+      {I(src.l, { left: 0, width: k, top: m, bottom: m })}
+      {I(src.r, { right: 0, width: k, top: m, bottom: m })}
+      {I(src.tl, { top: 0, left: 0, width: k, height: k })}
+      {I(src.tr, { top: 0, right: 0, width: k, height: k })}
+      {I(src.bl, { bottom: 0, left: 0, width: k, height: k })}
+      {I(src.br, { bottom: 0, right: 0, width: k, height: k })}
     </View>
   );
 }
