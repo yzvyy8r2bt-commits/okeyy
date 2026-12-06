@@ -90,6 +90,7 @@ const STEP = (seed) => {
       const st = await page.evaluate(() => { const G = window.__R.GM.getG(); return { over: G.phase === 'over', op: G.players.filter(p => p.opened).length, me: G.players[0].opened, t: G.turn, ph: G.phase }; });
       if (!st.over && st.t === 0 && st.ph === 'draw' && (st.op >= 2 || i % 20 === 0)) await shot(`oyun${g}_${String(i).padStart(3, '0')}_acan${st.op}${st.me ? '_ben' : ''}`);
       if (st.over) {
+        await page.getByText(/^(Sonraki El|Sonucu Gör)/).first().waitFor({ timeout: 6000 }).catch(() => {});
         await shot(`oyun${g}_el_sonu`);
         const b = page.getByText(/^(Sonraki El|Sonucu Gör)/).first(); if (await b.count()) await b.click().catch(() => {});
         await page.waitForTimeout(1200);
