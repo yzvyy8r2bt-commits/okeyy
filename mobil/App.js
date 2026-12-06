@@ -318,7 +318,7 @@ function BigFlash({ u, msg }) {   // msg.short: 1 saniyede gelip gider
 // Oyun Bitti penceresi parçaları
 function SonSatir({ u, ilk, children }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', height: 5.6 * u, paddingLeft: ilk ? 8.4 * u : 2.4 * u, paddingRight: 2.4 * u, marginVertical: 0.35 * u }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', height: 5.6 * u, paddingLeft: ilk ? 9.6 * u : 2.4 * u, paddingRight: 2.4 * u, marginVertical: 0.35 * u }}>
       <Skin src={ilk ? DOKU.son.altin : DOKU.son.ahsap} />
       {ilk ? <Image source={DOKU.son.kupa} resizeMode="contain" style={{ position: 'absolute', left: 0, top: -0.6 * u, width: 8.4 * u, height: 6.6 * u }} /> : null}
       {children}
