@@ -73,10 +73,11 @@ const STEP = (seed) => {
     await page.waitForTimeout(500);
   }
   for (let g = 0; g < 3; g++) {
-    const cfg = { mode: g === 1 ? 'katlamali' : 'klasik', team: g === 2, hands: 2, hard: false,
+    const cfg = { mode: g >= 1 ? 'katlamali' : 'klasik', team: g === 2, hands: 2, hard: false,
       pen: Object.fromEntries(PENS.map(p => [p, true])) };
     await page.evaluate(c => window.__R.play(c), cfg); await page.waitForTimeout(1500);
     await shot(`oyun${g}_basla`);
+    if (g === 2) { await page.waitForTimeout(3600); await shot('oyun2_sonra'); }
     if (g === 0) for (const cat of [null, 'Kalıcı']) {
       const h = page.getByText('Hediye').first(); if (await h.count()) { await h.click().catch(() => {}); await page.waitForTimeout(900);
         if (cat) { const c = page.getByText(cat, { exact: true }).first(); if (await c.count()) { await c.click().catch(() => {}); await page.waitForTimeout(700); } }

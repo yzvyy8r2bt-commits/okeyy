@@ -305,11 +305,11 @@ function BigFlash({ u, msg }) {   // msg.short: 1 saniyede gelip gider
   }, [msg]);
   if (!msg) return null;
   return (
-    <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 18 * u, alignItems: 'center', zIndex: 50 }}>
+    <View pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, top: 18 * u, alignItems: 'center', zIndex: 50 }, msg.seri && { left: '15%', right: '41%', top: 22 * u }]}>
       <Animated.View style={{ opacity: a, transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }],
         paddingHorizontal: 5 * u, paddingVertical: 2.2 * u, borderRadius: 3 * u, backgroundColor: 'rgba(20,8,40,0.92)', borderWidth: 0.5 * u, borderColor: C.amber,
         shadowColor: '#ffbb33', shadowOpacity: 0.6, shadowRadius: 3 * u, shadowOffset: { width: 0, height: 0 }, elevation: 12 }}>
-        <Text allowFontScaling={false} style={{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 7.5 * u, letterSpacing: 0.2 * u, textAlign: 'center' }}>{msg.t}</Text>
+        <Text allowFontScaling={false} style={{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '800', fontSize: (msg.seri ? 5.6 : 7.5) * u, letterSpacing: 0.2 * u, textAlign: 'center' }}>{msg.t}</Text>
         {msg.sub ? <Text allowFontScaling={false} style={{ color: C.ink, fontWeight: '800', fontSize: 3.6 * u, textAlign: 'center', marginTop: 0.6 * u }}>{msg.sub}</Text> : null}
       </Animated.View>
     </View>
@@ -788,7 +788,16 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
   const [toasts, setToasts] = useState([]);
   const [statusMsg, setStatusMsg] = useState(null);
   const [statusKind, setStatusKind] = useState('bad');
-  const [big, setBig] = useState(null);   // masanın ortasındaki büyük duyuru
+  const [big, setBig0] = useState(null);   // masanın ortasındaki büyük duyuru
+  const bigBusy = useRef(0);   // ekrandaki duyurunun bitiş zamanı: yenisi onu kapatmaz, sırasını bekler
+  const setBig = (m) => {
+    if (!m) return setBig0(null);
+    const now = Date.now(), dur = (m.short ? 350 : 520) + (m.hold || (m.short ? 650 : 900)) + 150;
+    const at = Math.max(now, bigBusy.current); bigBusy.current = at + dur;
+    if (at <= now) setBig0(m); else setTimeout(() => setBig0({ ...m, k: Date.now() }), at - now);
+  };
+  // katlamalı eşli masada el başında hatırlatma (4 sn)
+  const katEsli = () => { const g0 = G(); if (g0 && !g0.cfg.egitim && g0.cfg.team && g0.cfg.mode === 'katlamali') setBig({ t: 'Katlamalı Eşli Masa', sub: 'Katlamalı-eşli oyunlarda eşe katlama olmaz.', seri: true, short: true, hold: 3650, k: Date.now() }); };
   const [chatOpen, setChatOpen] = useState(false);
   const [chat, setChat] = useState([]);           // { i, t }
   const [unread, setUnread] = useState(0);
@@ -877,6 +886,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
   useEffect(() => {
     ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE).catch(() => {});
     // ilk el masa ekranı açılmadan dağıtılıyor: 22 taş bizdeyse duyuruyu burada göster
+    katEsli();
     { const g0 = G(); if (g0 && g0.starter === 0 && g0.turn === 0 && g0.players[0].slots && g0.players[0].slots.filter(Boolean).length === 22) setTimeout(() => setBig({ t: 'Fazla taş sizde', sub: 'Taş çekmeden taş atın.', short: true, hold: 2150, k: Date.now() }), 500); }
     Object.assign(GM.H, {
       render: rerender,
@@ -888,6 +898,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
         if (NET.on) { /* çevrimiçi: bot tepkisi yok */ } else if (name === 'penalty' && d && d.amt >= 101) giftReact('penalty', d.i); else if (name === 'finish' && d) giftReact('win', d.i);
         if (!NET.on && name === 'finish' && d && Math.random() < 0.6) { const o = [1, 2, 3].filter(k => k !== d.i); botSay(o[Math.floor(Math.random() * o.length)], d.i === 0 ? 'Tebrikler!' : 'Tebrikler ' + G().players[d.i].name, 1200); }
         if (name === 'left' && d) setBig({ t: d.i === 0 ? d.left + ' taşın kaldı!' : genName(G().players[d.i].name) + ' ' + d.left + ' taşı kaldı', short: true, k: Date.now() });
+        if (name === 'start') katEsli();
         if (name === 'start' && d && d.i === 0) setBig({ t: 'Fazla taş sizde', sub: 'Taş çekmeden taş atın.', short: true, hold: 2150, k: Date.now() });
         if (name === 'gost' && d) setBig({ t: d.i === 0 ? 'Gösterge bende!' : 'Gösterge ' + locName(G().players[d.i].name), k: Date.now() });
         if (!NET.on && !G().cfg.egitim) L.taskEv(name, d).forEach(m => toast(m, 'task'));   // görevler (çevrimiçinde sunucu sayar)
