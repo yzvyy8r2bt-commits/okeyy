@@ -80,15 +80,25 @@ function logEv(i, text) {
   H.log(line);
 }
 // Katlamalıda geçilmesi gereken en yüksek açılış (eşli oyunda eşin açılışı sayılmaz)
-function topOpen(kind, i) {
+function topOpen(kind, i) { return topOpenOf(G.players, kind, i, G.cfg.team); }
+// saf hâli (eğitim de bunu kullanır): oyuncular [{ i, name, opened, openKind, openVal }]
+function topOpenOf(players, kind, i, team) {
   let v = 0, by = '';
-  for (const p of G.players) {
+  for (const p of players) {
     if (p.i === i || !p.opened || p.openKind !== kind) continue;
-    if (G.cfg.team && p.i % 2 === i % 2) continue;
+    if (team && p.i % 2 === i % 2) continue;
     if (p.openVal > v) { v = p.openVal; by = p.name; }
   }
   return { v, by };
 }
+// katlamalıda gereken en az açılış (seri puanı ya da çift sayısı)
+function needOf(mode, kind, top) { return mode === 'katlamali' ? Math.max(kind === 'seri' ? 101 : 5, top + 1) : (kind === 'seri' ? 101 : 5); }
+// yandan alınan taş / her taş cezası: taş × 10, çiftte × 20
+function sidePenalty(n, kind) { return n * (kind === 'cift' ? 20 : 10); }
+// gösterge ödülü (4 el ve üstü): göstergenin 10 katı silinir
+function gostReward(n, hands) { return (hands || 1) >= 4 ? -10 * n : 0; }
+// rekor ödülü tutarı (0, −101, −202)
+function recordReward(kind, val) { return -101 * recTier(kind, val); }
 function seriesNeed(i = 0) { return G.cfg.mode === 'katlamali' ? Math.max(101, topOpen('seri', i).v + 1) : 101; }
 function pairsNeed(i = 0) { return G.cfg.mode === 'katlamali' ? Math.max(5, topOpen('cift', i).v + 1) : 5; }
 function fail(msg) { return { ok: false, msg }; }
@@ -100,6 +110,7 @@ const PEN_DEFS = [
   ['yanAc', 'Yandan taş alıp açma', 'Yandan alınan taşla açılırsa taşı atana taş×10 (çiftte ×20) ceza'],
   ['herTas', 'Her taş ceza', 'Elini açtıktan sonra yandan alıp per veya çift indirdiğin taşın sahibine taş×10 (çiftte ×20) ceza']
 ];
+const OKEY_STEAL = 101;
 const PEN_KEYS = { gosterge: 1, rekor: 1, okeyCal: 1, yanAc: 1, herTas: 1 };
 function penOn(k) {
   if (k === 'yanAc' && penOn('herTas')) return true;   // Her taş cezalı açıksa yandan açma cezası da yazılır
@@ -1151,5 +1162,6 @@ function importState(str) { G = linkState(typeof str === 'string' ? JSON.parse(s
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { H, everOpened, setMe, getMe: () => ME, exportState, importState, newGame, nextHand, getG: () => G, startHand, hDraw, hOpen, hProcess, hSwap, hProcessPairs, hProcessAll, hLay, canPairLay, hRegather, hReturnSide, hDiscard, hArrange, hMove, hInsert,
+    topOpenOf, needOf, sidePenalty, gostReward, recordReward, recTier, OKEY_STEAL,
     doDiscard, finishHand, endHandDraw, openSeries, openPairs, addPairs, layMelds, takeSide, drawFromDeck, announceGost, canAnnounce, isGostTwin, openCharge, botTurn, continueFlow, seriesNeed, pairsNeed, handOf, advanceTurn };
 }

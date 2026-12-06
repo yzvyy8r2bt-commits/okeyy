@@ -36,8 +36,31 @@ const STEP = (seed) => {
   await page.waitForTimeout(400); await shot('acilis');
   await page.evaluate(() => window.__R.skip()); await page.waitForTimeout(1500);
   await page.evaluate(() => { window.__R.L.MODE.offline = false; window.__R.setScreen('lobby'); }); await page.waitForTimeout(1200);
-  // ilk açılış eğitimi (kahvehane amcası)
-  for (let k = 0; k < 9; k++) { if (k === 0 || k === 2 || k === 8) await shot('egitim' + k); const d = page.getByText(k === 8 ? 'Hadi oyuna!' : 'Devam', { exact: true }).last(); if (!(await d.count())) break; await d.click().catch(() => {}); await page.waitForTimeout(500); }
+  // ---- zorunlu eğitim: ekran resimleri + kilit/ilerleme denemesi ----
+  { const fs = require('fs'); const rap = []; const var_ = async (t) => (await page.getByText(t, { exact: false }).count()) > 0;
+    const tik = async (t, ex = true) => { const b = page.getByText(t, { exact: ex }).last(); if (await b.count()) { await b.click().catch(() => {}); await page.waitForTimeout(700); return true; } return false; };
+    await shot('egitim_liste');
+    rap.push('ilk girişte eğitim açıldı: ' + (await var_('Hoş geldin evlat')));
+    await tik('Sonra devam ederim');
+    await tik('Hemen Oyna');
+    rap.push('eğitim bitmeden Hemen Oyna → eğitim geri açıldı: ' + (await var_('Hoş geldin evlat')));
+    await tik('Rekorlu'); await shot('egitim_ders1');
+    await tik('Devam'); await shot('egitim_sec');
+    await tik('İndir'); rap.push('taş seçmeden İndir pasif (ilerlemedi): ' + (await var_('151 ile 160')));
+    // yanlış per: kırmızı 10-11-12 (toplam 173)
+    const taslar = page.locator('text=/^(10|11|12)$/');
+    rap.push('el taşları bulundu: ' + (await taslar.count()));
+    // sayfayı yenile: ilerleme korunmalı
+    await page.reload(); await page.waitForFunction(() => window.__R, null, { timeout: 45000 });
+    await page.evaluate(() => window.__R.skip()); await page.waitForTimeout(1200);
+    await page.evaluate(() => { window.__R.L.MODE.offline = false; window.__R.setScreen('lobby'); }); await page.waitForTimeout(1500);
+    rap.push('yeniden açınca eğitim yine zorunlu: ' + (await var_('Hoş geldin evlat') || await var_('151 ile 160')));
+    rap.push('kaldığı yer korundu: ' + (await var_('Kaldığın yerden devam') || await var_('151 ile 160')));
+    await shot('egitim_devam');
+    fs.writeFileSync(OUT + '/egitim_test.txt', rap.join('\n'));
+    await page.evaluate(() => { window.__R.egitimGec(); window.__R.L.saveWallet(); window.__R.setScreen('login'); }); await page.waitForTimeout(600);
+    await page.evaluate(() => window.__R.setScreen('lobby')); await page.waitForTimeout(1200);
+  }
   await shot('lobi');
   { const p = page.getByText(/^Seviye \d+$/).first(); if (await p.count()) { await p.click().catch(() => {}); await page.waitForTimeout(900); const g = page.getByText('Görevler', { exact: true }).first(); if (await g.count()) { await g.click().catch(() => {}); await page.waitForTimeout(1200); } await shot('gorevler'); const k = page.getByText('Kapat', { exact: true }).last(); if (await k.count()) await k.click().catch(() => {}); await page.waitForTimeout(600); } }
   { const b = page.getByText('+', { exact: true }).first(); if (await b.count()) { await b.click().catch(() => {}); await page.waitForTimeout(1200); await shot('magaza'); const k = page.getByText('Kapat', { exact: true }).last(); if (await k.count()) await k.click().catch(() => {}); await page.waitForTimeout(600); } }

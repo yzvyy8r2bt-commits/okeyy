@@ -63,7 +63,8 @@ const STEP = (seed) => {
     }
     await shot('giris');
     await page.evaluate(() => { window.__R.L.MODE.offline = false; window.__R.setScreen('lobby'); }); await page.waitForTimeout(800);
-    { const g = page.getByText('Geç', { exact: true }).last(); if (await g.count()) { await g.click().catch(() => {}); await page.waitForTimeout(600); } }
+    await page.evaluate(() => { window.__R.egitimGec(); window.__R.setScreen('login'); }); await page.waitForTimeout(300);
+    await page.evaluate(() => window.__R.setScreen('lobby')); await page.waitForTimeout(800);
     await shot('lobi');
     for (const t of ['Müdavim', 'Masalara bak']) { const b = page.getByText(t).first(); if (await b.count()) { await b.click().catch(() => {}); await page.waitForTimeout(600); } }
     await shot('masalar');

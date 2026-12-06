@@ -45,6 +45,8 @@ export async function loadWallet() {
   try { w = JSON.parse((await AsyncStorage.getItem(WKEY)) || 'null'); } catch (e) { w = null; }
   if (!w || typeof w.chips !== 'number') w = fresh();
   if (!w.st) w.st = fresh().st;
+  // eğitim zorunlu: yeni oyuncular için; daha önce oyun oynamış olanlar muaf
+  if (w.egitim === undefined) w.egitim = (w.st.games || 0) > 0;
   // misafir adı değiştirilemez ve herkese ayrı verilir (ör. C37274815)
   if (w.name === 'C323107') w.name = 'C03031903';
   if (!/^C\d{8}$/.test(w.name || '')) w.name = guestName();

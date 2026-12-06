@@ -1730,11 +1730,12 @@ function Root() {
   useEffect(() => { const sub = AppState.addEventListener('change', st => musicActive(st === 'active')); return () => sub.remove(); }, []);   // arka planda müzik susar
   useEffect(() => { musicInGame(screen === 'game'); }, [screen]);   // masada oyun oynarken müzik susar
   const saveSet = (st) => { setSet(st); FEEL.vibrate = st.vibrate !== false; SOUND.on = st.sound !== false; setMusic(st.music); AsyncStorage.setItem(SET_KEY, JSON.stringify(st)).catch(() => {}); };
-  const start = (t, cfg) => { CLK.tOut = 0; CLK.cKey = null; setTable(t); GM.newGame(cfg); setScreen('game'); };
+  const start = (t, cfg) => { if (!L.wallet().egitim) { setScreen('lobby'); return; }   // eğitim kilidi (her giriş noktası)
+    CLK.tOut = 0; CLK.cKey = null; setTable(t); GM.newGame(cfg); setScreen('game'); };
   // ekran testi robotu (yalnız web'de, telefonda hiç çalışmaz)
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
-    window.__R = { GM, L, setScreen, skip: () => { setSplashDone(true); setUpd(null); },
+    window.__R = { GM, L, setScreen, skip: () => { setSplashDone(true); setUpd(null); }, egitimGec: () => { L.wallet().egitim = true; },
       play: (cfg) => { L.MODE.offline = true; const t = L.tablesOf(0)[0]; start(t, { ...L.tableCfg(t, 'C03031903'), speed: 'fast', ...cfg }); } };
   });
 
