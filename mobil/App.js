@@ -444,7 +444,7 @@ function ElKagidi({ u, g, rec, last, onNext }) {
           return (
             <View key={k} style={{ position: 'absolute', left: cx(k) + 0.5 * u, width: cw(k) - 1.2 * u, top: ph * Y.ka[0], height: ph * (Y.ka[1] - Y.ka[0]), justifyContent: 'center' }}>
               <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[yaz, { color: r.base < 0 ? red : ink, fontSize: fs * 1.1, textAlign: 'center' }]}>{fmt(r.base)}</Text>
-              <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[yaz, { color: soft, fontSize: ph * 0.02, textAlign: 'center' }]}>{ekKalan(r)}</Text>
+              {ekKalan(r) !== String(r.base) ? <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[yaz, { color: soft, fontSize: ph * 0.02, textAlign: 'center' }]}>{ekKalan(r)}</Text> : null}
             </View>
           );
         })}
@@ -455,7 +455,7 @@ function ElKagidi({ u, g, rec, last, onNext }) {
       <View style={{ marginLeft: 2.4 * u, width: Math.min(46 * u, win.width - pw - 8 * u), alignItems: 'center', gap: 1.4 * u }}>
         <Image source={DOKU.yazboz.kalem} resizeMode="contain" style={{ width: ph * 0.05, height: ph * 0.36, transform: [{ rotate: '8deg' }] }} />
         {rec.tags.filter(t => t !== 'Taşlar bitti').map((t, k) => <Text key={k} allowFontScaling={false} style={{ color: C.amber, fontWeight: '800', fontSize: 3 * u, textAlign: 'center' }}>{t}</Text>)}
-        <Text allowFontScaling={false} style={{ color: '#f3e6cc', fontWeight: '700', fontSize: 3 * u, textAlign: 'center' }}>El {g.hands.length} / {g.cfg.hands}{'\n'}{g.cfg.team ? 'Toplamı az olan takım kazanır' : 'Az puan kazanır'}</Text>
+        <Text allowFontScaling={false} style={{ color: '#f3e6cc', fontWeight: '700', fontSize: 3 * u, textAlign: 'center', backgroundColor: 'rgba(20,10,4,0.82)', borderRadius: 1.4 * u, overflow: 'hidden', paddingHorizontal: 1.6 * u, paddingVertical: 0.8 * u }}>El {g.hands.length} / {g.cfg.hands}{'\n'}{g.cfg.team ? 'Toplamı az olan takım kazanır' : 'Az puan kazanır'}</Text>
         <AutoBtn u={u} label={last ? 'Sonucu Gör' : 'Sonraki El'} sec={5} onPress={onNext} />
       </View>
     </View>
