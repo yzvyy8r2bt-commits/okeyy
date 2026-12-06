@@ -194,7 +194,7 @@ function katlamali() {
   };
 }
 
-const YAPICI = [rekorlu, yandan, hertas, okeyCalma, gosterge, yardimli, katlamali];
+const YAPICI = [rekorlu, yandan, hertas, okeyCalma, gosterge];
 const DERS_SAYISI = YAPICI.length;
 
 // k. dersi başlatmak için masa ve oyun ayarı

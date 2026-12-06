@@ -53,8 +53,6 @@ const STEP = (seed) => {
       ['ders3', R + `GM.hDiscard(s[find(2, 5)].id);`, '50 ceza', 4500],
       ['ders4', R + `GM.hOpen('seri', true); GM.H.render(); setTimeout(() => { const t = GM.getG().players[0].slots.find(Boolean); GM.hDiscard(t.id); }, 1500);`, '+101 ceza', 6500],
       ['ders5', R + `GM.announceGost(0); GM.H.render();`, 'Gösterge bende!', 2000],
-      ['ders6', R + `GM.hOpen('seri', true); GM.H.render();`, 'Yardımsız masada', 2000],
-      ['ders7', R + `GM.hMove(find(2, 11), 13); GM.H.render(); setTimeout(() => { GM.hOpen('seri', true); GM.H.render(); }, 1200);`, 'Açtın!', 3500],
     ];
     for (const [ad, kod, bek, ms] of dersler) {
       if (!(await tik('Sonraki ders ›'))) { rap.push(ad + ': önceki ders bitmedi'); break; } await page.waitForTimeout(800); await shot(ad + '_bas');

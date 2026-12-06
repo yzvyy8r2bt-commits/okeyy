@@ -35,8 +35,8 @@ async function bekleBot() { for (let k = 0; k < 20 && !GM.getG().dur && GM.getG(
     if (k === 4) {
       const r = GM.announceGost(0); ok(r.ok, 'gösterge söylendi'); ok(ben().penLog.some(e => e.k === 'gost' && e.amt === -40), 'gösterge −40'); ok(adim(0, G), 'adım tamam');
     }
-    if (k === 5) { const r = GM.hOpen('seri', true); ok(r.ok !== false && ben().opened, 'yardımlı açtı (' + ben().openVal + ')'); }
-    if (k === 6) {
+    if (k === 5 && false) { const r = GM.hOpen('seri', true); ok(r.ok !== false && ben().opened, 'yardımlı açtı (' + ben().openVal + ')'); }
+    if (k === 6 && false) {
       ok(pts() === 108, 'başta 108'); ok(GM.seriesNeed(0) === 111, 'gereken 111');
       const m11 = slotOf(t => t.c === 2 && t.n === 11); GM.hMove(m11, 13); ok(pts() === 119, '11 eklenince 119 (' + pts() + ')');
       const r = GM.hOpen('seri', true); ok(r.ok !== false && ben().opened, 'katlamalıda açtı');

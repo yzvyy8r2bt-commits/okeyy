@@ -733,7 +733,10 @@ function Rehber({ u, ins, g, onDers, onLeave }) {
       <View pointerEvents="box-none" style={{ position: 'absolute', zIndex: 500, elevation: 50, left: ins.left + 24 * u, right: ins.right + 72 * u, bottom: 42.5 * u }}>
         <View style={{ backgroundColor: tekrar ? '#fff0ec' : '#fffaf0', borderRadius: 2.2 * u, paddingVertical: 1 * u, paddingHorizontal: 1.8 * u, borderWidth: 0.4 * u, borderColor: tekrar ? '#e5402a' : '#e2b55a', shadowColor: '#000', shadowOpacity: 0.45, shadowRadius: 8, elevation: 8 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1 * u }}>
-            <Text allowFontScaling={false} style={{ flex: 1, color: '#a0522d', fontWeight: '900', fontSize: 1.8 * u }}>CEZA EĞİTİMİ {eg.k + 1}/{SN.DERS_SAYISI} · {eg.ad.toUpperCase()}</Text>
+            <View style={{ flex: 1 }}>
+              <Text allowFontScaling={false} style={{ color: '#a0522d', fontWeight: '900', fontSize: 1.7 * u }}>CEZA EĞİTİMİ {eg.k + 1}/{SN.DERS_SAYISI}</Text>
+              <Text allowFontScaling={false} style={{ color: '#7a2e0e', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 3.6 * u, marginTop: -0.2 * u }}>{eg.ad}</Text>
+            </View>
             <Pressable onPress={onLeave} hitSlop={10}><Text allowFontScaling={false} style={{ color: '#a0522d', fontWeight: '900', fontSize: 2.2 * u }}>Çık ✕</Text></Pressable>
           </View>
           <Text allowFontScaling={false} style={{ color: '#2b1a10', fontWeight: '800', fontSize: 2.5 * u, lineHeight: 3.3 * u, marginTop: 0.3 * u }}>{tekrar || a.metin}</Text>
