@@ -49,6 +49,7 @@ function startHand() {
     else P.hand = d.hands[i];
   }
   G.turn = starter; G.phase = 'discard'; G.turnNo = 1; G.clkTurn = 0;
+  if (G.cfg.kur) G.cfg.kur(G);   // eğitim senaryosu: el önceden dizilir
   logEv(-1, 'Yeni el başladı. ' + G.players[starter].name + ' 22 taşla başlıyor.');
   H.handStart();
   H.ev('start', { i: starter });
@@ -1070,7 +1071,8 @@ function botPickDiscard(P) {
 }
 async function botTurn(i) {
   const ep = G.epoch, P = G.players[i];
-  const alive = () => ep === G.epoch && G.phase !== 'over';
+  const alive = () => ep === G.epoch && G.phase !== 'over' && !G.dur;
+  if (G.cfg.botOyna) { await G.cfg.botOyna(i, G); return; }   // eğitim: bot sadece senaryodaki hamleyi yapar
   // normal hızda: taş atma ~3 sn sürer; işlenen/indirilen her taş +0,5 sn, el açınca +1 sn
   const t0 = Date.now(); let extra = 0;
   await H.wait(botDelay()); if (!alive()) return;
@@ -1130,7 +1132,7 @@ async function botTurn(i) {
 }
 async function continueFlow() {
   const ep = G.epoch;
-  while (ep === G.epoch && G.phase !== 'over' && G.players[G.turn].bot) {
+  while (ep === G.epoch && G.phase !== 'over' && !G.dur && G.players[G.turn].bot) {
     await botTurn(G.turn);
   }
   if (ep === G.epoch) H.render();
@@ -1163,5 +1165,5 @@ function importState(str) { G = linkState(typeof str === 'string' ? JSON.parse(s
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { H, everOpened, setMe, getMe: () => ME, exportState, importState, newGame, nextHand, getG: () => G, startHand, hDraw, hOpen, hProcess, hSwap, hProcessPairs, hProcessAll, hLay, canPairLay, hRegather, hReturnSide, hDiscard, hArrange, hMove, hInsert,
     topOpenOf, needOf, sidePenalty, gostReward, recordReward, recTier, OKEY_STEAL,
-    doDiscard, finishHand, endHandDraw, openSeries, openPairs, addPairs, layMelds, takeSide, drawFromDeck, announceGost, canAnnounce, isGostTwin, openCharge, botTurn, continueFlow, seriesNeed, pairsNeed, handOf, advanceTurn };
+    swapOkey, doDiscard, finishHand, endHandDraw, openSeries, openPairs, addPairs, layMelds, takeSide, drawFromDeck, announceGost, canAnnounce, isGostTwin, openCharge, botTurn, continueFlow, seriesNeed, pairsNeed, handOf, advanceTurn };
 }

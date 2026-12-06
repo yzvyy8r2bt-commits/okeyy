@@ -37,6 +37,33 @@ const STEP = (seed) => {
   await page.evaluate(() => window.__R.skip()); await page.waitForTimeout(1500);
   await page.evaluate(() => { window.__R.L.MODE.offline = false; window.__R.setScreen('lobby'); }); await page.waitForTimeout(1200);
   await shot('lobi');
+  // ---- ceza eğitimleri: gerçek masada 7 ders (hamleler oyun motoruyla yapılır) ----
+  { const fs = require('fs'); const rap = []; const var_ = async (t) => (await page.getByText(t, { exact: false }).count()) > 0;
+    const tik = async (t) => { const b = page.getByText(t, { exact: true }).last(); if (await b.count()) { await b.click().catch(() => {}); await page.waitForTimeout(900); return true; } return false; };
+    const ev = (f, a) => page.evaluate(f, a);
+    const R = `const GM = window.__R.GM, g = GM.getG(), P = g.players[0], s = P.slots; const find = (c, n) => s.findIndex(t => t && t.c === c && t.n === n);`;
+    await tik('Ceza Eğitimleri'); await page.waitForTimeout(800); await shot('ders1_bas');
+    rap.push('1. ders açıldı: ' + (await var_('desteye dokunup')));
+    await ev(new Function(R + `GM.hDraw('deck'); GM.H.render();`)); await page.waitForTimeout(1200); await shot('ders1_cekti');
+    await ev(new Function(R + `GM.hMove(find(3, 6), 20); GM.H.render();`)); await page.waitForTimeout(1200);
+    await ev(new Function(R + `GM.hOpen('seri', true); GM.H.render();`)); await page.waitForTimeout(1800); await shot('ders1_son');
+    rap.push('rekor −101 anlatıldı: ' + (await var_('Rekor! 155')));
+    const dersler = [
+      ['ders2', R + `GM.hDiscard(s[find(0, 7)].id);`, '+70', 4500],
+      ['ders3', R + `GM.hDiscard(s[find(2, 5)].id);`, '50 ceza', 4500],
+      ['ders4', R + `GM.hOpen('seri', true); GM.H.render(); setTimeout(() => { const t = GM.getG().players[0].slots.find(Boolean); GM.hDiscard(t.id); }, 1500);`, '+101 ceza', 6500],
+      ['ders5', R + `GM.announceGost(0); GM.H.render();`, 'Gösterge bende!', 2000],
+      ['ders6', R + `GM.hOpen('seri', true); GM.H.render();`, 'Yardımsız masada', 2000],
+      ['ders7', R + `GM.hMove(find(2, 11), 13); GM.H.render(); setTimeout(() => { GM.hOpen('seri', true); GM.H.render(); }, 1200);`, 'Açtın!', 3500],
+    ];
+    for (const [ad, kod, bek, ms] of dersler) {
+      await tik('Sonraki ders ›'); await page.waitForTimeout(800); await shot(ad + '_bas');
+      await ev(new Function(kod)); await page.waitForTimeout(ms); await shot(ad + '_son');
+      rap.push(ad + ' sonuç görüldü (' + bek + '): ' + (await var_(bek)));
+    }
+    await tik('Eğitimi bitir'); rap.push('eğitim bitti, lobiye dönüldü: ' + (await var_('Hemen Oyna')));
+    fs.writeFileSync(OUT + '/egitim_test.txt', rap.join('\n'));
+  }
   { const p = page.getByText(/^Seviye \d+$/).first(); if (await p.count()) { await p.click().catch(() => {}); await page.waitForTimeout(900); const g = page.getByText('Görevler', { exact: true }).first(); if (await g.count()) { await g.click().catch(() => {}); await page.waitForTimeout(1200); } await shot('gorevler'); const k = page.getByText('Kapat', { exact: true }).last(); if (await k.count()) await k.click().catch(() => {}); await page.waitForTimeout(600); } }
   { const b = page.getByText('+', { exact: true }).first(); if (await b.count()) { await b.click().catch(() => {}); await page.waitForTimeout(1200); await shot('magaza'); const k = page.getByText('Kapat', { exact: true }).last(); if (await k.count()) await k.click().catch(() => {}); await page.waitForTimeout(600); } }
   for (const t of ['Müdavim', 'Masalara bak']) { const b = page.getByText(t).first(); if (await b.count()) { await b.click().catch(() => {}); await page.waitForTimeout(900); } }

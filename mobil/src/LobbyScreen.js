@@ -5,7 +5,8 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { C, Btn, Toggle, Coin, NUM_FONT, Sheet, tone, Skin, SlotBox, ArrowBtn, slotOf, Frame9 } from './ui';
 import * as L from './lobby';
 import { FEATURES } from './config';
-import { DOKU, GOREV } from './media';
+import { DOKU, GOREV, AMCA } from './media';
+const SN = require('./senaryo');
 import * as ST from './store';
 
 const GOLD = '#ffe39a';
@@ -319,6 +320,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       </View>
       <View style={[styles.bottom, { gap: 1.4 * u }]}>
         <Btn u={u} wood pri label="Hemen Oyna" onPress={quick} style={{ minWidth: 34 * u }} />
+        <Btn u={u} wood label="Ceza Eğitimleri" icon={AMCA.selam} onPress={() => { const d = SN.dersKur(0); go(d.table, d.cfg); }} />
         <Btn u={u} wood label="ℹ Ceza Modları Bilgisi" onPress={() => setPenInfo(true)} />
       </View>
     </>

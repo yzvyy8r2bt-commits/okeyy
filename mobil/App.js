@@ -2,7 +2,7 @@
 // Masa düzeni web sürümüyle birebir: tüm ölçüler u = ekran yüksekliği / 100
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, useWindowDimensions, Modal, Animated, AppState, TextInput, Platform, Image } from 'react-native';
-import { DOKU } from './src/media';
+import { DOKU, AMCA } from './src/media';
 import { StatusBar } from 'expo-status-bar';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -22,6 +22,7 @@ import Rack, { rackGeom, slotAt } from './src/Rack';
 import TileFace, { TileBack, EmptyTile, NUM_FONT } from './src/Tile';
 const E = require('./src/engine');
 const GM = require('./src/game');
+const SN = require('./src/senaryo');
 import * as N from './src/net';
 import OnlineLobby from './src/OnlineLobby';
 
@@ -106,7 +107,7 @@ function clockKey() {
 }
 // sırası gelenin kalan süresi (sn ve oran); bot ise bot süresi
 function clockState(who) {
-  const g = G(); if (!g || g.phase === 'over') return null;
+  const g = G(); if (!g || g.phase === 'over' || g.cfg.egitim) return null;   // eğitimde süre yok
   const now = Date.now();
   if (NET.on) {
     if (!NET.deadline || (who === 'me') !== (g.turn === 0)) return null;
@@ -709,7 +710,43 @@ function ToastBox({ u, toast }) {
 }
 
 // ---------- oyun ekranı ----------
-function Game({ set, saveSet, table, onLeave, onAgain }) {
+// ceza eğitimi rehberi: amca solda, konuşma balonu masanın altında; adımlar oyunun gerçek durumuna bakarak ilerler
+function Rehber({ u, ins, g, onDers, onLeave }) {
+  const eg = g && g.cfg.egitim;
+  const [k, setK] = useState(0);
+  const [tekrar, setTekrar] = useState(null);
+  const adimlar = eg ? eg.adimlar : [];
+  const a = adimlar[Math.min(k, Math.max(0, adimlar.length - 1))];
+  useEffect(() => {
+    if (!eg || !a || tekrar) return;
+    if (a.son) { g.dur = true; return; }
+    const kt = a.kontrol && a.kontrol(g);
+    if (kt) { g.dur = true; setTekrar(kt); return; }
+    if (a.bitti && a.bitti(g)) { const t = setTimeout(() => setK(x => x + 1), 700); return () => clearTimeout(t); }
+  });
+  if (!eg || !a) return null;
+  const son = eg.k + 1 >= SN.DERS_SAYISI;
+  const poz = tekrar ? 'yardim' : a.poz;
+  return (
+    <>
+      <Image pointerEvents="none" source={AMCA[poz]} resizeMode="contain" style={{ position: 'absolute', left: ins.left + 0.6 * u, top: 17 * u, width: 26 * u, height: 36 * u }} />
+      <View pointerEvents="box-none" style={{ position: 'absolute', left: ins.left + 24 * u, right: ins.right + 50 * u, bottom: 47 * u }}>
+        <View style={{ backgroundColor: tekrar ? '#fff0ec' : '#fffaf0', borderRadius: 2.6 * u, paddingVertical: 1.4 * u, paddingHorizontal: 2.2 * u, borderWidth: 0.4 * u, borderColor: tekrar ? '#e5402a' : '#e2b55a', shadowColor: '#000', shadowOpacity: 0.45, shadowRadius: 8, elevation: 8 }}>
+          <Text allowFontScaling={false} style={{ color: '#a0522d', fontWeight: '900', fontSize: 2 * u, marginBottom: 0.4 * u }}>CEZA EĞİTİMİ {eg.k + 1}/{SN.DERS_SAYISI} · {eg.ad.toUpperCase()}</Text>
+          <Text allowFontScaling={false} style={{ color: '#2b1a10', fontWeight: '800', fontSize: 2.7 * u, lineHeight: 3.6 * u }}>{tekrar || a.metin}</Text>
+          <View style={{ flexDirection: 'row', gap: 1.2 * u, marginTop: 1.2 * u, justifyContent: 'flex-end' }}>
+            <Btn u={u} sm label="Çık" onPress={onLeave} />
+            {tekrar ? <Btn u={u} sm pri label="Baştan dene" onPress={() => onDers(eg.k)} /> : null}
+            {a.son ? <Btn u={u} sm pri label={son ? 'Eğitimi bitir' : 'Sonraki ders ›'} onPress={() => (son ? onLeave() : onDers(eg.k + 1))} /> : null}
+          </View>
+        </View>
+        {/* balonun amcaya bakan ucu */}
+        <View style={{ position: 'absolute', left: -2.6 * u, top: 3 * u, width: 0, height: 0, borderTopWidth: 1.8 * u, borderBottomWidth: 1.8 * u, borderRightWidth: 2.8 * u, borderTopColor: 'transparent', borderBottomColor: 'transparent', borderRightColor: tekrar ? '#fff0ec' : '#fffaf0' }} />
+      </View>
+    </>
+  );
+}
+function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
   const ins = useSafeAreaInsets();
   const win = useWindowDimensions();
   const [, setTick] = useState(0);
@@ -1674,6 +1711,7 @@ function Game({ set, saveSet, table, onLeave, onAgain }) {
           </View>
         </Pressable>
       </Sheet>
+      {g.cfg.egitim ? <Rehber u={u} ins={ins} g={g} onDers={onDers} onLeave={() => onLeave()} /> : null}
     </View>
   );
 }
@@ -1822,6 +1860,7 @@ function Root() {
   }
   if (screen === 'game' && table) {
     return <Game key={table.id + ':' + GM.getG().epoch} set={set} saveSet={saveSet} table={table}
+      onDers={(k) => { const d = SN.dersKur(k); start(d.table, d.cfg); }}
       onLeave={(f) => { setScreen('lobby'); setFlash(f ? { ...f, at: Date.now() } : null); }}
       onAgain={() => {
         const s = L.SALONS[table.salon];
