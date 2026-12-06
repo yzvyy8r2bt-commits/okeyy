@@ -830,7 +830,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
     const id = setInterval(() => {
       const now = Date.now(), dt = Math.min(5, (now - last) / 1000); last = now;
       const gg = G();
-      if (NET.on || !gg || gg.phase === 'over' || AppState.currentState !== 'active' || (CLK.tOut || 0) >= 2) return;
+      if (NET.on || !gg || gg.phase === 'over' || gg.cfg.egitim || AppState.currentState !== 'active' || (CLK.tOut || 0) >= 2) return;
       L.ptTick(dt).forEach(m => toast(m, 'task'));
     }, 1000);
     return () => { clearInterval(id); L.saveWallet(); };
@@ -861,7 +861,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
         if (name === 'left' && d) setBig({ t: d.i === 0 ? d.left + ' taşın kaldı!' : genName(G().players[d.i].name) + ' ' + d.left + ' taşı kaldı', short: true, k: Date.now() });
         if (name === 'start' && d && d.i === 0) setBig({ t: 'Fazla taş sizde', sub: 'Taş çekmeden taş atın.', short: true, hold: 2150, k: Date.now() });
         if (name === 'gost' && d) setBig({ t: d.i === 0 ? 'Gösterge bende!' : 'Gösterge ' + locName(G().players[d.i].name), k: Date.now() });
-        if (!NET.on) L.taskEv(name, d).forEach(m => toast(m, 'task'));   // görevler (çevrimiçinde sunucu sayar)
+        if (!NET.on && !G().cfg.egitim) L.taskEv(name, d).forEach(m => toast(m, 'task'));   // görevler (çevrimiçinde sunucu sayar)
       },
       handEnd: (rec, last) => { setTimeout(() => { const gg = G(); setHandEnd({ rec: rec || (gg && gg.hands[gg.hands.length - 1]), last }); }, 900); },
       turn: () => { if (G() && G().turn === 0) { bump(); sfx('turn'); } },   // sıra sende: ayrı ses
@@ -1245,13 +1245,13 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
       {/* ---- üst şerit ---- */}
       <View style={[styles.top, { height: 8.2 * u, gap: 1.5 * u }]}>
         <View style={[styles.brand, { gap: 0.8 * u, alignItems: 'center', flexDirection: 'row' }]}>
-          {(table.net ? NET.chips : !L.MODE.offline) ? (   // sol üst: çipim + süre ödülü (dokununca ödül listesi)
+          {(table.net ? NET.chips : !L.MODE.offline && !table.egitim) ? (   // sol üst: çipim + süre ödülü (dokununca ödül listesi)
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 0.6 * u, paddingHorizontal: 1.2 * u, paddingVertical: 0.3 * u, borderRadius: 2 * u, backgroundColor: 'rgba(0,0,0,0.45)', borderWidth: 1, borderColor: 'rgba(255,201,60,0.45)' }}>
               <Coin s={2.6 * u} />
               <Text allowFontScaling={false} style={{ color: GOLD, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2.6 * u }}>{L.chipFmt(table.net ? (NET.chips || 0) : L.wallet().chips)}</Text>
             </View>
           ) : null}
-          {!L.MODE.offline && !table.net ? <PtPill u={u} onPress={() => setPtOpen(true)} /> : null}
+          {!L.MODE.offline && !table.net && !table.egitim ? <PtPill u={u} onPress={() => setPtOpen(true)} /> : null}
         </View>
         <TopPlate u={u} g={g} bet={betFx} cur={giftOf(2)} onGift={() => setGiftFor(2)} onInfo={() => setInfoFor(2)} />
         <View style={[styles.topActions, { gap: 0.8 * u }]}>
@@ -1680,7 +1680,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
                 <Btn u={u} pri label="Oyuna Dön" onPress={() => setMenuOpen(false)} />
                 <Btn u={u} label="Ayarlar" onPress={() => { setMenuOpen(false); setSetOpen(true); }} />
                 <Btn u={u} label="Kurallar" onPress={() => { setMenuOpen(false); setRulesOpen('rules'); }} />
-                <Btn u={u} label="Masadan Kalk" style={{ backgroundColor: 'rgba(255,107,94,0.25)', borderColor: 'rgba(255,107,94,0.6)' }} onPress={() => { setMenuOpen(false); if (NET.on) { leave({ m: 'Masadan ayrıldın. Oyun sürüyor: sıran gelince süre dolunca senin yerine oynanır. Geri dönmek için Çevrimiçi\'ye gir.' }); return; } L.recordGame(false, 0); leave(L.MODE.offline ? { m: 'Masadan kalktın' } : { m: 'Masadan kalktın: ' + L.chipFmt(table.bet) + ' çip gitti', bad: true }); }} />
+                <Btn u={u} label="Masadan Kalk" style={{ backgroundColor: 'rgba(255,107,94,0.25)', borderColor: 'rgba(255,107,94,0.6)' }} onPress={() => { setMenuOpen(false); if (NET.on) { leave({ m: 'Masadan ayrıldın. Oyun sürüyor: sıran gelince süre dolunca senin yerine oynanır. Geri dönmek için Çevrimiçi\'ye gir.' }); return; } if (table.egitim) { leave(); return; } L.recordGame(false, 0); leave(L.MODE.offline ? { m: 'Masadan kalktın' } : { m: 'Masadan kalktın: ' + L.chipFmt(table.bet) + ' çip gitti', bad: true }); }} />
               </View>
             </View>
           ) : null}
