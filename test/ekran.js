@@ -52,7 +52,6 @@ const STEP = (seed) => {
     try { await page.waitForFunction(() => window.__R, null, { timeout: 45000 }); }
     catch (e) { await page.screenshot({ path: `${OUT}/${nm}_acilmadi.jpg`, type: 'jpeg' }); console.log('AÇILMADI', nm, errs.join('\n')); fs.writeFileSync(`${OUT}/rapor.txt`, 'AÇILMADI\n' + errs.join('\n')); process.exit(1); }
     await page.evaluate(() => window.__R.skip()); await page.waitForTimeout(1500);
-    { const g = page.getByText('Geç', { exact: true }).last(); if (await g.count()) { await g.click().catch(() => {}); await page.waitForTimeout(600); } }
     const shot = async (tag) => {
       await page.waitForTimeout(350);
       const f = `${OUT}/${nm}_${tag}.jpg`; await page.screenshot({ path: f, type: 'jpeg', quality: 70 });
@@ -64,6 +63,7 @@ const STEP = (seed) => {
     }
     await shot('giris');
     await page.evaluate(() => { window.__R.L.MODE.offline = false; window.__R.setScreen('lobby'); }); await page.waitForTimeout(800);
+    { const g = page.getByText('Geç', { exact: true }).last(); if (await g.count()) { await g.click().catch(() => {}); await page.waitForTimeout(600); } }
     await shot('lobi');
     for (const t of ['Müdavim', 'Masalara bak']) { const b = page.getByText(t).first(); if (await b.count()) { await b.click().catch(() => {}); await page.waitForTimeout(600); } }
     await shot('masalar');
