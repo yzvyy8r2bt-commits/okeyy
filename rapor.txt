@@ -1,0 +1,342 @@
+iphone15 · masalar · EKRAN DIŞI (yan): "YARDIMLI" 842..877 / 852
+iphone15 · masalar · EKRAN DIŞI (yan): "✓ Yandan açma cezalı" 854..908 / 852
+iphone15 · masalar · EKRAN DIŞI (yan): "N" 944..953 / 852
+iphone15 · masalar · EKRAN DIŞI (yan): "Nuri" 941..956 / 852
+iphone15 · masalar · EKRAN DIŞI (yan): "Seviye 34" 937..961 / 852
+iphone15 · masalar · EKRAN DIŞI (yan): "EŞLİ" 992..1005 / 852
+iphone15 · masalar · EKRAN DIŞI (yan): "2 EL" 1006..1019 / 852
+iphone15 · masalar · EKRAN DIŞI (yan): "KATLAMALI" 1020..1050 / 852
+iphone15 · masalar · EKRAN DIŞI (yan): "YARDIMSIZ" 1051..1078 / 852
+iphone15 · masalar · EKRAN DIŞI (yan): "✗ Rekorlu" 971..991 / 852
+iphone15 · masalar · EKRAN DIŞI (yan): "✓ Okey çalma cezası" 992..1029 / 852
+iphone15 · masalar · EKRAN DIŞI (yan): "✓ Her taş cezalı" 1030..1059 / 852
+iphone15 · masalar · EKRAN DIŞI (yan): "✓ Yandan açma cezalı" 1060..1098 / 852
+iphone15 · masalar · EKRAN DIŞI (yan): "✓ Gösterge" 1024..1046 / 852
+iphone15 · masalar · EKRAN DIŞI (yan): "25 B" 948..960 / 852
+iphone15 · masalar · EKRAN DIŞI (yan): "OTUR" 1027..1042 / 852
+iphone15 · masalar · EKRAN DIŞI (yan): "OTUR" 934..949 / 852
+iphone15 · masalar · EKRAN DIŞI (yan): "M" 1122..1130 / 852
+iphone15 · masalar · EKRAN DIŞI (yan): "Mustafa" 1116..1136 / 852
+iphone15 · masalar · EKRAN DIŞI (yan): "Seviye 19" 1118..1135 / 852
+iphone15 · masalar · EKRAN DIŞI (yan): "O" 1019..1027 / 852
+iphone15 · masalar · EKRAN DIŞI (yan): "Osman" 1034..1052 / 852
+iphone15 · masalar · EKRAN DIŞI (yan): "Seviye 16" 1034..1052 / 852
+iphone15 · filtre · EKRAN DIŞI (yan): "YARDIMLI" 842..877 / 852
+iphone15 · filtre · EKRAN DIŞI (yan): "✓ Yandan açma cezalı" 854..908 / 852
+iphone15 · filtre · EKRAN DIŞI (yan): "N" 944..953 / 852
+iphone15 · filtre · EKRAN DIŞI (yan): "Nuri" 941..956 / 852
+iphone15 · filtre · EKRAN DIŞI (yan): "Seviye 34" 937..961 / 852
+iphone15 · filtre · EKRAN DIŞI (yan): "EŞLİ" 992..1005 / 852
+iphone15 · filtre · EKRAN DIŞI (yan): "2 EL" 1006..1019 / 852
+iphone15 · filtre · EKRAN DIŞI (yan): "KATLAMALI" 1020..1050 / 852
+iphone15 · filtre · EKRAN DIŞI (yan): "YARDIMSIZ" 1051..1078 / 852
+iphone15 · filtre · EKRAN DIŞI (yan): "✗ Rekorlu" 971..991 / 852
+iphone15 · filtre · EKRAN DIŞI (yan): "✓ Okey çalma cezası" 992..1029 / 852
+iphone15 · filtre · EKRAN DIŞI (yan): "✓ Her taş cezalı" 1030..1059 / 852
+iphone15 · filtre · EKRAN DIŞI (yan): "✓ Yandan açma cezalı" 1060..1098 / 852
+iphone15 · filtre · EKRAN DIŞI (yan): "✓ Gösterge" 1024..1046 / 852
+iphone15 · filtre · EKRAN DIŞI (yan): "25 B" 948..960 / 852
+iphone15 · filtre · EKRAN DIŞI (yan): "OTUR" 1027..1042 / 852
+iphone15 · filtre · EKRAN DIŞI (yan): "OTUR" 934..949 / 852
+iphone15 · filtre · EKRAN DIŞI (yan): "M" 1122..1130 / 852
+iphone15 · filtre · EKRAN DIŞI (yan): "Mustafa" 1116..1136 / 852
+iphone15 · filtre · EKRAN DIŞI (yan): "Seviye 19" 1118..1135 / 852
+iphone15 · filtre · EKRAN DIŞI (yan): "O" 1019..1027 / 852
+iphone15 · filtre · EKRAN DIŞI (yan): "Osman" 1034..1052 / 852
+iphone15 · filtre · EKRAN DIŞI (yan): "Seviye 16" 1034..1052 / 852
+iphone15 · masa_ac · EKRAN DIŞI (yan): "YARDIMLI" 842..877 / 852
+iphone15 · masa_ac · EKRAN DIŞI (yan): "✓ Yandan açma cezalı" 854..908 / 852
+iphone15 · masa_ac · EKRAN DIŞI (yan): "N" 944..953 / 852
+iphone15 · masa_ac · EKRAN DIŞI (yan): "Nuri" 941..956 / 852
+iphone15 · masa_ac · EKRAN DIŞI (yan): "Seviye 34" 937..961 / 852
+iphone15 · masa_ac · EKRAN DIŞI (yan): "EŞLİ" 992..1005 / 852
+iphone15 · masa_ac · EKRAN DIŞI (yan): "2 EL" 1006..1019 / 852
+iphone15 · masa_ac · EKRAN DIŞI (yan): "KATLAMALI" 1020..1050 / 852
+iphone15 · masa_ac · EKRAN DIŞI (yan): "YARDIMSIZ" 1051..1078 / 852
+iphone15 · masa_ac · EKRAN DIŞI (yan): "✗ Rekorlu" 971..991 / 852
+iphone15 · masa_ac · EKRAN DIŞI (yan): "✓ Okey çalma cezası" 992..1029 / 852
+iphone15 · masa_ac · EKRAN DIŞI (yan): "✓ Her taş cezalı" 1030..1059 / 852
+iphone15 · masa_ac · EKRAN DIŞI (yan): "✓ Yandan açma cezalı" 1060..1098 / 852
+iphone15 · masa_ac · EKRAN DIŞI (yan): "✓ Gösterge" 1024..1046 / 852
+iphone15 · masa_ac · EKRAN DIŞI (yan): "25 B" 948..960 / 852
+iphone15 · masa_ac · EKRAN DIŞI (yan): "OTUR" 1027..1042 / 852
+iphone15 · masa_ac · EKRAN DIŞI (yan): "OTUR" 934..949 / 852
+iphone15 · masa_ac · EKRAN DIŞI (yan): "M" 1122..1130 / 852
+iphone15 · masa_ac · EKRAN DIŞI (yan): "Mustafa" 1116..1136 / 852
+iphone15 · masa_ac · EKRAN DIŞI (yan): "Seviye 19" 1118..1135 / 852
+iphone15 · masa_ac · EKRAN DIŞI (yan): "O" 1019..1027 / 852
+iphone15 · masa_ac · EKRAN DIŞI (yan): "Osman" 1034..1052 / 852
+iphone15 · masa_ac · EKRAN DIŞI (yan): "Seviye 16" 1034..1052 / 852
+iphone_se · masalar · EKRAN DIŞI (yan): "YARDIMLI" 661..693 / 667
+iphone_se · masalar · EKRAN DIŞI (yan): "✗ Her taş cezalı" 659..696 / 667
+iphone_se · masalar · EKRAN DIŞI (yan): "✗ Gösterge" 651..679 / 667
+iphone_se · masalar · EKRAN DIŞI (yan): "E" 737..745 / 667
+iphone_se · masalar · EKRAN DIŞI (yan): "Elif" 736..746 / 667
+iphone_se · masalar · EKRAN DIŞI (yan): "Seviye 7" 731..750 / 667
+iphone_se · masalar · EKRAN DIŞI (yan): "EŞLİ" 771..783 / 667
+iphone_se · masalar · EKRAN DIŞI (yan): "1 EL" 784..796 / 667
+iphone_se · masalar · EKRAN DIŞI (yan): "KATLAMALI" 797..824 / 667
+iphone_se · masalar · EKRAN DIŞI (yan): "YARDIMLI" 825..847 / 667
+iphone_se · masalar · EKRAN DIŞI (yan): "✓ Rekorlu" 770..788 / 667
+iphone_se · masalar · EKRAN DIŞI (yan): "✓ Okey çalma cezası" 789..822 / 667
+iphone_se · masalar · EKRAN DIŞI (yan): "✓ Her taş cezalı" 823..849 / 667
+iphone_se · masalar · EKRAN DIŞI (yan): "✓ Yandan açma cezalı" 782..816 / 667
+iphone_se · masalar · EKRAN DIŞI (yan): "✓ Gösterge" 817..837 / 667
+iphone_se · masalar · EKRAN DIŞI (yan): "15 B" 744..755 / 667
+iphone_se · masalar · EKRAN DIŞI (yan): "O" 795..802 / 667
+iphone_se · masalar · EKRAN DIŞI (yan): "Osman" 808..825 / 667
+iphone_se · masalar · EKRAN DIŞI (yan): "Seviye 16" 809..824 / 667
+iphone_se · masalar · EKRAN DIŞI (yan): "OTUR" 731..745 / 667
+iphone_se · masalar · EKRAN DIŞI (yan): "OTUR" 874..888 / 667
+iphone_se · masalar · EKRAN DIŞI (yan): "OTUR" 802..816 / 667
+iphone_se · filtre · EKRAN DIŞI (yan): "YARDIMLI" 661..693 / 667
+iphone_se · filtre · EKRAN DIŞI (yan): "✗ Her taş cezalı" 659..696 / 667
+iphone_se · filtre · EKRAN DIŞI (yan): "✗ Gösterge" 651..679 / 667
+iphone_se · filtre · EKRAN DIŞI (yan): "E" 737..745 / 667
+iphone_se · filtre · EKRAN DIŞI (yan): "Elif" 736..746 / 667
+iphone_se · filtre · EKRAN DIŞI (yan): "Seviye 7" 731..750 / 667
+iphone_se · filtre · EKRAN DIŞI (yan): "EŞLİ" 771..783 / 667
+iphone_se · filtre · EKRAN DIŞI (yan): "1 EL" 784..796 / 667
+iphone_se · filtre · EKRAN DIŞI (yan): "KATLAMALI" 797..824 / 667
+iphone_se · filtre · EKRAN DIŞI (yan): "YARDIMLI" 825..847 / 667
+iphone_se · filtre · EKRAN DIŞI (yan): "✓ Rekorlu" 770..788 / 667
+iphone_se · filtre · EKRAN DIŞI (yan): "✓ Okey çalma cezası" 789..822 / 667
+iphone_se · filtre · EKRAN DIŞI (yan): "✓ Her taş cezalı" 823..849 / 667
+iphone_se · filtre · EKRAN DIŞI (yan): "✓ Yandan açma cezalı" 782..816 / 667
+iphone_se · filtre · EKRAN DIŞI (yan): "✓ Gösterge" 817..837 / 667
+iphone_se · filtre · EKRAN DIŞI (yan): "15 B" 744..755 / 667
+iphone_se · filtre · EKRAN DIŞI (yan): "O" 795..802 / 667
+iphone_se · filtre · EKRAN DIŞI (yan): "Osman" 808..825 / 667
+iphone_se · filtre · EKRAN DIŞI (yan): "Seviye 16" 809..824 / 667
+iphone_se · filtre · EKRAN DIŞI (yan): "OTUR" 731..745 / 667
+iphone_se · filtre · EKRAN DIŞI (yan): "OTUR" 874..888 / 667
+iphone_se · filtre · EKRAN DIŞI (yan): "OTUR" 802..816 / 667
+iphone_se · masa_ac · EKRAN DIŞI (yan): "YARDIMLI" 661..693 / 667
+iphone_se · masa_ac · EKRAN DIŞI (yan): "✗ Her taş cezalı" 659..696 / 667
+iphone_se · masa_ac · EKRAN DIŞI (yan): "✗ Gösterge" 651..679 / 667
+iphone_se · masa_ac · EKRAN DIŞI (yan): "E" 737..745 / 667
+iphone_se · masa_ac · EKRAN DIŞI (yan): "Elif" 736..746 / 667
+iphone_se · masa_ac · EKRAN DIŞI (yan): "Seviye 7" 731..750 / 667
+iphone_se · masa_ac · EKRAN DIŞI (yan): "EŞLİ" 771..783 / 667
+iphone_se · masa_ac · EKRAN DIŞI (yan): "1 EL" 784..796 / 667
+iphone_se · masa_ac · EKRAN DIŞI (yan): "KATLAMALI" 797..824 / 667
+iphone_se · masa_ac · EKRAN DIŞI (yan): "YARDIMLI" 825..847 / 667
+iphone_se · masa_ac · EKRAN DIŞI (yan): "✓ Rekorlu" 770..788 / 667
+iphone_se · masa_ac · EKRAN DIŞI (yan): "✓ Okey çalma cezası" 789..822 / 667
+iphone_se · masa_ac · EKRAN DIŞI (yan): "✓ Her taş cezalı" 823..849 / 667
+iphone_se · masa_ac · EKRAN DIŞI (yan): "✓ Yandan açma cezalı" 782..816 / 667
+iphone_se · masa_ac · EKRAN DIŞI (yan): "✓ Gösterge" 817..837 / 667
+iphone_se · masa_ac · EKRAN DIŞI (yan): "15 B" 744..755 / 667
+iphone_se · masa_ac · EKRAN DIŞI (yan): "O" 795..802 / 667
+iphone_se · masa_ac · EKRAN DIŞI (yan): "Osman" 808..825 / 667
+iphone_se · masa_ac · EKRAN DIŞI (yan): "Seviye 16" 809..824 / 667
+iphone_se · masa_ac · EKRAN DIŞI (yan): "OTUR" 731..745 / 667
+iphone_se · masa_ac · EKRAN DIŞI (yan): "OTUR" 874..888 / 667
+iphone_se · masa_ac · EKRAN DIŞI (yan): "OTUR" 802..816 / 667
+android_dar · masalar · EKRAN DIŞI (yan): "YARDIMLI" 725..757 / 732
+android_dar · masalar · EKRAN DIŞI (yan): "✓ Her taş cezalı" 723..760 / 732
+android_dar · masalar · EKRAN DIŞI (yan): "✗ Gösterge" 715..744 / 732
+android_dar · masalar · EKRAN DIŞI (yan): "N" 810..818 / 732
+android_dar · masalar · EKRAN DIŞI (yan): "Nuri" 807..821 / 732
+android_dar · masalar · EKRAN DIŞI (yan): "Seviye 34" 803..825 / 732
+android_dar · masalar · EKRAN DIŞI (yan): "TEK" 851..862 / 732
+android_dar · masalar · EKRAN DIŞI (yan): "2 EL" 863..875 / 732
+android_dar · masalar · EKRAN DIŞI (yan): "KATLAMALI" 876..903 / 732
+android_dar · masalar · EKRAN DIŞI (yan): "YARDIMLI" 904..927 / 732
+android_dar · masalar · EKRAN DIŞI (yan): "✗ Rekorlu" 849..867 / 732
+android_dar · masalar · EKRAN DIŞI (yan): "✓ Okey çalma cezası" 868..902 / 732
+android_dar · masalar · EKRAN DIŞI (yan): "✓ Her taş cezalı" 903..930 / 732
+android_dar · masalar · EKRAN DIŞI (yan): "✓ Yandan açma cezalı" 861..896 / 732
+android_dar · masalar · EKRAN DIŞI (yan): "✓ Gösterge" 897..918 / 732
+android_dar · masalar · EKRAN DIŞI (yan): "20 B" 816..827 / 732
+android_dar · masalar · EKRAN DIŞI (yan): "OTUR" 882..896 / 732
+android_dar · masalar · EKRAN DIŞI (yan): "OTUR" 803..817 / 732
+android_dar · masalar · EKRAN DIŞI (yan): "OTUR" 962..976 / 732
+android_dar · masalar · EKRAN DIŞI (yan): "T" 876..881 / 732
+android_dar · masalar · EKRAN DIŞI (yan): "Tülay" 890..903 / 732
+android_dar · masalar · EKRAN DIŞI (yan): "Seviye 24" 889..905 / 732
+android_dar · filtre · EKRAN DIŞI (yan): "YARDIMLI" 725..757 / 732
+android_dar · filtre · EKRAN DIŞI (yan): "✓ Her taş cezalı" 723..760 / 732
+android_dar · filtre · EKRAN DIŞI (yan): "✗ Gösterge" 715..744 / 732
+android_dar · filtre · EKRAN DIŞI (yan): "N" 810..818 / 732
+android_dar · filtre · EKRAN DIŞI (yan): "Nuri" 807..821 / 732
+android_dar · filtre · EKRAN DIŞI (yan): "Seviye 34" 803..825 / 732
+android_dar · filtre · EKRAN DIŞI (yan): "TEK" 851..862 / 732
+android_dar · filtre · EKRAN DIŞI (yan): "2 EL" 863..875 / 732
+android_dar · filtre · EKRAN DIŞI (yan): "KATLAMALI" 876..903 / 732
+android_dar · filtre · EKRAN DIŞI (yan): "YARDIMLI" 904..927 / 732
+android_dar · filtre · EKRAN DIŞI (yan): "✗ Rekorlu" 849..867 / 732
+android_dar · filtre · EKRAN DIŞI (yan): "✓ Okey çalma cezası" 868..902 / 732
+android_dar · filtre · EKRAN DIŞI (yan): "✓ Her taş cezalı" 903..930 / 732
+android_dar · filtre · EKRAN DIŞI (yan): "✓ Yandan açma cezalı" 861..896 / 732
+android_dar · filtre · EKRAN DIŞI (yan): "✓ Gösterge" 897..918 / 732
+android_dar · filtre · EKRAN DIŞI (yan): "20 B" 816..827 / 732
+android_dar · filtre · EKRAN DIŞI (yan): "OTUR" 882..896 / 732
+android_dar · filtre · EKRAN DIŞI (yan): "OTUR" 803..817 / 732
+android_dar · filtre · EKRAN DIŞI (yan): "OTUR" 962..976 / 732
+android_dar · filtre · EKRAN DIŞI (yan): "T" 876..881 / 732
+android_dar · filtre · EKRAN DIŞI (yan): "Tülay" 890..903 / 732
+android_dar · filtre · EKRAN DIŞI (yan): "Seviye 24" 889..905 / 732
+android_dar · masa_ac · EKRAN DIŞI (yan): "YARDIMLI" 725..757 / 732
+android_dar · masa_ac · EKRAN DIŞI (yan): "✓ Her taş cezalı" 723..760 / 732
+android_dar · masa_ac · EKRAN DIŞI (yan): "✗ Gösterge" 715..744 / 732
+android_dar · masa_ac · EKRAN DIŞI (yan): "N" 810..818 / 732
+android_dar · masa_ac · EKRAN DIŞI (yan): "Nuri" 807..821 / 732
+android_dar · masa_ac · EKRAN DIŞI (yan): "Seviye 34" 803..825 / 732
+android_dar · masa_ac · EKRAN DIŞI (yan): "TEK" 851..862 / 732
+android_dar · masa_ac · EKRAN DIŞI (yan): "2 EL" 863..875 / 732
+android_dar · masa_ac · EKRAN DIŞI (yan): "KATLAMALI" 876..903 / 732
+android_dar · masa_ac · EKRAN DIŞI (yan): "YARDIMLI" 904..927 / 732
+android_dar · masa_ac · EKRAN DIŞI (yan): "✗ Rekorlu" 849..867 / 732
+android_dar · masa_ac · EKRAN DIŞI (yan): "✓ Okey çalma cezası" 868..902 / 732
+android_dar · masa_ac · EKRAN DIŞI (yan): "✓ Her taş cezalı" 903..930 / 732
+android_dar · masa_ac · EKRAN DIŞI (yan): "✓ Yandan açma cezalı" 861..896 / 732
+android_dar · masa_ac · EKRAN DIŞI (yan): "✓ Gösterge" 897..918 / 732
+android_dar · masa_ac · EKRAN DIŞI (yan): "20 B" 816..827 / 732
+android_dar · masa_ac · EKRAN DIŞI (yan): "OTUR" 882..896 / 732
+android_dar · masa_ac · EKRAN DIŞI (yan): "OTUR" 803..817 / 732
+android_dar · masa_ac · EKRAN DIŞI (yan): "OTUR" 962..976 / 732
+android_dar · masa_ac · EKRAN DIŞI (yan): "T" 876..881 / 732
+android_dar · masa_ac · EKRAN DIŞI (yan): "Tülay" 890..903 / 732
+android_dar · masa_ac · EKRAN DIŞI (yan): "Seviye 24" 889..905 / 732
+android_uzun · masalar · EKRAN DIŞI (yan): "YARDIMLI" 906..943 / 915
+android_uzun · masalar · EKRAN DIŞI (yan): "✓ Yandan açma cezalı" 917..974 / 915
+android_uzun · masalar · EKRAN DIŞI (yan): "OTUR" 1011..1033 / 915
+android_uzun · masalar · EKRAN DIŞI (yan): "TEK" 1068..1081 / 915
+android_uzun · masalar · EKRAN DIŞI (yan): "1 EL" 1082..1096 / 915
+android_uzun · masalar · EKRAN DIŞI (yan): "KATLAMASIZ" 1097..1130 / 915
+android_uzun · masalar · EKRAN DIŞI (yan): "YARDIMLI" 1131..1157 / 915
+android_uzun · masalar · EKRAN DIŞI (yan): "✗ Rekorlu" 1046..1067 / 915
+android_uzun · masalar · EKRAN DIŞI (yan): "✓ Okey çalma cezası" 1068..1107 / 915
+android_uzun · masalar · EKRAN DIŞI (yan): "✓ Her taş cezalı" 1108..1138 / 915
+android_uzun · masalar · EKRAN DIŞI (yan): "✓ Yandan açma cezalı" 1139..1180 / 915
+android_uzun · masalar · EKRAN DIŞI (yan): "✓ Gösterge" 1101..1124 / 915
+android_uzun · masalar · EKRAN DIŞI (yan): "20 B" 1019..1031 / 915
+android_uzun · masalar · EKRAN DIŞI (yan): "N" 1097..1104 / 915
+android_uzun · masalar · EKRAN DIŞI (yan): "Nuri" 1116..1127 / 915
+android_uzun · masalar · EKRAN DIŞI (yan): "Seviye 34" 1112..1130 / 915
+android_uzun · masalar · EKRAN DIŞI (yan): "OTUR" 1004..1020 / 915
+android_uzun · masalar · EKRAN DIŞI (yan): "S" 1209..1216 / 915
+android_uzun · masalar · EKRAN DIŞI (yan): "Sevim" 1205..1221 / 915
+android_uzun · masalar · EKRAN DIŞI (yan): "Seviye 38" 1204..1222 / 915
+android_uzun · masalar · EKRAN DIŞI (yan): "OTUR" 1105..1121 / 915
+android_uzun · filtre · EKRAN DIŞI (yan): "YARDIMLI" 906..943 / 915
+android_uzun · filtre · EKRAN DIŞI (yan): "✓ Yandan açma cezalı" 917..974 / 915
+android_uzun · filtre · EKRAN DIŞI (yan): "OTUR" 1011..1033 / 915
+android_uzun · filtre · EKRAN DIŞI (yan): "TEK" 1068..1081 / 915
+android_uzun · filtre · EKRAN DIŞI (yan): "1 EL" 1082..1096 / 915
+android_uzun · filtre · EKRAN DIŞI (yan): "KATLAMASIZ" 1097..1130 / 915
+android_uzun · filtre · EKRAN DIŞI (yan): "YARDIMLI" 1131..1157 / 915
+android_uzun · filtre · EKRAN DIŞI (yan): "✗ Rekorlu" 1046..1067 / 915
+android_uzun · filtre · EKRAN DIŞI (yan): "✓ Okey çalma cezası" 1068..1107 / 915
+android_uzun · filtre · EKRAN DIŞI (yan): "✓ Her taş cezalı" 1108..1138 / 915
+android_uzun · filtre · EKRAN DIŞI (yan): "✓ Yandan açma cezalı" 1139..1180 / 915
+android_uzun · filtre · EKRAN DIŞI (yan): "✓ Gösterge" 1101..1124 / 915
+android_uzun · filtre · EKRAN DIŞI (yan): "20 B" 1019..1031 / 915
+android_uzun · filtre · EKRAN DIŞI (yan): "N" 1097..1104 / 915
+android_uzun · filtre · EKRAN DIŞI (yan): "Nuri" 1116..1127 / 915
+android_uzun · filtre · EKRAN DIŞI (yan): "Seviye 34" 1112..1130 / 915
+android_uzun · filtre · EKRAN DIŞI (yan): "OTUR" 1004..1020 / 915
+android_uzun · filtre · EKRAN DIŞI (yan): "S" 1209..1216 / 915
+android_uzun · filtre · EKRAN DIŞI (yan): "Sevim" 1205..1221 / 915
+android_uzun · filtre · EKRAN DIŞI (yan): "Seviye 38" 1204..1222 / 915
+android_uzun · filtre · EKRAN DIŞI (yan): "OTUR" 1105..1121 / 915
+android_uzun · masa_ac · EKRAN DIŞI (yan): "YARDIMLI" 906..943 / 915
+android_uzun · masa_ac · EKRAN DIŞI (yan): "✓ Yandan açma cezalı" 917..974 / 915
+android_uzun · masa_ac · EKRAN DIŞI (yan): "OTUR" 1011..1033 / 915
+android_uzun · masa_ac · EKRAN DIŞI (yan): "TEK" 1068..1081 / 915
+android_uzun · masa_ac · EKRAN DIŞI (yan): "1 EL" 1082..1096 / 915
+android_uzun · masa_ac · EKRAN DIŞI (yan): "KATLAMASIZ" 1097..1130 / 915
+android_uzun · masa_ac · EKRAN DIŞI (yan): "YARDIMLI" 1131..1157 / 915
+android_uzun · masa_ac · EKRAN DIŞI (yan): "✗ Rekorlu" 1046..1067 / 915
+android_uzun · masa_ac · EKRAN DIŞI (yan): "✓ Okey çalma cezası" 1068..1107 / 915
+android_uzun · masa_ac · EKRAN DIŞI (yan): "✓ Her taş cezalı" 1108..1138 / 915
+android_uzun · masa_ac · EKRAN DIŞI (yan): "✓ Yandan açma cezalı" 1139..1180 / 915
+android_uzun · masa_ac · EKRAN DIŞI (yan): "✓ Gösterge" 1101..1124 / 915
+android_uzun · masa_ac · EKRAN DIŞI (yan): "20 B" 1019..1031 / 915
+android_uzun · masa_ac · EKRAN DIŞI (yan): "N" 1097..1104 / 915
+android_uzun · masa_ac · EKRAN DIŞI (yan): "Nuri" 1116..1127 / 915
+android_uzun · masa_ac · EKRAN DIŞI (yan): "Seviye 34" 1112..1130 / 915
+android_uzun · masa_ac · EKRAN DIŞI (yan): "OTUR" 1004..1020 / 915
+android_uzun · masa_ac · EKRAN DIŞI (yan): "S" 1209..1216 / 915
+android_uzun · masa_ac · EKRAN DIŞI (yan): "Sevim" 1205..1221 / 915
+android_uzun · masa_ac · EKRAN DIŞI (yan): "Seviye 38" 1204..1222 / 915
+android_uzun · masa_ac · EKRAN DIŞI (yan): "OTUR" 1105..1121 / 915
+android_kisa · masalar · EKRAN DIŞI (yan): "YARDIMLI" 635..666 / 640
+android_kisa · masalar · EKRAN DIŞI (yan): "✗ Her taş cezalı" 632..667 / 640
+android_kisa · masalar · EKRAN DIŞI (yan): "✓ Gösterge" 625..651 / 640
+android_kisa · masalar · EKRAN DIŞI (yan): "Z" 704..711 / 640
+android_kisa · masalar · EKRAN DIŞI (yan): "Zeynep" 697..719 / 640
+android_kisa · masalar · EKRAN DIŞI (yan): "Seviye 40" 698..718 / 640
+android_kisa · masalar · EKRAN DIŞI (yan): "TEK" 739..749 / 640
+android_kisa · masalar · EKRAN DIŞI (yan): "2 EL" 750..762 / 640
+android_kisa · masalar · EKRAN DIŞI (yan): "KATLAMALI" 763..788 / 640
+android_kisa · masalar · EKRAN DIŞI (yan): "YARDIMSIZ" 789..813 / 640
+android_kisa · masalar · EKRAN DIŞI (yan): "✓ Rekorlu" 738..755 / 640
+android_kisa · masalar · EKRAN DIŞI (yan): "✓ Okey çalma cezası" 756..788 / 640
+android_kisa · masalar · EKRAN DIŞI (yan): "✓ Her taş cezalı" 789..814 / 640
+android_kisa · masalar · EKRAN DIŞI (yan): "✓ Yandan açma cezalı" 749..783 / 640
+android_kisa · masalar · EKRAN DIŞI (yan): "✓ Gösterge" 783..803 / 640
+android_kisa · masalar · EKRAN DIŞI (yan): "15 B" 714..723 / 640
+android_kisa · masalar · EKRAN DIŞI (yan): "OTUR" 769..782 / 640
+android_kisa · masalar · EKRAN DIŞI (yan): "H" 705..711 / 640
+android_kisa · masalar · EKRAN DIŞI (yan): "Hatice" 701..715 / 640
+android_kisa · masalar · EKRAN DIŞI (yan): "Seviye 15" 701..715 / 640
+android_kisa · masalar · EKRAN DIŞI (yan): "S" 841..846 / 640
+android_kisa · masalar · EKRAN DIŞI (yan): "Sevim" 837..850 / 640
+android_kisa · masalar · EKRAN DIŞI (yan): "Seviye 38" 836..851 / 640
+android_kisa · masalar · EKRAN DIŞI (yan): "D" 763..769 / 640
+android_kisa · masalar · EKRAN DIŞI (yan): "Dilek" 777..788 / 640
+android_kisa · masalar · EKRAN DIŞI (yan): "Seviye 32" 775..790 / 640
+android_kisa · filtre · EKRAN DIŞI (yan): "YARDIMLI" 635..666 / 640
+android_kisa · filtre · EKRAN DIŞI (yan): "✗ Her taş cezalı" 632..667 / 640
+android_kisa · filtre · EKRAN DIŞI (yan): "✓ Gösterge" 625..651 / 640
+android_kisa · filtre · EKRAN DIŞI (yan): "Z" 704..711 / 640
+android_kisa · filtre · EKRAN DIŞI (yan): "Zeynep" 697..719 / 640
+android_kisa · filtre · EKRAN DIŞI (yan): "Seviye 40" 698..718 / 640
+android_kisa · filtre · EKRAN DIŞI (yan): "TEK" 739..749 / 640
+android_kisa · filtre · EKRAN DIŞI (yan): "2 EL" 750..762 / 640
+android_kisa · filtre · EKRAN DIŞI (yan): "KATLAMALI" 763..788 / 640
+android_kisa · filtre · EKRAN DIŞI (yan): "YARDIMSIZ" 789..813 / 640
+android_kisa · filtre · EKRAN DIŞI (yan): "✓ Rekorlu" 738..755 / 640
+android_kisa · filtre · EKRAN DIŞI (yan): "✓ Okey çalma cezası" 756..788 / 640
+android_kisa · filtre · EKRAN DIŞI (yan): "✓ Her taş cezalı" 789..814 / 640
+android_kisa · filtre · EKRAN DIŞI (yan): "✓ Yandan açma cezalı" 749..783 / 640
+android_kisa · filtre · EKRAN DIŞI (yan): "✓ Gösterge" 783..803 / 640
+android_kisa · filtre · EKRAN DIŞI (yan): "15 B" 714..723 / 640
+android_kisa · filtre · EKRAN DIŞI (yan): "OTUR" 769..782 / 640
+android_kisa · filtre · EKRAN DIŞI (yan): "H" 705..711 / 640
+android_kisa · filtre · EKRAN DIŞI (yan): "Hatice" 701..715 / 640
+android_kisa · filtre · EKRAN DIŞI (yan): "Seviye 15" 701..715 / 640
+android_kisa · filtre · EKRAN DIŞI (yan): "S" 841..846 / 640
+android_kisa · filtre · EKRAN DIŞI (yan): "Sevim" 837..850 / 640
+android_kisa · filtre · EKRAN DIŞI (yan): "Seviye 38" 836..851 / 640
+android_kisa · filtre · EKRAN DIŞI (yan): "D" 763..769 / 640
+android_kisa · filtre · EKRAN DIŞI (yan): "Dilek" 777..788 / 640
+android_kisa · filtre · EKRAN DIŞI (yan): "Seviye 32" 775..790 / 640
+android_kisa · masa_ac · EKRAN DIŞI (yan): "YARDIMLI" 635..666 / 640
+android_kisa · masa_ac · EKRAN DIŞI (yan): "✗ Her taş cezalı" 632..667 / 640
+android_kisa · masa_ac · EKRAN DIŞI (yan): "✓ Gösterge" 625..651 / 640
+android_kisa · masa_ac · EKRAN DIŞI (yan): "Z" 704..711 / 640
+android_kisa · masa_ac · EKRAN DIŞI (yan): "Zeynep" 697..719 / 640
+android_kisa · masa_ac · EKRAN DIŞI (yan): "Seviye 40" 698..718 / 640
+android_kisa · masa_ac · EKRAN DIŞI (yan): "TEK" 739..749 / 640
+android_kisa · masa_ac · EKRAN DIŞI (yan): "2 EL" 750..762 / 640
+android_kisa · masa_ac · EKRAN DIŞI (yan): "KATLAMALI" 763..788 / 640
+android_kisa · masa_ac · EKRAN DIŞI (yan): "YARDIMSIZ" 789..813 / 640
+android_kisa · masa_ac · EKRAN DIŞI (yan): "✓ Rekorlu" 738..755 / 640
+android_kisa · masa_ac · EKRAN DIŞI (yan): "✓ Okey çalma cezası" 756..788 / 640
+android_kisa · masa_ac · EKRAN DIŞI (yan): "✓ Her taş cezalı" 789..814 / 640
+android_kisa · masa_ac · EKRAN DIŞI (yan): "✓ Yandan açma cezalı" 749..783 / 640
+android_kisa · masa_ac · EKRAN DIŞI (yan): "✓ Gösterge" 783..803 / 640
+android_kisa · masa_ac · EKRAN DIŞI (yan): "15 B" 714..723 / 640
+android_kisa · masa_ac · EKRAN DIŞI (yan): "OTUR" 769..782 / 640
+android_kisa · masa_ac · EKRAN DIŞI (yan): "H" 705..711 / 640
+android_kisa · masa_ac · EKRAN DIŞI (yan): "Hatice" 701..715 / 640
+android_kisa · masa_ac · EKRAN DIŞI (yan): "Seviye 15" 701..715 / 640
+android_kisa · masa_ac · EKRAN DIŞI (yan): "S" 841..846 / 640
+android_kisa · masa_ac · EKRAN DIŞI (yan): "Sevim" 837..850 / 640
+android_kisa · masa_ac · EKRAN DIŞI (yan): "Seviye 38" 836..851 / 640
+android_kisa · masa_ac · EKRAN DIŞI (yan): "D" 763..769 / 640
+android_kisa · masa_ac · EKRAN DIŞI (yan): "Dilek" 777..788 / 640
+android_kisa · masa_ac · EKRAN DIŞI (yan): "Seviye 32" 775..790 / 640
