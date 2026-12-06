@@ -84,6 +84,14 @@ function Dlg({ u, visible, children, wide }) {
     </Sheet>
   );
 }
+function SonBtn({ u, pri, label, onPress }) {
+  return (
+    <Pressable disabled={!onPress} onPress={onPress} style={({ pressed }) => ({ height: 6.6 * u, minWidth: 22 * u, paddingHorizontal: 3.4 * u, alignItems: 'center', justifyContent: 'center', opacity: !onPress ? 0.7 : pressed ? 0.85 : 1, transform: [{ translateY: pressed ? 1 : 0 }] })}>
+      <Skin src={pri ? DOKU.son.btn1 : DOKU.son.btn2} cr={0.55} />
+      <Text allowFontScaling={false} style={{ color: pri ? '#3a1d00' : '#fff3dc', fontWeight: '900', fontSize: 2.8 * u }}>{label}</Text>
+    </Pressable>
+  );
+}
 const H2 = ({ u, children }) => <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '900', fontSize: 4 * u, textAlign: 'center' }}>{children}</Text>;
 const Sub = ({ u, children, style }) => <Text allowFontScaling={false} style={[{ color: C.muted, fontSize: 2.1 * u, textAlign: 'center', marginTop: 0.6 * u }, style]}>{children}</Text>;
 
@@ -524,28 +532,39 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       ) : null}
 
       {/* günlük hediye */}
-      <Dlg u={u} visible={gift} wide>
-        <H2 u={u}>Günlük Hediye</H2>
-        <Sub u={u}>Her gün art arda gel, hediyen büyüsün! Bir günü kaçırırsan 1. günden başlarsın; 7. günden sonra seri yeniden başlar.</Sub>
-        <View style={{ flexDirection: 'row', gap: u, marginVertical: 2 * u }}>
-          {L.DAILY_STREAK.map((v, k) => {
-            const d = k + 1, done = d < day || (!ready && d === day), cur = ready && d === day;
-            return (
-              <View key={d} style={[styles.dg, { flex: d === 7 ? 1.4 : 1, borderRadius: 1.4 * u, paddingVertical: 1.2 * u, gap: 0.6 * u }, cur && { borderColor: C.amber, backgroundColor: 'rgba(255,187,51,0.15)' }, done && { opacity: 0.5 }]}>
-                <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 1.7 * u }}>{d}. gün</Text>
-                <Coin s={(d === 7 ? 4.6 : 3.6) * u} />
-                <Text allowFontScaling={false} style={{ color: GOLD, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2.6 * u }}>{L.chipShort(v)}</Text>
-                <Text allowFontScaling={false} style={{ color: done ? C.good : C.amber, fontSize: 1.6 * u, fontWeight: '700' }}>{done ? 'Alındı ✓' : cur ? 'Bugün' : ' '}</Text>
+      <Sheet visible={gift}>
+        <View style={styles.modalBg}>
+          <View style={{ width: '88%', maxHeight: '96%', paddingTop: 7.4 * u, paddingBottom: 3 * u, paddingHorizontal: 4 * u, marginTop: 6 * u }}><Frame9 src={DOKU.son.panel} k={7 * u} />
+            <View pointerEvents="none" style={{ position: 'absolute', top: -9.4 * u, left: 0, right: 0, alignItems: 'center' }}>
+              <View style={{ width: 66 * u, height: 15.6 * u, alignItems: 'center', justifyContent: 'flex-end' }}>
+                <Image source={DOKU.gun.serit} resizeMode="contain" style={{ position: 'absolute', width: '100%', height: '100%' }} />
               </View>
-            );
-          })}
+            </View>
+            <Text allowFontScaling={false} style={{ color: '#ffc93c', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 4.4 * u, textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 3, textShadowOffset: { width: 0, height: 2 } }}>Günlük Hediye</Text>
+            <Text allowFontScaling={false} style={{ color: '#f3dcb0', fontWeight: '700', fontSize: 2.1 * u, textAlign: 'center', marginTop: 0.4 * u }}>Her gün art arda gel, hediyen büyüsün! Bir günü kaçırırsan 1. günden başlarsın; 7. günden sonra seri yeniden başlar.</Text>
+            <View style={{ flexDirection: 'row', gap: 1.2 * u, marginVertical: 2.2 * u }}>
+              {L.DAILY_STREAK.map((v, k) => {
+                const d = k + 1, done = d < day || (!ready && d === day), cur = ready && d === day, big = d === 7;
+                return (
+                  <View key={d} style={{ flex: big ? 1.35 : 1, alignItems: 'center', paddingTop: 1.4 * u, paddingBottom: 1.4 * u, gap: 0.5 * u, transform: [{ scale: cur ? 1.06 : 1 }] }}>
+                    <Frame9 src={cur ? DOKU.gun.bugun : done ? DOKU.gun.alindi : DOKU.gun.kart} k={(cur ? 2.6 : 2.2) * u} style={done ? { opacity: 0.75 } : null} />
+                    {done ? <Image source={DOKU.gun.onay} resizeMode="contain" style={{ position: 'absolute', top: -1.4 * u, right: -1.2 * u, width: 4.6 * u, height: 4.6 * u }} /> : null}
+                    <Text allowFontScaling={false} style={{ color: cur ? '#ffd77a' : '#e8cfa0', fontWeight: '900', fontSize: 2 * u }}>{d}. gün</Text>
+                    <Image source={big ? DOKU.son.cipler : DOKU.sus.cip} resizeMode="contain" style={{ width: (big ? 10 : 5.4 + k * 0.5) * u, height: (big ? 6.6 : 4.4 + k * 0.3) * u, opacity: done ? 0.7 : 1 }} />
+                    <Text allowFontScaling={false} style={{ color: done ? '#cbb48a' : GOLD, fontFamily: NUM_FONT, fontWeight: '900', fontSize: (big ? 3.4 : 2.8) * u }}>{L.chipShort(v)}</Text>
+                    <Text allowFontScaling={false} style={{ color: done ? '#7ef0a0' : cur ? '#ffc93c' : '#a08a6a', fontSize: 1.8 * u, fontWeight: '900' }}>{done ? 'Alındı' : cur ? 'BUGÜN' : big ? 'Büyük ödül' : ' '}</Text>
+                  </View>
+                );
+              })}
+            </View>
+            <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 1.6 * u }}>
+              {ready ? <SonBtn u={u} pri label={'+' + L.chipFmt(L.DAILY_STREAK[day - 1]) + ' çip al'} onPress={() => { const r = L.takeGift(); setGift(false); if (r) say('Günlük hediye (' + r.day + '. gün): +' + L.chipFmt(r.amt) + ' çip' + (r.msgs && r.msgs.length ? ' · ' + r.msgs[0] : '')); }} />
+                : <SonBtn u={u} label="Yarın yine gel" />}
+              <SonBtn u={u} label="Kapat" onPress={() => setGift(false)} />
+            </View>
+          </View>
         </View>
-        <View style={styles.mrow}>
-          {ready ? <Btn u={u} pri label={'+' + L.chipFmt(L.DAILY_STREAK[day - 1]) + ' çip al'} onPress={() => { const r = L.takeGift(); setGift(false); if (r) say('Günlük hediye (' + r.day + '. gün): +' + L.chipFmt(r.amt) + ' çip' + (r.msgs && r.msgs.length ? ' · ' + r.msgs[0] : '')); }} />
-            : <Btn u={u} disabled label="Yarın yine gel" />}
-          <Btn u={u} label="Kapat" onPress={() => setGift(false)} />
-        </View>
-      </Dlg>
+      </Sheet>
 
       {/* profil — web'deki düzen: kart, sekmeler (İstatistikler · Görevler · Seviye) */}
       <Sheet visible={prof}>
