@@ -304,12 +304,19 @@ function BigFlash({ u, msg }) {   // msg.short: 1 saniyede gelip gider
     ]).start();
   }, [msg]);
   if (!msg) return null;
+  if (msg.seri) return (   // seri perler masasının tamamını kaplar
+    <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 60, opacity: a, alignItems: 'center', justifyContent: 'center', padding: 3 * u,
+      borderRadius: 2.4 * u, backgroundColor: 'rgba(20,8,40,0.94)', borderWidth: 0.6 * u, borderColor: C.amber }}>
+      <Text allowFontScaling={false} style={{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 7.4 * u, letterSpacing: 0.2 * u, textAlign: 'center' }}>{msg.t}</Text>
+      {msg.sub ? <Text allowFontScaling={false} style={{ color: C.ink, fontWeight: '800', fontSize: 4.4 * u, textAlign: 'center', marginTop: 2 * u }}>{msg.sub}</Text> : null}
+    </Animated.View>
+  );
   return (
-    <View pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, top: 18 * u, alignItems: 'center', zIndex: 50 }, msg.seri && { left: '15%', right: '41%', top: 12 * u }]}>
+    <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 18 * u, alignItems: 'center', zIndex: 50 }}>
       <Animated.View style={{ opacity: a, transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }],
         paddingHorizontal: 5 * u, paddingVertical: 2.2 * u, borderRadius: 3 * u, backgroundColor: 'rgba(20,8,40,0.92)', borderWidth: 0.5 * u, borderColor: C.amber,
         shadowColor: '#ffbb33', shadowOpacity: 0.6, shadowRadius: 3 * u, shadowOffset: { width: 0, height: 0 }, elevation: 12 }}>
-        <Text allowFontScaling={false} style={{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '800', fontSize: (msg.seri ? 5.6 : 7.5) * u, letterSpacing: 0.2 * u, textAlign: 'center' }}>{msg.t}</Text>
+        <Text allowFontScaling={false} style={{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 7.5 * u, letterSpacing: 0.2 * u, textAlign: 'center' }}>{msg.t}</Text>
         {msg.sub ? <Text allowFontScaling={false} style={{ color: C.ink, fontWeight: '800', fontSize: 3.6 * u, textAlign: 'center', marginTop: 0.6 * u }}>{msg.sub}</Text> : null}
       </Animated.View>
     </View>
@@ -1298,7 +1305,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
     <View style={[styles.root, { paddingTop: pad.t, paddingRight: pad.r, paddingBottom: pad.b, paddingLeft: pad.l }]}>
       <StatusBar hidden />
       <Image pointerEvents="none" source={DOKU.masa} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, width: win.width, height: win.height }} />
-      <BigFlash u={u} msg={big} />
+      <BigFlash u={u} msg={big && !big.seri ? big : null} />
       <ChatBubble u={u} text={bubbles[2]} style={{ top: 10 * u, alignSelf: 'center', left: '38%' }} />
       <ChatBubble u={u} text={bubbles[3]} style={{ top: 22 * u, left: Math.max(ins.left, 2 * u) + 20 * u }} />
       <ChatBubble u={u} text={bubbles[1]} style={{ top: 22 * u, right: Math.max(ins.right, 2 * u) + 20 * u }} />
@@ -1340,6 +1347,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
               : <Text allowFontScaling={false} style={[styles.emptyNote, { fontSize: 2.6 * u }]}>Masada henüz açılmış seri per yok.</Text>}
           </ScrollView>
           <ModeStrip u={u} g={g} />
+          <BigFlash u={u} msg={big && big.seri ? big : null} />
           {opBan ? (
             <View pointerEvents="none" style={{ position: 'absolute', top: '36%', alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 1.2 * u, paddingVertical: 1 * u, paddingHorizontal: 2.4 * u, borderRadius: 3 * u, backgroundColor: 'rgba(12,6,28,0.92)', borderWidth: 0.4 * u, borderColor: AV[opBan.i], zIndex: 20 }}>
               <Avatar u={u} i={opBan.i} name={opBan.name} size={5.4} />
