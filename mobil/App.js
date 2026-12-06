@@ -1,7 +1,7 @@
 // Kahve Usulü 101 Okey — App Store / Play Store sürümü (Expo)
 // Masa düzeni web sürümüyle birebir: tüm ölçüler u = ekran yüksekliği / 100
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, ScrollView, useWindowDimensions, Modal, Animated, AppState, TextInput, Platform, Image } from 'react-native';
+import { View, Text, Pressable, StyleSheet, ScrollView, useWindowDimensions, Modal, Animated, Easing, AppState, TextInput, Platform, Image } from 'react-native';
 import { DOKU, AMCA } from './src/media';
 import { StatusBar } from 'expo-status-bar';
 import * as ScreenOrientation from 'expo-screen-orientation';
@@ -655,12 +655,38 @@ function ModeStrip({ u, g }) {
   const c = g.cfg;
   const on = k => !c.pen || c.pen[k] !== false || (k === 'yanAc' && c.pen.herTas !== false);
   const modes = [['rekor', 'Rekorlu'], ['okeyCal', 'Okey çalma cezası'], ['herTas', 'Her taş cezalı'], ['yanAc', 'Yandan açma cezalı'], ['gosterge', 'Gösterge']].filter(([k]) => on(k)).map(([, t]) => t);
+  // kimse el açmadan masanın ortasında büyük; biri açınca kayıp küçülerek alttaki yerine iner
+  const big = !c.egitim && g.phase !== 'over' && g.table.length === 0;
+  const a = useRef(new Animated.Value(big ? 1 : 0)).current;
+  const [box, setBox] = useState(null);
+  useEffect(() => { Animated.timing(a, { toValue: big ? 1 : 0, duration: 700, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }).start(); }, [big]);
   if (!modes.length) return null;
+  const W = box ? box.w : 0, H = box ? box.h : 0;
   return (
-    <View pointerEvents="none" style={{ position: 'absolute', left: 1.2 * u, right: 1.2 * u, bottom: 0.8 * u, alignItems: 'flex-start' }}>
-      <View style={{ maxWidth: '100%', height: 3 * u, borderRadius: 1.5 * u, paddingHorizontal: 1.2 * u, justifyContent: 'center', backgroundColor: 'rgba(120,70,190,0.45)', borderWidth: 1, borderColor: 'rgba(190,150,255,0.45)' }}>
-        <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: '#efe6ff', fontWeight: '800', fontSize: 1.9 * u }}>{modes.join(' / ')}</Text>
-      </View>
+    <View pointerEvents="none" onLayout={e => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}>
+      {/* küçük şerit: altta */}
+      <Animated.View style={{ position: 'absolute', left: 1.2 * u, right: 1.2 * u, bottom: 0.8 * u, alignItems: 'flex-start', opacity: a.interpolate({ inputRange: [0, 0.35, 1], outputRange: [1, 0, 0] }) }}>
+        <View style={{ maxWidth: '100%', height: 3 * u, borderRadius: 1.5 * u, paddingHorizontal: 1.2 * u, justifyContent: 'center', backgroundColor: 'rgba(120,70,190,0.45)', borderWidth: 1, borderColor: 'rgba(190,150,255,0.45)' }}>
+          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: '#efe6ff', fontWeight: '800', fontSize: 1.9 * u }}>{modes.join(' / ')}</Text>
+        </View>
+      </Animated.View>
+      {/* büyük pano: ortada */}
+      {box ? (
+        <Animated.View style={{ position: 'absolute', left: 0, right: 0, top: H * 0.3, alignItems: 'center', opacity: a.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 0.6, 1] }),
+          transform: [{ translateX: a.interpolate({ inputRange: [0, 1], outputRange: [-W * 0.3, 0] }) }, { translateY: a.interpolate({ inputRange: [0, 1], outputRange: [H * 0.58, 0] }) }, { scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }] }}>
+          <View style={{ maxWidth: W * 0.92, alignItems: 'center', paddingVertical: 1.4 * u, paddingHorizontal: 2.4 * u, borderRadius: 2.6 * u, backgroundColor: 'rgba(30,12,4,0.72)', borderWidth: 0.4 * u, borderColor: '#e2b55a' }}>
+            <Text allowFontScaling={false} style={{ color: '#ffc93c', fontWeight: '900', fontSize: 2.4 * u, letterSpacing: 0.4 * u, marginBottom: 1 * u }}>MASADA AÇIK CEZALAR</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 1 * u }}>
+              {modes.map(t => (
+                <View key={t} style={{ flexDirection: 'row', alignItems: 'center', gap: 0.6 * u, paddingVertical: 0.7 * u, paddingHorizontal: 1.6 * u, borderRadius: 2 * u, backgroundColor: 'rgba(120,70,190,0.6)', borderWidth: 1, borderColor: 'rgba(210,180,255,0.7)' }}>
+                  <Text allowFontScaling={false} style={{ color: '#7ef0c8', fontWeight: '900', fontSize: 2.6 * u }}>✓</Text>
+                  <Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 2.6 * u }}>{t}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        </Animated.View>
+      ) : null}
     </View>
   );
 }
