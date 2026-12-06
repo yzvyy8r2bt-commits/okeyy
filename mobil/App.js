@@ -368,6 +368,99 @@ function YazbozKagit({ u, g, cols, name, onClose }) {
     </View>
   );
 }
+// el sonu kâğıdı: en üstte ödüller, isimler, elde kalan sayılar, cezalar (aralarında kurşun kalem çizgileri)
+const EKX = [0.097, 0.318, 0.528, 0.741, 0.975];   // kâğıttaki dikey çizgiler
+const EK_AD = { 'Gösterge ödülü': 'Gösterge', 'Rekor ödülü': 'Rekor', 'Her taş ceza': 'Her taş', 'Yandan taşı açıldı': 'Yandan', 'Yanlışa atma': 'Yanlış atma', 'Okeyi çalındı': 'Okey çalındı', 'Yanlış el açma': 'Yanlış açma', 'Okey attı': 'Okey attı' };
+function ekGrupla(list) {
+  const out = [];
+  for (const e of list) {
+    const ad = EK_AD[e.label.replace(/\s*\(.*$/, '')] || e.label.replace(/\s*\(.*$/, '');
+    const o = out.find(x => x.ad === ad);
+    if (o) { o.amt += e.amt; o.n++; } else out.push({ ad, amt: e.amt, n: 1 });
+  }
+  return out;
+}
+function ekKalan(r) {
+  const n0 = r.notes[0] || '';
+  if (r.base < 0) { const m = n0.match(/×(\d+)/); return 'bitirdi' + (m ? ' ×' + m[1] : ''); }
+  if (n0.startsWith('Eşi bitirdi')) return 'eşi bitirdi';
+  if (n0.startsWith('El açamadı')) { const m = n0.match(/×(\d+)/); return 'açamadı' + (m ? ' ×' + m[1] : ''); }
+  const k = (n0.match(/(\d+)/) || [])[1];
+  const ek = [];
+  for (const n of r.notes.slice(1)) {
+    if (n.startsWith('Elde okey')) ek.push('okey');
+    else if (/^(Çift açtı )?×\d+$/.test(n)) ek.push(n.replace('Çift açtı ', 'çift '));
+    else if (n.startsWith('Çiftte yüzü')) ek.push('+101');
+  }
+  return [k, ...ek].filter(Boolean).join(' ');
+}
+function ElKagidi({ u, g, rec, last, onNext }) {
+  const win = useWindowDimensions();
+  const ph = win.height * 0.92, pw = Math.min(ph * 1.05, win.width * 0.62);
+  const ink = '#2b3040', red = '#b3261e', soft = '#6b7088';
+  const yaz = { fontStyle: 'italic', fontWeight: '800' };
+  const order = g.cfg.team ? [0, 2, 1, 3] : [0, 1, 2, 3];
+  const nm = i => (i === 0 ? L.wallet().name : g.players[i].name);
+  const cx = k => pw * EKX[k], cw = k => pw * (EKX[k + 1] - EKX[k]);
+  const Y = { od: [0.09, 0.215], ad: [0.235, 0.315], ka: [0.335, 0.465], ce: [0.485, 0.80], el: [0.815, 0.885], ge: [0.885, 0.955] };
+  const lines = [0.225, 0.325, 0.475];
+  const fs = ph * 0.04;
+  const etiket = (t, y) => <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[yaz, { position: 'absolute', left: 0, width: cx(0), top: ph * y[0], height: ph * (y[1] - y[0]), textAlign: 'center', textAlignVertical: 'center', lineHeight: ph * (y[1] - y[0]), color: soft, fontSize: ph * 0.022 }]}>{t}</Text>;
+  const kalemler = (list, y, renk) => order.map((i, k) => {
+    const gl = ekGrupla(list(i)); if (!gl.length) return null;
+    const H = ph * (y[1] - y[0]), eh = Math.min(ph * 0.075, H / gl.length);
+    return (
+      <View key={k} style={{ position: 'absolute', left: cx(k) + 0.5 * u, width: cw(k) - 1.2 * u, top: ph * y[0], height: H, justifyContent: 'center' }}>
+        {gl.map((e, j) => (
+          <View key={j} style={{ height: eh, justifyContent: 'center' }}>
+            <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[yaz, { color: soft, fontSize: eh * 0.32, textAlign: 'center' }]}>{e.ad}{e.n > 1 ? ' ×' + e.n : ''}</Text>
+            <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[yaz, { color: renk, fontSize: eh * 0.5, textAlign: 'center' }]}>{e.amt > 0 ? '+' + e.amt : fmt(e.amt)}</Text>
+          </View>
+        ))}
+      </View>
+    );
+  });
+  const pens = i => rec.per[i].pens || [];
+  const toplam = (y, val, alti) => (
+    <>
+      {etiket(alti ? 'Genel' : 'Bu el', y)}
+      {(g.cfg.team ? [[0, 1], [2, 3]] : [[0], [1], [2], [3]]).map((ks, j) => {
+        const v = ks.reduce((a, k) => a + val(order[k]), 0);
+        return <Text key={j} allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[yaz, { position: 'absolute', left: cx(ks[0]), width: pw * (EKX[ks[ks.length - 1] + 1] - EKX[ks[0]]) - 1.2 * u, top: ph * y[0], textAlign: g.cfg.team ? 'center' : 'right', color: ink, fontWeight: '900', fontSize: fs * (alti ? 1.05 : 0.9), textDecorationLine: alti ? 'underline' : 'none' }]}>{fmt(v)}</Text>;
+      })}
+    </>
+  );
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+      <View style={{ width: pw, height: ph }}>
+        <Image source={DOKU.yazboz.el} resizeMode="stretch" style={{ position: 'absolute', width: pw, height: ph }} />
+        <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[yaz, { position: 'absolute', top: ph * 0.025, left: pw * 0.06, right: pw * 0.06, textAlign: 'center', color: '#1f3b8a', fontSize: ph * 0.036 }]}>{rec.title}</Text>
+        {lines.map((y, k) => <View key={k} style={{ position: 'absolute', top: ph * y, left: pw * 0.015, width: pw * 0.965, height: Math.max(1.5, 0.3 * u), borderRadius: 2, backgroundColor: 'rgba(43,48,64,0.78)', transform: [{ rotate: (k % 2 ? -0.35 : 0.3) + 'deg' }] }} />)}
+        {etiket('Ödül', Y.od)}{etiket('Kalan', Y.ka)}{etiket('Ceza', Y.ce)}
+        {kalemler(i => pens(i).filter(e => e.amt < 0), Y.od, '#1d6b3a')}
+        {order.map((i, k) => <Text key={k} allowFontScaling={false} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6} style={[yaz, { position: 'absolute', left: cx(k) + 0.5 * u, width: cw(k) - 1 * u, top: ph * Y.ad[0], height: ph * (Y.ad[1] - Y.ad[0]), textAlign: 'center', textAlignVertical: 'center', color: i === rec.winner ? red : ink, fontSize: ph * 0.03, textDecorationLine: i === rec.winner ? 'underline' : 'none' }]}>{nm(i)}</Text>)}
+        {order.map((i, k) => {
+          const r = rec.per[i];
+          return (
+            <View key={k} style={{ position: 'absolute', left: cx(k) + 0.5 * u, width: cw(k) - 1.2 * u, top: ph * Y.ka[0], height: ph * (Y.ka[1] - Y.ka[0]), justifyContent: 'center' }}>
+              <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[yaz, { color: r.base < 0 ? red : ink, fontSize: fs * 1.1, textAlign: 'center' }]}>{fmt(r.base)}</Text>
+              <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[yaz, { color: soft, fontSize: ph * 0.02, textAlign: 'center' }]}>{ekKalan(r)}</Text>
+            </View>
+          );
+        })}
+        {kalemler(i => pens(i).filter(e => e.amt > 0), Y.ce, red)}
+        {toplam(Y.el, i => rec.per[i].total, false)}
+        {toplam(Y.ge, i => g.totals[i], true)}
+      </View>
+      <View style={{ marginLeft: 2.4 * u, width: Math.min(46 * u, win.width - pw - 8 * u), alignItems: 'center', gap: 1.4 * u }}>
+        <Image source={DOKU.yazboz.kalem} resizeMode="contain" style={{ width: ph * 0.05, height: ph * 0.36, transform: [{ rotate: '8deg' }] }} />
+        {rec.tags.filter(t => t !== 'Taşlar bitti').map((t, k) => <Text key={k} allowFontScaling={false} style={{ color: C.amber, fontWeight: '800', fontSize: 3 * u, textAlign: 'center' }}>{t}</Text>)}
+        <Text allowFontScaling={false} style={{ color: '#f3e6cc', fontWeight: '700', fontSize: 3 * u, textAlign: 'center' }}>El {g.hands.length} / {g.cfg.hands}{'\n'}{g.cfg.team ? 'Toplamı az olan takım kazanır' : 'Az puan kazanır'}</Text>
+        <AutoBtn u={u} label={last ? 'Sonucu Gör' : 'Sonraki El'} sec={5} onPress={onNext} />
+      </View>
+    </View>
+  );
+}
 // Oyun Bitti penceresi parçaları
 function SonSatir({ u, ilk, children }) {
   return (
@@ -1512,48 +1605,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
       {chatOpen ? <ChatPanel u={u} ins={ins} msgs={chat} names={g.players.map((p, k) => k === 0 ? L.wallet().name : p.name)} onSend={sendChat} onClose={() => setChatOpen(false)} /> : null}
       <Sheet visible={!!handEnd}>
         <View style={styles.modalBg}>
-          {handEnd ? (
-            <View style={[styles.modal, { width: '86%', maxHeight: '96%', borderRadius: 2.4 * u, paddingVertical: 2 * u, paddingHorizontal: 2.4 * u }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
-              <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[styles.modalT, { fontSize: 4.8 * u }]}>{handEnd.rec.title}</Text>
-              {handEnd.rec.tags.length ? <Text allowFontScaling={false} style={{ color: C.muted, textAlign: 'center', fontSize: 3.6 * u, marginBottom: 0.6 * u }}>{handEnd.rec.tags.join(' · ')}</Text> : null}
-              {g.cfg.team ? [[0, 2], [1, 3]].map((tm, k) => {
-                const nm = i => (i === 0 ? L.wallet().name : g.players[i].name);
-                const hand = tm.reduce((a, i) => a + handEnd.rec.per[i].total, 0), tot = tm.reduce((a, i) => a + g.totals[i], 0);
-                const won = tm.includes(handEnd.rec.winner);
-                return (
-                  <View key={k} style={{ borderBottomWidth: 1, borderColor: C.line, paddingVertical: 0.8 * u }}>
-                    <View style={[styles.resRow, { borderBottomWidth: 0, paddingVertical: 0.2 * u }]}>
-                      <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[styles.resName, { flex: 1, fontSize: 4.2 * u }, won && { color: C.amber }]}>{k === 0 ? 'Takımınız' : 'Rakip takım'} · {nm(tm[0])} & {nm(tm[1])}</Text>
-                      <Text allowFontScaling={false} style={{ color: '#fff', width: 15 * u, textAlign: 'right', fontWeight: '800', fontSize: 4.2 * u }}>{hand > 0 ? '+' + hand : fmt(hand)}</Text>
-                      <Text allowFontScaling={false} style={{ color: C.amber, width: 15 * u, textAlign: 'right', fontWeight: '900', fontSize: 4.2 * u }}>{fmt(tot)}</Text>
-                    </View>
-                    {tm.map(i => (
-                      <View key={i} style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 2 * u }}>
-                        <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: C.muted, fontWeight: '700', fontSize: 3.2 * u, width: 22 * u }}>{nm(i)}</Text>
-                        <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ flex: 1, color: '#bfb2dc', fontSize: 3.2 * u }}>{numNotes(handEnd.rec.per[i].notes)}</Text>
-                        <Text allowFontScaling={false} style={{ color: '#d9cdf2', width: 15 * u, textAlign: 'right', fontSize: 3.2 * u }}>{handEnd.rec.per[i].total > 0 ? '+' + handEnd.rec.per[i].total : fmt(handEnd.rec.per[i].total)}</Text>
-                        <View style={{ width: 15 * u }} />
-                      </View>
-                    ))}
-                  </View>
-                );
-              }) : g.players.map((p, i) => {
-                const r = handEnd.rec.per[i];
-                return (
-                  <View key={i} style={[styles.resRow, { paddingVertical: 0.7 * u }]}>
-                    <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[styles.resName, { fontSize: 4 * u, width: 30 * u, marginRight: 1.5 * u }, i === handEnd.rec.winner && { color: C.amber }]}>{i === 0 ? L.wallet().name : p.name}</Text>
-                    <Text allowFontScaling={false} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} style={{ flex: 1, color: '#d9cdf2', fontSize: 4 * u, lineHeight: 4.6 * u }}>{numNotes(r.notes)}</Text>
-                    <Text allowFontScaling={false} style={{ color: '#fff', width: 15 * u, textAlign: 'right', fontWeight: '700', fontSize: 4 * u }}>{r.total > 0 ? '+' + r.total : fmt(r.total)}</Text>
-                    <Text allowFontScaling={false} style={{ color: C.amber, width: 15 * u, textAlign: 'right', fontWeight: '800', fontSize: 4 * u }}>{fmt(g.totals[i])}</Text>
-                  </View>
-                );
-              })}
-              <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 3.4 * u, marginTop: 0.6 * u, textAlign: 'center' }}>El {g.hands.length} / {g.cfg.hands} · {g.cfg.team ? 'Toplamı az olan takım kazanır' : 'Az puan kazanır'}</Text>
-              <View style={{ marginTop: 1.2 * u, alignItems: 'center' }}>
-                <AutoBtn u={u} label={handEnd.last ? 'Sonucu Gör' : 'Sonraki El'} sec={5} onPress={nextHand} />
-              </View>
-            </View>
-          ) : null}
+          {handEnd ? <ElKagidi u={u} g={g} rec={handEnd.rec} last={handEnd.last} onNext={nextHand} /> : null}
         </View>
       </Sheet>
 

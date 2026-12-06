@@ -501,7 +501,7 @@ function scoreHand(players, winner, opts) {
     if (!draw && opts.team && i === (winner + 2) % 4) {
       const pn = ['Eşi bitirdi 0']; let pp = 0;
       for (const x of (p.penLog || [])) { pp += x.amt; pn.push(x.label + ' +' + x.amt); }
-      return { base: 0, pen: pp, total: pp, notes: pn };
+      return { base: 0, pen: pp, total: pp, notes: pn, pens: (p.penLog || []).map(e => ({ label: e.label, amt: e.amt })) };
     }
     if (!draw && i === winner) {
       const wm = mult * (opts.cift ? 2 : 1);
@@ -523,7 +523,7 @@ function scoreHand(players, winner, opts) {
     }
     let pen = 0;
     for (const e of (p.penLog || [])) { pen += e.amt; notes.push(e.amt < 0 ? e.label + ' −' + (-e.amt) : e.label + ' +' + e.amt); }
-    return { base, pen, total: base + pen, notes };
+    return { base, pen, total: base + pen, notes, pens: (p.penLog || []).map(e => ({ label: e.label, amt: e.amt })) };
   });
 }
 
