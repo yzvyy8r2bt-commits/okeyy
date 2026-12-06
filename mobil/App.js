@@ -322,6 +322,52 @@ function BigFlash({ u, msg }) {   // msg.short: 1 saniyede gelip gider
     </View>
   );
 }
+// kahvehane yazboz kâğıdı: tekli 4 sütun, eşli 2 sütun; kurşun kalemle yazılmış gibi
+const YZ = {   // kâğıttaki çizgilerin yerleri (kâğıt genişliği/yüksekliği oranı)
+  tek: { r: 924 / 642, cols: [0.097, 0.318, 0.528, 0.741, 0.975], head: 0.146 },
+  esli: { r: 920 / 632, cols: [0.097, 0.522, 0.975], head: 0.141 },
+};
+function YazbozKagit({ u, g, cols, name, onClose }) {
+  const win = useWindowDimensions();
+  const esli = cols.length === 2, Z = esli ? YZ.esli : YZ.tek;
+  const ph = win.height * 0.94, pw = ph / Z.r;
+  const top = ph * (Z.head + 0.012), bot = ph * 0.955;
+  const rows = g.hands.length + 1, rh = Math.min(ph * 0.062, (bot - top) / Math.max(rows, 6));
+  const fs = rh * 0.56, ink = '#2b3040', red = '#b3261e';
+  const colX = k => pw * Z.cols[k], colW = k => pw * (Z.cols[k + 1] - Z.cols[k]);
+  const yaz = { fontStyle: 'italic', fontWeight: '800' };
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+      <Pressable onPress={() => {}} style={{ width: pw, height: ph }}>
+        <Image source={esli ? DOKU.yazboz.esli : DOKU.yazboz.tek} resizeMode="stretch" style={{ position: 'absolute', width: pw, height: ph }} />
+        <Text allowFontScaling={false} style={[yaz, { position: 'absolute', top: ph * 0.045, left: 0, right: 0, textAlign: 'center', color: '#1f3b8a', fontSize: ph * 0.03, letterSpacing: ph * 0.004 }]}>YAZ-BOZ</Text>
+        {cols.map((c, k) => (
+          <Text key={k} allowFontScaling={false} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6} style={[yaz, { position: 'absolute', left: colX(k) + 0.6 * u, width: colW(k) - 1.2 * u, top: ph * (Z.head - 0.062), height: ph * 0.058, textAlign: 'center', textAlignVertical: 'bottom', color: ink, fontSize: Math.min(fs, ph * 0.026) }]}>{c.map(name).join(' & ')}</Text>
+        ))}
+        {g.hands.map((h, r) => (
+          <View key={r} style={{ position: 'absolute', top: top + r * rh, left: 0, width: pw, height: rh }}>
+            <Text allowFontScaling={false} style={[yaz, { position: 'absolute', left: 0, width: colX(0), textAlign: 'center', color: '#6b7088', fontSize: fs * 0.8, lineHeight: rh }]}>{r + 1}</Text>
+            {cols.map((c, k) => (
+              <Text key={k} allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[yaz, { position: 'absolute', left: colX(k), width: colW(k) - 1.4 * u, textAlign: 'right', color: c.includes(h.winner) ? red : ink, fontSize: fs, lineHeight: rh }]}>{fmt(c.reduce((a, i) => a + h.per[i].total, 0))}</Text>
+            ))}
+          </View>
+        ))}
+        {/* toplam: kurşun kalemle çekilmiş çizginin altında */}
+        <View style={{ position: 'absolute', top: top + g.hands.length * rh + rh * 0.12, left: colX(0) + 0.6 * u, width: pw * (Z.cols[cols.length] - Z.cols[0]) - 1.2 * u, height: 0.35 * u, borderRadius: 1, backgroundColor: 'rgba(43,48,64,0.75)' }} />
+        <View style={{ position: 'absolute', top: top + g.hands.length * rh + rh * 0.2, left: 0, width: pw, height: rh * 1.1 }}>
+          <Text allowFontScaling={false} style={[yaz, { position: 'absolute', left: 0, width: colX(0), textAlign: 'center', color: ink, fontSize: fs * 0.7, lineHeight: rh * 1.1 }]}>Top.</Text>
+          {cols.map((c, k) => (
+            <Text key={k} allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[yaz, { position: 'absolute', left: colX(k), width: colW(k) - 1.4 * u, textAlign: 'right', color: ink, fontWeight: '900', fontSize: fs * 1.15, lineHeight: rh * 1.1, textDecorationLine: 'underline' }]}>{fmt(c.reduce((a, i) => a + g.totals[i], 0))}</Text>
+          ))}
+        </View>
+      </Pressable>
+      <View style={{ marginLeft: 2 * u, alignItems: 'center', gap: 2 * u }}>
+        <Image source={DOKU.yazboz.kalem} resizeMode="contain" style={{ width: ph * 0.06, height: ph * 0.54, transform: [{ rotate: '8deg' }] }} />
+        <SonBtn u={u} label="Kapat" onPress={onClose} />
+      </View>
+    </View>
+  );
+}
 // Oyun Bitti penceresi parçaları
 function SonSatir({ u, ilk, children }) {
   return (
@@ -1771,26 +1817,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
       {/* yazboz: eşli oyunda takım sütunları */}
       <Sheet visible={scoreOpen}>
         <Pressable style={styles.modalBg} onPress={() => setScoreOpen(false)}>
-          <View style={[styles.modal, { width: '86%', maxHeight: '96%', borderRadius: 2.4 * u, paddingVertical: 2.2 * u, paddingHorizontal: 3 * u }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
-            <Text allowFontScaling={false} style={[styles.modalT, { fontSize: 4.2 * u }]}>Yazboz</Text>
-            <View style={[styles.resRow, { paddingVertical: 0.6 * u }]}>
-              <Text allowFontScaling={false} style={{ width: 10 * u, color: C.muted, fontSize: 2.6 * u }}>El</Text>
-              {ycols.map((c, k) => <Text key={k} allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ flex: 1, textAlign: 'right', color: '#fff', fontWeight: '800', fontSize: 3 * u }}>{c.map(i => (i === 0 ? L.wallet().name : g.players[i].name)).join(' & ')}</Text>)}
-            </View>
-            {g.hands.map((h, k) => (
-              <View key={k} style={[styles.resRow, { paddingVertical: 0.6 * u }]}>
-                <Text allowFontScaling={false} style={{ width: 10 * u, color: C.muted, fontSize: 2.6 * u }}>{k + 1}. el</Text>
-                {ycols.map((c, j) => <Text key={j} allowFontScaling={false} style={{ flex: 1, textAlign: 'right', color: c.includes(h.winner) ? C.amber : '#fff', fontSize: 3.2 * u, fontWeight: '700' }}>{fmt(c.reduce((a, i) => a + h.per[i].total, 0))}</Text>)}
-              </View>
-            ))}
-            <View style={[styles.resRow, { paddingVertical: 0.6 * u, borderBottomWidth: 0 }]}>
-              <Text allowFontScaling={false} style={{ width: 10 * u, color: C.amber, fontWeight: '800', fontSize: 2.8 * u }}>Toplam</Text>
-              {ycols.map((c, j) => <Text key={j} allowFontScaling={false} style={{ flex: 1, textAlign: 'right', color: C.amber, fontWeight: '800', fontSize: 3.4 * u }}>{fmt(c.reduce((a, i) => a + g.totals[i], 0))}</Text>)}
-            </View>
-            <View style={{ marginTop: 2 * u, alignItems: 'center' }}>
-              <Btn u={u} label="Kapat" onPress={() => setScoreOpen(false)} />
-            </View>
-          </View>
+          <YazbozKagit u={u} g={g} cols={ycols} name={i => (i === 0 ? L.wallet().name : g.players[i].name)} onClose={() => setScoreOpen(false)} />
         </Pressable>
       </Sheet>
       {g.cfg.egitim ? <Rehber u={u} ins={ins} g={g} onDers={onDers} onLeave={() => onLeave()} /> : null}

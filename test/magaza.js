@@ -93,7 +93,7 @@ const STEP = (seed) => {
         await shot(`oyun${g}_el_sonu`);
         const b = page.getByText(/^(Sonraki El|Sonucu Gör)/).first(); if (await b.count()) await b.click().catch(() => {});
         await page.waitForTimeout(1200);
-        if (await page.getByText(/Tekrar|Lobiye|Masadan/).count()) { await shot(`oyun${g}_sonuc`); break; }
+        if (await page.getByText(/Tekrar|Lobiye|Masadan/).count()) { await shot(`oyun${g}_sonuc`); const y = page.getByText('Yazboz', { exact: true }).last(); if (await y.count()) { await y.click().catch(() => {}); await page.waitForTimeout(900); await shot(`oyun${g}_yazboz`); const k = page.getByText('Kapat', { exact: true }).last(); if (await k.count()) await k.click().catch(() => {}); await page.waitForTimeout(500); } break; }
       }
       await page.waitForTimeout(300);
     }
