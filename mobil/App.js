@@ -729,8 +729,8 @@ function Rehber({ u, ins, g, onDers, onLeave }) {
   const poz = tekrar ? 'yardim' : a.poz;
   return (
     <>
-      <Image pointerEvents="none" source={AMCA[poz]} resizeMode="contain" style={{ position: 'absolute', left: ins.left + 0.6 * u, top: 17 * u, width: 26 * u, height: 36 * u }} />
-      <View pointerEvents="box-none" style={{ position: 'absolute', left: ins.left + 24 * u, right: ins.right + 72 * u, bottom: 42.5 * u }}>
+      <Image pointerEvents="none" source={AMCA[poz]} resizeMode="contain" style={{ position: 'absolute', zIndex: 500, elevation: 50, left: ins.left + 0.6 * u, top: 17 * u, width: 26 * u, height: 36 * u }} />
+      <View pointerEvents="box-none" style={{ position: 'absolute', zIndex: 500, elevation: 50, left: ins.left + 24 * u, right: ins.right + 72 * u, bottom: 42.5 * u }}>
         <View style={{ backgroundColor: tekrar ? '#fff0ec' : '#fffaf0', borderRadius: 2.2 * u, paddingVertical: 1 * u, paddingHorizontal: 1.8 * u, borderWidth: 0.4 * u, borderColor: tekrar ? '#e5402a' : '#e2b55a', shadowColor: '#000', shadowOpacity: 0.45, shadowRadius: 8, elevation: 8 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1 * u }}>
             <Text allowFontScaling={false} style={{ flex: 1, color: '#a0522d', fontWeight: '900', fontSize: 1.8 * u }}>CEZA EĞİTİMİ {eg.k + 1}/{SN.DERS_SAYISI} · {eg.ad.toUpperCase()}</Text>
