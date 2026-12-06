@@ -36,29 +36,6 @@ const STEP = (seed) => {
   await page.waitForTimeout(400); await shot('acilis');
   await page.evaluate(() => window.__R.skip()); await page.waitForTimeout(1500);
   await page.evaluate(() => { window.__R.L.MODE.offline = false; window.__R.setScreen('lobby'); }); await page.waitForTimeout(1200);
-  // ---- ilk açılış eğitimi: baştan sona oynanır ----
-  { const fs = require('fs'); const rap = []; const var_ = async (t) => (await page.getByText(t, { exact: false }).count()) > 0;
-    const tik = async (t, ex = true) => { const b = page.getByText(t, { exact: ex }).last(); if (await b.count()) { await b.click().catch(() => {}); await page.waitForTimeout(700); return true; } return false; };
-    rap.push('ilk girişte kendiliğinden açılmadı: ' + !(await var_('Hoş geldin evlat')));
-    await shot('lobi_egitim_dugmesi'); await tik('Ceza Eğitimleri');
-    rap.push('Ceza Eğitimleri düğmesiyle açıldı: ' + (await var_('Hoş geldin evlat')));
-    const cek = ['egitim_selam', 'egitim_cek', 'egitim_indir', 'egitim_rekor', 'egitim_at', 'egitim_yandan'];
-    for (let k = 0; k < 30; k++) {
-      if (k < cek.length) await shot(cek[k]); else if (k === 12) await shot('egitim_gosterge');
-      if (await var_('DOKUN, ÇEK')) { await tik('DOKUN, ÇEK'); await page.waitForTimeout(800); continue; }
-      if (await var_("Kırmızı 7'yi at")) { await tik('7'); continue; }
-      if (await var_("Mavi 5'i at")) { await tik('5'); continue; }
-      if (await var_('basılı tut')) { await page.getByText('4', { exact: true }).last().click({ delay: 800 }).catch(() => {}); await page.waitForTimeout(700); continue; }
-      if (await tik('İndir') || await tik('Aç')) continue;
-      if (await var_('Hadi oyuna!')) { await shot('egitim_son'); await tik('Hadi oyuna!'); break; }
-      if (!(await tik('Devam'))) { rap.push('takıldı: adım ' + k); break; }
-    }
-    rap.push('eğitim bitti, lobiye dönüldü: ' + !(await var_('Hadi oyuna!')));
-    rap.push('bitti bilgisi kaydedildi: ' + (await page.evaluate(() => window.__R.L.wallet().egitim)));
-    fs.writeFileSync(OUT + '/egitim_test.txt', rap.join('\n'));
-    await page.evaluate(() => { window.__R.egitimGec(); window.__R.L.saveWallet(); window.__R.setScreen('login'); }); await page.waitForTimeout(600);
-    await page.evaluate(() => window.__R.setScreen('lobby')); await page.waitForTimeout(1200);
-  }
   await shot('lobi');
   { const p = page.getByText(/^Seviye \d+$/).first(); if (await p.count()) { await p.click().catch(() => {}); await page.waitForTimeout(900); const g = page.getByText('Görevler', { exact: true }).first(); if (await g.count()) { await g.click().catch(() => {}); await page.waitForTimeout(1200); } await shot('gorevler'); const k = page.getByText('Kapat', { exact: true }).last(); if (await k.count()) await k.click().catch(() => {}); await page.waitForTimeout(600); } }
   { const b = page.getByText('+', { exact: true }).first(); if (await b.count()) { await b.click().catch(() => {}); await page.waitForTimeout(1200); await shot('magaza'); const k = page.getByText('Kapat', { exact: true }).last(); if (await k.count()) await k.click().catch(() => {}); await page.waitForTimeout(600); } }

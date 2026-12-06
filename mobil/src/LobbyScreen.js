@@ -5,9 +5,8 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { C, Btn, Toggle, Coin, NUM_FONT, Sheet, tone, Skin, SlotBox, ArrowBtn, slotOf, Frame9 } from './ui';
 import * as L from './lobby';
 import { FEATURES } from './config';
-import { DOKU, GOREV, AMCA } from './media';
+import { DOKU, GOREV } from './media';
 import * as ST from './store';
-import Egitim from './Egitim';
 
 const GOLD = '#ffe39a';
 const pfB = u => ({ color: C.ink, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2.8 * u });
@@ -156,9 +155,6 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   const [msg, setMsg] = useState(null);
   const [gift, setGift] = useState(false);
   const [ptOpen, setPtOpen] = useState(false);
-  // ceza eğitimleri: kendiliğinden açılmaz, lobideki "Ceza Eğitimleri" düğmesiyle açılır
-  const [egitim, setEgitim] = useState(false);
-  const egitimBitti = () => setEgitim(false);
   const go = (t, cfg) => onStart(t, cfg);
   // çip mağazası
   const [shop, setShop] = useState(false);
@@ -323,7 +319,6 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       </View>
       <View style={[styles.bottom, { gap: 1.4 * u }]}>
         <Btn u={u} wood pri label="Hemen Oyna" onPress={quick} style={{ minWidth: 34 * u }} />
-        <Btn u={u} wood label="Ceza Eğitimleri" icon={AMCA.selam} onPress={() => setEgitim(true)} />
         <Btn u={u} wood label="ℹ Ceza Modları Bilgisi" onPress={() => setPenInfo(true)} />
       </View>
     </>
@@ -683,8 +678,6 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         </View>
       </Dlg>
 
-      <Egitim visible={egitim} onClose={egitimBitti} />
-
       {/* çip mağazası */}
       <Dlg u={u} visible={shop} wide>
         <Text allowFontScaling={false} style={{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 5 * u, letterSpacing: 0.2 * u, textAlign: 'center' }}>ÇİP MAĞAZASI</Text>
@@ -820,7 +813,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         </View>
       </Dlg>
 
-      <PenInfo u={u} visible={penInfo} onClose={() => setPenInfo(false)} onAmca={() => { setPenInfo(false); setEgitim(true); }} />
+      <PenInfo u={u} visible={penInfo} onClose={() => setPenInfo(false)} />
 
       {/* masa aç — web'deki düzen */}
       <Sheet visible={!!create}>
