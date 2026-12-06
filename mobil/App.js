@@ -1204,6 +1204,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
     setOpBan({ i, k: Date.now(), name: P2.name, txt: P2.openKind === 'cift' ? P2.openVal + ' ÇİFT' : 'SERİ ' + P2.openVal });
   }, [opKey]);
   useEffect(() => { if (!opBan) return; const t = setTimeout(() => setOpBan(null), 2800); return () => clearTimeout(t); }, [opBan && opBan.k]);
+  const nhDone = useRef(null);   // aynı el sonu için iki kez basılmasın (geri sayım + dokunuş aynı anda)
   if (!g) return <View style={styles.root} />;
   const P = g.players[0];
   const ycols = g.cfg.team ? [[0, 2], [1, 3]] : [[0], [1], [2], [3]];
@@ -1252,7 +1253,9 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
 
   const leave = (flash) => { if (NET.on) { NET.on = false; onLeave(flash); return; } const gg = G(); if (gg) { gg.phase = 'over'; gg.epoch++; } onLeave(flash); };
   const nextHand = () => {
-    const last = handEnd && handEnd.last;
+    if (!handEnd || nhDone.current === handEnd) return;
+    nhDone.current = handEnd;
+    const last = handEnd.last;
     setHandEnd(null);
     if (NET.on) {   // çevrimiçi: herkes hazır olunca (ya da 10 sn dolunca) sonraki eli sunucu dağıtır
       if (!last) { N.ready(NET.masa); return; }
@@ -1265,7 +1268,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
     L.addChips(win);
     const up = L.recordGame(net > 0, net);
     L.taskGame(L.SALONS[table.salon].id, net > 0, gg.cfg);
-    setSettle({ r, net, up });
+    setSettle({ r, net, up, tot: gg.totals.slice() });   // sonuç o anki puanlarla sabitlenir
   };
   const series = g.table.filter(m => m.kind === 'series'), pairs = g.table.filter(m => m.kind === 'pair');
   // masadaki taş boyu: yer oldukça büyük (4 kademe). El içinde sadece küçülür, büyüyüp küçülüp kaymaz; yeni elde baştan.
@@ -1502,10 +1505,11 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
       <Sheet visible={!!settle}>
         <View style={styles.modalBg}>
           {settle ? (() => {
-            const order = [0, 1, 2, 3].sort((a, b) => g.totals[a] - g.totals[b]);
-            const best = g.totals[order[0]];
-            const mine = g.cfg.team ? ((g.totals[0] + g.totals[2]) < (g.totals[1] + g.totals[3]) ? 'Tebrikler, takımınız oyunu kazandı!' : (g.totals[0] + g.totals[2]) === (g.totals[1] + g.totals[3]) ? 'Berabere bitti.' : 'Rakip takım oyunu kazandı.')
-              : g.totals[0] === best ? 'Tebrikler, oyunu sen kazandın!' : g.players[order[0]].name + ' oyunu kazandı.';
+            const tot = settle.tot || g.totals;
+            const order = [0, 1, 2, 3].sort((a, b) => tot[a] - tot[b]);
+            const best = tot[order[0]];
+            const mine = g.cfg.team ? ((tot[0] + tot[2]) < (tot[1] + tot[3]) ? 'Tebrikler, takımınız oyunu kazandı!' : (tot[0] + tot[2]) === (tot[1] + tot[3]) ? 'Berabere bitti.' : 'Rakip takım oyunu kazandı.')
+              : tot[0] === best ? 'Tebrikler, oyunu sen kazandın!' : g.players[order[0]].name + ' oyunu kazandı.';
             const po = [0, 1, 2, 3].sort((a, b) => settle.r.pay[b] - settle.r.pay[a]);
             return (
               <View style={{ width: '86%', maxHeight: '96%', paddingTop: 7.2 * u, paddingBottom: 3 * u, paddingHorizontal: 4.4 * u, marginTop: 5 * u }}><Frame9 src={DOKU.son.panel} k={7 * u} />
@@ -1518,10 +1522,10 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
                 <Text allowFontScaling={false} style={{ color: '#ffd77a', fontWeight: '800', textAlign: 'center', fontSize: 3.2 * u }}>{mine}</Text>
                 {L.MODE.offline && !table.net ? (
                   <View style={{ marginVertical: 1.4 * u }}>
-                    {[0, 1, 2, 3].sort((a, b) => g.totals[a] - g.totals[b]).map((i, k) => (
+                    {order.map((i, k) => (
                       <SonSatir key={i} u={u} ilk={k === 0}>
                         <Text allowFontScaling={false} style={{ flex: 1, color: k === 0 ? '#3a1d00' : '#fff3dc', fontWeight: '900', fontSize: 3.2 * u }}>{k + 1}. {i === 0 ? L.wallet().name : g.players[i].name}{i === 0 ? '  (sen)' : ''}</Text>
-                        <Text allowFontScaling={false} style={{ color: k === 0 ? '#3a1d00' : '#ffd77a', fontWeight: '900', fontSize: 3.2 * u }}>{g.totals[i]} puan</Text>
+                        <Text allowFontScaling={false} style={{ color: k === 0 ? '#3a1d00' : '#ffd77a', fontWeight: '900', fontSize: 3.2 * u }}>{tot[i]} puan</Text>
                       </SonSatir>
                     ))}
                     <Text allowFontScaling={false} style={{ color: C.muted, textAlign: 'center', fontSize: 2.8 * u, marginTop: u }}>Çevrimdışı oyun: çip kazanılmaz, kaybedilmez.</Text>
