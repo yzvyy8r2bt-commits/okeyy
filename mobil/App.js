@@ -672,8 +672,8 @@ function ModeStrip({ u, g }) {
       </Animated.View>
       {/* büyük pano: ortada */}
       {box ? (
-        <Animated.View style={{ position: 'absolute', left: 0, right: 0, top: H * 0.3, alignItems: 'center', opacity: a.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 0.6, 1] }),
-          transform: [{ translateX: a.interpolate({ inputRange: [0, 1], outputRange: [-W * 0.3, 0] }) }, { translateY: a.interpolate({ inputRange: [0, 1], outputRange: [H * 0.58, 0] }) }, { scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }] }}>
+        <Animated.View style={{ position: 'absolute', left: 0, right: 0, top: H * 0.46, alignItems: 'center', opacity: a.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 0.6, 1] }),
+          transform: [{ translateX: a.interpolate({ inputRange: [0, 1], outputRange: [-W * 0.3, 0] }) }, { translateY: a.interpolate({ inputRange: [0, 1], outputRange: [H * 0.44, 0] }) }, { scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }] }}>
           <View style={{ maxWidth: W * 0.92, alignItems: 'center', paddingVertical: 1.4 * u, paddingHorizontal: 2.4 * u, borderRadius: 2.6 * u, backgroundColor: 'rgba(30,12,4,0.72)', borderWidth: 0.4 * u, borderColor: '#e2b55a' }}>
             <Text allowFontScaling={false} style={{ color: '#ffc93c', fontWeight: '900', fontSize: 2.4 * u, letterSpacing: 0.4 * u, marginBottom: 1 * u }}>MASADA AÇIK CEZALAR</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 1 * u }}>
