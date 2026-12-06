@@ -41,7 +41,7 @@ const STEP = (seed) => {
   { const fs = require('fs'); const rap = []; const var_ = async (t) => (await page.getByText(t, { exact: false }).count()) > 0;
     const tik = async (t) => { const b = page.getByText(t, { exact: true }).last(); if (await b.count()) { await b.click().catch(() => {}); await page.waitForTimeout(900); return true; } return false; };
     const ev = (f, a) => page.evaluate(f, a);
-    const R = `const GM = window.__R.GM, g = GM.getG(), P = g.players[0], s = P.slots; const find = (c, n) => s.findIndex(t => t && t.c === c && t.n === n);`;
+    const R = `const GM = window.__R.GM, g = GM.getG(), P = g.players[0], s = P.slots; const find = (c, n) => s.findIndex(t => t && t.c === c && t.n === n); if (window.__hata) return;`;
     await tik('Ceza Eğitimleri'); await page.waitForTimeout(800); await shot('ders1_bas');
     rap.push('1. ders açıldı: ' + (await var_('desteye dokunup')));
     await ev(new Function(R + `GM.hDraw('deck'); GM.H.render();`)); await page.waitForTimeout(1200); await shot('ders1_cekti');
@@ -57,7 +57,7 @@ const STEP = (seed) => {
       ['ders7', R + `GM.hMove(find(2, 11), 13); GM.H.render(); setTimeout(() => { GM.hOpen('seri', true); GM.H.render(); }, 1200);`, 'Açtın!', 3500],
     ];
     for (const [ad, kod, bek, ms] of dersler) {
-      await tik('Sonraki ders ›'); await page.waitForTimeout(800); await shot(ad + '_bas');
+      if (!(await tik('Sonraki ders ›'))) { rap.push(ad + ': önceki ders bitmedi'); break; } await page.waitForTimeout(800); await shot(ad + '_bas');
       await ev(new Function(kod)); await page.waitForTimeout(ms); await shot(ad + '_son');
       rap.push(ad + ' sonuç görüldü (' + bek + '): ' + (await var_(bek)));
     }

@@ -730,12 +730,14 @@ function Rehber({ u, ins, g, onDers, onLeave }) {
   return (
     <>
       <Image pointerEvents="none" source={AMCA[poz]} resizeMode="contain" style={{ position: 'absolute', left: ins.left + 0.6 * u, top: 17 * u, width: 26 * u, height: 36 * u }} />
-      <View pointerEvents="box-none" style={{ position: 'absolute', left: ins.left + 24 * u, right: ins.right + 50 * u, bottom: 47 * u }}>
-        <View style={{ backgroundColor: tekrar ? '#fff0ec' : '#fffaf0', borderRadius: 2.6 * u, paddingVertical: 1.4 * u, paddingHorizontal: 2.2 * u, borderWidth: 0.4 * u, borderColor: tekrar ? '#e5402a' : '#e2b55a', shadowColor: '#000', shadowOpacity: 0.45, shadowRadius: 8, elevation: 8 }}>
-          <Text allowFontScaling={false} style={{ color: '#a0522d', fontWeight: '900', fontSize: 2 * u, marginBottom: 0.4 * u }}>CEZA EĞİTİMİ {eg.k + 1}/{SN.DERS_SAYISI} · {eg.ad.toUpperCase()}</Text>
-          <Text allowFontScaling={false} style={{ color: '#2b1a10', fontWeight: '800', fontSize: 2.7 * u, lineHeight: 3.6 * u }}>{tekrar || a.metin}</Text>
-          <View style={{ flexDirection: 'row', gap: 1.2 * u, marginTop: 1.2 * u, justifyContent: 'flex-end' }}>
-            <Btn u={u} sm label="Çık" onPress={onLeave} />
+      <View pointerEvents="box-none" style={{ position: 'absolute', left: ins.left + 24 * u, right: ins.right + 72 * u, bottom: 42.5 * u }}>
+        <View style={{ backgroundColor: tekrar ? '#fff0ec' : '#fffaf0', borderRadius: 2.2 * u, paddingVertical: 1 * u, paddingHorizontal: 1.8 * u, borderWidth: 0.4 * u, borderColor: tekrar ? '#e5402a' : '#e2b55a', shadowColor: '#000', shadowOpacity: 0.45, shadowRadius: 8, elevation: 8 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1 * u }}>
+            <Text allowFontScaling={false} style={{ flex: 1, color: '#a0522d', fontWeight: '900', fontSize: 1.8 * u }}>CEZA EĞİTİMİ {eg.k + 1}/{SN.DERS_SAYISI} · {eg.ad.toUpperCase()}</Text>
+            <Pressable onPress={onLeave} hitSlop={10}><Text allowFontScaling={false} style={{ color: '#a0522d', fontWeight: '900', fontSize: 2.2 * u }}>Çık ✕</Text></Pressable>
+          </View>
+          <Text allowFontScaling={false} style={{ color: '#2b1a10', fontWeight: '800', fontSize: 2.5 * u, lineHeight: 3.3 * u, marginTop: 0.3 * u }}>{tekrar || a.metin}</Text>
+          <View style={{ flexDirection: 'row', gap: 1.2 * u, marginTop: (tekrar || a.son) ? 0.8 * u : 0, justifyContent: 'flex-end' }}>
             {tekrar ? <Btn u={u} sm pri label="Baştan dene" onPress={() => onDers(eg.k)} /> : null}
             {a.son ? <Btn u={u} sm pri label={son ? 'Eğitimi bitir' : 'Sonraki ders ›'} onPress={() => (son ? onLeave() : onDers(eg.k + 1))} /> : null}
           </View>
@@ -1150,7 +1152,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
   if (!g.cfg.hard && g.phase !== 'over') {
     P.slots.forEach(t => { if (t && t.wild && !t._am) { t.mark = true; t._am = true; } });
     const hk = g.epoch + ':' + g.hands.length;
-    if (helped.current !== hk && !P.opened && !NET.busy) { helped.current = hk; GM.hArrange('seri'); }
+    if (helped.current !== hk && !P.opened && !NET.busy) { helped.current = hk; if (!g.cfg.egitim) GM.hArrange('seri'); }   // eğitimde el hazır dizili gelir
   }
   const disc = g.turn === 0 && g.phase === 'discard';
   const canDraw = g.turn === 0 && g.phase === 'draw';
