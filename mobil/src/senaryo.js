@@ -149,15 +149,21 @@ function okeyCalma() {
 }
 
 function gosterge() {
+  const y12 = T(Y, 12);
   return {
-    ad: 'Gösterge', cfg: { mode: 'klasik', hands: 4, pen: { ...KAPALI, gosterge: true } },
-    kur: G => hazirla(G, {
-      gosterge: T(M, 4), faz: 'draw',
-      ben: istaka([T(K, 9), T(S, 2), null, T(M, 4), null, T(Y, 12), T(K, 6)], [T(S, 11), T(Y, 3)]),
-    }),
+    ad: 'Gösterge', cfg: { mode: 'klasik', hands: 4, pen: { ...KAPALI, gosterge: true, yanAc: true }, names: ['Sen', 'Ahmet', 'Mehmet', 'Ali'] },
+    kur: G => {
+      hazirla(G, {
+        gosterge: T(M, 4), faz: 'draw',
+        ben: istaka([T(K, 9), T(K, 9), null, T(S, 2), T(S, 2), null, T(Y, 6), T(Y, 6), null, T(M, 11), T(M, 11), null, T(M, 4)], [T(S, 1), null, T(K, 13)]),
+      });
+      G.players[3].discards = [y12];
+    },
     adimlar: [
       { poz: 'gosterge', metin: 'Ortadaki gösterge mavi 4. Eşi sende! Taş çekmeden önce mavi 4\'e parmağını basılı tut.', bitti: G => benim(G).gostSaid, kontrol: G => benim(G).acted && !benim(G).gostSaid && 'Taş çektin; gösterge sadece taş çekmeden söylenebilir.' },
-      { poz: 'bitis', son: true, metin: 'Gösterge bende! Mavi 4 artık çiftte joker gibi. 4 el ve üstü oyunlarda göstergenin 10 katı puanından silinir: ' + GM.gostReward(4, 4) + '.' },
+      { poz: 'gosterge', metin: 'Gösterge bende! Mavi 4 artık çiftte joker. Soldaki Ali\'nin attığı sarı 12\'yi tut, ıstakanda mavi 4\'ün hemen yanına bırak.', bitti: G => benim(G).sideTile && E.rackAnalysis(benim(G).slots).pairs.length >= 5, kontrol: G => benim(G).acted && !benim(G).sideTile && 'Desteden çektin; sarı 12\'yi yandan almalıydın.' },
+      { poz: 'gosterge', metin: 'Mavi 4 ile sarı 12 çift oldu, 5 çiftin var. "Çift Aç"a bas!', bitti: G => benim(G).opened },
+      { poz: 'bitis', son: true, metin: 'Çift açtın! Yandan aldığın sarı 12\'yi göstergeyle çift yaptığın için Ali\'ye ceza yazılmadı: göstergeyle yandan açma cezası yazdırılamaz. 4 el ve üstü oyunlarda göstergenin 10 katı puanından da silinir: ' + GM.gostReward(4, 4) + '.' },
     ],
   };
 }
