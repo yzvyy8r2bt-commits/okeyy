@@ -66,10 +66,27 @@ const STEP = (seed) => {
     await page.reload(); await page.waitForFunction(() => window.__R, null, { timeout: 45000 });
     await page.evaluate(() => window.__R.skip()); await page.waitForTimeout(1200);
     await page.evaluate(() => { window.__R.L.MODE.offline = false; window.__R.setScreen('lobby'); }); await page.waitForTimeout(1500);
-    rap.push('yeniden açınca eğitim yine zorunlu: ' + (await var_('Hoş geldin evlat') || await var_('151 ile 160')));
+    rap.push('yeniden açınca eğitim yine zorunlu: ' + (await var_('Hoş geldin evlat') || await var_('kırmızı 7')));
     rap.push('kaldığı yer korundu (2. dersin 2. adımı): ' + (await var_('kırmızı 7')));
     await tik('‹ Dersler'); rap.push('biten ders yeniden açınca da işaretli: ' + (await var_('✓')));
-    await tik('Sonra devam ederim'); await tik('Masa Aç'); rap.push('eğitim bitmeden Masa Aç kilitli: ' + (await var_('Hoş geldin evlat')));
+    await tik('Sonra devam ederim'); await tik('Masalara bak', false); await tik('Masa Aç'); rap.push('eğitim bitmeden Masa Aç kilitli: ' + (await var_('Hoş geldin evlat')));
+    await tik('Sonra devam ederim'); const otur = page.getByText('OTUR', { exact: true }).first(); if (await otur.count()) { await otur.click().catch(() => {}); await page.waitForTimeout(700); } rap.push('eğitim bitmeden OTUR kilitli: ' + (await var_('Hoş geldin evlat')));
+    // ---- final sınavı: 2 yanlışla kalmalı, sonra hepsi doğruyla geçmeli ----
+    const sinavaGir = async () => { await page.evaluate(() => { const w = window.__R.L.wallet(); w.egt = { bitti: ['rekor', 'yandan', 'hertas', 'okey', 'gosterge', 'yardim', 'katla'], ders: null, adim: 0 }; window.__R.setScreen('login'); }); await page.waitForTimeout(400); await page.evaluate(() => window.__R.setScreen('lobby')); await page.waitForTimeout(1200); await tik('FİNAL SINAVI'); };
+    const sinav = async (hata) => {
+      for (const n of ['3', '4', '5']) await tas(n); await tik('İndir'); await tik('Devam');
+      if (hata) await tik('+80'); await tik('+160'); await tik('Devam');
+      if (hata) await tik('DESTE (ÇEK)'); await page.getByText('7', { exact: true }).last().click({ delay: 900 }).catch(() => {}); await page.waitForTimeout(600); await tik('Devam');
+      await tik('126'); await tik('Devam'); await tik('+101'); await tik('Devam'); await tik('+60'); await tik('Devam'); await tik('Ben hesaplarım'); await tik('Sınavı bitir');
+    };
+    await sinavaGir(); await shot('sinav'); await sinav(true); await shot('sinav_kaldi');
+    rap.push('2 yanlışla sınavdan kaldı: ' + (await var_('Biraz daha çalışalım')));
+    rap.push('kalınca kilit sürüyor: ' + !(await page.evaluate(() => window.__R.L.wallet().egitim)));
+    rap.push('yanlış konuların dersleri yeniden açıldı: ' + (await page.evaluate(() => JSON.stringify(window.__R.L.wallet().egt.bitti))));
+    await sinavaGir(); await sinav(false); await shot('sinav_gecti');
+    rap.push('hepsi doğruyla geçti: ' + (await var_('Eğitim tamamlandı')));
+    rap.push('kilit kalktı (kalıcı): ' + (await page.evaluate(() => window.__R.L.wallet().egitim)));
+    await tik('Oyuna Başla'); rap.push('Oyuna Başla lobiye döndü: ' + !(await var_('Eğitim tamamlandı')));
     await shot('egitim_devam');
     fs.writeFileSync(OUT + '/egitim_test.txt', rap.join('\n'));
     await page.evaluate(() => { window.__R.egitimGec(); window.__R.L.saveWallet(); window.__R.setScreen('login'); }); await page.waitForTimeout(600);
