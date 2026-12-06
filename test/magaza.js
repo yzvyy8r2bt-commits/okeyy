@@ -75,7 +75,8 @@ const STEP = (seed) => {
   for (let g = 0; g < 3; g++) {
     const cfg = { mode: g >= 1 ? 'katlamali' : 'klasik', team: g === 2, hands: 2, hard: false,
       pen: Object.fromEntries(PENS.map(p => [p, true])) };
-    await page.evaluate(c => window.__R.play(c), cfg); await page.waitForTimeout(1500);
+    if (g === 2) { const l = page.getByText('Lobiye Dön', { exact: true }).last(); if (await l.count()) { await l.click().catch(() => {}); await page.waitForTimeout(1200); } }
+    await page.evaluate(c => window.__R.play(c), cfg); await page.waitForTimeout(g === 2 ? 900 : 1500);
     await shot(`oyun${g}_basla`);
     if (g === 2) { await page.waitForTimeout(3600); await shot('oyun2_sonra'); }
     if (g === 0) for (const cat of [null, 'Kalıcı']) {
