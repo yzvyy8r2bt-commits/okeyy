@@ -157,10 +157,10 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   const [gift, setGift] = useState(false);
   const [ptOpen, setPtOpen] = useState(false);
   // ilk açılışta ceza modları eğitimi (bir kez); Ceza Modları Bilgisi'nden tekrar açılabilir
-  // eğitim bitmeden masaya oturulamaz: oyunu başlatan her yol buradan geçer (go)
+  // ilk açılışta kısa eğitim (bir kez); Ceza Modları Bilgisi'nden tekrar açılabilir
   const [egitim, setEgitim] = useState(() => !egitimTamam());
   const egitimBitti = () => setEgitim(false);
-  const go = (t, cfg) => { if (!egitimTamam()) { setEgitim(true); return; } onStart(t, cfg); };
+  const go = (t, cfg) => onStart(t, cfg);
   // çip mağazası
   const [shop, setShop] = useState(false);
   const [fiyat, setFiyat] = useState({});
@@ -219,14 +219,12 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
     return () => clearTimeout(id);
   }, [wait]);
   const sitAt = (t) => {
-    if (!egitimTamam()) { setEgitim(true); return; }   // eğitim kilidi
     if (!L.canSit(t.bet)) { say('Bu masaya oturmak için en az ' + L.chipFmt(t.bet * L.ENTRY_MULT) + ' çip gerekir.', true); return; }
     setCreate(null);
     setWait({ t, cfg: L.tableCfg(t, 'Sen'), left: 10 });
   };
   const start = () => {
     const x = wait; setWait(null); if (!x) return;
-    if (!egitimTamam()) { setEgitim(true); return; }
     if (!L.canSit(x.t.bet)) { say('Bu masa için yeterli çipin yok.', true); return; }
     L.addChips(-x.t.bet);
     go(x.t, x.cfg);
@@ -241,7 +239,6 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
     setSalon(i); setView('salon'); setPg(0); pos.setValue(0);
   };
   const openCreate = () => {
-    if (!egitimTamam()) { setEgitim(true); return; }   // eğitim kilidi
     const s = L.SALONS[salon];
     if (!L.canSit(s.min)) { say('Masa açmak için yeterli çipin yok.', true); return; }
     setCreate({ bet: s.min, mode: set.mode, team: set.team, hands: s.hands.includes(set.hands) ? set.hands : s.hands[s.hands.length - 1], hard: set.hard, pen: { ...set.pen } });
@@ -686,7 +683,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         </View>
       </Dlg>
 
-      <Egitim visible={egitim} onClose={egitimBitti} onDone={egitimBitti} />
+      <Egitim visible={egitim} onClose={egitimBitti} />
 
       {/* çip mağazası */}
       <Dlg u={u} visible={shop} wide>
