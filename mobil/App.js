@@ -306,7 +306,7 @@ function BigFlash({ u, msg }) {   // msg.short: 1 saniyede gelip gider
   if (!msg) return null;
   if (msg.seri) return (   // seri perler masasının tamamını kaplar
     <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 60, opacity: a, alignItems: 'center', justifyContent: 'center', padding: 3 * u,
-      borderRadius: 2.4 * u, backgroundColor: 'rgba(20,8,40,0.94)', borderWidth: 0.6 * u, borderColor: C.amber }}>
+      borderRadius: 2.4 * u, backgroundColor: 'rgba(20,8,40,0.985)', borderWidth: 0.6 * u, borderColor: C.amber }}>
       <Text allowFontScaling={false} style={{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 7.4 * u, letterSpacing: 0.2 * u, textAlign: 'center' }}>{msg.t}</Text>
       {msg.sub ? <Text allowFontScaling={false} style={{ color: C.ink, fontWeight: '800', fontSize: 4.4 * u, textAlign: 'center', marginTop: 2 * u }}>{msg.sub}</Text> : null}
     </Animated.View>
