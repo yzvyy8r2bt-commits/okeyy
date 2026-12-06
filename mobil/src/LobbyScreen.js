@@ -550,7 +550,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
                     <Frame9 src={cur ? DOKU.gun.bugun : done ? DOKU.gun.alindi : DOKU.gun.kart} k={(cur ? 2.6 : 2.2) * u} style={done ? { opacity: 0.75 } : null} />
                     {done ? <Image source={DOKU.gun.onay} resizeMode="contain" style={{ position: 'absolute', top: -1.4 * u, right: -1.2 * u, width: 4.6 * u, height: 4.6 * u }} /> : null}
                     <Text allowFontScaling={false} style={{ color: cur ? '#ffd77a' : '#e8cfa0', fontWeight: '900', fontSize: 2 * u }}>{d}. gün</Text>
-                    <Image source={big ? DOKU.son.cipler : DOKU.sus.cip} resizeMode="contain" style={{ width: (big ? 10 : 5.4 + k * 0.5) * u, height: (big ? 6.6 : 4.4 + k * 0.3) * u, opacity: done ? 0.7 : 1 }} />
+                    <Image source={DOKU.sus.cip} resizeMode="contain" style={{ width: (big ? 11 : 5.4 + k * 0.5) * u, height: (big ? 7.4 : 4.4 + k * 0.3) * u, opacity: done ? 0.7 : 1 }} />
                     <Text allowFontScaling={false} style={{ color: done ? '#cbb48a' : GOLD, fontFamily: NUM_FONT, fontWeight: '900', fontSize: (big ? 3.4 : 2.8) * u }}>{L.chipShort(v)}</Text>
                     <Text allowFontScaling={false} style={{ color: done ? '#7ef0a0' : cur ? '#ffc93c' : '#a08a6a', fontSize: 1.8 * u, fontWeight: '900' }}>{done ? 'Alındı' : cur ? 'BUGÜN' : big ? 'Büyük ödül' : ' '}</Text>
                   </View>
