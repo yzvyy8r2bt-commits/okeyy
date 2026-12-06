@@ -47,15 +47,29 @@ const STEP = (seed) => {
     await tik('Rekorlu'); await shot('egitim_ders1');
     await tik('Devam'); await shot('egitim_sec');
     await tik('İndir'); rap.push('taş seçmeden İndir pasif (ilerlemedi): ' + (await var_('151 ile 160')));
-    // yanlış per: kırmızı 10-11-12 (toplam 173)
-    const taslar = page.locator('text=/^(10|11|12)$/');
-    rap.push('el taşları bulundu: ' + (await taslar.count()));
+    // eldeki taşlar ıstakanın son satırında: aynı sayıdan en alttakini seç
+    const tas = async (n) => { const b = page.getByText(n, { exact: true }).last(); await b.click().catch(() => {}); await page.waitForTimeout(250); };
+    for (const n of ['10', '11', '12']) await tas(n);
+    await tik('İndir'); rap.push('yanlış per (173) yakalandı: ' + (await var_('161 ve üstü'))); await shot('egitim_yanlis');
+    for (const n of ['10', '11', '12']) await tas(n);   // seçimi kaldır
+    for (const n of ['4', '5', '6']) await tas(n);
+    await tik('İndir'); rap.push('doğru per (155) kabul edildi: ' + (await var_('Aferin'))); await shot('egitim_dogru');
+    await tik('Devam');
+    await tik('−101'); rap.push('yanlış şık yakalandı: ' + (await var_('Olmadı evlat')));
+    await tik('−202'); rap.push('doğru şık kabul edildi: ' + (await var_('Doğru!')));
+    await tik('Devam'); await tik('−101'); await tik('Devam'); await tik('−202'); await tik('Devam');
+    await tik("Mehmet'e geçti", false); await tik('Devam'); await shot('egitim_ders_sonu');
+    await tik('Dersi bitir ✓');
+    rap.push('1. ders bitti, listede işaretli: ' + (await var_('✓')));
+    await tik('Yandan açma'); await tik('Devam');   // 2. derse başla, yarıda bırak
     // sayfayı yenile: ilerleme korunmalı
     await page.reload(); await page.waitForFunction(() => window.__R, null, { timeout: 45000 });
     await page.evaluate(() => window.__R.skip()); await page.waitForTimeout(1200);
     await page.evaluate(() => { window.__R.L.MODE.offline = false; window.__R.setScreen('lobby'); }); await page.waitForTimeout(1500);
     rap.push('yeniden açınca eğitim yine zorunlu: ' + (await var_('Hoş geldin evlat') || await var_('151 ile 160')));
-    rap.push('kaldığı yer korundu: ' + (await var_('Kaldığın yerden devam') || await var_('151 ile 160')));
+    rap.push('kaldığı yer korundu (2. dersin 2. adımı): ' + (await var_('kırmızı 7')));
+    await tik('‹ Dersler'); rap.push('biten ders yeniden açınca da işaretli: ' + (await var_('✓')));
+    await tik('Sonra devam ederim'); await tik('Masa Aç'); rap.push('eğitim bitmeden Masa Aç kilitli: ' + (await var_('Hoş geldin evlat')));
     await shot('egitim_devam');
     fs.writeFileSync(OUT + '/egitim_test.txt', rap.join('\n'));
     await page.evaluate(() => { window.__R.egitimGec(); window.__R.L.saveWallet(); window.__R.setScreen('login'); }); await page.waitForTimeout(600);
