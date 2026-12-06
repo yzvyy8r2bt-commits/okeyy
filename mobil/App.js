@@ -396,14 +396,15 @@ function GiftSlot({ u, cur, size, onPress }) {
 // yan oyuncu kutusu (.plate)
 // sağ sütundaki büyük açma düğmesi (üstte ad, altta puan)
 function ActBtn({ u, label, sub, pri, disabled, onPress, arrow }) {
-  const src = pri ? (disabled ? DOKU.acBtnKapali : DOKU.acBtn) : DOKU.geriTopla;
+  const src = pri ? (disabled ? DOKU.acBtnKapali : DOKU.acBtn) : arrow ? DOKU.geriTopla : DOKU.son.btn2;
+  const iki = !sub && label.includes('\n');   // iki satırlık yazı kutuya sığsın
   const ink = pri ? (disabled ? '#5b4a3a' : C.amberInk) : C.ink;
   return (
     <Pressable disabled={disabled} onPress={onPress} style={({ pressed }) => ({
       minHeight: (sub ? 9 : 7.4) * u, alignSelf: 'stretch', marginHorizontal: -0.6 * u, alignItems: 'center', justifyContent: 'center', paddingLeft: arrow ? 4.6 * u : 2.2 * u, paddingRight: 2.2 * u,
       opacity: disabled ? (pri ? 0.85 : 0.5) : pressed ? 0.85 : 1, transform: [{ translateY: pressed ? 1 : 0 }] })}>
-      <Skin src={src} cr={pri ? 0.5 : 0.8} />
-      <Text allowFontScaling={false} numberOfLines={2} style={{ color: ink, fontWeight: '900', fontSize: 3.3 * u, lineHeight: 3.7 * u, textAlign: 'center', textShadowColor: pri ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.6)', textShadowRadius: 2, textShadowOffset: { width: 0, height: 1 } }}>{label}</Text>
+      <Skin src={src} cr={pri ? 0.5 : arrow ? 0.8 : 0.55} />
+      <Text allowFontScaling={false} numberOfLines={2} style={{ color: ink, fontWeight: '900', fontSize: (iki ? 2.3 : 3.3) * u, lineHeight: (iki ? 2.6 : 3.7) * u, textAlign: 'center', textShadowColor: pri ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.6)', textShadowRadius: 2, textShadowOffset: { width: 0, height: 1 } }}>{label}</Text>
       {sub ? <Text allowFontScaling={false} numberOfLines={1} style={{ color: ink, fontWeight: '900', fontSize: 2.4 * u, opacity: 0.9 }}>{sub}</Text> : null}
     </Pressable>
   );
@@ -1404,7 +1405,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
             <Pressable onPress={() => feedback(act('hReturnSide'))}
               style={({ pressed }) => ({ marginTop: 0.8 * u, width: 15.5 * u, minHeight: 7.4 * u, alignItems: 'center', justifyContent: 'center', paddingLeft: 4.4 * u, paddingRight: 1.2 * u, opacity: pressed ? 0.8 : 1, transform: [{ translateY: pressed ? 1 : 0 }] })}>
               <Skin src={DOKU.geriBirak} cr={0.8} />
-              <Text allowFontScaling={false} style={{ color: C.ink, fontWeight: '900', fontSize: 2.4 * u, lineHeight: 2.8 * u, textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 2, textShadowOffset: { width: 0, height: 1 } }}>{'Geri\nBırak'}</Text>
+              <Text allowFontScaling={false} style={{ color: C.ink, fontWeight: '900', fontSize: 2.3 * u, lineHeight: 2.6 * u, textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 2, textShadowOffset: { width: 0, height: 1 } }}>{'Geri\nBırak'}</Text>
             </Pressable>
           ) : null}
           {!hard ? <DizBtn u={u} src={DOKU.dizCift} label={'ÇİFT\nDİZ'} h={geom.height - (disc && P.sideTile && !P.sideUsed ? 9 * u : 0)} onPress={() => { if (NET.busy) return; GM.hArrange('cift'); bumpRack(); tick(); }} /> : null}
