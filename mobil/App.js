@@ -315,6 +315,24 @@ function BigFlash({ u, msg }) {   // msg.short: 1 saniyede gelip gider
     </View>
   );
 }
+// Oyun Bitti penceresi parçaları
+function SonSatir({ u, ilk, children }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', height: 5.6 * u, paddingLeft: ilk ? 8.4 * u : 2.4 * u, paddingRight: 2.4 * u, marginVertical: 0.35 * u }}>
+      <Skin src={ilk ? DOKU.son.altin : DOKU.son.ahsap} />
+      {ilk ? <Image source={DOKU.son.kupa} resizeMode="contain" style={{ position: 'absolute', left: 0, top: -0.6 * u, width: 8.4 * u, height: 6.6 * u }} /> : null}
+      {children}
+    </View>
+  );
+}
+function SonBtn({ u, pri, label, onPress }) {
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => ({ height: 6.6 * u, minWidth: 22 * u, paddingHorizontal: 3.4 * u, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.85 : 1, transform: [{ translateY: pressed ? 1 : 0 }] })}>
+      <Skin src={pri ? DOKU.son.btn1 : DOKU.son.btn2} cr={0.55} />
+      <Text allowFontScaling={false} style={{ color: pri ? '#3a1d00' : '#fff3dc', fontWeight: '900', fontSize: 2.8 * u, textShadowColor: pri ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.6)', textShadowRadius: 2, textShadowOffset: { width: 0, height: 1 } }}>{label}</Text>
+    </Pressable>
+  );
+}
 // geri sayımlı düğme: süre dolunca kendiliğinden basılır
 function AutoBtn({ u, label, sec, onPress }) {
   const [left, setLeft] = useState(sec);
@@ -1489,39 +1507,47 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
               : g.totals[0] === best ? 'Tebrikler, oyunu sen kazandın!' : g.players[order[0]].name + ' oyunu kazandı.';
             const po = [0, 1, 2, 3].sort((a, b) => settle.r.pay[b] - settle.r.pay[a]);
             return (
-              <View style={[styles.modal, { width: '86%', maxHeight: '96%', borderRadius: 2.4 * u, paddingVertical: 2.2 * u, paddingHorizontal: 2.6 * u }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
-                <Text allowFontScaling={false} style={[styles.modalT, { fontSize: 4.2 * u }]}>Oyun Bitti</Text>
-                <Text allowFontScaling={false} style={{ color: C.muted, textAlign: 'center', fontSize: 3.2 * u }}>{mine}</Text>
+              <View style={{ width: '86%', maxHeight: '96%', paddingTop: 7.2 * u, paddingBottom: 3 * u, paddingHorizontal: 4.4 * u, marginTop: 5 * u }}><Frame9 src={DOKU.son.panel} k={7 * u} />
+                <View pointerEvents="none" style={{ position: 'absolute', top: -7.4 * u, left: 0, right: 0, alignItems: 'center' }}>
+                  <View style={{ width: 60 * u, height: 14 * u, alignItems: 'center', justifyContent: 'center' }}>
+                    <Image source={DOKU.son.serit} resizeMode="contain" style={{ position: 'absolute', width: '100%', height: '100%' }} />
+                    <Text allowFontScaling={false} style={{ color: '#fff3dc', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 4.4 * u, marginTop: 3.4 * u, textShadowColor: 'rgba(60,0,0,0.8)', textShadowRadius: 3, textShadowOffset: { width: 0, height: 2 } }}>OYUN BİTTİ</Text>
+                  </View>
+                </View>
+                <Text allowFontScaling={false} style={{ color: '#ffd77a', fontWeight: '800', textAlign: 'center', fontSize: 3.2 * u }}>{mine}</Text>
                 {L.MODE.offline && !table.net ? (
                   <View style={{ marginVertical: 1.4 * u }}>
                     {[0, 1, 2, 3].sort((a, b) => g.totals[a] - g.totals[b]).map((i, k) => (
-                      <View key={i} style={[styles.resRow, { paddingVertical: 0.7 * u }, i === 0 && { backgroundColor: 'rgba(255,187,51,0.1)' }]}>
-                        <Text allowFontScaling={false} style={[styles.resName, { fontSize: 3.4 * u, flex: 1 }]}>{k + 1}. {i === 0 ? L.wallet().name : g.players[i].name}</Text>
-                        <Text allowFontScaling={false} style={{ color: C.ink, fontWeight: '800', fontSize: 3.4 * u }}>{g.totals[i]} puan</Text>
-                      </View>
+                      <SonSatir key={i} u={u} ilk={k === 0}>
+                        <Text allowFontScaling={false} style={{ flex: 1, color: k === 0 ? '#3a1d00' : '#fff3dc', fontWeight: '900', fontSize: 3.2 * u }}>{k + 1}. {i === 0 ? L.wallet().name : g.players[i].name}{i === 0 ? '  (sen)' : ''}</Text>
+                        <Text allowFontScaling={false} style={{ color: k === 0 ? '#3a1d00' : '#ffd77a', fontWeight: '900', fontSize: 3.2 * u }}>{g.totals[i]} puan</Text>
+                      </SonSatir>
                     ))}
                     <Text allowFontScaling={false} style={{ color: C.muted, textAlign: 'center', fontSize: 2.8 * u, marginTop: u }}>Çevrimdışı oyun: çip kazanılmaz, kaybedilmez.</Text>
                   </View>
                 ) : <>
-                <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', marginVertical: 1.4 * u }}>
-                  <Coin s={4 * u} />
-                  <Text allowFontScaling={false} style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: 4.4 * u, color: settle.r.pay[0] > 0 ? C.good : C.ink }}>{settle.r.pay[0] > 0 ? '+' + L.chipFmt(settle.r.pay[0]) : '0'} çip</Text>
-                  <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 3 * u, marginLeft: 1.4 * u }}>Bakiye: {L.chipFmt(settle.bal !== undefined ? settle.bal : L.wallet().chips)}</Text>
-                </View>
-                {po.map(i => (
-                  <View key={i} style={[styles.resRow, { paddingVertical: 0.7 * u }, i === 0 && { backgroundColor: 'rgba(255,187,51,0.1)' }]}>
-                    <Text allowFontScaling={false} style={[styles.resName, { fontSize: 3.4 * u, flex: 1 }]}>{i === 0 ? L.wallet().name : g.players[i].name}</Text>
-                    <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.8 * u, marginRight: 2 * u }}>{settle.r.fee[i] ? 'masa ücreti −' + L.chipFmt(settle.r.fee[i]) : settle.r.pay[i] && settle.r.pay[i] <= table.bet ? 'bahis iadesi' : ''}</Text>
-                    <Text allowFontScaling={false} style={{ color: settle.r.pay[i] ? C.good : C.muted, fontWeight: '800', fontSize: 3.4 * u, width: 20 * u, textAlign: 'right' }}>{settle.r.pay[i] ? '+' + L.chipFmt(settle.r.pay[i]) : '0'}</Text>
+                <View style={{ alignItems: 'center', marginVertical: 1.2 * u }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', height: 7.4 * u, paddingLeft: 12 * u, paddingRight: 3 * u }}>
+                    <Skin src={DOKU.son.cip} />
+                    <Image source={DOKU.son.cipler} resizeMode="contain" style={{ position: 'absolute', left: 0.4 * u, top: 0, width: 11 * u, height: 7.4 * u }} />
+                    <Text allowFontScaling={false} style={{ fontFamily: NUM_FONT, fontWeight: '900', fontSize: 4.2 * u, color: settle.r.pay[0] > 0 ? '#7ef0a0' : '#fff3dc' }}>{settle.r.pay[0] > 0 ? '+' + L.chipFmt(settle.r.pay[0]) : '0'} çip</Text>
+                    <Text allowFontScaling={false} style={{ color: '#e8cfa0', fontWeight: '700', fontSize: 2.6 * u, marginLeft: 1.6 * u }}>Bakiye: {L.chipFmt(settle.bal !== undefined ? settle.bal : L.wallet().chips)}</Text>
                   </View>
+                </View>
+                {po.map((i, k) => (
+                  <SonSatir key={i} u={u} ilk={k === 0 && settle.r.pay[i] > 0}>
+                    <Text allowFontScaling={false} style={{ flex: 1, color: k === 0 && settle.r.pay[i] > 0 ? '#3a1d00' : '#fff3dc', fontWeight: '900', fontSize: 3.2 * u }}>{i === 0 ? L.wallet().name : g.players[i].name}</Text>
+                    <Text allowFontScaling={false} style={{ color: k === 0 && settle.r.pay[i] > 0 ? '#5a3300' : '#e8cfa0', fontSize: 2.5 * u, fontWeight: '700', marginRight: 2 * u }}>{settle.r.fee[i] ? 'masa ücreti −' + L.chipFmt(settle.r.fee[i]) : settle.r.pay[i] && settle.r.pay[i] <= table.bet ? 'bahis iadesi' : ''}</Text>
+                    <Text allowFontScaling={false} style={{ color: k === 0 && settle.r.pay[i] > 0 ? '#1b5e20' : settle.r.pay[i] ? '#7ef0a0' : '#e8cfa0', fontWeight: '900', fontSize: 3.2 * u, width: 18 * u, textAlign: 'right' }}>{settle.r.pay[i] ? '+' + L.chipFmt(settle.r.pay[i]) : '0'}</Text>
+                  </SonSatir>
                 ))}
                 {settle.up ? <Text allowFontScaling={false} style={{ color: C.amber, textAlign: 'center', fontSize: 3.2 * u, fontWeight: '800', marginTop: u }}>SEVİYE {settle.up.lv} · Seviye ödülü: +{L.chipFmt(settle.up.reward)} çip</Text> : null}
                 <Text allowFontScaling={false} style={{ color: C.muted, textAlign: 'center', fontSize: 2.7 * u, marginTop: u }}>{g.cfg.team ? 'Kazanan takım ortadaki çipleri paylaşır. Kazananların payından %7 masa ücreti kesilir.' : 'Birinci, ortadaki çiplerin kalanını alır ve kazancından %7 masa ücreti kesilir. İkinci, yatırdığı çipi geri alır.'}</Text>
                 </>}
-                <View style={{ flexDirection: 'row', justifyContent: 'center', gap: u, marginTop: 1.4 * u }}>
-                  <Btn u={u} pri label="Aynı Masada Tekrar" onPress={() => { setSettle(null); onAgain(); }} />
-                  <Btn u={u} label="Lobiye Dön" onPress={() => { setSettle(null); leave(null); }} />
-                  <Btn u={u} label="Yazboz" onPress={() => setScoreOpen(true)} />
+                <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 1.4 * u, marginTop: 1.4 * u }}>
+                  <SonBtn u={u} pri label="Aynı Masada Tekrar" onPress={() => { setSettle(null); onAgain(); }} />
+                  <SonBtn u={u} label="Lobiye Dön" onPress={() => { setSettle(null); leave(null); }} />
+                  <SonBtn u={u} label="Yazboz" onPress={() => setScoreOpen(true)} />
                 </View>
               </View>
             );
@@ -1815,7 +1841,7 @@ function Root() {
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
     window.__R = { GM, L, setScreen, skip: () => { setSplashDone(true); setUpd(null); }, egitimGec: () => { L.wallet().egitim = true; },
-      play: (cfg) => { L.MODE.offline = true; const t = L.tablesOf(0)[0]; start(t, { ...L.tableCfg(t, 'C03031903'), speed: 'fast', ...cfg }); } };
+      play: (cfg) => { L.MODE.offline = !cfg.cipli; const t = L.tablesOf(0)[0]; start(t, { ...L.tableCfg(t, 'C03031903'), speed: 'fast', ...cfg }); } };
   });
 
   if (!ready || !splashDone || upd === undefined || upd) return (   // açılış: logo + ipucu (online sürümde bağlanma süresi burada geçer)

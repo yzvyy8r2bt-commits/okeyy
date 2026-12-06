@@ -73,7 +73,7 @@ const STEP = (seed) => {
     await page.waitForTimeout(500);
   }
   for (let g = 0; g < 3; g++) {
-    const cfg = { mode: g >= 1 ? 'katlamali' : 'klasik', team: g === 2, hands: 2, hard: false,
+    const cfg = { mode: g >= 1 ? 'katlamali' : 'klasik', team: g === 2, cipli: g === 1, hands: 2, hard: false,
       pen: Object.fromEntries(PENS.map(p => [p, true])) };
     if (g === 2) { const l = page.getByText('Lobiye Dön', { exact: true }).last(); if (await l.count()) { await l.click().catch(() => {}); await page.waitForTimeout(1200); } }
     await page.evaluate(c => window.__R.play(c), cfg); await page.waitForTimeout(g === 2 ? 900 : 1500);
