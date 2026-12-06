@@ -305,7 +305,7 @@ function BigFlash({ u, msg }) {   // msg.short: 1 saniyede gelip gider
   }, [msg]);
   if (!msg) return null;
   return (
-    <View pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, top: 18 * u, alignItems: 'center', zIndex: 50 }, msg.seri && { left: '15%', right: '41%', top: 22 * u }]}>
+    <View pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, top: 18 * u, alignItems: 'center', zIndex: 50 }, msg.seri && { left: '15%', right: '41%', top: 12 * u }]}>
       <Animated.View style={{ opacity: a, transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }],
         paddingHorizontal: 5 * u, paddingVertical: 2.2 * u, borderRadius: 3 * u, backgroundColor: 'rgba(20,8,40,0.92)', borderWidth: 0.5 * u, borderColor: C.amber,
         shadowColor: '#ffbb33', shadowOpacity: 0.6, shadowRadius: 3 * u, shadowOffset: { width: 0, height: 0 }, elevation: 12 }}>
