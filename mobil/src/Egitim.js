@@ -1,4 +1,4 @@
-// İlk açılış eğitimi: kahvehane amcası 7 kuralı çok kısa, tek dokunuşluk hamlelerle anlatır.
+// Ceza eğitimleri (lobideki düğmeyle açılır): kahvehane amcası 7 kuralı çok kısa, tek dokunuşluk hamlelerle anlatır.
 // Puan ve ceza tutarları oyunun kendi kural işlevlerinden gelir (engine.js / game.js).
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, Image, Pressable, Animated, Modal, useWindowDimensions } from 'react-native';
@@ -24,7 +24,7 @@ function adimlar() {
   const yPer = [T(K, 3), T(K, 4), T(K, 5)], kat = [[T(Y, 11), T(Y, 12), T(Y, 13)], [T(K, 13), T(M, 13), T(Y, 13)], [T(S, 8), T(S, 9), T(S, 10), T(S, 11)]];
   const need = GM.needOf('katlamali', 'seri', 110);
   return [
-    { baslik: 'Hoş geldin evlat!', poz: 'selam', t: 'anlat', metin: 'Bizim masalarda 101 cezalı oynanır. Ceza modlarını hemen, oynayarak öğretiyorum. Hadi başlayalım!' },
+    { baslik: 'Ceza Eğitimleri', poz: 'selam', t: 'anlat', metin: 'Hoş geldin evlat! Bizim masalarda 101 cezalı oynanır. Ceza modlarını oynayarak öğretiyorum. Hadi başlayalım!' },
 
     { baslik: 'Rekorlu', poz: 'rekor', t: 'cek', metin: 'Masada ' + m0 + ' puanlık perlerin var. Desteden bir taş çek.', masa, masaAd: 'Senin perlerin · ' + m0, el: [T(Y, 4), T(Y, 5), T(S, 2)], cekilen },
     { baslik: 'Rekorlu', poz: 'rekor', t: 'indir', metin: 'Sarı 6 geldi! Sarı 4–5–6 perini indir.', masa, masaAd: 'Senin perlerin · ' + m0, el: [per[0], per[1], cekilen, T(S, 2)], sec: per.map(t => t.id) },
@@ -62,13 +62,13 @@ export default function Egitim({ visible, onClose }) {
   const [ipucu, setIpucu] = useState('');
   const [bitti, setBitti] = useState(false);   // cek adımında taş geldi mi
   const fade = useRef(new Animated.Value(1)).current;
-  useEffect(() => { if (visible) setI(egitimTamam() ? 0 : Math.min(L.wallet().egtAdim || 0, A.current.length - 1)); }, [visible]);
+  useEffect(() => { if (visible) setI(0); }, [visible]);
   useEffect(() => { setIpucu(''); setBitti(false); fade.setValue(0); Animated.timing(fade, { toValue: 1, duration: 300, useNativeDriver: true }).start(); }, [i, visible]);
   if (!visible) return null;
 
   const N = A.current.length, a = A.current[i];
-  const kapat = () => { const w = L.wallet(); w.egitim = true; w.egtAdim = 0; L.saveWallet(); onClose && onClose(); };
-  const ileri = () => { if (i + 1 >= N) return kapat(); const w = L.wallet(); if (!w.egitim) { w.egtAdim = i + 1; L.saveWallet(); } setI(i + 1); };
+  const kapat = () => { const w = L.wallet(); if (!w.egitim) { w.egitim = true; L.saveWallet(); } onClose && onClose(); };
+  const ileri = () => (i + 1 >= N ? kapat() : setI(i + 1));
 
   const tw = 8.4 * u, th = 10.6 * u, tfs = 6 * u;
   const Tas = ({ t, s = 1, hedef, onPress, onLongPress, line }) => (
@@ -112,7 +112,7 @@ export default function Egitim({ visible, onClose }) {
             <View style={{ flex: 1, height: 1.2 * u, borderRadius: u, backgroundColor: 'rgba(255,255,255,0.15)', overflow: 'hidden' }}>
               <View style={{ width: ((i + 1) / N) * 100 + '%', height: '100%', backgroundColor: '#ffc93c' }} />
             </View>
-            {!a.son ? <Btn u={u} sm label="Geç" onPress={kapat} /> : null}
+            {!a.son ? <Btn u={u} sm label="Kapat" onPress={kapat} /> : null}
           </View>
           <Animated.View style={{ marginTop: 1.4 * u, opacity: fade }}>
             <View style={{ backgroundColor: ipucu ? '#fff0ec' : '#fffaf0', borderRadius: 3 * u, paddingVertical: 1.6 * u, paddingHorizontal: 2.6 * u, borderWidth: 0.5 * u, borderColor: ipucu ? '#e5402a' : '#e2b55a' }}>

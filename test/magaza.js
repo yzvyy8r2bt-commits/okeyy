@@ -39,7 +39,9 @@ const STEP = (seed) => {
   // ---- ilk açılış eğitimi: baştan sona oynanır ----
   { const fs = require('fs'); const rap = []; const var_ = async (t) => (await page.getByText(t, { exact: false }).count()) > 0;
     const tik = async (t, ex = true) => { const b = page.getByText(t, { exact: ex }).last(); if (await b.count()) { await b.click().catch(() => {}); await page.waitForTimeout(700); return true; } return false; };
-    rap.push('ilk girişte eğitim açıldı: ' + (await var_('Hoş geldin evlat')));
+    rap.push('ilk girişte kendiliğinden açılmadı: ' + !(await var_('Hoş geldin evlat')));
+    await shot('lobi_egitim_dugmesi'); await tik('Ceza Eğitimleri');
+    rap.push('Ceza Eğitimleri düğmesiyle açıldı: ' + (await var_('Hoş geldin evlat')));
     const cek = ['egitim_selam', 'egitim_cek', 'egitim_indir', 'egitim_rekor', 'egitim_at', 'egitim_yandan'];
     for (let k = 0; k < 30; k++) {
       if (k < cek.length) await shot(cek[k]); else if (k === 12) await shot('egitim_gosterge');

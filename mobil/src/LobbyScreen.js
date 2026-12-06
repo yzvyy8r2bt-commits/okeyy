@@ -5,9 +5,9 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { C, Btn, Toggle, Coin, NUM_FONT, Sheet, tone, Skin, SlotBox, ArrowBtn, slotOf, Frame9 } from './ui';
 import * as L from './lobby';
 import { FEATURES } from './config';
-import { DOKU, GOREV } from './media';
+import { DOKU, GOREV, AMCA } from './media';
 import * as ST from './store';
-import Egitim, { egitimTamam } from './Egitim';
+import Egitim from './Egitim';
 
 const GOLD = '#ffe39a';
 const pfB = u => ({ color: C.ink, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2.8 * u });
@@ -115,7 +115,7 @@ function PenInfo({ u, visible, onClose, onAmca }) {
         </View>
       </ScrollView>
       <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 1.4 * u, marginTop: 1.2 * u }}>
-        {onAmca ? <Btn u={u} label="Amca anlatsın" onPress={onAmca} style={{ minWidth: 26 * u }} /> : null}
+        {onAmca ? <Btn u={u} label="Ceza Eğitimleri" onPress={onAmca} style={{ minWidth: 26 * u }} /> : null}
         <Btn u={u} pri label="Anladım" onPress={onClose} style={{ minWidth: 30 * u }} />
       </View>
     </Dlg>
@@ -156,9 +156,8 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   const [msg, setMsg] = useState(null);
   const [gift, setGift] = useState(false);
   const [ptOpen, setPtOpen] = useState(false);
-  // ilk açılışta ceza modları eğitimi (bir kez); Ceza Modları Bilgisi'nden tekrar açılabilir
-  // ilk açılışta kısa eğitim (bir kez); Ceza Modları Bilgisi'nden tekrar açılabilir
-  const [egitim, setEgitim] = useState(() => !egitimTamam());
+  // ceza eğitimleri: kendiliğinden açılmaz, lobideki "Ceza Eğitimleri" düğmesiyle açılır
+  const [egitim, setEgitim] = useState(false);
   const egitimBitti = () => setEgitim(false);
   const go = (t, cfg) => onStart(t, cfg);
   // çip mağazası
@@ -324,6 +323,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       </View>
       <View style={[styles.bottom, { gap: 1.4 * u }]}>
         <Btn u={u} wood pri label="Hemen Oyna" onPress={quick} style={{ minWidth: 34 * u }} />
+        <Btn u={u} wood label="Ceza Eğitimleri" icon={AMCA.selam} onPress={() => setEgitim(true)} />
         <Btn u={u} wood label="ℹ Ceza Modları Bilgisi" onPress={() => setPenInfo(true)} />
       </View>
     </>
