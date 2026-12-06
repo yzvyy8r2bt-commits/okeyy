@@ -7,6 +7,7 @@ import * as L from './lobby';
 import { FEATURES } from './config';
 import { DOKU, GOREV } from './media';
 import * as ST from './store';
+import Egitim from './Egitim';
 
 const GOLD = '#ffe39a';
 const pfB = u => ({ color: C.ink, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2.8 * u });
@@ -98,7 +99,7 @@ const PEN_INFO = [
   ['Gösterge', 'Ortadaki göstergenin eşi sendeyse elin başında, ilk taşı çekmeden taşa basılı tutup "Gösterge bende" de. Gösterge çiftte joker gibi olur. 4 el ve üstü oyunlarda göstergenin 10 katı silinir (ör. 4 → −40).'],
   ['Katlamalı 101', 'El açmak için masadaki en yüksek açılışı geçmelisin (seri puanı ya da çift sayısı). Eşli oyunda eşinin açılışı sayılmaz. Katlamasız 101\'de 101 puan ya da 5 çift yeter.'],
 ];
-function PenInfo({ u, visible, onClose }) {
+function PenInfo({ u, visible, onClose, onAmca }) {
   return (
     <Dlg u={u} visible={visible} wide>
       <H2 u={u}>Ceza Modları Bilgisi</H2>
@@ -113,7 +114,10 @@ function PenInfo({ u, visible, onClose }) {
           ))}
         </View>
       </ScrollView>
-      <Btn u={u} pri label="Anladım" onPress={onClose} style={{ marginTop: 1.2 * u, alignSelf: 'center', minWidth: 30 * u }} />
+      <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 1.4 * u, marginTop: 1.2 * u }}>
+        {onAmca ? <Btn u={u} label="Amca anlatsın" onPress={onAmca} style={{ minWidth: 26 * u }} /> : null}
+        <Btn u={u} pri label="Anladım" onPress={onClose} style={{ minWidth: 30 * u }} />
+      </View>
     </Dlg>
   );
 }
@@ -152,6 +156,9 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   const [msg, setMsg] = useState(null);
   const [gift, setGift] = useState(false);
   const [ptOpen, setPtOpen] = useState(false);
+  // ilk açılışta ceza modları eğitimi (bir kez); Ceza Modları Bilgisi'nden tekrar açılabilir
+  const [egitim, setEgitim] = useState(() => !L.wallet().egitim);
+  const egitimBitti = () => { setEgitim(false); const ww = L.wallet(); if (!ww.egitim) { ww.egitim = true; L.saveWallet(); } };
   // çip mağazası
   const [shop, setShop] = useState(false);
   const [fiyat, setFiyat] = useState({});
@@ -674,6 +681,8 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         </View>
       </Dlg>
 
+      <Egitim visible={egitim} onClose={egitimBitti} />
+
       {/* çip mağazası */}
       <Dlg u={u} visible={shop} wide>
         <Text allowFontScaling={false} style={{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 5 * u, letterSpacing: 0.2 * u, textAlign: 'center' }}>ÇİP MAĞAZASI</Text>
@@ -809,7 +818,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         </View>
       </Dlg>
 
-      <PenInfo u={u} visible={penInfo} onClose={() => setPenInfo(false)} />
+      <PenInfo u={u} visible={penInfo} onClose={() => setPenInfo(false)} onAmca={() => { setPenInfo(false); setEgitim(true); }} />
 
       {/* masa aç — web'deki düzen */}
       <Sheet visible={!!create}>

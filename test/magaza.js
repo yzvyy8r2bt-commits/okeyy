@@ -35,6 +35,8 @@ const STEP = (seed) => {
   const shot = async (tag) => { await page.waitForTimeout(500); await page.screenshot({ path: `${OUT}/${String(++n).padStart(3, '0')}_${tag}.png` }); };
   await page.waitForTimeout(400); await shot('acilis');
   await page.evaluate(() => window.__R.skip()); await page.waitForTimeout(1500);
+  // ilk açılış eğitimi (kahvehane amcası)
+  for (let k = 0; k < 9; k++) { if (k === 0 || k === 2 || k === 8) await shot('egitim' + k); const d = page.getByText(k === 8 ? 'Hadi oyuna!' : 'Devam', { exact: true }).last(); if (!(await d.count())) break; await d.click().catch(() => {}); await page.waitForTimeout(500); }
   await page.evaluate(() => { window.__R.L.MODE.offline = false; window.__R.setScreen('lobby'); }); await page.waitForTimeout(1200);
   await shot('lobi');
   { const p = page.getByText(/^Seviye \d+$/).first(); if (await p.count()) { await p.click().catch(() => {}); await page.waitForTimeout(900); const g = page.getByText('Görevler', { exact: true }).first(); if (await g.count()) { await g.click().catch(() => {}); await page.waitForTimeout(1200); } await shot('gorevler'); const k = page.getByText('Kapat', { exact: true }).last(); if (await k.count()) await k.click().catch(() => {}); await page.waitForTimeout(600); } }

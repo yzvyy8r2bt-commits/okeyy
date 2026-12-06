@@ -135,3 +135,16 @@ export const GOREV = {
   comert: require('../assets/gorev/comert.png'),
   gunluk: require('../assets/gorev/gunluk.png'),
 };
+
+// eğitim: kahvehane amcasının pozları
+export const AMCA = {
+  selam: require('../assets/amca/selam.png'),
+  rekor: require('../assets/amca/rekor.png'),
+  yandan: require('../assets/amca/yandan.png'),
+  hertas: require('../assets/amca/hertas.png'),
+  okey: require('../assets/amca/okey.png'),
+  gosterge: require('../assets/amca/gosterge.png'),
+  yardim: require('../assets/amca/yardim.png'),
+  katla: require('../assets/amca/katla.png'),
+  bitis: require('../assets/amca/bitis.png'),
+};
