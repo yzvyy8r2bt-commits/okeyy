@@ -87,6 +87,13 @@ const STEP = (seed) => {
     }
     for (let i = 0; i < 160; i++) {
       await page.evaluate(STEP, 1000 + g * 977 + i * 13).catch(() => 'hata');
+      if (g === 0 && i === 2) {   // sıra göstergesi: botun sırası ve "SIRA SENDE"
+        const T = () => page.evaluate(() => { const G = window.__R.GM.getG(); return G.phase === 'over' ? -1 : G.turn; });
+        for (let w = 0; w < 40 && (await T()) === 0; w++) await page.waitForTimeout(100);
+        await page.waitForTimeout(250); await shot('sira_bot');
+        for (let w = 0; w < 200 && (await T()) !== 0; w++) await page.waitForTimeout(60);
+        await page.waitForTimeout(450); await shot('sira_sende');
+      }
       const st = await page.evaluate(() => { const G = window.__R.GM.getG(); return { over: G.phase === 'over', op: G.players.filter(p => p.opened).length, me: G.players[0].opened, t: G.turn, ph: G.phase }; });
       if (!st.over && st.t === 0 && st.ph === 'draw' && (st.op >= 2 || i % 20 === 0)) await shot(`oyun${g}_${String(i).padStart(3, '0')}_acan${st.op}${st.me ? '_ben' : ''}`);
       if (st.over) {

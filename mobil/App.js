@@ -602,7 +602,7 @@ function SidePlate({ u, i, g, cur, onGift, onInfo, bet }) {
     <View style={{ flex: 1 }}>
     {active ? <ClockPill u={u} who="bot" style={{ position: 'absolute', top: -1.3 * u, right: -u, zIndex: 4, minWidth: 6.4 * u }} /> : null}
     <BetTag u={u} fx={bet} style={{ top: -2 * u }} />
-    {active ? <SiraIsik u={u} k={4.4} /> : null}
+    {active ? <SiraIsik u={u} k={5.4} /> : null}
     <View style={[styles.plate, { borderRadius: 2 * u, padding: 1.4 * u, gap: 0.8 * u }]}>
       <Frame9 src={DOKU.deri} k={3 * u} />
       {active ? <TimeFill u={u} who="bot" vertical r={2 * u} /> : null}
@@ -622,7 +622,7 @@ function TopPlate({ u, g, cur, onGift, onInfo, bet }) {
   const P = g.players[2], active = g.turn === 2 && g.phase !== 'over';
   return (
     <View style={{ marginTop: 0.4 * u }}>
-    {active ? <SiraIsik u={u} k={4.4} /> : null}
+    {active ? <SiraIsik u={u} k={5.4} /> : null}
     <View style={[styles.plate, styles.plateTop, { height: 9 * u, borderRadius: 2.2 * u, paddingHorizontal: 1.8 * u, gap: 1.6 * u }]}>
       <Frame9 src={DOKU.deri} k={3 * u} />
       {active ? <TimeFill u={u} who="bot" r={2.2 * u} /> : null}
@@ -1596,7 +1596,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
           <View style={[styles.srow, { gap: 1.2 * u }]}>
             <BetTag u={u} fx={betFx} style={{ top: -4.4 * u, left: 6 * u, alignSelf: 'auto' }} />
             <View style={{ flexShrink: 1, minWidth: 0 }}>
-            {g.turn === 0 && g.phase !== 'over' ? <SiraIsik u={u} k={3.8} /> : null}
+            {g.turn === 0 && g.phase !== 'over' ? <SiraIsik u={u} k={4.6} /> : null}
             <Pressable onPress={() => setInfoFor(0)} style={[styles.meplate, { height: 6 * u, borderRadius: 3 * u, paddingLeft: 0.6 * u, paddingRight: 1.4 * u, gap: 0.9 * u, minWidth: 0, overflow: 'hidden' }]}>
               <Skin src={DOKU.bilgi} />
               {g.turn === 0 && g.phase !== 'over' ? <TimeFill u={u} who="me" r={3 * u} /> : null}
