@@ -182,6 +182,7 @@ Deno.serve(async (req) => {
         if (!(bahis >= s.min && bahis <= s.max)) return no('Bahis bu salona uygun değil.');
         const p = await oyuncu(uid); if (!p) return no('Oyuncu yok.');
         if (p.cip < bahis) return no('Yeterli çipin yok.');
+        if (s.maxIn && p.cip > s.maxIn) return no(s.name + ' salonuna en fazla ' + s.maxIn + ' çiple girilebilir.');
         const { data: var_ } = await db.from('masalar').select('id').contains('koltuk', [uid]).in('durum', ['bekliyor', 'oynaniyor']).limit(1);
         if (var_ && var_.length) return no('Zaten bir masadasın.');
         const { data: m, error } = await db.from('masalar').insert({ salon: b.salon, bahis, ayar: M.cleanCfg(b.salon, b.ayar), koltuk: [uid, null, null, null], isim: [p.ad, null, null, null] }).select('*').single();
@@ -194,6 +195,7 @@ Deno.serve(async (req) => {
         if (m.koltuk.includes(uid)) return ok({ masa: m.id, koltuk: m.koltuk.indexOf(uid) });
         const p = await oyuncu(uid); if (!p) return no('Oyuncu yok.');
         if (p.cip < m.bahis) return no('Yeterli çipin yok.');
+        const s = M.SALONS[m.salon]; if (s.maxIn && p.cip > s.maxIn) return no('Bu salon için çipin fazla.');
         const { data: var_ } = await db.from('masalar').select('id').contains('koltuk', [uid]).in('durum', ['bekliyor', 'oynaniyor']).limit(1);
         if (var_ && var_.length) return no('Zaten bir masadasın.');
         let k = Number.isInteger(b.koltuk) && !m.koltuk[b.koltuk] ? b.koltuk : m.koltuk.findIndex((x: string | null) => !x);

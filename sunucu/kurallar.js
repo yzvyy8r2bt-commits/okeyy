@@ -1,9 +1,9 @@
 // Sunucudaki çip kuralları (telefondaki mobil/src/lobby.js ile aynı değerler — biri değişirse öbürü de değişmeli)
 const SALONS = [
-  { id: 'cayci', name: 'Çaycı', min: 1000, max: 10000, step: 1000, hands: [1] },
-  { id: 'kahveci', name: 'Müdavim', min: 10000, max: 50000, step: 5000, hands: [1, 2] },
-  { id: 'usta', name: 'Usta', min: 50000, max: 150000, step: 10000, hands: [1, 2, 4] },
-  { id: 'efsane', name: 'Efsane', min: 150000, max: 1000000, step: 50000, hands: [1, 2, 4, 8] },
+  { id: 'cayci', name: 'Çaycı', min: 1000, max: 10000, step: 1000, hands: [1], maxIn: 25000 },
+  { id: 'kahveci', name: 'Müdavim', min: 10000, max: 50000, step: 5000, hands: [1, 2], maxIn: 150000 },
+  { id: 'usta', name: 'Usta', min: 50000, max: 150000, step: 10000, hands: [1, 2, 4], maxIn: 1000000 },
+  { id: 'efsane', name: 'Efsane', min: 150000, max: 1000000, step: 50000, hands: [1, 2, 4, 8], maxIn: 10000000 },
   { id: 'kral', name: 'Kral', min: 1000000, max: 100000000, step: 1000000, hands: [1, 2, 4, 8, 12] },
 ];
 const START_CHIPS = 50000, TABLE_FEE = 0.07;

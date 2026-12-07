@@ -308,7 +308,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
               <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ marginTop: '6%', color: '#fff', fontFamily: NUM_FONT, fontWeight: '800', fontSize: 4.2 * u, textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } }}>{s.name}</Text>
               <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: '#fff3d6', fontWeight: '700', fontSize: 1.8 * u, paddingHorizontal: 1.2 * u, textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } }}>— {s.sub} —</Text>
               <View style={{ position: 'absolute', top: '62.5%', bottom: '4%', left: '9%', right: '9%', justifyContent: 'space-between' }}>
-                {[['Bahis', L.chipShort(s.min) + ' – ' + L.chipShort(s.max)], ['Giriş', L.chipShort(L.salonEntry(s)) + ' +'], ['El Sayısı', s.hands.join(' - ')]].map(([k, v]) => (
+                {[['Bahis', L.chipShort(s.min) + ' – ' + L.chipShort(s.max)], ['Giriş', L.chipShort(L.salonEntry(s)) + (s.maxIn ? ' – ' + L.chipShort(s.maxIn) : ' +')], ['El Sayısı', s.hands.join(' - ')]].map(([k, v]) => (
                   <View key={k} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 0.6 * u }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 0.5 * u }}>
                       <Image source={k === 'El Sayısı' ? DOKU.ik.kupa : DOKU.ik.kisiler} resizeMode="contain" style={{ width: 2.6 * u, height: 2.6 * u }} />
