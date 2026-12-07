@@ -566,13 +566,44 @@ function BetTag({ u, fx, style }) {
     </Animated.View>
   );
 }
+// sıradaki oyuncunun kutusunu saran, nabız gibi parlayan altın çerçeve
+function SiraIsik({ u, k = 5 }) {
+  const a = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const l = Animated.loop(Animated.sequence([Animated.timing(a, { toValue: 1, duration: 650, easing: Easing.inOut(Easing.quad), useNativeDriver: true }), Animated.timing(a, { toValue: 0, duration: 650, easing: Easing.inOut(Easing.quad), useNativeDriver: true })]));
+    l.start(); return () => l.stop();
+  }, []);
+  const K = k * u, o = -K * 0.5;
+  return (
+    <Animated.View pointerEvents="none" style={{ position: 'absolute', top: o, left: o, right: o, bottom: o, zIndex: 6, opacity: a.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }}>
+      <Frame9 src={DOKU.sira.cerceve} k={K} />
+    </Animated.View>
+  );
+}
+// sıra sana gelince ortada beliren "SIRA SENDE" şeridi
+function SiraSende({ u, k }) {
+  const a = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!k) return;
+    a.setValue(0);
+    Animated.sequence([Animated.spring(a, { toValue: 1, friction: 5, tension: 120, useNativeDriver: true }), Animated.delay(900), Animated.timing(a, { toValue: 0, duration: 280, useNativeDriver: true })]).start();
+  }, [k]);
+  if (!k) return null;
+  const w = 64 * u;
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: '30%', alignItems: 'center', zIndex: 400, elevation: 40 }}>
+      <Animated.Image source={DOKU.sira.sende} resizeMode="contain" style={{ width: w, height: w * 298 / 820, opacity: a.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }), transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }] }} />
+    </View>
+  );
+}
 function SidePlate({ u, i, g, cur, onGift, onInfo, bet }) {
   const P = g.players[i], active = g.turn === i && g.phase !== 'over';
   return (
     <View style={{ flex: 1 }}>
     {active ? <ClockPill u={u} who="bot" style={{ position: 'absolute', top: -1.3 * u, right: -u, zIndex: 4, minWidth: 6.4 * u }} /> : null}
     <BetTag u={u} fx={bet} style={{ top: -2 * u }} />
-    <View style={[styles.plate, { borderRadius: 2 * u, padding: 1.4 * u, gap: 0.8 * u }, active && styles.plateOn]}>
+    {active ? <SiraIsik u={u} k={4.4} /> : null}
+    <View style={[styles.plate, { borderRadius: 2 * u, padding: 1.4 * u, gap: 0.8 * u }]}>
       <Frame9 src={DOKU.deri} k={3 * u} />
       {active ? <TimeFill u={u} who="bot" vertical r={2 * u} /> : null}
       <Pressable onPress={onInfo} hitSlop={6} style={{ alignItems: 'center', gap: 0.8 * u, alignSelf: 'stretch' }}>
@@ -590,7 +621,9 @@ function SidePlate({ u, i, g, cur, onGift, onInfo, bet }) {
 function TopPlate({ u, g, cur, onGift, onInfo, bet }) {
   const P = g.players[2], active = g.turn === 2 && g.phase !== 'over';
   return (
-    <View style={[styles.plate, styles.plateTop, { height: 9 * u, borderRadius: 2.2 * u, paddingHorizontal: 1.8 * u, gap: 1.6 * u, marginTop: 0.4 * u }, active && styles.plateOn]}>
+    <View style={{ marginTop: 0.4 * u }}>
+    {active ? <SiraIsik u={u} k={4.4} /> : null}
+    <View style={[styles.plate, styles.plateTop, { height: 9 * u, borderRadius: 2.2 * u, paddingHorizontal: 1.8 * u, gap: 1.6 * u }]}>
       <Frame9 src={DOKU.deri} k={3 * u} />
       {active ? <TimeFill u={u} who="bot" r={2.2 * u} /> : null}
       <BetTag u={u} fx={bet} style={{ top: 1.6 * u }} />
@@ -603,6 +636,7 @@ function TopPlate({ u, g, cur, onGift, onInfo, bet }) {
       <View style={{ alignSelf: 'stretch', justifyContent: 'center', borderLeftWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.14)', paddingLeft: u, minWidth: 8 * u, alignItems: 'center' }}>
         <GiftSlot u={u} cur={cur} size={7.6} onPress={onGift} />
       </View>
+    </View>
     </View>
   );
 }
@@ -955,6 +989,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
   const [statusMsg, setStatusMsg] = useState(null);
   const [statusKind, setStatusKind] = useState('bad');
   const [big, setBig0] = useState(null);   // masanın ortasındaki büyük duyuru
+  const [siraK, setSiraK] = useState(0);   // "SIRA SENDE" şeridi
   const bigBusy = useRef(0);   // ekrandaki duyurunun bitiş zamanı: yenisi onu kapatmaz, sırasını bekler
   const setBig = (m) => {
     if (!m) return setBig0(null);
@@ -1070,7 +1105,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
         if (!NET.on && !G().cfg.egitim) L.taskEv(name, d).forEach(m => toast(m, 'task'));   // görevler (çevrimiçinde sunucu sayar)
       },
       handEnd: (rec, last) => { setTimeout(() => { const gg = G(); setHandEnd({ rec: rec || (gg && gg.hands[gg.hands.length - 1]), last }); }, 900); },
-      turn: () => { if (G() && G().turn === 0) { bump(); sfx('turn'); } },   // sıra sende: ayrı ses
+      turn: () => { const gg = G(); if (gg && gg.turn === 0) { buzz(); sfx('turn'); if (!gg.cfg.egitim) setSiraK(Date.now()); } },   // sıra sende: ayrı ses
     });
     bumpRack();
   }, []);
@@ -1560,13 +1595,16 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
           ) : null}
           <View style={[styles.srow, { gap: 1.2 * u }]}>
             <BetTag u={u} fx={betFx} style={{ top: -4.4 * u, left: 6 * u, alignSelf: 'auto' }} />
-            <Pressable onPress={() => setInfoFor(0)} style={[styles.meplate, { height: 6 * u, borderRadius: 3 * u, paddingLeft: 0.6 * u, paddingRight: 1.4 * u, gap: 0.9 * u, flexShrink: 1, minWidth: 0, overflow: 'hidden' }, g.turn === 0 && g.phase !== 'over' && styles.plateOn]}>
+            <View style={{ flexShrink: 1, minWidth: 0 }}>
+            {g.turn === 0 && g.phase !== 'over' ? <SiraIsik u={u} k={3.8} /> : null}
+            <Pressable onPress={() => setInfoFor(0)} style={[styles.meplate, { height: 6 * u, borderRadius: 3 * u, paddingLeft: 0.6 * u, paddingRight: 1.4 * u, gap: 0.9 * u, minWidth: 0, overflow: 'hidden' }]}>
               <Skin src={DOKU.bilgi} />
               {g.turn === 0 && g.phase !== 'over' ? <TimeFill u={u} who="me" r={3 * u} /> : null}
               <Avatar u={u} i={0} name={P.name} size={4.8} />
               <Text allowFontScaling={false} numberOfLines={1} style={[styles.nm, { fontSize: 2.4 * u, flexShrink: 1 }]}>{table.net ? P.name : L.wallet().name}</Text>
               {stateChips(u, P)}
             </Pressable>
+            </View>
             <Pressable onPress={() => setGiftFor(0)} hitSlop={6} style={{ width: 9.6 * u, height: 9.6 * u, marginVertical: -1.8 * u, borderRadius: 1.6 * u, backgroundColor: 'rgba(0,0,0,0.3)', borderWidth: 1, borderStyle: 'dashed', borderColor: giftOf(0) ? 'rgba(255,255,255,0.16)' : 'rgba(255,187,51,0.55)', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
               {giftOf(0) ? <GiftIcon name={giftOf(0).em} size={9 * u} /> : (
                 <View style={{ alignItems: 'center' }}>
@@ -1873,6 +1911,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
         </Pressable>
       </Sheet>
       {g.cfg.egitim ? <Rehber u={u} ins={ins} g={g} onDers={onDers} onLeave={() => onLeave()} /> : null}
+      <SiraSende u={u} k={siraK} />
     </View>
   );
 }
