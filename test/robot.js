@@ -139,13 +139,18 @@ else (async () => {
   for (let k = 0; k < KAC; k++) { const u = await misafir(); const g = await istek(u, { a: 'giris' }); u.ad = g.oyuncu.ad; R.push(u); }
   console.log('Robotlar:', R.map(r => r.ad).join(', '));
   let masa = MASA;
-  for (let t = 0; !masa && t < 200; t++) {
+  for (let t = 0; !masa && t < 600; t++) {
     const l = await oku(R[0], 'masalar?select=id,isim&durum=eq.bekliyor&salon=eq.' + SALON + '&order=id.desc&limit=5');
     const m = (l || []).find(x => x.isim.filter(Boolean).length + KAC <= 4) || null;
     if (m) masa = m.id; else { if (t % 10 === 0) console.log('Uygun bekleyen masa yok, bekliyorum…'); await sleep(3000); }
   }
   if (!masa) { console.log('Masa bulunamadı.'); return; }
-  for (const u of R) { const o = await istek(u, { a: 'otur', masa }); console.log(u.ad, o.ok ? 'oturdu (koltuk ' + o.koltuk + ')' : o.msg); }
+  for (const u of R) {
+    for (let t = 0; t < 60; t++) {   // çip yetmezse (yükleme bekleniyor) 3 dk boyunca tekrar dener
+      const o = await istek(u, { a: 'otur', masa }); console.log(u.ad, o.ok ? 'oturdu (koltuk ' + o.koltuk + ')' : o.msg);
+      if (o.ok || !/çip/i.test(o.msg || '')) break; await sleep(3000);
+    }
+  }
   const bas = Date.now();
   while (Date.now() - bas < 45 * 60e3) {
     const [m] = await oku(R[0], 'masalar?id=eq.' + masa + '&select=durum');
