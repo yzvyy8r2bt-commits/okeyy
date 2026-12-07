@@ -501,7 +501,7 @@ function scoreHand(players, winner, opts) {
     if (!draw && opts.team && i === (winner + 2) % 4) {
       const pn = ['Eşi bitirdi 0']; let pp = 0;
       for (const x of (p.penLog || [])) { pp += x.amt; pn.push(x.label + ' +' + x.amt); }
-      return { base: 0, pen: pp, total: pp, notes: pn };
+      return { base: 0, pen: pp, total: pp, notes: pn, pens: (p.penLog || []).map(e => ({ label: e.label, amt: e.amt })) };
     }
     if (!draw && i === winner) {
       const wm = mult * (opts.cift ? 2 : 1);
@@ -523,7 +523,7 @@ function scoreHand(players, winner, opts) {
     }
     let pen = 0;
     for (const e of (p.penLog || [])) { pen += e.amt; notes.push(e.amt < 0 ? e.label + ' −' + (-e.amt) : e.label + ' +' + e.amt); }
-    return { base, pen, total: base + pen, notes };
+    return { base, pen, total: base + pen, notes, pens: (p.penLog || []).map(e => ({ label: e.label, amt: e.amt })) };
   });
 }
 
@@ -578,6 +578,7 @@ function startHand() {
     else P.hand = d.hands[i];
   }
   G.turn = starter; G.phase = 'discard'; G.turnNo = 1; G.clkTurn = 0;
+  if (G.cfg.kur) G.cfg.kur(G);   // eğitim senaryosu: el önceden dizilir
   logEv(-1, 'Yeni el başladı. ' + G.players[starter].name + ' 22 taşla başlıyor.');
   H.handStart();
   H.ev('start', { i: starter });
@@ -1599,7 +1600,8 @@ function botPickDiscard(P) {
 }
 async function botTurn(i) {
   const ep = G.epoch, P = G.players[i];
-  const alive = () => ep === G.epoch && G.phase !== 'over';
+  const alive = () => ep === G.epoch && G.phase !== 'over' && !G.dur;
+  if (G.cfg.botOyna) { await G.cfg.botOyna(i, G); return; }   // eğitim: bot sadece senaryodaki hamleyi yapar
   // normal hızda: taş atma ~3 sn sürer; işlenen/indirilen her taş +0,5 sn, el açınca +1 sn
   const t0 = Date.now(); let extra = 0;
   await H.wait(botDelay()); if (!alive()) return;
@@ -1659,7 +1661,7 @@ async function botTurn(i) {
 }
 async function continueFlow() {
   const ep = G.epoch;
-  while (ep === G.epoch && G.phase !== 'over' && G.players[G.turn].bot) {
+  while (ep === G.epoch && G.phase !== 'over' && !G.dur && G.players[G.turn].bot) {
     await botTurn(G.turn);
   }
   if (ep === G.epoch) H.render();
@@ -1738,10 +1740,10 @@ function eventFor(e, seat) {
 
 // Sunucudaki çip kuralları (telefondaki mobil/src/lobby.js ile aynı değerler — biri değişirse öbürü de değişmeli)
 const SALONS = [
-  { id: 'cayci', name: 'Çaycı', min: 1000, max: 10000, step: 1000, hands: [1], maxIn: 25000 },
-  { id: 'kahveci', name: 'Müdavim', min: 10000, max: 50000, step: 5000, hands: [1, 2], maxIn: 150000 },
-  { id: 'usta', name: 'Usta', min: 50000, max: 150000, step: 10000, hands: [1, 2, 4], maxIn: 1000000 },
-  { id: 'efsane', name: 'Efsane', min: 150000, max: 1000000, step: 50000, hands: [1, 2, 4, 8], maxIn: 10000000 },
+  { id: 'cayci', name: 'Çaycı', min: 1000, max: 10000, step: 1000, hands: [1] },
+  { id: 'kahveci', name: 'Müdavim', min: 10000, max: 50000, step: 5000, hands: [1, 2] },
+  { id: 'usta', name: 'Usta', min: 50000, max: 150000, step: 10000, hands: [1, 2, 4] },
+  { id: 'efsane', name: 'Efsane', min: 150000, max: 1000000, step: 50000, hands: [1, 2, 4, 8] },
   { id: 'kral', name: 'Kral', min: 1000000, max: 100000000, step: 1000000, hands: [1, 2, 4, 8, 12] },
 ];
 const START_CHIPS = 50000, TABLE_FEE = 0.07;
