@@ -1,8 +1,9 @@
 // Giriş ekranı: logo + Apple / Facebook / Email / Misafir düğmeleri.
 // Şimdilik yalnız "Misafir Girişi" çalışır; diğerleri online sürümde açılacak.
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, Animated, Easing } from 'react-native';
+import { View, Text, Pressable, StyleSheet, Animated, Easing, Image } from 'react-native';
 import { NUM_FONT } from './ui';
+import { DOKU } from './media';
 import { tick, bump } from './feel';
 import { FEATURES } from './config';
 
@@ -43,25 +44,7 @@ function LogoTile({ u, n, color, tilt }) {
 }
 
 function Logo({ u }) {
-  return (
-    <View style={{ alignItems: 'center' }}>
-      <View style={{ flexDirection: 'row', gap: 1.4 * u, alignItems: 'flex-end' }}>
-        <LogoTile u={u} n="1" color="#d9302b" tilt={-8} />
-        <LogoTile u={u} n="0" color="#1d1d24" tilt={0} />
-        <LogoTile u={u} n="1" color="#1f6fd6" tilt={8} />
-      </View>
-      {/* kurdele */}
-      <View style={{ marginTop: -5 * u, alignItems: 'center', justifyContent: 'center' }}>
-        <View style={{ position: 'absolute', left: -5.5 * u, top: 2 * u, width: 9 * u, height: 7.4 * u, backgroundColor: '#8e1712', transform: [{ skewY: '-8deg' }] }} />
-        <View style={{ position: 'absolute', right: -5.5 * u, top: 2 * u, width: 9 * u, height: 7.4 * u, backgroundColor: '#8e1712', transform: [{ skewY: '8deg' }] }} />
-        <View style={{ paddingHorizontal: 4.5 * u, height: 9 * u, justifyContent: 'center', backgroundColor: '#c8261f', borderRadius: 1.2 * u, borderWidth: 0.5 * u, borderColor: '#f3d9a8',
-          shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 1 * u, shadowOffset: { width: 0, height: 0.6 * u }, elevation: 9 }}>
-          <Text allowFontScaling={false} style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: 6.4 * u, color: '#fff6e3', letterSpacing: 0.5 * u,
-            textShadowColor: 'rgba(0,0,0,0.45)', textShadowOffset: { width: 0, height: 0.4 * u }, textShadowRadius: 0.4 * u }}>KAHVE USULÜ OKEY</Text>
-        </View>
-      </View>
-    </View>
-  );
+  return <Image source={DOKU.logoKare} resizeMode="contain" style={{ width: 34 * u, height: 34 * u }} />;
 }
 
 function LoginBtn({ u, bg, edge, icon, iconBox, label, onPress }) {
