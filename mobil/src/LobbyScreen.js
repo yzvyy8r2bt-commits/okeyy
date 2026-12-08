@@ -263,7 +263,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         <View style={{ position: 'absolute', left: 0, borderRadius: 9 * u, borderWidth: 0.4 * u, borderColor: '#ffd36b' }}><Av u={u} name={w.name} size={8.6} /></View>
       </Pressable>
       <Pressable onLongPress={() => onOnline && onOnline()} delayLongPress={2000} style={{ zIndex: 30, elevation: 30 }}>
-      <Image source={DOKU.logoKare} resizeMode="contain" style={{ width: 14 * u, height: 14 * u, marginTop: -0.6 * u, marginBottom: -6 * u }} />
+      <Image source={DOKU.logoKare} resizeMode="contain" style={{ width: 9.4 * u, height: 9.4 * u, marginVertical: -0.6 * u }} />
       </Pressable>
       <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: u }}>
         {L.MODE.offline ? (
