@@ -250,7 +250,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
 
   // ---------- üst şerit ----------
   const top = (
-    <View style={[styles.top, { minHeight: 7 * u, gap: 2 * u }]}>
+    <View style={[styles.top, { minHeight: 7 * u, gap: 2 * u, zIndex: 30, elevation: 30 }]}>
       <Pressable onPress={() => setProf(true)} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center' }, pressed && { opacity: 0.85 }]}>
         <View style={{ height: 7.4 * u, marginLeft: 4.4 * u, paddingLeft: 5.4 * u, paddingRight: 2.8 * u, justifyContent: 'center', minWidth: 26 * u }}>
           <Skin src={DOKU.btn.ahsap} />
@@ -262,8 +262,8 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         </View>
         <View style={{ position: 'absolute', left: 0, borderRadius: 9 * u, borderWidth: 0.4 * u, borderColor: '#ffd36b' }}><Av u={u} name={w.name} size={8.6} /></View>
       </Pressable>
-      <Pressable onLongPress={() => onOnline && onOnline()} delayLongPress={2000}>
-      <Image source={DOKU.logoKare} resizeMode="contain" style={{ width: 15 * u, height: 15 * u, marginTop: -1 * u, marginBottom: -5.4 * u }} />
+      <Pressable onLongPress={() => onOnline && onOnline()} delayLongPress={2000} style={{ zIndex: 30, elevation: 30 }}>
+      <Image source={DOKU.logoKare} resizeMode="contain" style={{ width: 14 * u, height: 14 * u, marginTop: -0.6 * u, marginBottom: -6 * u }} />
       </Pressable>
       <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: u }}>
         {L.MODE.offline ? (
