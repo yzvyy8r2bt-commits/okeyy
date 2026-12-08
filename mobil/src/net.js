@@ -111,3 +111,13 @@ export function listen(masa, onView, onHead) {
   open();
   return () => { dead = true; clearTimeout(retry); clearInterval(hb); try { ws && ws.close(); } catch { /* yok */ } };
 }
+
+// liderlik tablosu: tur 'cip' ya da 'xp'; ilk 50 + benim satırım
+export async function liderlik(tur) {
+  try {
+    const tok = await token();
+    const r = await fetch(SB_URL + '/rest/v1/rpc/liderlik', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ tur }) });
+    const j = await r.json().catch(() => null);
+    return Array.isArray(j) ? { ok: true, list: j } : { ok: false, msg: 'Liste alınamadı.' };
+  } catch (e) { return { ok: false, msg: 'Sunucuya bağlanılamadı.' }; }
+}
