@@ -582,6 +582,7 @@ function SiraIsik({ u, k = 5 }) {
 }
 // sıra sana gelince ortada beliren "SIRA SENDE" şeridi
 function SiraSende({ u, k }) {
+  const win = useWindowDimensions();
   const a = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (!k) return;
@@ -589,9 +590,9 @@ function SiraSende({ u, k }) {
     Animated.sequence([Animated.spring(a, { toValue: 1, friction: 5, tension: 120, useNativeDriver: true }), Animated.delay(900), Animated.timing(a, { toValue: 0, duration: 280, useNativeDriver: true })]).start();
   }, [k]);
   if (!k) return null;
-  const w = 64 * u;
+  const w = Math.min(92 * u, win.width * 0.7);
   return (
-    <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: '30%', alignItems: 'center', zIndex: 400, elevation: 40 }}>
+    <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: '24%', alignItems: 'center', zIndex: 400, elevation: 40 }}>
       <Animated.Image source={DOKU.sira.sende} resizeMode="contain" style={{ width: w, height: w * 298 / 820, opacity: a.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }), transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }] }} />
     </View>
   );
