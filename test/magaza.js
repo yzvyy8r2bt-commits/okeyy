@@ -37,6 +37,13 @@ const STEP = (seed) => {
   await page.evaluate(() => window.__R.skip()); await page.waitForTimeout(1500);
   await page.evaluate(() => { window.__R.L.MODE.offline = false; window.__R.setScreen('lobby'); }); await page.waitForTimeout(1200);
   await shot('lobi');
+  try {   // liderlik tablosu (çevrimiçi lobi)
+    await page.evaluate(() => window.__R.setScreen('online')); await page.waitForTimeout(6000);
+    const lb = page.getByText('Liderlik', { exact: true }).first();
+    if (await lb.count()) { await lb.click().catch(() => {}); await page.waitForTimeout(4000); await shot('liderlik_cip');
+      const sv = page.getByText('SEVİYE', { exact: true }).first(); if (await sv.count()) { await sv.click().catch(() => {}); await page.waitForTimeout(3500); await shot('liderlik_seviye'); } }
+    await page.evaluate(() => { window.__R.L.MODE.offline = false; window.__R.setScreen('lobby'); }); await page.waitForTimeout(1500);
+  } catch (e) { console.log('liderlik', e.message); }
   { const b = page.getByText(/^Günlük Hediye/).first(); if (await b.count()) { await b.click().catch(() => {}); await page.waitForTimeout(1000); await shot('gunluk'); const k = page.getByText('Kapat', { exact: true }).last(); if (await k.count()) await k.click().catch(() => {}); await page.waitForTimeout(600); } }
   // ---- ceza eğitimleri: gerçek masada 7 ders (hamleler oyun motoruyla yapılır) ----
   { const fs = require('fs'); const rap = []; const var_ = async (t) => (await page.getByText(t, { exact: false }).count()) > 0;

@@ -6,6 +6,7 @@ import { C, Btn, Toggle, Coin, NUM_FONT, Sheet, cyc, tone } from './ui';
 import * as L from './lobby';
 import * as N from './net';
 import { DOKU } from './media';
+import Liderlik from './Liderlik';
 
 const fmt = n => L.chipFmt(n || 0);
 const PENS = [['rekor', 'Rekorlu'], ['okeyCal', 'Okey çalma cezası'], ['herTas', 'Her taş cezalı'], ['yanAc', 'Yandan açma cezalı'], ['gosterge', 'Gösterge']];
@@ -24,6 +25,7 @@ export default function OnlineLobby({ u, ins, onBack, onStart, set }) {
   const [flt, setFlt] = useState({ hands: 'any', team: 'any', mode: 'any' });   // masa filtresi
   const [fltOpen, setFltOpen] = useState(false);
   const [prof, setProf] = useState(false);
+  const [lid, setLid] = useState(false);
   const mt = useRef(null);
   const say = (m, bad) => { clearTimeout(mt.current); setMsg({ m, bad }); mt.current = setTimeout(() => setMsg(null), 3500); };
 
@@ -144,6 +146,7 @@ export default function OnlineLobby({ u, ins, onBack, onStart, set }) {
           <Coin s={3.2 * u} />
           <Text allowFontScaling={false} style={{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3.2 * u }}>{me ? fmt(me.cip) : '…'}</Text>
         </View>
+        <Btn u={u} sm label="Liderlik" onPress={() => setLid(true)} />
         <Btn u={u} sm label="Günlük Hediye" onPress={gift} />
       </View>
 
@@ -228,6 +231,8 @@ export default function OnlineLobby({ u, ins, onBack, onStart, set }) {
           </View>
         </View>
       </Sheet>
+
+      <Liderlik u={u} visible={lid} onClose={() => setLid(false)} />
 
       {/* profil */}
       <Sheet visible={prof && !!me}>
