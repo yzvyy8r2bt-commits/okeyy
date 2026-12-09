@@ -76,6 +76,28 @@ export function linkPen(pen, k, val) {
   if (k === 'yanAc' && val === false) p.herTas = false;
   return p;
 }
+// lobi alt menü düğmesi: solda simgeli kapak, ortası yazıya göre uzar, sağda kapak (3 parça görsel)
+function MenuBtn({ u, src, label, sub, onPress, h = 8, minW }) {
+  const H = h * u, Lw = 1.32 * H, Rw = 0.52 * H;
+  return (
+    <Pressable onPress={onPress} hitSlop={4} style={({ pressed }) => ({ height: H, minWidth: minW, flexDirection: 'row', opacity: pressed ? 0.85 : 1, transform: [{ translateY: pressed ? 1 : 0 }, { scale: pressed ? 0.97 : 1 }] })}>
+      <Image source={src[0]} resizeMode="stretch" style={{ width: Lw, height: H }} />
+      <View style={{ flexGrow: 1, height: H, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 0.6 * u }}>
+        <Image source={src[1]} resizeMode="stretch" style={{ position: 'absolute', left: -0.5, right: -0.5, top: 0, height: H, width: undefined }} />
+        <Text allowFontScaling={false} numberOfLines={1} style={{ color: '#fff8e6', fontWeight: '900', fontSize: 3 * u, textShadowColor: 'rgba(0,0,0,0.65)', textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } }}>{label}</Text>
+        {sub ? <Text allowFontScaling={false} numberOfLines={1} style={{ color: '#fff0c0', fontWeight: '800', fontSize: 1.9 * u, marginTop: -0.2 * u, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 2 }}>{sub}</Text> : null}
+      </View>
+      <Image source={src[2]} resizeMode="stretch" style={{ width: Rw, height: H }} />
+    </Pressable>
+  );
+}
+function YenileBtn({ u, onPress, h = 8 }) {
+  return (
+    <Pressable onPress={onPress} hitSlop={4} style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.95 : 1 }, { rotate: pressed ? '-20deg' : '0deg' }] })}>
+      <Image source={DOKU.mb.yenile} resizeMode="contain" style={{ width: h * u * 215 / 160, height: h * u }} />
+    </Pressable>
+  );
+}
 function Dlg({ u, visible, children, wide }) {
   return (
     <Sheet visible={visible}>
@@ -334,9 +356,9 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         })}
       </View>
       <View style={[styles.bottom, { gap: 1.4 * u }]}>
-        <Btn u={u} wood pri label="Hemen Oyna" onPress={quick} style={{ minWidth: 34 * u }} />
-        <Btn u={u} wood label="Ceza Eğitimleri" icon={AMCA.selam} onPress={() => { const d = SN.dersKur(0); go(d.table, d.cfg); }} />
-        <Btn u={u} wood label="ℹ Ceza Modları Bilgisi" onPress={() => setPenInfo(true)} />
+        <MenuBtn u={u} src={DOKU.mb.hemen} label="Hemen Oyna" onPress={quick} minW={38 * u} />
+        <Btn u={u} wood label="Ceza Eğitimleri" icon={AMCA.selam} onPress={() => { const d = SN.dersKur(0); go(d.table, d.cfg); }} style={{ minHeight: 7.6 * u }} />
+        <MenuBtn u={u} src={DOKU.mb.ceza} label="Ceza Modları Bilgisi" onPress={() => setPenInfo(true)} />
       </View>
     </>
   );
@@ -511,11 +533,11 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         </GestureDetector>
       ) : <View style={{ flex: 1, justifyContent: 'center' }}><Text allowFontScaling={false} style={{ width: '100%', textAlign: 'center', color: 'rgba(190,240,232,0.5)', fontSize: 2.6 * u }}>Bu filtrede boş yeri olan masa yok. Masa açabilirsin.</Text></View>}
       <View style={[styles.bottom, { gap: 1.4 * u }]}>
-        <Btn u={u} wood label="Yenile" onPress={() => { L.genTables(salon); setPg(0); re(); }} />
-        <Btn u={u} wood pri label="Masa Aç" onPress={openCreate} />
-        <Btn u={u} wood pri label="Hemen Oyna" onPress={quick} style={{ minWidth: 34 * u }} />
-        <Btn u={u} wood pri={fCount > 0} label={fCount ? 'Masa Filtrele · ' + fCount : '⚙ Masa Filtrele'} onPress={() => setFOpen(true)} />
-        <Btn u={u} wood label="ℹ Ceza Bilgisi" onPress={() => setPenInfo(true)} />
+        <YenileBtn u={u} onPress={() => { L.genTables(salon); setPg(0); re(); }} />
+        <MenuBtn u={u} src={DOKU.mb.masaac} label="Masa Aç" onPress={openCreate} />
+        <MenuBtn u={u} src={DOKU.mb.hemen} label="Hemen Oyna" onPress={quick} minW={34 * u} />
+        <MenuBtn u={u} src={DOKU.mb.filtre} label={fCount ? 'Masa Filtrele · ' + fCount : 'Masa Filtrele'} onPress={() => setFOpen(true)} />
+        <MenuBtn u={u} src={DOKU.mb.ceza} label="Ceza Bilgisi" onPress={() => setPenInfo(true)} />
       </View>
     </>
   );
