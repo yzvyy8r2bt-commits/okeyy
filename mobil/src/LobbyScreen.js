@@ -116,7 +116,10 @@ const H2 = ({ u, children }) => <Text allowFontScaling={false} style={{ color: C
 const Sub = ({ u, children, style }) => <Text allowFontScaling={false} style={[{ color: C.muted, fontSize: 2.1 * u, textAlign: 'center', marginTop: 0.6 * u }, style]}>{children}</Text>;
 
 // salon simgeleri: Çaycı, Müdavim, Usta, Efsane, Kral
-const SALON_ICON = ['🍵', '☕', '🎩', '🏆', '👑'];
+// salon kartı resimlerinde çerçevenin yeri: [sol, üst, sağ, alt (oran), resim eni, boyu]
+const SALON_KART = [[0.0065, 0.0949, 0.9957, 0.9756, 647, 223], [0.0102, 0.0291, 0.9948, 0.9792, 650, 208], [0.0084, 0.0278, 0.996, 0.9744, 648, 196], [0.0093, 0.0243, 0.997, 0.9038, 648, 224], [0.0102, 0.0374, 0.9888, 0.9813, 654, 210], [0.011, 0.0175, 0.9852, 0.9868, 657, 207], [0.011, 0.0147, 0.9837, 0.9828, 658, 206], [0.0254, 0.0202, 0.9879, 0.9658, 665, 209]];
+const KART_ORAN = 3.25;
+const SALON_ICON = ['🫖', '🍵', '☕', '🎩', '⭐', '🏆', '👑', '💎'];
 
 // ceza modları bilgisi penceresi
 const PEN_INFO = [
@@ -177,6 +180,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   const re = () => setTick(t => t + 1);
   const [view, setView] = useState('home');
   const [salon, setSalon] = useState(0);
+  const [salAlan, setSalAlan] = useState([0, 0]);
   const F0 = { team: 'all', mode: 'all', hands: 'all', hard: 'all', pen: {} };
   const [filter, setFilter] = useState(F0);
   const [fOpen, setFOpen] = useState(false);
@@ -324,33 +328,31 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   // ---------- salonlar ----------
   const home = (
     <>
-      <View style={[styles.salons, { gap: 1.8 * u }]}>
-        {L.SALONS.map((s, i) => {
-          const ok = L.canEnter(s);
+      <View style={styles.salons} onLayout={e => { const { width, height } = e.nativeEvent.layout; setSalAlan([width, height]); }}>
+        {salAlan[0] > 0 ? (() => {
+          const gap = 1.6 * u, cw = Math.min((salAlan[0] - 3 * gap) / 4, ((salAlan[1] - gap) / 2) * KART_ORAN), chh = cw / KART_ORAN;
+          const kart = (s, i) => {
+            const ok = L.canEnter(s), f = SALON_KART[i], iw = cw / (f[2] - f[0]), ih = iw * f[5] / f[4];
+            const golge = { textShadowColor: 'rgba(0,0,0,0.85)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } };
+            return (
+              <Pressable key={s.id} onPress={() => enterSalon(i)} style={{ width: cw, height: chh }}>
+                <Image pointerEvents="none" source={DOKU.salon[i]} resizeMode="stretch" style={{ position: 'absolute', left: -f[0] * iw, top: -f[1] * ih, width: iw, height: ih }} />
+                {!ok ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, borderRadius: chh * 0.2, backgroundColor: 'rgba(10,5,2,0.5)' }} /> : null}
+                <View pointerEvents="none" style={{ position: 'absolute', left: '43%', right: '6%', top: '13%', bottom: '13%', justifyContent: 'space-between' }}>
+                  <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[{ color: '#fff', fontFamily: NUM_FONT, fontWeight: '900', fontSize: chh * 0.2 }, golge]}>{s.name}</Text>
+                  <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[{ color: '#ffe9b8', fontWeight: '800', fontSize: chh * 0.13 }, golge]}>Bahis: {L.chipShort(s.min) + ' – ' + L.chipShort(s.max)}</Text>
+                  <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[{ color: '#ffe9b8', fontWeight: '800', fontSize: chh * 0.13 }, golge]}>Giriş: {L.chipShort(L.salonEntry(s)) + (s.maxIn ? ' – ' + L.chipShort(s.maxIn) : ' +')}</Text>
+                  <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[{ fontWeight: '900', fontSize: chh * 0.13, color: ok ? '#ffd24a' : '#ff8a7a' }, golge]}>{ok ? 'Masalara bak ›' : L.tooRich(s) ? 'Çipin çok fazla' : 'Yetersiz çip'}</Text>
+                </View>
+              </Pressable>
+            );
+          };
           return (
-            <Pressable key={s.id} onPress={() => enterSalon(i)} style={{ flex: 1, alignItems: 'center' }}>
-              <Image pointerEvents="none" source={DOKU.salon[i]} resizeMode="stretch" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} />
-              {!ok ? <View pointerEvents="none" style={{ position: 'absolute', top: '0.6%', bottom: '0.6%', left: '1%', right: '1%', borderRadius: 3.6 * u, backgroundColor: 'rgba(10,5,2,0.55)' }} /> : null}
-              <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ marginTop: '6%', color: '#fff', fontFamily: NUM_FONT, fontWeight: '800', fontSize: 4.2 * u, textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } }}>{s.name}</Text>
-              <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: '#fff3d6', fontWeight: '700', fontSize: 1.8 * u, paddingHorizontal: 1.2 * u, textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } }}>— {s.sub} —</Text>
-              <View style={{ position: 'absolute', top: '62.5%', bottom: '4%', left: '9%', right: '9%', justifyContent: 'space-between' }}>
-                {[['Bahis', L.chipShort(s.min) + ' – ' + L.chipShort(s.max)], ['Giriş', L.chipShort(L.salonEntry(s)) + (s.maxIn ? ' – ' + L.chipShort(s.maxIn) : ' +')], ['El Sayısı', s.hands.join(' - ')]].map(([k, v]) => (
-                  <View key={k} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 0.6 * u }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 0.5 * u }}>
-                      <Image source={k === 'El Sayısı' ? DOKU.ik.kupa : DOKU.ik.kisiler} resizeMode="contain" style={{ width: 2.6 * u, height: 2.6 * u }} />
-                      <Text allowFontScaling={false} style={{ color: 'rgba(255,240,210,0.85)', fontWeight: '700', fontSize: 1.8 * u }}>{k}</Text>
-                    </View>
-                    <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ flexShrink: 1, color: '#fff', fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2.6 * u, textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } }}>{v}</Text>
-                  </View>
-                ))}
-                <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[{ alignSelf: 'stretch', textAlign: 'center', fontWeight: '900', fontSize: 2.8 * u, paddingVertical: 1.1 * u, borderRadius: 2.4 * u, overflow: 'hidden', borderWidth: 0.3 * u },
-                  ok ? { backgroundColor: '#f5a623', color: '#3a1d00', borderColor: '#ffe08a' } : { backgroundColor: 'rgba(0,0,0,0.55)', color: '#ffd27a', borderColor: 'rgba(255,255,255,0.15)' }]}>
-                  {ok ? 'Masalara bak ›' : L.tooRich(s) ? 'Çipin çok fazla' : 'Yetersiz çip'}
-                </Text>
-              </View>
-            </Pressable>
+            <View style={{ flex: 1, justifyContent: 'center', gap }}>
+              {[0, 4].map(b => <View key={b} style={{ flexDirection: 'row', justifyContent: 'center', gap }}>{L.SALONS.slice(b, b + 4).map((s, k) => kart(s, b + k))}</View>)}
+            </View>
           );
-        })}
+        })() : null}
       </View>
       <View style={[styles.bottom, { gap: 1.4 * u }]}>
         <MenuBtn u={u} src={DOKU.mb.hemen_38} w={38} label="Hemen Oyna" onPress={quick} />

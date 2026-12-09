@@ -79,7 +79,7 @@ export const DOKU = {
   ahsap: require('../assets/doku/ahsap.png'),
   masa: require('../assets/doku/masa_arka.jpg'),
   lobi: require('../assets/doku/lobi_arka.jpg'),
-  salon: [require('../assets/doku/salon0.png'), require('../assets/doku/salon1.png'), require('../assets/doku/salon2.png'), require('../assets/doku/salon3.png'), require('../assets/doku/salon4.png')],
+  salon: [require('../assets/doku/salon0.png'), require('../assets/doku/salon1.png'), require('../assets/doku/salon2.png'), require('../assets/doku/salon3.png'), require('../assets/doku/salon4.png'), require('../assets/doku/salon5.png'), require('../assets/doku/salon6.png'), require('../assets/doku/salon7.png')],
   cay: require('../assets/doku/cay.png'),
   logo: require('../assets/doku/logo.png'),
   acilis: require('../assets/doku/acilis_arka.jpg'), logoKare: require('../assets/doku/logo_kare.png'), ampul: require('../assets/doku/ampul.png'),

@@ -3,11 +3,14 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { DEV_NAME } from './media';
 
 export const SALONS = [
-  { id: 'cayci', name: 'Çaycı', sub: 'Yeni başlayanlar', min: 1000, max: 10000, step: 1000, hands: [1], maxIn: 25000, hue: ['#1f7a5c', '#0d3b2c'] },
-  { id: 'kahveci', name: 'Müdavim', sub: 'Mahallenin müdavimleri', min: 10000, max: 50000, step: 5000, hands: [1, 2], maxIn: 150000, hue: ['#8a4b22', '#3b1c09'] },
-  { id: 'usta', name: 'Usta', sub: 'Masanın ağır topları', min: 50000, max: 150000, step: 10000, hands: [1, 2, 4], maxIn: 1000000, hue: ['#3c47b8', '#161b55'] },
-  { id: 'efsane', name: 'Efsane', sub: 'Sadece büyükler', min: 150000, max: 1000000, step: 50000, hands: [1, 2, 4, 8], maxIn: 10000000, hue: ['#b8860b', '#4a2d00'] },
-  { id: 'kral', name: 'Kral', sub: 'Kahvenin sahibi', min: 1000000, max: 100000000, step: 1000000, hands: [1, 2, 4, 8, 12], hue: ['#a0182e', '#3d0610'] },
+  { id: 'caylak', name: 'Çaylaklar', sub: 'Yeni başlayanlar', min: 500, max: 2500, step: 500, hands: [1], maxIn: 60000, hue: ['#1f8f86', '#0b3d3a'] },
+  { id: 'cayci', name: 'Çaycılar', sub: 'Çay ocağının dostları', min: 2500, max: 10000, step: 2500, hands: [1, 2], maxIn: 100000, hue: ['#1f7a3c', '#0d3b1c'] },
+  { id: 'kahveci', name: 'Müdavimler', sub: 'Mahallenin müdavimleri', min: 10000, max: 25000, step: 5000, hands: [1, 2], maxIn: 250000, hue: ['#8a4b22', '#3b1c09'] },
+  { id: 'usta', name: 'Ustalar', sub: 'Masanın ağır topları', min: 25000, max: 75000, step: 5000, hands: [1, 2, 4], maxIn: 750000, hue: ['#3c47b8', '#161b55'] },
+  { id: 'pro', name: 'Profesyoneller', sub: 'İşin erbabı', min: 75000, max: 250000, step: 25000, hands: [1, 2, 4], maxIn: 2500000, hue: ['#7a2fb0', '#2c0d45'] },
+  { id: 'efsane', name: 'Efsaneler', sub: 'Sadece büyükler', min: 250000, max: 1000000, step: 50000, hands: [1, 2, 4, 8], maxIn: 10000000, hue: ['#b8860b', '#4a2d00'] },
+  { id: 'kral', name: 'Krallar', sub: 'Kahvenin sahipleri', min: 1000000, max: 5000000, step: 500000, hands: [1, 2, 4, 8], maxIn: 50000000, hue: ['#a0182e', '#3d0610'] },
+  { id: 'vip', name: 'VİPler', sub: 'Seçkinler', min: 5000000, max: 100000000, step: 5000000, hands: [1, 2, 4, 8, 12], hue: ['#2a2a2a', '#000000'] },
 ];
 export const START_CHIPS = 50000, ENTRY_MULT = 1, TABLE_FEE = 0.07;
 export const DAILY_STREAK = [10000, 15000, 20000, 25000, 30000, 35000, 50000];
@@ -220,11 +223,11 @@ export const CHAINS = [
   ['okeykafa', 'bitirme', 'finish_okeykafa', [1, 3, 10], 3, '⚡', 'Şimşek Kafa', 'Kafa atarken okeyle {n} kez bitir.'],
   ['avci', 'okey', 'swap', [1, 3, 10, 25, 50, 100, 250], 2, '🎯', 'Okey Kapan', 'Masadan {n} kez okey çal.'],
   ['gosterge', 'okey', 'gost', [1, 3, 10, 25, 50, 100], 1, '👁', 'Göz Kulak', '{n} kez "Gösterge bende" de.'],
-  ['cayci', 'salon', 'g_cayci', [5, 10, 25, 50, 100], 1, '🫖', 'Çay Ocağı', 'Çaycı salonunda {n} oyun oyna.'],
-  ['kahveci', 'salon', 'g_kahveci', [5, 10, 25, 50, 100, 250], 1, '☕', 'Türk Kahvesi', 'Müdavim salonunda {n} oyun oyna.'],
-  ['ustasalon', 'salon', 'g_usta', [5, 10, 25, 50, 100], 2, '🎩', 'Ustaların Masası', 'Usta salonunda {n} oyun oyna.'],
-  ['efsane', 'salon', 'w_efsane', [1, 5, 10, 25, 50], 3, '🔥', 'Altın Masa', 'Efsane salonunda {n} oyun kazan.'],
-  ['kral', 'salon', 'w_kral', [1, 3, 10, 25], 3, '🦁', 'Tahtın Sahibi', 'Kral salonunda {n} oyun kazan.'],
+  ['cayci', 'salon', 'g_cayci', [5, 10, 25, 50, 100], 1, '🫖', 'Çay Ocağı', 'Çaycılar salonunda {n} oyun oyna.'],
+  ['kahveci', 'salon', 'g_kahveci', [5, 10, 25, 50, 100, 250], 1, '☕', 'Türk Kahvesi', 'Müdavimler salonunda {n} oyun oyna.'],
+  ['ustasalon', 'salon', 'g_usta', [5, 10, 25, 50, 100], 2, '🎩', 'Ustaların Masası', 'Ustalar salonunda {n} oyun oyna.'],
+  ['efsane', 'salon', 'w_efsane', [1, 5, 10, 25, 50], 3, '🔥', 'Altın Masa', 'Efsaneler salonunda {n} oyun kazan.'],
+  ['kral', 'salon', 'w_kral', [1, 3, 10, 25], 3, '🦁', 'Tahtın Sahibi', 'Krallar salonunda {n} oyun kazan.'],
   ['kazanc', 'usta', 'won', [10000, 50000, 100000, 500000, 1000000, 10000000, 100000000], 2, '💰', 'Çip Kesesi', 'Masalardan toplam {n} çip kazan.'],
   ['seviye', 'usta', 'level', [5, 10, 20, 30, 50], 3, '⭐', 'Merdiven', '{n}. seviyeye ulaş.'],
   ['comert', 'usta', 'gift_sent', [1, 5, 25, 100, 500], 1, '💝', 'Gönlü Zengin', 'Masadakilere {n} hediye gönder.'],
