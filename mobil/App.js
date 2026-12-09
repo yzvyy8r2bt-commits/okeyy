@@ -599,11 +599,11 @@ function ActBtn({ u, label, sub, pri, disabled, onPress, arrow }) {
   const ink = pri ? (disabled ? '#5b4a3a' : C.amberInk) : C.ink;
   return (
     <Pressable disabled={disabled} onPress={onPress} style={({ pressed }) => ({
-      minHeight: (sub ? 9 : 7.4) * u, alignSelf: 'stretch', marginHorizontal: -0.6 * u, alignItems: 'center', justifyContent: 'center', paddingLeft: arrow ? 4.6 * u : 2.2 * u, paddingRight: 2.2 * u,
+      flex: 1, minHeight: (sub ? 8.4 : 7) * u, maxHeight: (sub ? 11 : 9.4) * u, alignSelf: 'stretch', marginLeft: -0.8 * u, marginRight: -2.2 * u, alignItems: 'center', justifyContent: 'center', paddingLeft: arrow ? 5 * u : 2.2 * u, paddingRight: 2.2 * u,
       opacity: disabled ? (pri ? 0.85 : 0.5) : pressed ? 0.85 : 1, transform: [{ translateY: pressed ? 1 : 0 }] })}>
       <Skin src={src} cr={pri ? 0.5 : arrow ? 0.8 : 0.55} />
-      <Text allowFontScaling={false} numberOfLines={2} style={{ color: ink, fontWeight: '900', fontSize: (iki ? 2.3 : 3.3) * u, lineHeight: (iki ? 2.6 : 3.7) * u, textAlign: 'center', textShadowColor: pri ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.6)', textShadowRadius: 2, textShadowOffset: { width: 0, height: 1 } }}>{label}</Text>
-      {sub ? <Text allowFontScaling={false} numberOfLines={1} style={{ color: ink, fontWeight: '900', fontSize: 2.4 * u, opacity: 0.9 }}>{sub}</Text> : null}
+      <Text allowFontScaling={false} numberOfLines={2} style={{ color: ink, fontWeight: '900', fontSize: (iki ? 2.7 : 3.8) * u, lineHeight: (iki ? 3.05 : 4.2) * u, textAlign: 'center', textShadowColor: pri ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.6)', textShadowRadius: 2, textShadowOffset: { width: 0, height: 1 } }}>{label}</Text>
+      {sub ? <Text allowFontScaling={false} numberOfLines={1} style={{ color: ink, fontWeight: '900', fontSize: 2.7 * u, opacity: 0.9 }}>{sub}</Text> : null}
     </Pressable>
   );
 }
@@ -1669,7 +1669,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
           <Corner u={u} tile={lastOf(1)} />
           {g.turn === 0 && g.phase !== 'over' ? (
             // sıra bende: sağdaki oyuncunun kutusu yerine açma düğmeleri
-            <View style={{ flex: 1, justifyContent: 'center', gap: 0.9 * u }}>
+            <View style={{ flex: 1, justifyContent: 'center', gap: 0.7 * u }}>
               <ActBtn u={u} label="Seri Aç" sub={seriSub} pri disabled={!(seriOn && !(pd && pd.kind !== 'seri'))} onPress={() => feedback(!P.opened ? act('hOpen', 'seri', true) : act('hLay'))} />
               <ActBtn u={u} label="Çift Aç" sub={ciftSub} pri disabled={!(ciftOn && !(pd && pd.kind !== 'cift'))} onPress={() => feedback(!P.opened ? act('hOpen', 'cift', true) : act('hProcessPairs', []))} />
               {P.opened && !hard ? <ActBtn u={u} label={'Tümünü\nİşle'} disabled={!disc} onPress={() => feedback(act('hProcessAll'))} /> : null}
