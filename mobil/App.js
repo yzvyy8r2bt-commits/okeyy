@@ -764,7 +764,7 @@ function CenterBox({ u, label, children, drag, cref }) {
       <View ref={cref} collapsable={false} style={[styles.box, { borderRadius: 1.5 * u, paddingVertical: 1.1 * u }]}>
         <Frame9 src={DOKU.deri} k={2.2 * u} />
         {children}
-        <Text allowFontScaling={false} style={[styles.boxLbl, { fontSize: 1.6 * u, marginTop: 0.7 * u }]}>{label}</Text>
+        {label ? <Text allowFontScaling={false} style={[styles.boxLbl, { fontSize: 1.6 * u, marginTop: 0.7 * u }]}>{label}</Text> : null}
       </View>
     </DrawSource>
   );
@@ -933,13 +933,13 @@ function TableInfo({ u, g, bet }) {
   const [h, setH] = useState(0);
   const [cw, setCw] = useState(0);
   const gap = 0.5 * u;
-  const bh = h ? Math.max(1.8 * u, Math.min(3.4 * u, (h - gap * (boxes.length - 1)) / boxes.length)) : 3.4 * u;
+  const bh = h ? Math.max(1.8 * u, Math.min(4.4 * u, (h - gap * (boxes.length - 1)) / boxes.length)) : 3.4 * u;
   return (
     <View pointerEvents="none" onLayout={e => { setH(e.nativeEvent.layout.height); setCw(e.nativeEvent.layout.width); }} style={{ flex: 1, minHeight: boxes.length * 3.2 * u + gap * (boxes.length - 1), justifyContent: 'center', gap }}>
       {boxes.map(([t, red, green, mode, chip], k) => (
         <View key={t} style={{ height: bh, alignSelf: 'stretch', borderRadius: 0.9 * u, backgroundColor: red ? '#8e1f2c' : green ? '#1f63c4' : mode ? 'rgba(120,70,190,0.55)' : 'rgba(6,10,30,0.75)', borderWidth: 1, borderColor: red ? '#c0394a' : green ? '#8cc4ff' : mode ? 'rgba(190,150,255,0.5)' : chip ? 'rgba(255,200,80,0.55)' : 'rgba(255,255,255,0.12)', flexDirection: 'row', gap: 0.4 * u, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 0.5 * u }}>
-          {chip ? <Coin s={Math.min(2.2 * u, bh * 0.6)} /> : null}
-          <Text allowFontScaling={false} numberOfLines={1} style={{ color: chip ? '#ffe39a' : '#fff', fontFamily: NUM_FONT, fontWeight: '800', fontSize: Math.max(1.3 * u, Math.min(2.3 * u, bh * 0.66, cw ? (cw - 1.2 * u - (chip ? 2.6 * u : 0)) / (t.length * 0.74) : 2.3 * u)) }}>{t}</Text>
+          {chip ? <Coin s={Math.min(2.6 * u, bh * 0.6)} /> : null}
+          <Text allowFontScaling={false} numberOfLines={1} style={{ color: chip ? '#ffe39a' : '#fff', fontFamily: NUM_FONT, fontWeight: '800', fontSize: Math.max(1.3 * u, Math.min(2.8 * u, bh * 0.66, cw ? (cw - 1.2 * u - (chip ? 2.6 * u : 0)) / (t.length * 0.74) : 2.3 * u)) }}>{t}</Text>
         </View>
       ))}
     </View>
@@ -1570,10 +1570,10 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
         </Mat>
         <View onLayout={e => { setMidBox({ x: e.nativeEvent.layout.x, w: e.nativeEvent.layout.width }); setMidH(e.nativeEvent.layout.height); }} style={[styles.mid, { width: 12 * u, gap: 0.8 * u }]}>
           <TableInfo u={u} g={g} bet={table && !L.MODE.offline ? table.bet : 0} />
-          <CenterBox u={u} label="GÖSTERGE">
+          <CenterBox u={u}>
             <TileFace tile={g.gosterge} w={cth * 9 / 11} h={cth} fs={cth * 0.58} />
           </CenterBox>
-          <CenterBox u={u} label="DESTE" drag={deckDrag} cref={deckRef}>
+          <CenterBox u={u} drag={deckDrag} cref={deckRef}>
             <TileBack w={cth * 9 / 11} h={cth} fs={cth * 0.58} count={g.deck.length} hot={canDraw} />
           </CenterBox>
         </View>
@@ -1632,7 +1632,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
           ) : null}
           <View style={[styles.srow, { gap: 1.2 * u }]}>
             <BetTag u={u} fx={betFx} style={{ top: -4.4 * u, left: 6 * u, alignSelf: 'auto' }} />
-            <View style={{ flexShrink: 1, minWidth: 0 }}>
+            <View style={{ flexShrink: 1, minWidth: 0, marginLeft: 4 * u }}>
             {g.turn === 0 && g.phase !== 'over' ? <SiraIsik u={u} k={4.6} /> : null}
             <Pressable onPress={() => setInfoFor(0)} style={[styles.meplate, { height: 6 * u, borderRadius: 3 * u, paddingLeft: 0.6 * u, paddingRight: 1.4 * u, gap: 0.9 * u, minWidth: 0, overflow: 'hidden' }]}>
               <Skin src={DOKU.bilgi} />
