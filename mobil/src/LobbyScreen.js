@@ -343,7 +343,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
                   {[[['Bahis', L.chipShort(s.min) + ' – ' + L.chipShort(s.max)], ['El', s.hands.join('-')]], [['Min giriş', L.chipShort(L.salonEntry(s))], ['Maks', s.maxIn ? L.chipShort(s.maxIn) : 'Sınırsız']]].map((sat, r) => (
                     <View key={r} style={{ flexDirection: r ? 'row' : 'column', justifyContent: 'space-between' }}>
                       {sat.map(([k, v], c) => (
-                        <Text key={k} allowFontScaling={false} numberOfLines={1} style={[{ flexShrink: 1, textAlign: c && r ? 'right' : 'left', fontSize: chh * 0.064, fontWeight: '800', color: '#ffe9b8' }, golge]}>
+                        <Text key={k} allowFontScaling={false} numberOfLines={1} style={[{ flexShrink: 1, textAlign: c && r ? 'right' : 'left', fontSize: chh * 0.07, fontWeight: '800', color: '#ffe9b8' }, golge]}>
                           {k}: <Text style={{ color: '#fff', fontWeight: '900' }}>{v}</Text>
                         </Text>
                       ))}
