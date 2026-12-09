@@ -868,14 +868,14 @@ function SettingsModal({ u, visible, set, saveSet, onClose, onRules, onHowto, on
                 <StPick u={u} title="Katlamalı / Katlamasız" val={q.mode === 'any' ? ANY : q.mode === 'katlamali' ? 'Katlamalı' : 'Katlamasız'} onPrev={() => putQ('mode', cyc(['katlamali', 'any', 'klasik'], q.mode, -1))} onNext={() => putQ('mode', cyc(['katlamali', 'any', 'klasik'], q.mode, 1))} />
                 {QP_PEN.slice(0, 1).map(([k, n]) => {   // oklarla: fark etmez → açık → kapalı
                   const v = q.pen[k] === undefined ? 'any' : q.pen[k];
-                  const go = d => { const nv = cyc([false, 'any', true], v, d), np = { ...q.pen, [k]: nv }; if (k === 'herTas' && nv === true) np.yanAc = true; putQ('pen', np); };
+                  const go = d => { const nv = cyc([false, 'any', true], v, d), np = { ...q.pen, [k]: nv }; if (k === 'herTas' && nv === true) np.yanAc = true; if (k === 'yanAc' && nv === false) np.herTas = false; putQ('pen', np); };
                   return <StPick key={k} u={u} pen title={n} val={v === 'any' ? ANY : v ? 'Açık' : 'Kapalı'} onPrev={() => go(-1)} onNext={() => go(1)} />;
                 })}
               </View>
               <View style={[styles.stBox, { borderRadius: 1.6 * u, padding: 1.6 * u }]}>
                 {QP_PEN.slice(1).map(([k, n]) => {   // oklarla: fark etmez → açık → kapalı
                   const v = q.pen[k] === undefined ? 'any' : q.pen[k];
-                  const go = d => { const nv = cyc([false, 'any', true], v, d), np = { ...q.pen, [k]: nv }; if (k === 'herTas' && nv === true) np.yanAc = true; putQ('pen', np); };
+                  const go = d => { const nv = cyc([false, 'any', true], v, d), np = { ...q.pen, [k]: nv }; if (k === 'herTas' && nv === true) np.yanAc = true; if (k === 'yanAc' && nv === false) np.herTas = false; putQ('pen', np); };
                   return <StPick key={k} u={u} pen title={n} val={v === 'any' ? ANY : v ? 'Açık' : 'Kapalı'} onPrev={() => go(-1)} onNext={() => go(1)} />;
                 })}
                 <Text allowFontScaling={false} style={[styles.stBoxH, { fontSize: 3 * u, marginTop: 'auto', paddingTop: 0.6 * u }]}>GENEL AYARLAR</Text>

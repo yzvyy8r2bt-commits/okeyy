@@ -69,10 +69,11 @@ function BetSlider({ u, min, max, step, value, onChange }) {
     </GestureDetector>
   );
 }
-// "Her taş cezalı" açılınca "Yandan açma cezalı" da açılır (tersi değil)
+// "Her taş cezalı" açılınca "Yandan açma cezalı" da açılır; "Yandan açma cezalı" kapanınca "Her taş cezalı" da kapanır
 export function linkPen(pen, k, val) {
   const p = { ...pen, [k]: val };
   if (k === 'herTas' && val === true) p.yanAc = true;
+  if (k === 'yanAc' && val === false) p.herTas = false;
   return p;
 }
 function Dlg({ u, visible, children, wide }) {
@@ -822,7 +823,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
               ['El sayısı', [['all', 'Fark etmez']].concat(s.hands.map(h => [h, h + ' El'])), filter.hands, v => setFilter({ ...filter, hands: v })],
               ['Yardımlı / Yardımsız', [['yardimli', 'Yardımlı'], ['all', 'Fark etmez'], ['yardimsiz', 'Yardımsız']], filter.hard, v => setFilter({ ...filter, hard: v })],
             ].concat([['rekor', 'Rekorlu'], ['okeyCal', 'Okey çalma cezası'], ['herTas', 'Her taş cezalı'], ['yanAc', 'Yandan açma cezalı'], ['gosterge', 'Gösterge']].map(([k, n]) =>
-              [n, PO, filter.pen[k], v => setFilter({ ...filter, pen: { ...filter.pen, [k]: v, ...(k === 'herTas' && v === true ? { yanAc: true } : {}) } }), true]));
+              [n, PO, filter.pen[k], v => setFilter({ ...filter, pen: { ...filter.pen, [k]: v, ...(k === 'herTas' && v === true ? { yanAc: true } : {}), ...(k === 'yanAc' && v === false ? { herTas: false } : {}) } }), true]));
             return (
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                 {[items.slice(0, 4), items.slice(4)].map((col, ci) => (
