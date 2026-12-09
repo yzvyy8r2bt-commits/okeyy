@@ -338,7 +338,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
               <Pressable key={s.id} onPress={() => enterSalon(i)} style={{ width: cw, height: chh }}>
                 <Image pointerEvents="none" source={DOKU.salon[i]} resizeMode="stretch" style={{ position: 'absolute', left: -f[0] * iw, top: -f[1] * ih, width: iw, height: ih }} />
                 {!ok ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, borderRadius: chh * 0.2, backgroundColor: 'rgba(10,5,2,0.5)' }} /> : null}
-                <View pointerEvents="none" style={{ position: 'absolute', left: '43%', right: '6%', top: '13%', bottom: '13%', justifyContent: 'space-between' }}>
+                <View pointerEvents="none" style={{ position: 'absolute', left: '47%', right: '5%', top: '13%', bottom: '13%', justifyContent: 'space-between' }}>
                   <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[{ color: '#fff', fontFamily: NUM_FONT, fontWeight: '900', fontSize: chh * 0.2 }, golge]}>{s.name}</Text>
                   <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[{ color: '#ffe9b8', fontWeight: '800', fontSize: chh * 0.13 }, golge]}>Bahis: {L.chipShort(s.min) + ' – ' + L.chipShort(s.max)}</Text>
                   <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[{ color: '#ffe9b8', fontWeight: '800', fontSize: chh * 0.13 }, golge]}>Giriş: {L.chipShort(L.salonEntry(s)) + (s.maxIn ? ' – ' + L.chipShort(s.maxIn) : ' +')}</Text>
