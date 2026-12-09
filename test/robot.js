@@ -6,6 +6,8 @@
 //  - usta: açtıktan sonra masadaki okeyi gerçek taşı koyup alır (okey çalma)
 //  - usta: rekorlu masada 140-150 arası seriyle (ya da 6 çiftle) hemen açmaz, rekor için bekler;
 //    deste azaldıysa ya da başka biri açtıysa son çare olarak elindekiyle açar
+//  - usta: taş atarken sağdakinin yandan aldığı / attığı taşlardan tahmin yürütür, ona yarayacak taşı atmamaya çalışır
+//    (sadece herkesin gördüğü bilgiler; rakip eli görülmez)
 // Her hamleyi önce kendi görünümü üzerinde dener, işe yarıyorsa sunucuya gönderir.
 // Kullanım: node test/robot.js <salon> <kaç robot> [masa no]
 const E = require('../mobil/src/engine');
@@ -98,8 +100,26 @@ function tryLay(plan) {
     if (!any) break;
   }
 }
-// atılacak taş: perde/çiftte olmayan, işlek olmayan, okey olmayan en düşük taş
-function chooseDiscard() {
+// sağdaki oyuncu (sıradaki, koltuk 1) için tehlike tahmini — sadece herkesin görebildiği bilgilerle:
+// yandan aldığı taşlar, attığı taşlar, deste. Rakibin eli görülmez (hile yok).
+function tehlike(t, hafiza) {
+  const g = G(), sag = g.players[1];
+  let d = 0;
+  for (const a of (hafiza && hafiza.alinan) || []) {
+    if (a.c === t.c && a.n === t.n) d += 4;
+    else if (a.c === t.c && Math.abs(a.n - t.n) <= 2) d += 3;
+    else if (a.n === t.n) d += 3;
+  }
+  for (const x of sag.discards || []) {
+    if (x.n === t.n && x.c !== t.c) d -= 1;          // o sayıyı toplamıyor
+    if (x.c === t.c && Math.abs(x.n - t.n) <= 1) d -= 1;   // o rengin o bölgesini toplamıyor
+  }
+  if (sag.opened && sag.openKind === 'cift') d += 1;  // çift açtıysa her taş risk
+  if (g.deck.length <= 15) d *= 2;                    // sona doğru daha dikkatli
+  return d;
+}
+// atılacak taş: perde/çiftte olmayan, işlek olmayan, okey olmayan; sağdakine en az yarayacak en düşük taş
+function chooseDiscard(hafiza) {
   const P = me(), g = G(), hand = P.slots.filter(Boolean);
   if (hand.length === 1) return hand[0];
   GM.hArrange(P.opened && P.openKind === 'cift' ? 'cift' : 'seri');
@@ -110,7 +130,8 @@ function chooseDiscard() {
   const pool = hand.filter(t => !t.wild && !wrong(t) && !(P.sideTile && P.sideTile.id === t.id && !P.sideUsed));
   const free = pool.filter(t => !inUse(t));
   const list = (free.length ? free : pool.length ? pool : hand).slice();
-  list.sort((a, b) => (a.n - b.n) || (near(a) - near(b)));
+  const dz = new Map(list.map(t => [t.id, Math.max(0, tehlike(t, hafiza))]));
+  list.sort((a, b) => (dz.get(a.id) - dz.get(b.id)) || (a.n - b.n) || (near(a) - near(b)));
   return list[0];
 }
 // bir turun planı (taş çekildikten sonra)
@@ -123,6 +144,9 @@ function planTurn(allowOpen) {
 
 async function robotTurn(u, masa, v) {
   const key = v.handNo;
+  // hafıza: son attığım taş sağdaki tarafından yandan alındıysa not et (atılanlar listemden eksilmiştir)
+  u.hafiza = u.hafiza && u.hafiza.el === key ? u.hafiza : { el: key, alinan: [], son: null };
+  if (u.hafiza.son) { const ds = v.players[0].discards || []; const l = ds[ds.length - 1]; if (!l || l.id !== u.hafiza.son.id) u.hafiza.alinan.push(u.hafiza.son); u.hafiza.son = null; }
   u.tur[key] = (u.tur[key] || 0) + 1;
   const allowOpen = u.tur[key] >= 2;   // kendi ilk turunda asla açmaz
   load(v);
@@ -162,7 +186,8 @@ async function robotTurn(u, masa, v) {
   load(v);
   if (me().sideTile && !me().sideUsed) { await istek(u, { a: 'hamle', masa, ad: 'hReturnSide', args: [], raf: raf() }); v = await gorunum(u, masa); if (v.phase === 'draw') { const d = await istek(u, { a: 'hamle', masa, ad: 'hDraw', args: ['deck'] }); v = d.gorunum; } load(v); }
   if (me().pend) { await istek(u, { a: 'hamle', masa, ad: 'hRegather', args: [], raf: raf() }); v = await gorunum(u, masa); load(v); }
-  const t = chooseDiscard();
+  const t = chooseDiscard(u.hafiza);
+  u.hafiza.son = { id: t.id, c: t.c, n: t.n };
   const r = await istek(u, { a: 'hamle', masa, ad: 'hDiscard', args: [t.id], raf: raf() });
   if (!r.ok || !r.r.ok) {   // olmadıysa elindeki başka bir taşı dene
     console.log(u.ad, 'atamadı:', r.msg || r.r.msg);
