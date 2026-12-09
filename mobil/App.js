@@ -815,9 +815,24 @@ function SettingsModal({ u, visible, set, saveSet, onClose, onRules, onHowto, on
   const q = qpOf(set);
   const putQ = (k, v) => saveSet({ ...set, qp: { ...q, [k]: v } });
   const tri = [undefined, true, false];   // fark etmez → olsun → olmasın
+  const [ask, setAsk] = useState(false);   // çıkış onayı
+  useEffect(() => { if (!visible) setAsk(false); }, [visible]);
   return (
     <Sheet visible={visible}>
       <View style={styles.modalBg}>
+        {ask ? (
+          <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 20, elevation: 20, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' }}>
+            <View style={[styles.modal, { width: '56%', borderRadius: 2.4 * u, padding: 3 * u, alignItems: 'center' }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
+              <Text allowFontScaling={false} style={{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 4.6 * u, marginBottom: 1.2 * u }}>Çıkış Yap</Text>
+              <Text allowFontScaling={false} style={{ color: '#f3e2c0', fontSize: 2.7 * u, textAlign: 'center' }}>Giriş ekranına dönülecek. Oradan başka bir hesapla ya da misafir olarak girebilirsin.</Text>
+              <Text allowFontScaling={false} style={{ color: '#fff', fontSize: 2.6 * u, textAlign: 'center', marginTop: u }}>Misafir hesabındaki çiplerin ve ilerlemen bu telefonda saklı kalır, silinmez.</Text>
+              <View style={{ flexDirection: 'row', gap: 1.4 * u, marginTop: 2.2 * u }}>
+                <Btn u={u} pri label="Çıkış Yap" onPress={() => { setAsk(false); onLogout(); }} style={{ minWidth: 22 * u }} />
+                <Btn u={u} label="Vazgeç" onPress={() => setAsk(false)} style={{ minWidth: 22 * u }} />
+              </View>
+            </View>
+          </View>
+        ) : null}
         <View style={[styles.modal, { width: '84%', maxHeight: '94%', borderRadius: 2.4 * u, padding: 2.4 * u }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
           <Text allowFontScaling={false} style={{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 6 * u, letterSpacing: 0.3 * u, marginBottom: u }}>AYARLAR</Text>
           <ScrollView>
@@ -855,7 +870,7 @@ function SettingsModal({ u, visible, set, saveSet, onClose, onRules, onHowto, on
             <Btn u={u} pri label="Tamam" onPress={onClose} style={{ flex: 1 }} />
             <Btn u={u} label="Kurallar" onPress={onRules} style={{ flex: 1 }} />
             <Btn u={u} label="Nasıl Oynanır?" onPress={onHowto} style={{ flex: 1.3 }} />
-            {onLogout ? <Btn u={u} label="Çıkış Yap" onPress={onLogout} style={{ flex: 1 }} /> : null}
+            {onLogout ? <Btn u={u} label="Çıkış Yap" onPress={() => setAsk(true)} style={{ flex: 1, borderColor: 'rgba(255,107,94,0.6)' }} /> : null}
           </View>
         </View>
       </View>
@@ -2174,7 +2189,8 @@ function Root() {
       </Sheet>
       <LobbyScreen u={u} ins={ins} set={set} saveSet={saveSet} onStart={start} flash={flash} openSettings={() => setSetOpen(true)} onOnline={() => { onlineFrom.current = 'lobby'; setScreen('online'); }}
         onLogout={() => { setSetOpen(false); AsyncStorage.removeItem(LOGIN_KEY).catch(() => {}); setTimeout(() => setScreen('login'), 400); }} />
-      <SettingsModal u={u} visible={setOpen} set={set} saveSet={saveSet} onClose={() => setSetOpen(false)} onRules={() => { setSetOpen(false); setRulesOpen('rules'); }} onHowto={() => { setSetOpen(false); setRulesOpen('howto'); }} />
+      <SettingsModal u={u} visible={setOpen} set={set} saveSet={saveSet} onClose={() => setSetOpen(false)} onRules={() => { setSetOpen(false); setRulesOpen('rules'); }} onHowto={() => { setSetOpen(false); setRulesOpen('howto'); }} 
+        onLogout={() => { setSetOpen(false); AsyncStorage.removeItem(LOGIN_KEY).catch(() => {}); setTimeout(() => setScreen('login'), 400); }} />
       <RulesModal u={u} visible={!!rulesOpen} howto={rulesOpen === 'howto'} onClose={() => { const h = rulesOpen === 'howto'; setRulesOpen(false); if (h) setSetOpen(true); }} />
     </>
   );
