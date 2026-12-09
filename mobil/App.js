@@ -1650,9 +1650,9 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
                 </View>
               )}
             </Pressable>
-            <Pressable onPress={() => setCezaOpen(true)} hitSlop={6} style={({ pressed }) => ({ height: 7.4 * u, marginVertical: -0.7 * u, paddingHorizontal: 1.4 * u, borderRadius: 1.6 * u, backgroundColor: pressed ? 'rgba(0,0,0,0.5)' : 'rgba(0,0,0,0.34)', borderWidth: 1, borderColor: 'rgba(255,187,51,0.6)', alignItems: 'center', justifyContent: 'center', flexShrink: 0 })}>
-              <Text allowFontScaling={false} style={{ color: '#ffe39a', fontWeight: '900', fontSize: 1.9 * u, textAlign: 'center', lineHeight: 2.3 * u }}>{'Cezalarım\nÖdüllerim'}</Text>
-              {(() => { const n = (P.penLog || []).reduce((a, e) => a + e.amt, 0); return n ? <Text allowFontScaling={false} style={{ color: n > 0 ? '#ff8a7a' : '#7ef0b5', fontWeight: '900', fontSize: 2 * u }}>{n > 0 ? '+' + n : fmt(n)}</Text> : null; })()}
+            <Pressable onPress={() => setCezaOpen(true)} hitSlop={6} style={({ pressed }) => ({ height: 6.4 * u, paddingHorizontal: 1.3 * u, borderRadius: 1.6 * u, backgroundColor: pressed ? 'rgba(0,0,0,0.5)' : 'rgba(0,0,0,0.34)', borderWidth: 1, borderColor: 'rgba(255,187,51,0.6)', alignItems: 'center', justifyContent: 'center', flexShrink: 0 })}>
+              <Text allowFontScaling={false} style={{ color: '#ffe39a', fontWeight: '900', fontSize: 1.75 * u, textAlign: 'center', lineHeight: 2 * u }}>{'Cezalarım\nÖdüllerim'}</Text>
+              {(() => { const n = (P.penLog || []).reduce((a, e) => a + e.amt, 0); return n ? <Text allowFontScaling={false} style={{ color: n > 0 ? '#ff8a7a' : '#7ef0b5', fontWeight: '900', fontSize: 1.8 * u, lineHeight: 2 * u }}>{n > 0 ? '+' + n : fmt(n)}</Text> : null; })()}
             </Pressable>
             <ClockPill u={u} who="me" style={{ alignSelf: 'center' }} />
             <View style={{ flex: 1, minWidth: 0, maxHeight: 6 * u, overflow: 'hidden', justifyContent: 'center', alignItems: statusMsg ? 'flex-start' : 'flex-end', paddingRight: midBox ? Math.max(0, rackW - (midBox.x - rackX) + 0.5 * u) : 0 }}>
