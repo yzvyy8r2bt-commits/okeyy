@@ -81,13 +81,13 @@ function MenuBtn({ u, src, label, sub, onPress, h = 8, minW }) {
   const H = h * u, Lw = 1.32 * H, Rw = 0.52 * H;
   return (
     <Pressable onPress={onPress} hitSlop={4} style={({ pressed }) => ({ height: H, minWidth: minW, flexDirection: 'row', opacity: pressed ? 0.85 : 1, transform: [{ translateY: pressed ? 1 : 0 }, { scale: pressed ? 0.97 : 1 }] })}>
-      <Image source={src[0]} resizeMode="stretch" style={{ width: Lw, height: H }} />
+      <Image source={src[0]} resizeMode="stretch" style={{ width: Lw, height: H, marginRight: -1, zIndex: 1 }} />
       <View style={{ flexGrow: 1, height: H, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 0.6 * u }}>
-        <Image source={src[1]} resizeMode="stretch" style={{ position: 'absolute', left: -0.5, right: -0.5, top: 0, height: H, width: undefined }} />
+        <Image source={src[1]} resizeMode="stretch" style={{ position: 'absolute', left: -1, top: 0, width: '100%', height: H, transform: [{ scaleX: 1.02 }] }} />
         <Text allowFontScaling={false} numberOfLines={1} style={{ color: '#fff8e6', fontWeight: '900', fontSize: 3 * u, textShadowColor: 'rgba(0,0,0,0.65)', textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } }}>{label}</Text>
         {sub ? <Text allowFontScaling={false} numberOfLines={1} style={{ color: '#fff0c0', fontWeight: '800', fontSize: 1.9 * u, marginTop: -0.2 * u, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 2 }}>{sub}</Text> : null}
       </View>
-      <Image source={src[2]} resizeMode="stretch" style={{ width: Rw, height: H }} />
+      <Image source={src[2]} resizeMode="stretch" style={{ width: Rw, height: H, marginLeft: -1 }} />
     </Pressable>
   );
 }
