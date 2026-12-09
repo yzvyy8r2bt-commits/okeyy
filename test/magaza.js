@@ -94,7 +94,7 @@ const STEP = (seed) => {
     }
     for (let i = 0; i < 160; i++) {
       await page.evaluate(STEP, 1000 + g * 977 + i * 13).catch(() => 'hata');
-      if (g === 1 && i === 6) {   // Cezalarım / Ödüllerim penceresi
+      if (g === 0 && i === 1) {   // Cezalarım / Ödüllerim penceresi
         const b = page.getByText(/^Cezalarım/).first();
         if (await b.count()) { await b.click().catch(() => {}); await page.waitForTimeout(900); await shot('cezalarim'); const k = page.getByText('Kapat', { exact: true }).last(); await k.click().catch(() => {}); await page.waitForTimeout(500); }
       }
