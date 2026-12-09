@@ -167,7 +167,9 @@ function ClockPill({ u, who, style }) {
       const n = clockState(who);
       setSt(o => {
         if (o && n && o.s === n.s) return o;
-        if (who === 'me' && n && n.s >= 1 && n.s <= 5 && !CLK.paused) buzz();
+        if (who === 'me' && n && !CLK.paused) {   // 10 ve 5: titreşim + ses; 4-3-2-1: sadece titreşim
+          if (n.s === 10 || n.s === 5) { buzz(); sfx('sure'); } else if (n.s >= 1 && n.s <= 4) buzz();
+        }
         return n;
       });
     }, 250);
@@ -176,9 +178,9 @@ function ClockPill({ u, who, style }) {
   if (!st) return null;
   const warnOn = st.s <= 10;
   return (
-    <View style={[{ minWidth: 7.5 * u, borderRadius: 1.2 * u, overflow: 'hidden', backgroundColor: warnOn ? 'rgba(255,107,90,0.35)' : 'rgba(255,187,51,0.35)' }, style]}>
-      <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: (st.p * 100) + '%', backgroundColor: warnOn ? '#ff6b5a' : C.amber }} />
-      <Text allowFontScaling={false} style={{ textAlign: 'center', fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2.6 * u, color: warnOn ? '#2a0600' : C.amberInk, paddingVertical: 0.55 * u, paddingHorizontal: u }}>0:{String(st.s).padStart(2, '0')}</Text>
+    <View style={[{ minWidth: 9.6 * u, borderRadius: 1.3 * u, overflow: 'hidden', borderWidth: 1, borderColor: warnOn ? '#ffb3a8' : '#9ff0c0', backgroundColor: warnOn ? 'rgba(160,20,10,0.55)' : 'rgba(10,90,45,0.55)' }, style]}>
+      <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: (st.p * 100) + '%', backgroundColor: warnOn ? '#e5392b' : '#23b26a' }} />
+      <Text allowFontScaling={false} style={{ textAlign: 'center', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 3.3 * u, color: '#fff', textShadowColor: 'rgba(0,0,0,0.55)', textShadowRadius: 2, paddingVertical: 0.5 * u, paddingHorizontal: 1.3 * u }}>0:{String(st.s).padStart(2, '0')}</Text>
     </View>
   );
 }
@@ -497,11 +499,11 @@ function CezaOdulPencere({ u, g, onClose }) {
   );
 }
 // Oyun Bitti penceresi parçaları
-function SonSatir({ u, ilk, children }) {
+function SonSatir({ u, ben, kupa, children }) {   // ben: kendi satırım (altın), kupa: kazanan
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', height: 5.6 * u, paddingLeft: ilk ? 9.6 * u : 2.4 * u, paddingRight: 2.4 * u, marginVertical: 0.35 * u }}>
-      <Skin src={ilk ? DOKU.son.altin : DOKU.son.ahsap} />
-      {ilk ? <Image source={DOKU.son.kupa} resizeMode="contain" style={{ position: 'absolute', left: 0, top: -0.6 * u, width: 8.4 * u, height: 6.6 * u }} /> : null}
+    <View style={{ flexDirection: 'row', alignItems: 'center', height: 5.6 * u, paddingLeft: kupa ? 9.6 * u : 2.4 * u, paddingRight: 2.4 * u, marginVertical: 0.35 * u }}>
+      <Skin src={ben ? DOKU.son.altin : DOKU.son.ahsap} />
+      {kupa ? <Image source={DOKU.son.kupa} resizeMode="contain" style={{ position: 'absolute', left: 0, top: -0.6 * u, width: 8.4 * u, height: 6.6 * u }} /> : null}
       {children}
     </View>
   );
@@ -1720,9 +1722,9 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
                 {L.MODE.offline && !table.net ? (
                   <View style={{ marginVertical: 1.4 * u }}>
                     {order.map((i, k) => (
-                      <SonSatir key={i} u={u} ilk={k === 0}>
-                        <Text allowFontScaling={false} style={{ flex: 1, color: k === 0 ? '#3a1d00' : '#fff3dc', fontWeight: '900', fontSize: 3.2 * u }}>{k + 1}. {i === 0 ? L.wallet().name : g.players[i].name}{i === 0 ? '  (sen)' : ''}</Text>
-                        <Text allowFontScaling={false} style={{ color: k === 0 ? '#3a1d00' : '#ffd77a', fontWeight: '900', fontSize: 3.2 * u }}>{tot[i]} puan</Text>
+                      <SonSatir key={i} u={u} ben={i === 0} kupa={k === 0}>
+                        <Text allowFontScaling={false} style={{ flex: 1, color: i === 0 ? '#3a1d00' : '#fff3dc', fontWeight: '900', fontSize: 3.2 * u }}>{k + 1}. {i === 0 ? L.wallet().name : g.players[i].name}{i === 0 ? '  (sen)' : ''}</Text>
+                        <Text allowFontScaling={false} style={{ color: i === 0 ? '#3a1d00' : '#ffd77a', fontWeight: '900', fontSize: 3.2 * u }}>{tot[i]} puan</Text>
                       </SonSatir>
                     ))}
                     <Text allowFontScaling={false} style={{ color: C.muted, textAlign: 'center', fontSize: 2.8 * u, marginTop: u }}>Çevrimdışı oyun: çip kazanılmaz, kaybedilmez.</Text>
@@ -1737,10 +1739,10 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
                   </View>
                 </View>
                 {po.map((i, k) => (
-                  <SonSatir key={i} u={u} ilk={k === 0 && settle.r.pay[i] > 0}>
-                    <Text allowFontScaling={false} style={{ flex: 1, color: k === 0 && settle.r.pay[i] > 0 ? '#3a1d00' : '#fff3dc', fontWeight: '900', fontSize: 3.2 * u }}>{i === 0 ? L.wallet().name : g.players[i].name}</Text>
-                    <Text allowFontScaling={false} style={{ color: k === 0 && settle.r.pay[i] > 0 ? '#5a3300' : '#e8cfa0', fontSize: 2.5 * u, fontWeight: '700', marginRight: 2 * u }}>{settle.r.fee[i] ? 'masa ücreti −' + L.chipFmt(settle.r.fee[i]) : settle.r.pay[i] && settle.r.pay[i] <= table.bet ? 'bahis iadesi' : ''}</Text>
-                    <Text allowFontScaling={false} style={{ color: k === 0 && settle.r.pay[i] > 0 ? '#1b5e20' : settle.r.pay[i] ? '#7ef0a0' : '#e8cfa0', fontWeight: '900', fontSize: 3.2 * u, width: 18 * u, textAlign: 'right' }}>{settle.r.pay[i] ? '+' + L.chipFmt(settle.r.pay[i]) : '0'}</Text>
+                  <SonSatir key={i} u={u} ben={i === 0} kupa={k === 0 && settle.r.pay[i] > 0}>
+                    <Text allowFontScaling={false} style={{ flex: 1, color: i === 0 ? '#3a1d00' : '#fff3dc', fontWeight: '900', fontSize: 3.2 * u }}>{i === 0 ? L.wallet().name : g.players[i].name}</Text>
+                    <Text allowFontScaling={false} style={{ color: i === 0 ? '#5a3300' : '#e8cfa0', fontSize: 2.5 * u, fontWeight: '700', marginRight: 2 * u }}>{settle.r.fee[i] ? 'masa ücreti −' + L.chipFmt(settle.r.fee[i]) : settle.r.pay[i] && settle.r.pay[i] <= table.bet ? 'bahis iadesi' : ''}</Text>
+                    <Text allowFontScaling={false} style={{ color: i === 0 ? '#1b5e20' : settle.r.pay[i] ? '#7ef0a0' : '#e8cfa0', fontWeight: '900', fontSize: 3.2 * u, width: 18 * u, textAlign: 'right' }}>{settle.r.pay[i] ? '+' + L.chipFmt(settle.r.pay[i]) : '0'}</Text>
                   </SonSatir>
                 ))}
                 {settle.up ? <Text allowFontScaling={false} style={{ color: C.amber, textAlign: 'center', fontSize: 3.2 * u, fontWeight: '800', marginTop: u }}>SEVİYE {settle.up.lv} · Seviye ödülü: +{L.chipFmt(settle.up.reward)} çip</Text> : null}

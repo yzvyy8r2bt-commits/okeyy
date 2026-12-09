@@ -9,6 +9,7 @@ export const SFX = {
   win: require('../assets/sfx/win.wav'),
   okey: require('../assets/sfx/okey.wav'),
   turn: require('../assets/sfx/turn.wav'),
+  sure: require('../assets/sfx/sure.wav'),
 };
 export const MUSIC = require('../assets/sfx/music.wav');
 export const GIFT_IMG = {
