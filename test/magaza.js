@@ -94,6 +94,15 @@ const STEP = (seed) => {
     }
     for (let i = 0; i < 160; i++) {
       await page.evaluate(STEP, 1000 + g * 977 + i * 13).catch(() => 'hata');
+      if (g === 2 && i === 1) {   // seri perlerin alt alta dizilişi (örnek perler)
+        await page.evaluate(() => {
+          const G = window.__R.GM.getG(); let id = 90000;
+          const per = (o, c, a, b) => { const it = []; for (let n = a; n <= b; n++) { const t = { id: id++, c, n }; it.push({ t, c, n, by: o }); } G.table.push({ id: G.meldSeq++, owner: o, kind: 'series', type: 'run', items: it, ornek: true }); };
+          per(0, 0, 3, 6); per(0, 2, 9, 12); per(1, 1, 5, 8); per(1, 3, 10, 13); per(1, 0, 1, 3); per(2, 2, 4, 7); per(3, 3, 2, 5); per(3, 1, 9, 11);
+        });
+        await page.waitForTimeout(2500); await shot('seri_dizilim');
+        await page.evaluate(() => { const G = window.__R.GM.getG(); G.table = G.table.filter(m => !m.ornek); });
+      }
       if (g === 0 && i === 1) {   // Cezalarım / Ödüllerim penceresi
         const b = page.getByText(/^Cezalarım/).first();
         if (await b.count()) { await b.click().catch(() => {}); await page.waitForTimeout(900); await shot('cezalarim'); const k = page.getByText('Kapat', { exact: true }).last(); await k.click().catch(() => {}); await page.waitForTimeout(500); }
