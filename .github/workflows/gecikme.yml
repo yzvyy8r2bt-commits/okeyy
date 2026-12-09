@@ -1,0 +1,14 @@
+name: Çevrimiçi gecikme ölçümü
+on:
+  workflow_dispatch:
+    inputs:
+      tur: { description: 'En fazla kaç tur', default: '400' }
+jobs:
+  olc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node test/gecikme.js ${{ github.event.inputs.tur }}
