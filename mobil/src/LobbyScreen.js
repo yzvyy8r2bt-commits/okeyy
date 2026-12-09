@@ -116,9 +116,7 @@ const H2 = ({ u, children }) => <Text allowFontScaling={false} style={{ color: C
 const Sub = ({ u, children, style }) => <Text allowFontScaling={false} style={[{ color: C.muted, fontSize: 2.1 * u, textAlign: 'center', marginTop: 0.6 * u }, style]}>{children}</Text>;
 
 // salon simgeleri: Çaycı, Müdavim, Usta, Efsane, Kral
-// salon kartı resimlerinde çerçevenin yeri: [sol, üst, sağ, alt (oran), resim eni, boyu]
-const SALON_KART = [[0.0065, 0.0949, 0.9957, 0.9756, 647, 223], [0.0102, 0.0291, 0.9948, 0.9792, 650, 208], [0.0084, 0.0278, 0.996, 0.9744, 648, 196], [0.0093, 0.0243, 0.997, 0.9038, 648, 224], [0.0102, 0.0374, 0.9888, 0.9813, 654, 210], [0.011, 0.0175, 0.9852, 0.9868, 657, 207], [0.011, 0.0147, 0.9837, 0.9828, 658, 206], [0.0254, 0.0202, 0.9879, 0.9658, 665, 209]];
-const KART_ORAN = 3.25;
+const KART_ORAN = 480 / 392;   // salon kartı resmi en/boy
 const SALON_ICON = ['🫖', '🍵', '☕', '🎩', '⭐', '🏆', '👑', '💎'];
 
 // ceza modları bilgisi penceresi
@@ -332,17 +330,17 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         {salAlan[0] > 0 ? (() => {
           const gap = 1.6 * u, cw = Math.min((salAlan[0] - 3 * gap) / 4, ((salAlan[1] - gap) / 2) * KART_ORAN), chh = cw / KART_ORAN;
           const kart = (s, i) => {
-            const ok = L.canEnter(s), f = SALON_KART[i], iw = cw / (f[2] - f[0]), ih = iw * f[5] / f[4];
+            const ok = L.canEnter(s);
             const golge = { textShadowColor: 'rgba(0,0,0,0.85)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } };
             return (
               <Pressable key={s.id} onPress={() => enterSalon(i)} style={{ width: cw, height: chh }}>
-                <Image pointerEvents="none" source={DOKU.salon[i]} resizeMode="stretch" style={{ position: 'absolute', left: -f[0] * iw, top: -f[1] * ih, width: iw, height: ih }} />
-                {!ok ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, borderRadius: chh * 0.2, backgroundColor: 'rgba(10,5,2,0.5)' }} /> : null}
-                <View pointerEvents="none" style={{ position: 'absolute', left: '47%', right: '5%', top: '13%', bottom: '13%', justifyContent: 'space-between' }}>
-                  <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[{ color: '#fff', fontFamily: NUM_FONT, fontWeight: '900', fontSize: chh * 0.2 }, golge]}>{s.name}</Text>
-                  <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[{ color: '#ffe9b8', fontWeight: '800', fontSize: chh * 0.13 }, golge]}>Bahis: {L.chipShort(s.min) + ' – ' + L.chipShort(s.max)}</Text>
-                  <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[{ color: '#ffe9b8', fontWeight: '800', fontSize: chh * 0.13 }, golge]}>Giriş: {L.chipShort(L.salonEntry(s)) + (s.maxIn ? ' – ' + L.chipShort(s.maxIn) : ' +')}</Text>
-                  <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[{ fontWeight: '900', fontSize: chh * 0.13, color: ok ? '#ffd24a' : '#ff8a7a' }, golge]}>{ok ? 'Masalara bak ›' : L.tooRich(s) ? 'Çipin çok fazla' : 'Yetersiz çip'}</Text>
+                <Image pointerEvents="none" source={DOKU.salon[i]} resizeMode="stretch" style={{ position: 'absolute', left: 0, top: 0, width: cw, height: chh }} />
+                {!ok ? <View pointerEvents="none" style={{ position: 'absolute', top: '3%', bottom: '3%', left: '3%', right: '3%', borderRadius: chh * 0.12, backgroundColor: 'rgba(10,5,2,0.5)', alignItems: 'center', paddingTop: chh * 0.24 }}>
+                  <Text allowFontScaling={false} numberOfLines={1} style={[{ color: '#ffb3a6', fontWeight: '900', fontSize: chh * 0.085, backgroundColor: 'rgba(0,0,0,0.6)', paddingHorizontal: chh * 0.06, paddingVertical: chh * 0.02, borderRadius: chh * 0.05, overflow: 'hidden' }]}>{L.tooRich(s) ? 'Çipin çok fazla' : 'Yetersiz çip'}</Text>
+                </View> : null}
+                <View pointerEvents="none" style={{ position: 'absolute', left: '9%', right: '9%', top: '70%', bottom: '7.5%', justifyContent: 'center', alignItems: 'center' }}>
+                  <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[{ color: '#fff', fontFamily: NUM_FONT, fontWeight: '900', fontSize: chh * 0.11 }, golge]}>{s.name}</Text>
+                  <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[{ color: '#ffe9b8', fontWeight: '800', fontSize: chh * 0.068 }, golge]}>Bahis {L.chipShort(s.min) + '–' + L.chipShort(s.max)} · Giriş {L.chipShort(L.salonEntry(s)) + (s.maxIn ? '–' + L.chipShort(s.maxIn) : '+')}</Text>
                 </View>
               </Pressable>
             );
