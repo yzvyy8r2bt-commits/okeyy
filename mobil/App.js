@@ -939,7 +939,7 @@ function TableInfo({ u, g, bet }) {
       {boxes.map(([t, red, green, mode, chip], k) => (
         <View key={t} style={{ height: bh, alignSelf: 'stretch', borderRadius: 0.9 * u, backgroundColor: red ? '#8e1f2c' : green ? '#1f63c4' : mode ? 'rgba(120,70,190,0.55)' : 'rgba(6,10,30,0.75)', borderWidth: 1, borderColor: red ? '#c0394a' : green ? '#8cc4ff' : mode ? 'rgba(190,150,255,0.5)' : chip ? 'rgba(255,200,80,0.55)' : 'rgba(255,255,255,0.12)', flexDirection: 'row', gap: 0.4 * u, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 0.4 * u, overflow: 'hidden' }}>
           {chip ? <Coin s={Math.min(2.6 * u, bh * 0.6)} /> : null}
-          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.3} style={{ flexShrink: 1, color: chip ? '#ffe39a' : '#fff', fontFamily: NUM_FONT, fontWeight: '800', fontSize: Math.min(2.8 * u, bh * 0.62, cw ? (cw - 1.2 * u - (chip ? 2.8 * u : 0)) / (t.length * 0.62) : 2.3 * u) }}>{t}</Text>
+          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.3} style={{ flexShrink: 1, color: chip ? '#ffe39a' : '#fff', fontFamily: NUM_FONT, fontWeight: '800', fontSize: Math.min(2.8 * u, bh * 0.62, cw ? (cw - 1.2 * u - (chip ? 2.8 * u : 0)) / (t.length * 0.7) : 2.3 * u) }}>{t}</Text>
         </View>
       ))}
     </View>
