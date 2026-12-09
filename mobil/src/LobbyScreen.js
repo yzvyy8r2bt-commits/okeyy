@@ -336,11 +336,11 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
               <Pressable key={s.id} onPress={() => enterSalon(i)} style={{ width: cw, height: chh }}>
                 <Image pointerEvents="none" source={DOKU.salon[i]} resizeMode="stretch" style={{ position: 'absolute', left: 0, top: 0, width: cw, height: chh }} />
                 {!ok ? <View pointerEvents="none" style={{ position: 'absolute', top: '3%', bottom: '3%', left: '3%', right: '3%', borderRadius: chh * 0.12, backgroundColor: 'rgba(10,5,2,0.5)', alignItems: 'center', paddingTop: chh * 0.24 }}>
-                  <Text allowFontScaling={false} numberOfLines={1} style={[{ color: '#ffb3a6', fontWeight: '900', fontSize: chh * 0.085, backgroundColor: 'rgba(0,0,0,0.6)', paddingHorizontal: chh * 0.06, paddingVertical: chh * 0.02, borderRadius: chh * 0.05, overflow: 'hidden' }]}>{L.tooRich(s) ? 'Çipin çok fazla' : 'Yetersiz çip'}</Text>
+                  <Text allowFontScaling={false} numberOfLines={1} style={[{ color: '#ffb3a6', fontWeight: '900', fontSize: chh * 0.085, backgroundColor: 'rgba(0,0,0,0.6)', paddingHorizontal: chh * 0.06, paddingVertical: chh * 0.02, borderRadius: chh * 0.05, overflow: 'hidden' }]}>{L.tooRich(s) ? 'En fazla ' + L.chipShort(s.maxIn) + ' çip' : 'En az ' + L.chipShort(L.salonEntry(s)) + ' çip'}</Text>
                 </View> : null}
                 <View pointerEvents="none" style={{ position: 'absolute', left: '9%', right: '9%', top: '70%', bottom: '7.5%', justifyContent: 'center', alignItems: 'center' }}>
                   <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[{ color: '#fff', fontFamily: NUM_FONT, fontWeight: '900', fontSize: chh * 0.11 }, golge]}>{s.name}</Text>
-                  <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[{ color: '#ffe9b8', fontWeight: '800', fontSize: chh * 0.068 }, golge]}>Bahis {L.chipShort(s.min) + '–' + L.chipShort(s.max)} · Giriş {L.chipShort(L.salonEntry(s)) + (s.maxIn ? '–' + L.chipShort(s.maxIn) : '+')}</Text>
+                  <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[{ color: '#ffe9b8', fontWeight: '800', fontSize: chh * 0.08 }, golge]}>Bahis: {L.chipShort(s.min) + ' – ' + L.chipShort(s.max)}</Text>
                 </View>
               </Pressable>
             );
