@@ -258,9 +258,17 @@ function growOpen(P, kind, add) {
     awardRecord(P, 'cift', P.openVal);
   }
 }
+// Yerdeki perden bu tur alınan okey (görünmeyen not; tur bitince geçersiz olur).
+// Kahve kuralı: yandan alınan taş, aynı tur yerden alınan okeyle birlikte per / çift yapılamaz.
+// Okey önceki bir turda alınıp elde tutulduysa serbesttir (ceza da yazılır).
+function yerdenOkey(P, t) { return !!(t && P.yerden && P.yerden.turn === G.turnNo && P.yerden.ids.includes(t.id)); }
+function yasakGrup(P, tiles) { return !!(P.sideTile && tiles.includes(P.sideTile) && tiles.some(x => yerdenOkey(P, x))); }
+const YASAK_MSG = 'Yerdeki perden aldığın okeyi bu tur yandan aldığın taşla birlikte kullanamazsın.';
 // Açık eldeki perleri masaya indir (yeni per). Yandan alınan taş içindeyse kullanılmış sayılır.
 function layMelds(i, melds) {
   const P = G.players[i];
+  melds = melds.filter(m => !yasakGrup(P, m.items.map(x => x.t)));
+  if (!melds.length) return;
   openCharge(P, melds.reduce((a, m) => a.concat(m.items.map(x => x.t)), []), 'seri', 'herTas');
   for (const a of melds) {
     for (const it of a.items) { removeFromHand(P, it.t); noteUse(P, it.t); }
@@ -339,6 +347,8 @@ function openPairs(i, pairs) {
 }
 function addPairs(i, pairs) {
   const P = G.players[i];
+  pairs = pairs.filter(pr => !yasakGrup(P, pr));
+  if (!pairs.length) return;
   openCharge(P, pairs.reduce((a, p) => a.concat(p), []), P.openKind === 'cift' ? 'cift' : 'seri', 'herTas', pairs);
   for (const pr of pairs) {
     for (const t of pr) { removeFromHand(P, t); noteUse(P, t); }
@@ -354,6 +364,7 @@ function sideCount(P, m, side) {
   return l && l.turn === G.turnNo && l.by === P.i ? l[side] : 0;
 }
 function extOpts(P, m, t) {
+  if (yasakGrup(P, m.items.map(x => x.t).concat(t))) return null;
   const o = extendOptions(m, t);
   if (!o) return null;
   if (P.openKind !== 'cift' || m.type !== 'run') return o;
@@ -415,7 +426,7 @@ function doDiscard(i, tile) {
 }
 function advanceTurn() {
   G.turn = (G.turn + 1) % 4; G.phase = 'draw'; G.turnNo++;
-  G.players.forEach(p => { p.openedThisTurn = false; p.sideTile = null; p.sideUsed = false; p.sideRef = null; p.sideReturned = false; p.openSnap = null; p.turnSnap = null; p.regathered = false; p.pairsThisTurn = 0; p.swapThisTurn = false; p.pend = null; });
+  G.players.forEach(p => { p.openedThisTurn = false; p.sideTile = null; p.sideUsed = false; p.sideRef = null; p.sideReturned = false; p.openSnap = null; p.turnSnap = null; p.regathered = false; p.pairsThisTurn = 0; p.swapThisTurn = false; p.pend = null; p.yerden = null; });
   if (!G.deck.length) { endHandDraw(); return; }
   H.render();
   H.turn(G.turn);
@@ -633,13 +644,16 @@ function hProcess(tileIds, meldId, side) {   // side: 'lo' (sol uç) / 'hi' (sa�
     if (!t) continue;
     let done = false, blocked = false;
     const melds = meldId ? [tableMeldById(meldId)].filter(Boolean) : G.table;
+    let yasak = false;
     for (const m of melds) {
       if (m.kind !== 'series') continue;
+      if (yasakGrup(P, m.items.map(x => x.t).concat(t)) && extendOptions(m, t)) { yasak = true; continue; }
       const o = extOpts(P, m, t);
       if (o) { processTile(ME, t, m, (side && o.find(x => x.side === side)) || o[0]); count++; done = true; logEv(ME, tileName(t) + ' işledi'); break; }
       if (extendOptions(m, t)) blocked = true;
     }
-    if (!done && blocked) lastErr = LIMIT_MSG;
+    if (!done && yasak) lastErr = YASAK_MSG;
+    else if (!done && blocked) lastErr = LIMIT_MSG;
     else if (!done) lastErr = tileName(t) + (meldId ? ' bu pere işlenemez.' : ' için uygun bir per yok.');
   }
   if (!count) return fail(lastErr || 'İşlenecek taş bulunamadı.');
@@ -657,6 +671,7 @@ function hLay() {
   if (P.openKind === 'cift') return hProcessPairs();
   const an = rackAnalysis(P.slots);
   if (!an.melds.length) return fail('Istakada indirilecek per yok. En az 3 taşlı bir per dizmelisin.');
+  if (an.melds.some(m => yasakGrup(P, m.items.map(x => x.t)))) return fail(YASAK_MSG);
   layMelds(ME, an.melds);
   H.sfx('open');
   if (handOf(P).length === 0) { restoreSnap(P, snap0); H.render(); return fail(LAST_MSG); }
@@ -669,6 +684,10 @@ function swapOkey(i, m, idx, t, t2) {
   const it = m.items[idx];
   const by = it.by !== undefined ? it.by : m.owner;
   const joker = t2 ? doSwap2(m, idx, t, t2, i) : doSwap(m, idx, t);
+  if (!joker.gost) {   // bu tur yerden alınan okeyi not et (görünmez)
+    const P = G.players[i];
+    P.yerden = { turn: G.turnNo, ids: (P.yerden && P.yerden.turn === G.turnNo ? P.yerden.ids : []).concat(joker.id) };
+  }
   if (joker.gost && m.kind === 'pair') joker.fromPair = true;   // çiftten alınan gösterge ile seri açılamaz
   if (joker.gost) {
     logEv(i, 'göstergeyi aldı (' + tileName(t) + ' koydu)');
@@ -775,6 +794,7 @@ function hProcessPairs(tileIds) {
     pairs = rackAnalysis(P.slots).pairs;
     if (!pairs.length) return fail('İşlenecek çift yok. Istakada yan yana iki aynı taş dizmelisin.');
   }
+  if (pairs.some(pr => yasakGrup(P, pr))) return fail(YASAK_MSG);
   let note = '';
   if (P.openKind !== 'cift') {
     // seri açan, masada çift açan varken istediği kadar çift indirebilir (yandan alınan taşın çifti önce)
