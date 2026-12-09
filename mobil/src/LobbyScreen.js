@@ -338,12 +338,12 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
                 {!ok ? <View pointerEvents="none" style={{ position: 'absolute', top: '3%', bottom: '3%', left: '3%', right: '3%', borderRadius: chh * 0.12, backgroundColor: 'rgba(10,5,2,0.5)', alignItems: 'center', paddingTop: chh * 0.2 }}>
                   <Text allowFontScaling={false} numberOfLines={1} style={[{ color: '#ffb3a6', fontWeight: '900', fontSize: chh * 0.085, backgroundColor: 'rgba(0,0,0,0.6)', paddingHorizontal: chh * 0.06, paddingVertical: chh * 0.02, borderRadius: chh * 0.05, overflow: 'hidden' }]}>{L.tooRich(s) ? 'Çipin fazla' : 'Çipin yetmiyor'}</Text>
                 </View> : null}
-                <View pointerEvents="none" style={{ position: 'absolute', left: '6.5%', right: '6.5%', top: '61%', bottom: '6.5%', borderRadius: chh * 0.07, backgroundColor: 'rgba(0,0,0,0.5)', borderWidth: 1, borderColor: 'rgba(255,215,120,0.35)', paddingHorizontal: chh * 0.04, justifyContent: 'center' }}>
-                  <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[{ textAlign: 'center', color: '#fff', fontFamily: NUM_FONT, fontWeight: '900', fontSize: chh * 0.1 }, golge]}>{s.name}</Text>
-                  {[[['Bahis', L.chipShort(s.min) + '–' + L.chipShort(s.max)], ['El', s.hands.join('-')]], [['Min', L.chipShort(L.salonEntry(s))], ['Maks', s.maxIn ? L.chipShort(s.maxIn) : 'Sınırsız']]].map((sat, r) => (
-                    <View key={r} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                <View pointerEvents="none" style={{ position: 'absolute', left: '6.5%', right: '6.5%', top: '54%', bottom: '6.5%', borderRadius: chh * 0.07, backgroundColor: 'rgba(0,0,0,0.5)', borderWidth: 1, borderColor: 'rgba(255,215,120,0.35)', paddingHorizontal: chh * 0.04, justifyContent: 'center' }}>
+                  <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[{ textAlign: 'center', color: '#fff', fontFamily: NUM_FONT, fontWeight: '900', fontSize: chh * 0.09 }, golge]}>{s.name}</Text>
+                  {[[['Bahis', L.chipShort(s.min) + ' – ' + L.chipShort(s.max)], ['El', s.hands.join('-')]], [['Min giriş', L.chipShort(L.salonEntry(s))], ['Maks', s.maxIn ? L.chipShort(s.maxIn) : 'Sınırsız']]].map((sat, r) => (
+                    <View key={r} style={{ flexDirection: r ? 'row' : 'column', justifyContent: 'space-between' }}>
                       {sat.map(([k, v], c) => (
-                        <Text key={k} allowFontScaling={false} numberOfLines={1} style={[{ flexShrink: 1, textAlign: c ? 'right' : 'left', fontSize: chh * 0.068, fontWeight: '800', color: '#ffe9b8' }, golge]}>
+                        <Text key={k} allowFontScaling={false} numberOfLines={1} style={[{ flexShrink: 1, textAlign: c && r ? 'right' : 'left', fontSize: chh * 0.064, fontWeight: '800', color: '#ffe9b8' }, golge]}>
                           {k}: <Text style={{ color: '#fff', fontWeight: '900' }}>{v}</Text>
                         </Text>
                       ))}
