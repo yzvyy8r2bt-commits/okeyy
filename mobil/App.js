@@ -3,7 +3,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, useWindowDimensions, Modal, Animated, Easing, AppState, TextInput, Platform, Image } from 'react-native';
 import { DOKU, AMCA } from './src/media';
-import DayiAcilis from './src/DayiAcilis';
 import { StatusBar } from 'expo-status-bar';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -2040,7 +2039,7 @@ function Root() {
   const [ready, setReady] = useState(false);
   const [splashDone, setSplashDone] = useState(false);
   const [tip] = useState(() => TIPS[Math.floor(Math.random() * TIPS.length)]);
-  useEffect(() => { const t = setTimeout(() => setSplashDone(true), 3700); return () => clearTimeout(t); }, []);   // dayı çayını içip göz kırpsın (dokununca geçer)
+  useEffect(() => { const t = setTimeout(() => setSplashDone(true), 2500); return () => clearTimeout(t); }, []);   // ipucu okunabilsin
   const prog = useRef(new Animated.Value(0)).current;   // yükleme çubuğu: 2,5 sn'de dolar
   useEffect(() => { Animated.timing(prog, { toValue: 1, duration: 2400, useNativeDriver: false }).start(); }, []);
   const [upd, setUpd] = useState(undefined);   // undefined: bakılıyor, null: yok, {mb}: yeni güncelleme var
@@ -2093,9 +2092,10 @@ function Root() {
   });
 
   if (!ready || !splashDone || upd === undefined || upd) return (   // açılış: logo + ipucu (online sürümde bağlanma süresi burada geçer)
-    <Pressable onPress={() => setSplashDone(true)} style={[styles.root, { alignItems: 'flex-end', justifyContent: 'flex-end', paddingHorizontal: 4 * u, paddingBottom: 3 * u, backgroundColor: '#1a0c06' }]}>
-      <DayiAcilis width={win.width} height={win.height} />
-      <Image pointerEvents="none" source={DOKU.logo} resizeMode="contain" style={{ position: 'absolute', top: 2 * u, left: 3 * u, width: 34 * u, height: 9.5 * u }} />
+    <View style={[styles.root, { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 * u, backgroundColor: '#1a0c06' }]}>
+      <Image pointerEvents="none" source={DOKU.acilis} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, width: win.width, height: win.height }} />
+      <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, width: win.width, height: win.height, backgroundColor: 'rgba(12,4,0,0.45)' }} />
+      <Image source={DOKU.logoKare} resizeMode="contain" style={{ width: 40 * u, height: 40 * u }} />
       <View style={{ marginTop: 2.4 * u, width: 118 * u, paddingVertical: 2 * u, paddingLeft: 13 * u, paddingRight: 4 * u, minHeight: 15 * u, justifyContent: 'center' }}>
         <Frame9 src={DOKU.ipucu} k={3.6 * u} />
         <Image source={DOKU.ampul} resizeMode="contain" style={{ position: 'absolute', left: 2.4 * u, top: '50%', marginTop: -4.6 * u, width: 9 * u, height: 9.2 * u }} />
@@ -2103,7 +2103,7 @@ function Root() {
         <Text allowFontScaling={false} style={{ color: '#fff3dc', fontSize: 2.9 * u, lineHeight: 4 * u }}>{tip}</Text>
       </View>
       {upd ? (
-        <View style={{ marginTop: 2.4 * u, width: 118 * u, alignItems: 'center', paddingVertical: 1.8 * u, paddingHorizontal: 3 * u, borderRadius: 2 * u, backgroundColor: 'rgba(20,8,40,0.92)', borderWidth: 1, borderColor: C.amber }}>
+        <View style={{ marginTop: 2.4 * u, alignItems: 'center', paddingVertical: 1.8 * u, paddingHorizontal: 3 * u, borderRadius: 2 * u, backgroundColor: 'rgba(20,8,40,0.92)', borderWidth: 1, borderColor: C.amber }}>
           <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '900', fontSize: 3.2 * u }}>Yeni güncelleme var</Text>
           {upd.mb ? <Text allowFontScaling={false} style={{ color: '#efe6ff', fontSize: 2.6 * u, marginTop: 0.6 * u }}>Boyutu: yaklaşık {fmtMB(upd.mb)}</Text> : null}
           {updDone ? (
@@ -2129,7 +2129,7 @@ function Root() {
           {updErr ? <Text allowFontScaling={false} style={{ color: '#ffaaa2', fontSize: 2.4 * u, marginTop: 1 * u }}>İndirilemedi. İnternetini kontrol edip tekrar dene.</Text> : null}
         </View>
       ) : (
-        <View style={{ marginTop: 3 * u, alignItems: 'center', width: 118 * u }}>
+        <View style={{ marginTop: 3 * u, alignItems: 'center' }}>
           <View style={{ width: 90 * u, height: 5.2 * u }}>
             <Skin src={DOKU.cubuk} />
             <Animated.View style={{ position: 'absolute', top: 0, left: 0, bottom: 0, overflow: 'hidden', width: prog.interpolate({ inputRange: [0, 1], outputRange: [5.2 * u, 90 * u] }) }}>
@@ -2139,7 +2139,7 @@ function Root() {
           <Text allowFontScaling={false} style={{ color: '#f3dcb0', fontWeight: '700', fontSize: 2.4 * u, marginTop: u, textShadowColor: '#000', textShadowRadius: 3 }}>Yükleniyor…</Text>
         </View>
       )}
-    </Pressable>
+    </View>
   );
   if (screen === 'login') {
     return (
