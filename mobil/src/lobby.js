@@ -312,22 +312,28 @@ export function ptLabel(s) {
 export function ptFmt(s) { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? h + ' sa ' + m + ' dk' : m ? m + ' dk ' + x + ' sn' : x + ' sn'; }
 export function ptState() { const w = wallet(); if (!w.pt) w.pt = { sec: 0, got: 0 }; return w.pt; }
 let ptSaveN = 0;
-// her saniye çağrılır (masada, oyun sürerken); kazanılan ödüllerin mesajlarını döndürür
+// sıradaki süre ödülü doldu mu? (otomatik verilmez; oyuncu "Ödülü Al" düğmesine basar)
+export function ptReady() { const p = ptState(), g = PT_GOALS[p.got]; return !!g && p.sec >= g[0]; }
+// her saniye çağrılır (masada, oyun sürerken); ödül hazır olduğunda bir kez haber verir
 export function ptTick(dt) {
   if (MODE.offline) return [];
-  const p = ptState(), msgs = []; p.sec += dt;
-  while (p.got < PT_GOALS.length && p.sec >= PT_GOALS[p.got][0]) {
-    const g = PT_GOALS[p.got]; p.got++;
-    addChips(g[1]);
-    msgs.push('Oyun süresi ödülü: ' + ptLabel(g[0]) + ' oynadın · +' + chipFmt(g[1]) + ' çip');
-    if (p.got >= PT_GOALS.length) {             // tüm hedefler bitti: en baştan yeniden başlar
-      p.sec = 0; p.got = 0; p.round = (p.round || 1) + 1;
-      msgs.push('Tüm süre ödüllerini topladın! Ödüller ' + p.round + '. tur için en baştan başladı.');
-      break;
-    }
+  const p = ptState(), msgs = [];
+  if (!ptReady()) p.sec += dt;                  // ödül alınana kadar sayaç bekler
+  if (ptReady() && p.bildi !== p.got + ':' + (p.round || 1)) {
+    p.bildi = p.got + ':' + (p.round || 1);
+    msgs.push('Süre ödülün hazır! Üstteki "Ödülü Al" düğmesine bas.');
   }
   if (msgs.length || ++ptSaveN % 15 === 0) saveWallet();
   return msgs;
+}
+// hazır ödülü verir; verilen çipi döndürür (hazır değilse 0)
+export function ptClaim() {
+  if (!ptReady()) return 0;
+  const p = ptState(), g = PT_GOALS[p.got]; p.got++;
+  addChips(g[1]);
+  if (p.got >= PT_GOALS.length) { p.sec = 0; p.got = 0; p.round = (p.round || 1) + 1; }
+  saveWallet();
+  return g[1];
 }
 
 // ---------- ödüllü reklam (web ile aynı kurallar; şimdilik deneme reklamı, mağaza sürümünde AdMob) ----------

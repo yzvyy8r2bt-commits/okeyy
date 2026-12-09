@@ -187,11 +187,25 @@ function ClockPill({ u, who, style }) {
 
 // ---------- küçük parçalar ----------
 // oyun süresi ödülü: oynarken sıradaki ödül ve kalan süre görünür (kendi kendine her saniye yenilenir)
-function PtPill({ u, onPress }) {
+// süre ödülü dolunca çıkan, nabız gibi atan "Ödülü Al" düğmesi
+function PtAl({ u, gl, onClaim }) {
+  const a = useRef(new Animated.Value(0)).current;
+  useEffect(() => { const l = Animated.loop(Animated.sequence([Animated.timing(a, { toValue: 1, duration: 500, useNativeDriver: true }), Animated.timing(a, { toValue: 0, duration: 500, useNativeDriver: true })])); l.start(); return () => l.stop(); }, []);
+  return (
+    <Animated.View style={{ transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] }) }] }}>
+      <Pressable onPress={onClaim} hitSlop={8} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 0.6 * u, paddingHorizontal: 1.4 * u, paddingVertical: 0.5 * u, borderRadius: 1.4 * u, backgroundColor: pressed ? '#d98a00' : '#ffb320', borderWidth: 1.5, borderColor: '#fff0b0' })}>
+        <Coin s={2.4 * u} />
+        <Text allowFontScaling={false} numberOfLines={1} style={{ color: '#3a1d00', fontWeight: '900', fontSize: 2.2 * u }}>Süre Ödülünü Al · +{L.chipShort(gl[1])}</Text>
+      </Pressable>
+    </Animated.View>
+  );
+}
+function PtPill({ u, onPress, onClaim }) {
   const [, setT] = useState(0);
   useEffect(() => { const id = setInterval(() => setT(t => t + 1), 1000); return () => clearInterval(id); }, []);
   const p = L.ptState(), gl = L.PT_GOALS[p.got];
   if (!gl) return null;
+  if (L.ptReady()) return <PtAl u={u} gl={gl} onClaim={onClaim} />;
   const left = Math.max(0, Math.ceil(gl[0] - p.sec)), pct = Math.min(100, (p.sec * 100) / gl[0]);
   const h = Math.floor(left / 3600), m = Math.floor((left % 3600) / 60), sc = left % 60;
   const lt = h ? h + ' sa ' + m + ' dk' : m + ':' + String(sc).padStart(2, '0');
@@ -1572,7 +1586,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
               <Text allowFontScaling={false} style={{ color: GOLD, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2.6 * u }}>{L.chipFmt(table.net ? (NET.chips || 0) : L.wallet().chips)}</Text>
             </View>
           ) : null}
-          {!L.MODE.offline && !table.net && !table.egitim ? <PtPill u={u} onPress={() => setPtOpen(true)} /> : null}
+          {!L.MODE.offline && !table.net && !table.egitim ? <PtPill u={u} onPress={() => setPtOpen(true)} onClaim={() => { const n = L.ptClaim(); if (n) { sfx('win'); buzz(); toast('Süre ödülü alındı: +' + L.chipFmt(n) + ' çip', 'good'); } }} /> : null}
         </View>
         <TopPlate u={u} g={g} bet={betFx} cur={giftOf(2)} onGift={() => setGiftFor(2)} onInfo={() => setInfoFor(2)} />
         <View style={[styles.topActions, { gap: 0.8 * u }]}>
