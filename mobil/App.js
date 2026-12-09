@@ -1376,9 +1376,6 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
     tap: () => {
       const g = G(); if (!g) return;
       if (g.turn === 0 && g.phase === 'draw' && !NET.busy) { feedback(act('hDraw', src)); return; }
-      // çevrimiçi: sıra bana geçmek üzereyken (önceki oyuncu taşını attı ama haber henüz gelmedi) ya da önceki
-      // isteğim sürerken desteye dokunursam isteğim kaybolmasın: sıra gelince taş kendiliğinden çekilir
-      if (NET.on && src === 'deck' && g.phase !== 'over' && (g.turn === 3 || (g.turn === 0 && NET.busy && g.phase === 'draw'))) { NET.cekIstek = Date.now(); tick(); }
     },
     start: (x, y) => {
       const g = G(); if (!g || g.turn !== 0 || g.phase !== 'draw') return;
