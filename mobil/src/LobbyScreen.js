@@ -335,12 +335,20 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
             return (
               <Pressable key={s.id} onPress={() => enterSalon(i)} style={{ width: cw, height: chh }}>
                 <Image pointerEvents="none" source={DOKU.salon[i]} resizeMode="stretch" style={{ position: 'absolute', left: 0, top: 0, width: cw, height: chh }} />
-                {!ok ? <View pointerEvents="none" style={{ position: 'absolute', top: '3%', bottom: '3%', left: '3%', right: '3%', borderRadius: chh * 0.12, backgroundColor: 'rgba(10,5,2,0.5)', alignItems: 'center', paddingTop: chh * 0.24 }}>
-                  <Text allowFontScaling={false} numberOfLines={1} style={[{ color: '#ffb3a6', fontWeight: '900', fontSize: chh * 0.085, backgroundColor: 'rgba(0,0,0,0.6)', paddingHorizontal: chh * 0.06, paddingVertical: chh * 0.02, borderRadius: chh * 0.05, overflow: 'hidden' }]}>{L.tooRich(s) ? 'En fazla ' + L.chipShort(s.maxIn) + ' çip' : 'En az ' + L.chipShort(L.salonEntry(s)) + ' çip'}</Text>
+                {!ok ? <View pointerEvents="none" style={{ position: 'absolute', top: '3%', bottom: '3%', left: '3%', right: '3%', borderRadius: chh * 0.12, backgroundColor: 'rgba(10,5,2,0.5)', alignItems: 'center', paddingTop: chh * 0.2 }}>
+                  <Text allowFontScaling={false} numberOfLines={1} style={[{ color: '#ffb3a6', fontWeight: '900', fontSize: chh * 0.085, backgroundColor: 'rgba(0,0,0,0.6)', paddingHorizontal: chh * 0.06, paddingVertical: chh * 0.02, borderRadius: chh * 0.05, overflow: 'hidden' }]}>{L.tooRich(s) ? 'Çipin fazla' : 'Çipin yetmiyor'}</Text>
                 </View> : null}
-                <View pointerEvents="none" style={{ position: 'absolute', left: '9%', right: '9%', top: '70%', bottom: '7.5%', justifyContent: 'center', alignItems: 'center' }}>
-                  <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[{ color: '#fff', fontFamily: NUM_FONT, fontWeight: '900', fontSize: chh * 0.11 }, golge]}>{s.name}</Text>
-                  <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[{ color: '#ffe9b8', fontWeight: '800', fontSize: chh * 0.08 }, golge]}>Bahis: {L.chipShort(s.min) + ' – ' + L.chipShort(s.max)}</Text>
+                <View pointerEvents="none" style={{ position: 'absolute', left: '6.5%', right: '6.5%', top: '61%', bottom: '6.5%', borderRadius: chh * 0.07, backgroundColor: 'rgba(0,0,0,0.5)', borderWidth: 1, borderColor: 'rgba(255,215,120,0.35)', paddingHorizontal: chh * 0.04, justifyContent: 'center' }}>
+                  <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[{ textAlign: 'center', color: '#fff', fontFamily: NUM_FONT, fontWeight: '900', fontSize: chh * 0.1 }, golge]}>{s.name}</Text>
+                  {[[['Bahis', L.chipShort(s.min) + '–' + L.chipShort(s.max)], ['El', s.hands.join('-')]], [['Min', L.chipShort(L.salonEntry(s))], ['Maks', s.maxIn ? L.chipShort(s.maxIn) : 'Sınırsız']]].map((sat, r) => (
+                    <View key={r} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                      {sat.map(([k, v], c) => (
+                        <Text key={k} allowFontScaling={false} numberOfLines={1} style={[{ flexShrink: 1, textAlign: c ? 'right' : 'left', fontSize: chh * 0.068, fontWeight: '800', color: '#ffe9b8' }, golge]}>
+                          {k}: <Text style={{ color: '#fff', fontWeight: '900' }}>{v}</Text>
+                        </Text>
+                      ))}
+                    </View>
+                  ))}
                 </View>
               </Pressable>
             );
