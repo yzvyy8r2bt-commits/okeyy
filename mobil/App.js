@@ -968,7 +968,7 @@ function ModeStrip({ u, g }) {
 // yazıyı önce gizlice ölçer, sonra kutuya tam sığacak boya getirir (üç noktayla kesilmez)
 function SigYazi({ t, max, w, style }) {
   const [nw, setNw] = useState(0);
-  const fs = nw && w > 0 ? Math.min(max, max * w / nw) : max * 0.6;
+  const fs = nw && w > 0 ? Math.min(max, max * w * 0.84 / nw) : max * 0.5; // iPhone kalın yazıyı ölçtüğünden geniş çiziyor: %16 pay
   return (
     <View>
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: 2000, opacity: 0, flexDirection: 'row' }}><Text allowFontScaling={false} onLayout={e => setNw(e.nativeEvent.layout.width)} style={[style, { fontSize: max }]}>{t}</Text></View>
