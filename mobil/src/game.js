@@ -19,7 +19,7 @@ function youTxt(P, mine, theirs) { return G.cfg.humans ? { s: P.i, a: mine, b: t
 function newGame(cfg, opts) {
   opts = opts || {};
   // "Yandan açma cezalı" kapalıysa "Her taş cezalı" da kapalıdır
-  if (cfg && cfg.pen && cfg.pen.yanAc === false) cfg.pen = Object.assign({}, cfg.pen, { herTas: false });
+  if (cfg && cfg.pen && cfg.pen.yanAc === false && cfg.pen.herTas === undefined) cfg.pen = Object.assign({}, cfg.pen, { herTas: false });
   const ep = (G ? G.epoch : 0) + 1;
   G = {
     epoch: ep,
