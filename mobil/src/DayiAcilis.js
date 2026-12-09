@@ -64,7 +64,7 @@ export default function DayiAcilis({ width, height }) {
   const sahne = <Image source={DOKU.dayi.sahne} style={{ position: 'absolute', left: 0, top: 0, width: SW, height: SH }} />;
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width, height, overflow: 'hidden', backgroundColor: '#1a0c06' }}>
-      <View style={{ position: 'absolute', left: (width - SW) / 2, top: (height - SH) / 2, width: SW, height: SH, transform: [{ scale: sc }] }}>
+      <View style={{ position: 'absolute', left: (width - SW) / 2, top: (SH * sc - SH) / 2, width: SW, height: SH, transform: [{ scale: sc }] }}>
         {sahne}
         <Animated.Image source={DOKU.dayi.kirp} style={{ position: 'absolute', left: P.kirp.x, top: P.kirp.y, width: P.kirp.w, height: P.kirp.h, opacity: ip('kirp') }} />
         {parca(DOKU.dayi.bardak, P.bardak, [{ translateX: G_TABAK[0] }, { translateY: G_TABAK[1] }], ip('tabak'))}

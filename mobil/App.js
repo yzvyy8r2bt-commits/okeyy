@@ -2093,7 +2093,7 @@ function Root() {
   });
 
   if (!ready || !splashDone || upd === undefined || upd) return (   // açılış: logo + ipucu (online sürümde bağlanma süresi burada geçer)
-    <Pressable onPress={() => setSplashDone(true)} style={[styles.root, { alignItems: 'center', justifyContent: 'flex-end', paddingHorizontal: 20 * u, paddingBottom: 3 * u, backgroundColor: '#1a0c06' }]}>
+    <Pressable onPress={() => setSplashDone(true)} style={[styles.root, { alignItems: 'flex-end', justifyContent: 'flex-end', paddingHorizontal: 4 * u, paddingBottom: 3 * u, backgroundColor: '#1a0c06' }]}>
       <DayiAcilis width={win.width} height={win.height} />
       <Image pointerEvents="none" source={DOKU.logo} resizeMode="contain" style={{ position: 'absolute', top: 2 * u, left: 3 * u, width: 34 * u, height: 9.5 * u }} />
       <View style={{ marginTop: 2.4 * u, width: 118 * u, paddingVertical: 2 * u, paddingLeft: 13 * u, paddingRight: 4 * u, minHeight: 15 * u, justifyContent: 'center' }}>
@@ -2103,7 +2103,7 @@ function Root() {
         <Text allowFontScaling={false} style={{ color: '#fff3dc', fontSize: 2.9 * u, lineHeight: 4 * u }}>{tip}</Text>
       </View>
       {upd ? (
-        <View style={{ marginTop: 2.4 * u, alignItems: 'center', paddingVertical: 1.8 * u, paddingHorizontal: 3 * u, borderRadius: 2 * u, backgroundColor: 'rgba(20,8,40,0.92)', borderWidth: 1, borderColor: C.amber }}>
+        <View style={{ marginTop: 2.4 * u, width: 118 * u, alignItems: 'center', paddingVertical: 1.8 * u, paddingHorizontal: 3 * u, borderRadius: 2 * u, backgroundColor: 'rgba(20,8,40,0.92)', borderWidth: 1, borderColor: C.amber }}>
           <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '900', fontSize: 3.2 * u }}>Yeni güncelleme var</Text>
           {upd.mb ? <Text allowFontScaling={false} style={{ color: '#efe6ff', fontSize: 2.6 * u, marginTop: 0.6 * u }}>Boyutu: yaklaşık {fmtMB(upd.mb)}</Text> : null}
           {updDone ? (
@@ -2129,7 +2129,7 @@ function Root() {
           {updErr ? <Text allowFontScaling={false} style={{ color: '#ffaaa2', fontSize: 2.4 * u, marginTop: 1 * u }}>İndirilemedi. İnternetini kontrol edip tekrar dene.</Text> : null}
         </View>
       ) : (
-        <View style={{ marginTop: 3 * u, alignItems: 'center' }}>
+        <View style={{ marginTop: 3 * u, alignItems: 'center', width: 118 * u }}>
           <View style={{ width: 90 * u, height: 5.2 * u }}>
             <Skin src={DOKU.cubuk} />
             <Animated.View style={{ position: 'absolute', top: 0, left: 0, bottom: 0, overflow: 'hidden', width: prog.interpolate({ inputRange: [0, 1], outputRange: [5.2 * u, 90 * u] }) }}>
