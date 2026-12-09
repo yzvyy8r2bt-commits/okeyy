@@ -599,7 +599,7 @@ function ActBtn({ u, label, sub, pri, disabled, onPress, arrow }) {
   const ink = pri ? (disabled ? '#5b4a3a' : C.amberInk) : C.ink;
   return (
     <Pressable disabled={disabled} onPress={onPress} style={({ pressed }) => ({
-      flex: 1, minHeight: (sub ? 8.4 : 7) * u, maxHeight: (sub ? 11 : 9.4) * u, alignSelf: 'stretch', marginLeft: -0.8 * u, marginRight: -2.2 * u, alignItems: 'center', justifyContent: 'center', paddingLeft: arrow ? 5 * u : 2.2 * u, paddingRight: 2.2 * u,
+      flex: 1, minHeight: (sub ? 8.4 : 7) * u, maxHeight: (sub ? 11 : 9.4) * u, alignSelf: 'stretch', marginLeft: -1 * u, marginRight: -1 * u, alignItems: 'center', justifyContent: 'center', paddingLeft: arrow ? 5 * u : 2.2 * u, paddingRight: 2.2 * u,
       opacity: disabled ? (pri ? 0.85 : 0.5) : pressed ? 0.85 : 1, transform: [{ translateY: pressed ? 1 : 0 }] })}>
       <Skin src={src} cr={pri ? 0.5 : arrow ? 0.8 : 0.55} />
       <Text allowFontScaling={false} numberOfLines={2} style={{ color: ink, fontWeight: '900', fontSize: (iki ? 2.7 : 3.8) * u, lineHeight: (iki ? 3.05 : 4.2) * u, textAlign: 'center', textShadowColor: pri ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.6)', textShadowRadius: 2, textShadowOffset: { width: 0, height: 1 } }}>{label}</Text>
