@@ -102,8 +102,10 @@ const STEP = (seed) => {
         const T = () => page.evaluate(() => { const G = window.__R.GM.getG(); return G.phase === 'over' ? -1 : G.turn; });
         for (let w = 0; w < 40 && (await T()) === 0; w++) await page.waitForTimeout(100);
         await page.waitForTimeout(250); await shot('sira_bot');
+        await page.getByText('Yazboz', { exact: true }).first().click().catch(() => {});   // pencere açıkken de SIRA SENDE önde görünmeli
         for (let w = 0; w < 200 && (await T()) !== 0; w++) await page.waitForTimeout(60);
         await page.waitForTimeout(450); await shot('sira_sende');
+        await page.getByText('Kapat', { exact: true }).last().click().catch(() => {}); await page.waitForTimeout(400);
       }
       const st = await page.evaluate(() => { const G = window.__R.GM.getG(); return { over: G.phase === 'over', op: G.players.filter(p => p.opened).length, me: G.players[0].opened, t: G.turn, ph: G.phase }; });
       if (!st.over && st.t === 0 && st.ph === 'draw' && (st.op >= 2 || i % 20 === 0)) await shot(`oyun${g}_${String(i).padStart(3, '0')}_acan${st.op}${st.me ? '_ben' : ''}`);
