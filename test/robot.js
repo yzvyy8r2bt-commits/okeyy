@@ -3,6 +3,9 @@
 //  - taş atmadan önce 2, 3 ya da 4 sn bekler; açtıktan sonra işlediği/indirdiği her taş için 1 sn daha
 //  - kendi ilk turunda asla el açmaz, ikinci turundan itibaren açabiliyorsa açar (seri ya da çift)
 //  - yüksek taş atmaz: elinde işe yaramayan en düşük taşı atar (işlek taş ve okey atmaz)
+//  - usta: açtıktan sonra masadaki okeyi gerçek taşı koyup alır (okey çalma)
+//  - usta: rekorlu masada 140-150 arası seriyle (ya da 6 çiftle) hemen açmaz, rekor için bekler;
+//    deste azaldıysa ya da başka biri açtıysa son çare olarak elindekiyle açar
 // Her hamleyi önce kendi görünümü üzerinde dener, işe yarıyorsa sunucuya gönderir.
 // Kullanım: node test/robot.js <salon> <kaç robot> [masa no]
 const E = require('../mobil/src/engine');
@@ -39,20 +42,54 @@ function tryStep(plan, name, ...args) {
   return true;
 }
 // açabiliyorsa aç (önce seri, olmazsa çift); yarım açılış (limit tutmadı) kabul edilmez
+// rekor beklesin mi: rekorlu masada, rekora az kalmışsa ve daha vakit varsa açmaz
+function rekorBekle(kind, val) {
+  const g = G(), pen = (g.cfg && g.cfg.pen) || {};
+  if (pen.rekor === false) return false;
+  const yakin = kind === 'seri' ? (val >= 140 && val < 151) : (val === 6);
+  if (!yakin) return false;
+  const sonCare = g.deck.length <= 14 || g.players.some((p, k) => k !== 0 && p.opened);   // deste bitiyor ya da başkası açtı
+  return !sonCare;
+}
 function tryOpen(plan) {
   for (const kind of ['seri', 'cift']) {
     const before = GM.exportState();
     GM.hArrange(kind);
     const r0 = raf(), r = GM.hOpen(kind, true);
-    if (r && r.ok !== false && me().opened && !me().pend) { plan.push({ name: 'hOpen', args: [kind, true], raf: r0 }); return true; }
+    if (r && r.ok !== false && me().opened && !me().pend) {
+      if (rekorBekle(kind, me().openVal)) { console.log('rekor için bekliyor (' + kind + ' ' + me().openVal + ')'); GM.importState(before); GM.setMe(0); return false; }
+      plan.push({ name: 'hOpen', args: [kind, true], raf: r0 }); return true;
+    }
     GM.importState(before); GM.setMe(0);
   }
   return false;
+}
+// masadaki okeyleri gerçek taşı koyarak al (önce rakiplerin perlerinden: onlara ceza yazılır)
+function trySwaps(plan) {
+  const P = me(), g = G();
+  if (!P.opened) return false;
+  let any = false;
+  for (let guard = 0; guard < 4; guard++) {
+    let done = false;
+    const melds = g.table.slice().sort((a, b) => ((a.owner === 2) - (b.owner === 2)));
+    for (const m of melds) {
+      for (const t of me().slots.filter(Boolean)) {
+        if (t.wild) continue;
+        const idx = E.findSwapIdx(m, t);
+        if (idx < 0) continue;
+        if (tryStep(plan, 'hSwap', t.id, m.id, idx)) { done = true; any = true; break; }
+      }
+      if (done) break;
+    }
+    if (!done) break;
+  }
+  return any;
 }
 // açtıktan sonra: yeni per/çift indir, masadaki perlere işle
 function tryLay(plan) {
   const P = me();
   if (!P.opened) return;
+  trySwaps(plan);
   for (let k = 0; k < 4; k++) {
     let any = false;
     if (P.openKind === 'cift' || GM.canPairLay(P)) { GM.hArrange('cift'); any = tryStep(plan, 'hProcessPairs') || any; }
