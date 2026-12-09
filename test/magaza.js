@@ -33,7 +33,7 @@ const STEP = (seed) => {
   await page.waitForFunction(() => window.__R, null, { timeout: 45000 });
   let n = 0;
   const shot = async (tag) => { await page.waitForTimeout(500); await page.screenshot({ path: `${OUT}/${String(++n).padStart(3, '0')}_${tag}.png` }); };
-  await page.waitForTimeout(400); await shot('acilis');
+  await page.waitForTimeout(400); await shot('acilis'); await shot('acilis2'); await page.waitForTimeout(500); await shot('acilis3'); await page.waitForTimeout(800); await shot('acilis4');
   await page.evaluate(() => window.__R.skip()); await page.waitForTimeout(1500);
   await page.evaluate(() => { window.__R.L.MODE.offline = false; window.__R.setScreen('lobby'); }); await page.waitForTimeout(1200);
   await shot('lobi');

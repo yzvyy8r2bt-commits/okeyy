@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, useWindowDimensions, Modal, Animated, Easing, AppState, TextInput, Platform, Image } from 'react-native';
 import { DOKU, AMCA } from './src/media';
+import DayiAcilis from './src/DayiAcilis';
 import { StatusBar } from 'expo-status-bar';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -2039,7 +2040,7 @@ function Root() {
   const [ready, setReady] = useState(false);
   const [splashDone, setSplashDone] = useState(false);
   const [tip] = useState(() => TIPS[Math.floor(Math.random() * TIPS.length)]);
-  useEffect(() => { const t = setTimeout(() => setSplashDone(true), 2500); return () => clearTimeout(t); }, []);   // ipucu okunabilsin
+  useEffect(() => { const t = setTimeout(() => setSplashDone(true), 3700); return () => clearTimeout(t); }, []);   // dayı çayını içip göz kırpsın (dokununca geçer)
   const prog = useRef(new Animated.Value(0)).current;   // yükleme çubuğu: 2,5 sn'de dolar
   useEffect(() => { Animated.timing(prog, { toValue: 1, duration: 2400, useNativeDriver: false }).start(); }, []);
   const [upd, setUpd] = useState(undefined);   // undefined: bakılıyor, null: yok, {mb}: yeni güncelleme var
@@ -2092,10 +2093,9 @@ function Root() {
   });
 
   if (!ready || !splashDone || upd === undefined || upd) return (   // açılış: logo + ipucu (online sürümde bağlanma süresi burada geçer)
-    <View style={[styles.root, { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 * u, backgroundColor: '#1a0c06' }]}>
-      <Image pointerEvents="none" source={DOKU.acilis} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, width: win.width, height: win.height }} />
-      <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, width: win.width, height: win.height, backgroundColor: 'rgba(12,4,0,0.45)' }} />
-      <Image source={DOKU.logoKare} resizeMode="contain" style={{ width: 40 * u, height: 40 * u }} />
+    <Pressable onPress={() => setSplashDone(true)} style={[styles.root, { alignItems: 'center', justifyContent: 'flex-end', paddingHorizontal: 20 * u, paddingBottom: 3 * u, backgroundColor: '#1a0c06' }]}>
+      <DayiAcilis width={win.width} height={win.height} />
+      <Image pointerEvents="none" source={DOKU.logo} resizeMode="contain" style={{ position: 'absolute', top: 2 * u, left: 3 * u, width: 34 * u, height: 9.5 * u }} />
       <View style={{ marginTop: 2.4 * u, width: 118 * u, paddingVertical: 2 * u, paddingLeft: 13 * u, paddingRight: 4 * u, minHeight: 15 * u, justifyContent: 'center' }}>
         <Frame9 src={DOKU.ipucu} k={3.6 * u} />
         <Image source={DOKU.ampul} resizeMode="contain" style={{ position: 'absolute', left: 2.4 * u, top: '50%', marginTop: -4.6 * u, width: 9 * u, height: 9.2 * u }} />
@@ -2139,7 +2139,7 @@ function Root() {
           <Text allowFontScaling={false} style={{ color: '#f3dcb0', fontWeight: '700', fontSize: 2.4 * u, marginTop: u, textShadowColor: '#000', textShadowRadius: 3 }}>Yükleniyor…</Text>
         </View>
       )}
-    </View>
+    </Pressable>
   );
   if (screen === 'login') {
     return (
