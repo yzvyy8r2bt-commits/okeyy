@@ -79,8 +79,16 @@ function act(name, ...args) {
     NET.busy = false;
     if (res && res.ok && res.gorunum) { applyView(res.gorunum, res.surum); NET.onView && NET.onView(); }
     NET.onResult && NET.onResult(res && res.ok ? res.r : { ok: false, msg: (res && res.msg) || 'Sunucuya ulaşılamadı.' }, name, args, res);
+    bekleyenCek();
   });
   return null;
+}
+// sıra bana gelince bekleyen "desteden çek" dokunuşunu uygula (en fazla 3 sn önceki dokunuş)
+function bekleyenCek() {
+  const g = G();
+  if (!NET.on || !NET.cekIstek || NET.busy || !g || g.turn !== 0 || g.phase !== 'draw') return;
+  const eski = Date.now() - NET.cekIstek > 3000; NET.cekIstek = 0;
+  if (!eski) act('hDraw', 'deck');
 }
 const AV = ['#f29a32', '#c4366f', '#2389bd', '#2fa864'];   // koltuk renkleri: masadaki perler de bu renkle işaretlenir
 const fmt = n => (n < 0 ? '−' + Math.abs(n) : String(n));
@@ -1231,6 +1239,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
             const prevTurn = G() ? G().turn : -1;
             applyView(v.gorunum, v.surum); bumpRack();
             if (G().turn === 0 && prevTurn !== 0 && G().phase !== 'over') GM.H.turn();
+            bekleyenCek();
           }
         }
         if (h.olay_no > NET.evNo) { const ev = await N.tableEvents(NET.masa); if (!dead && ev) playEvents(ev.olaylar || []); }
@@ -1243,6 +1252,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
       const prevTurn = G() ? G().turn : -1;
       applyView(v.gorunum, v.surum); bumpRack();
       if (G().turn === 0 && prevTurn !== 0 && G().phase !== 'over') GM.H.turn();
+      bekleyenCek();
     };
     const takeHead = (h) => {
       if (dead || !h) return;
@@ -1252,7 +1262,9 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
     };
     GM.H.gift = (d) => { if (d && d.to === NET.seat && d.from !== NET.seat) { const gg = G(); const nm = gg ? gg.players[(d.from - NET.seat + 4) % 4].name : ''; toast(nm + ' sana ' + d.ad + ' gönderdi', 'alert'); } };
     const stop = N.listen(NET.masa, takeView, takeHead);
-    poll(); const id = setInterval(poll, 2000);
+    // canlı bağlantı açıkken yoklama seyrek (6 sn), koptuysa sık (2 sn): sunucuya gereksiz istek gitmesin
+    let pn = 0;
+    poll(); const id = setInterval(() => { pn++; if (!stop.canli || !stop.canli() || pn % 3 === 0) poll(); }, 2000);
     return () => { dead = true; clearInterval(id); stop(); NET.onResult = null; NET.onView = null; };
   }, []);
 
@@ -1361,7 +1373,13 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
   // deste / yan taşını ıstakaya sürükleyerek çekme
   const ghostRef = useRef(null);
   const drawDrag = useCallback((src) => ({
-    tap: () => { const g = G(); if (g && g.turn === 0 && g.phase === 'draw') feedback(act('hDraw', src)); },
+    tap: () => {
+      const g = G(); if (!g) return;
+      if (g.turn === 0 && g.phase === 'draw' && !NET.busy) { feedback(act('hDraw', src)); return; }
+      // çevrimiçi: sıra bana geçmek üzereyken (önceki oyuncu taşını attı ama haber henüz gelmedi) ya da önceki
+      // isteğim sürerken desteye dokunursam isteğim kaybolmasın: sıra gelince taş kendiliğinden çekilir
+      if (NET.on && src === 'deck' && g.phase !== 'over' && (g.turn === 3 || (g.turn === 0 && NET.busy && g.phase === 'draw'))) { NET.cekIstek = Date.now(); tick(); }
+    },
     start: (x, y) => {
       const g = G(); if (!g || g.turn !== 0 || g.phase !== 'draw') return;
       if (src === 'side' && !g.players[3].discards.length) return;

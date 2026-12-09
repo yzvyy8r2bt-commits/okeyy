@@ -78,7 +78,7 @@ export function eventFor(e, seat) {
 // ---------- canlı bağlantı (Supabase Realtime): masadaki her değişiklik anında telefona gelir ----------
 // Kendi görünümün (masa_gorunum) ve masa başlığı (masalar: süre, duyurular, sonuç) dinlenir.
 export function listen(masa, onView, onHead) {
-  let ws = null, dead = false, hb = null, ref = 1, retry = null;
+  let ws = null, dead = false, hb = null, ref = 1, retry = null, joined = false;
   const send = o => { try { ws && ws.readyState === 1 && ws.send(JSON.stringify(o)); } catch { /* kapandı */ } };
   const open = async () => {
     if (dead) return;
@@ -98,18 +98,21 @@ export function listen(masa, onView, onHead) {
     };
     ws.onmessage = (m) => {
       let o; try { o = JSON.parse(m.data); } catch { return; }
+      if (o.event === 'phx_reply' && o.payload && o.payload.status === 'ok' && String(o.topic).startsWith('realtime:masa-')) joined = true;
       if (o.event !== 'postgres_changes' || !o.payload || !o.payload.data) return;
       const d = o.payload.data, rec = d.record;
       if (!rec) return;
       if (d.table === 'masa_gorunum' && rec.oyuncu === S.uid && rec.gorunum) onView(rec);
       else if (d.table === 'masalar') onHead(rec);
     };
-    const again = () => { clearInterval(hb); hb = null; if (!dead) retry = setTimeout(open, 2000); };
+    const again = () => { joined = false; clearInterval(hb); hb = null; if (!dead) retry = setTimeout(open, 2000); };
     ws.onclose = again;
     ws.onerror = () => { try { ws.close(); } catch { /* yok */ } };
   };
   open();
-  return () => { dead = true; clearTimeout(retry); clearInterval(hb); try { ws && ws.close(); } catch { /* yok */ } };
+  const stop = () => { dead = true; clearTimeout(retry); clearInterval(hb); try { ws && ws.close(); } catch { /* yok */ } };
+  stop.canli = () => joined && ws && ws.readyState === 1;   // canlı bağlantı açık ve masaya katıldı mı
+  return stop;
 }
 
 // liderlik tablosu: tur 'cip' ya da 'xp'; ilk 50 + benim satırım
