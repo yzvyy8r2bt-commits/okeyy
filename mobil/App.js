@@ -1504,15 +1504,27 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
   };
   const series = g.table.filter(m => m.kind === 'series'), pairs = g.table.filter(m => m.kind === 'pair');
   // masadaki taş boyu: yer oldukça büyük (4 kademe). El içinde sadece küçülür, büyüyüp küçülüp kaymaz; yeni elde baştan.
-  const LV = [1.12, 0.96, 0.84, 0.74];
+  const LV = [1.12, 1.0, 0.9];   // en fazla beşte bir küçülür
   const meldW = (n, k) => n * 4.7 * u * k + (n - 1) * 0.15 * u * k + 2 * 0.35 * u * k + 0.6 * u;
   const meldH = k => 6.5 * u * k + 2 * 0.35 * u * k + 0.6 * u;
+  // seri perler: her oyuncunun perleri kendi sütununda alt alta dizilir; sütun dolarsa yanına yeni sütun açılır
+  const seriCols = k => {
+    const H = seriBox ? seriBox.h - 3.4 * u - 1.2 * u : 1e9, mh = meldH(k), gap = 0.5 * u * k, out = [], owners = [];
+    for (const m of series) if (!owners.includes(m.owner)) owners.push(m.owner);
+    for (const o of owners) {
+      let col = null;
+      for (const m of series) {
+        if (m.owner !== o) continue;
+        if (!col || col.h + gap + mh > H) { col = { ms: [], h: 0, w: 0 }; out.push(col); }
+        col.h += (col.ms.length ? gap : 0) + mh; col.ms.push(m); col.w = Math.max(col.w, meldW(m.items.length, k));
+      }
+    }
+    return out;
+  };
   const fitS = k => {
     if (!seriBox) return false;
-    const W = seriBox.w - 2.4 * u, H = seriBox.h - 3.4 * u - 1.2 * u;
-    let rows = 1, x = 0;
-    for (const m of series) { const w = meldW(m.items.length, k); if (x && x + 1.2 * u * k + w > W) { rows++; x = w; } else x += (x ? 1.2 * u * k : 0) + w; }
-    return rows * meldH(k) + (rows - 1) * u * k <= H;
+    const c = seriCols(k);
+    return c.reduce((a, x) => a + x.w, 0) + Math.max(0, c.length - 1) * 1.6 * u * k <= seriBox.w - 2.4 * u;
   };
   const fitP = k => {
     if (!pairBox) return false;
@@ -1524,7 +1536,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
   const pickLv = (fit, cur) => { for (let i = cur; i < LV.length; i++) if (fit(LV[i])) return i; return LV.length - 1; };
   if (seriBox) mz.s = pickLv(fitS, mz.s);
   if (pairBox) mz.p = pickLv(fitP, mz.p);
-  const ms = seriBox ? LV[mz.s] : 0.74, msP = pairBox ? LV[mz.p] : 0.74;
+  const ms = seriBox ? LV[mz.s] : 0.9, msP = pairBox ? LV[mz.p] : 0.9;
 
   return (
     <View style={[styles.root, { paddingTop: pad.t, paddingRight: pad.r, paddingBottom: pad.b, paddingLeft: pad.l }]}>
@@ -1567,9 +1579,13 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
           <SidePlate u={u} i={3} g={g} bet={betFx} cur={giftOf(3)} onGift={() => setGiftFor(3)} onInfo={() => setInfoFor(3)} />
         </View>
         <Mat u={u} title="SERİ PERLER" limit={kat ? String(GM.seriesNeed(P.opened ? -1 : 0)) : null} side="left" style={{ flex: 1, zIndex: 3 }}>
-          <ScrollView onLayout={e => { const { width: w, height: h } = e.nativeEvent.layout; if (!seriBox || Math.abs(seriBox.w - w) > 2 || Math.abs(seriBox.h - h) > 2) setSeriBox({ w, h }); }} style={{ marginBottom: 5.8 * u }} contentContainerStyle={[styles.melds, { padding: 1.2 * u, paddingTop: 3.4 * u, rowGap: u * ms, columnGap: 1.2 * u * ms }]}>
-            {series.length ? series.map(m => <MeldView key={m.id} u={u} m={m} ms={ms} setRef={setMeldRef} over={over === String(m.id)} fresh={isFresh(m.id)} />)
-              : <Text allowFontScaling={false} style={[styles.emptyNote, { fontSize: 2.6 * u }]}>Masada henüz açılmış seri per yok.</Text>}
+          <ScrollView onLayout={e => { const { width: w, height: h } = e.nativeEvent.layout; if (!seriBox || Math.abs(seriBox.w - w) > 2 || Math.abs(seriBox.h - h) > 2) setSeriBox({ w, h }); }} style={{ marginBottom: 5.8 * u }} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexDirection: 'row', alignItems: 'flex-start', padding: 1.2 * u, paddingTop: 3.4 * u, gap: 1.6 * u * ms }}>
+            {series.length ? seriCols(ms).map((c, ci) => (
+              <View key={ci} style={{ alignItems: 'flex-start', gap: 0.5 * u * ms }}>
+                {c.ms.map(m => <MeldView key={m.id} u={u} m={m} ms={ms} setRef={setMeldRef} over={over === String(m.id)} fresh={isFresh(m.id)} />)}
+              </View>
+            ))
+              : <Text allowFontScaling={false} style={[styles.emptyNote, { fontSize: 2.6 * u, width: seriBox ? seriBox.w - 2.4 * u : undefined }]}>Masada henüz açılmış seri per yok.</Text>}
           </ScrollView>
           <ModeStrip u={u} g={g} />
           <BigFlash u={u} msg={big && big.seri ? big : null} />
