@@ -461,6 +461,41 @@ function ElKagidi({ u, g, rec, last, onNext }) {
     </View>
   );
 }
+// Cezalarım / Ödüllerim penceresi: bu el ve önceki ellerde bana yazılanlar
+function CezaOdulPencere({ u, g, onClose }) {
+  const win = useWindowDimensions();
+  const P = g.players[0];
+  const satir = (e, k) => (
+    <View key={k} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 0.5 * u, borderBottomWidth: 1, borderBottomColor: 'rgba(255,220,160,0.12)' }}>
+      <Text allowFontScaling={false} numberOfLines={1} style={{ flex: 1, color: '#f3e2c0', fontWeight: '800', fontSize: 2.5 * u }}>{e.ad}{e.n > 1 ? '  ×' + e.n : ''}</Text>
+      <Text allowFontScaling={false} style={{ color: e.amt > 0 ? '#ff8a7a' : '#7ef0b5', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 2.7 * u }}>{e.amt > 0 ? '+' + e.amt : fmt(e.amt)}</Text>
+    </View>
+  );
+  const blok = (baslik, list, k) => {
+    const gl = ekGrupla(list), top = list.reduce((a, e) => a + e.amt, 0);
+    return (
+      <View key={k} style={{ marginBottom: 1.6 * u }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 0.4 * u }}>
+          <Text allowFontScaling={false} style={{ flex: 1, color: C.amber, fontWeight: '900', fontSize: 2.7 * u }}>{baslik}</Text>
+          {gl.length ? <Text allowFontScaling={false} style={{ color: top > 0 ? '#ff8a7a' : top < 0 ? '#7ef0b5' : '#f3e2c0', fontWeight: '900', fontSize: 2.5 * u }}>Toplam {top > 0 ? '+' + top : fmt(top)}</Text> : null}
+        </View>
+        {gl.length ? gl.map(satir) : <Text allowFontScaling={false} style={{ color: 'rgba(243,226,192,0.6)', fontSize: 2.3 * u, fontStyle: 'italic' }}>Ceza ya da ödül yok.</Text>}
+      </View>
+    );
+  };
+  const onceki = g.hands.map((h, i) => ({ i, list: (h.per && h.per[0] && h.per[0].pens) || [] })).filter(x => x.list.length).reverse();
+  return (
+    <Pressable onPress={() => {}} style={{ width: Math.min(96 * u, win.width * 0.62), maxHeight: win.height * 0.9, paddingHorizontal: 5 * u, paddingTop: 4.4 * u, paddingBottom: 3.4 * u }}>
+      <Frame9 src={DOKU.son.panel} k={7 * u} />
+      <Text allowFontScaling={false} style={{ color: '#ffd36b', fontWeight: '900', fontSize: 3.6 * u, textAlign: 'center', marginBottom: 1.6 * u, textShadowColor: 'rgba(0,0,0,0.7)', textShadowRadius: 3 }}>Cezalarım / Ödüllerim</Text>
+      <ScrollView style={{ flexGrow: 0 }} showsVerticalScrollIndicator={false}>
+        {g.phase !== 'over' || !g.hands.length ? blok('Bu el (El ' + (g.hands.length + 1) + ')', P.penLog || [], 'b') : null}
+        {onceki.map(x => blok('El ' + (x.i + 1), x.list, x.i))}
+      </ScrollView>
+      <View style={{ alignItems: 'center', marginTop: 1.2 * u }}><SonBtn u={u} pri label="Kapat" onPress={onClose} /></View>
+    </Pressable>
+  );
+}
 // Oyun Bitti penceresi parçaları
 function SonSatir({ u, ilk, children }) {
   return (
@@ -1029,6 +1064,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
   const [handEnd, setHandEnd] = useState(null);
   const handEndRef = useRef(null); handEndRef.current = handEnd;
   const [scoreOpen, setScoreOpen] = useState(false);
+  const [cezaOpen, setCezaOpen] = useState(false);
   const [setOpen, setSetOpen] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -1614,6 +1650,10 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
                 </View>
               )}
             </Pressable>
+            <Pressable onPress={() => setCezaOpen(true)} hitSlop={6} style={({ pressed }) => ({ height: 7.4 * u, marginVertical: -0.7 * u, paddingHorizontal: 1.4 * u, borderRadius: 1.6 * u, backgroundColor: pressed ? 'rgba(0,0,0,0.5)' : 'rgba(0,0,0,0.34)', borderWidth: 1, borderColor: 'rgba(255,187,51,0.6)', alignItems: 'center', justifyContent: 'center', flexShrink: 0 })}>
+              <Text allowFontScaling={false} style={{ color: '#ffe39a', fontWeight: '900', fontSize: 1.9 * u, textAlign: 'center', lineHeight: 2.3 * u }}>{'Cezalarım\nÖdüllerim'}</Text>
+              {(() => { const n = (P.penLog || []).reduce((a, e) => a + e.amt, 0); return n ? <Text allowFontScaling={false} style={{ color: n > 0 ? '#ff8a7a' : '#7ef0b5', fontWeight: '900', fontSize: 2 * u }}>{n > 0 ? '+' + n : fmt(n)}</Text> : null; })()}
+            </Pressable>
             <ClockPill u={u} who="me" style={{ alignSelf: 'center' }} />
             <View style={{ flex: 1, minWidth: 0, maxHeight: 6 * u, overflow: 'hidden', justifyContent: 'center', alignItems: statusMsg ? 'flex-start' : 'flex-end', paddingRight: midBox ? Math.max(0, rackW - (midBox.x - rackX) + 0.5 * u) : 0 }}>
               {statusMsg ? <Text allowFontScaling={false} numberOfLines={2} style={{ color: statusKind === 'task' ? '#7ef0b5' : statusKind === 'alert' ? '#ffd27a' : '#ffc0b9', fontWeight: '700', fontSize: 2.3 * u }}>{statusMsg}</Text>
@@ -1906,6 +1946,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
 
       {/* yazboz */}
       {/* yazboz: eşli oyunda takım sütunları */}
+      <Sheet visible={cezaOpen}><Pressable style={styles.modalBg} onPress={() => setCezaOpen(false)}><CezaOdulPencere u={u} g={g} onClose={() => setCezaOpen(false)} /></Pressable></Sheet>
       <Sheet visible={scoreOpen}>
         <Pressable style={styles.modalBg} onPress={() => setScoreOpen(false)}>
           <YazbozKagit u={u} g={g} cols={ycols} name={i => (i === 0 ? L.wallet().name : g.players[i].name)} onClose={() => setScoreOpen(false)} />

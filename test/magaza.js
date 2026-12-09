@@ -94,6 +94,10 @@ const STEP = (seed) => {
     }
     for (let i = 0; i < 160; i++) {
       await page.evaluate(STEP, 1000 + g * 977 + i * 13).catch(() => 'hata');
+      if (g === 1 && i === 6) {   // Cezalarım / Ödüllerim penceresi
+        const b = page.getByText(/^Cezalarım/).first();
+        if (await b.count()) { await b.click().catch(() => {}); await page.waitForTimeout(900); await shot('cezalarim'); const k = page.getByText('Kapat', { exact: true }).last(); await k.click().catch(() => {}); await page.waitForTimeout(500); }
+      }
       if (g === 0 && i === 2) {   // sıra göstergesi: botun sırası ve "SIRA SENDE"
         const T = () => page.evaluate(() => { const G = window.__R.GM.getG(); return G.phase === 'over' ? -1 : G.turn; });
         for (let w = 0; w < 40 && (await T()) === 0; w++) await page.waitForTimeout(100);
