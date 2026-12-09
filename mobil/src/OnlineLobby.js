@@ -146,7 +146,7 @@ export default function OnlineLobby({ u, ins, onBack, onStart, set }) {
           <Coin s={3.2 * u} />
           <Text allowFontScaling={false} style={{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3.2 * u }}>{me ? fmt(me.cip) : '…'}</Text>
         </View>
-        <Btn u={u} sm label="Liderlik" onPress={() => setLid(true)} />
+        <Btn u={u} sm label="Liderlik Tablosu" onPress={() => setLid(true)} />
         <Btn u={u} sm label="Günlük Hediye" onPress={gift} />
       </View>
 

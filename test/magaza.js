@@ -39,7 +39,7 @@ const STEP = (seed) => {
   await shot('lobi');
   try {   // liderlik tablosu (çevrimiçi lobi)
     await page.evaluate(() => window.__R.setScreen('online')); await page.waitForTimeout(6000);
-    const lb = page.getByText('Liderlik', { exact: true }).first();
+    const lb = page.getByText('Liderlik Tablosu', { exact: true }).first();
     if (await lb.count()) { await lb.click().catch(() => {}); await page.waitForTimeout(4000); await shot('liderlik_cip');
       const sv = page.getByText('SEVİYE', { exact: true }).first(); if (await sv.count()) { await sv.click().catch(() => {}); await page.waitForTimeout(3500); await shot('liderlik_seviye'); } }
     await page.evaluate(() => { window.__R.L.MODE.offline = false; window.__R.setScreen('lobby'); }); await page.waitForTimeout(1500);
