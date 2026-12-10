@@ -30,4 +30,4 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
           EK=""; [ "${{ inputs.fonksiyon }}" = "satin-al" ] && EK="--no-verify-jwt"
-          supabase functions deploy "${{ inputs.fonksiyon }}" --project-ref auldmowasprpkdlbnhnj --use-api $EK
+          supabase functions deploy "${{ inputs.fonksiyon }}" --project-ref auldmowasprpkdlbnhnj --use-api --yes $EK
