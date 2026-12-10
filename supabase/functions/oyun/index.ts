@@ -163,12 +163,14 @@ Deno.serve(async (req) => {
     return ok({ n });
   }
   const jwt = (req.headers.get('Authorization') || '').replace('Bearer ', '');
+  let b: any = {};
+  try { b = await req.json(); } catch { /* boş */ }
+  // hız: hamlede masa okuması kimlik doğrulamayla aynı anda başlar (koltuk kontrolü yine doğrulamadan sonra yapılır)
+  const onOku = b.a === 'hamle' && b.masa ? masaOku(+b.masa) : null;
   let uid: string | undefined;
   try { const { data } = await (db.auth as any).getClaims(jwt); uid = data?.claims?.sub; } catch { /* aşağıda tekrar */ }
   if (!uid) { const { data: au } = await db.auth.getUser(jwt); uid = au?.user?.id; }
   if (!uid) return no('Giriş yapılmamış.', 401);
-  let b: any = {};
-  try { b = await req.json(); } catch { /* boş */ }
 
   try {
     switch (b.a) {
@@ -227,7 +229,7 @@ Deno.serve(async (req) => {
       }
       case 'hamle': {
         if (!HAMLELER.has(b.ad)) return no('Geçersiz hamle.');
-        const { m, g } = await masaOku(+b.masa); if (!m || !g) return no('Masa bulunamadı.');
+        const { m, g } = await (onOku || masaOku(+b.masa)); if (!m || !g) return no('Masa bulunamadı.');
         const seat = m.koltuk.indexOf(uid); if (seat < 0) return no('Bu masada değilsin.');
         if (m.durum !== 'oynaniyor') return no('Oyun sürmüyor.');
         const v = g.durum._v;
