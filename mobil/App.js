@@ -227,6 +227,34 @@ function PtPill({ u, onPress, onClaim }) {
     </Pressable>
   );
 }
+// online süre ödülü: süreyi sunucu sayar (dakikada bir); arada telefon saniye saniye ilerletir
+function NetPtPill({ u, onPress, onDone }) {
+  const [d, setD] = useState(null), base = useRef(0);
+  const yenile = useCallback(() => { N.me().then(p => { if (p && p.oyun_sure != null) { base.current = Date.now(); setD({ sure: p.oyun_sure, got: p.pt_got || 0 }); } }); }, []);
+  const [, setT] = useState(0);
+  useEffect(() => { yenile(); const a = setInterval(yenile, 30000), b = setInterval(() => setT(t => t + 1), 1000); return () => { clearInterval(a); clearInterval(b); }; }, []);
+  if (!d) return null;
+  const gl = L.PT_GOALS[d.got];
+  if (!gl) return null;
+  const sec = Math.min(gl[0], d.sure + (Date.now() - base.current) / 1000);
+  if (d.sure >= gl[0]) return <PtAl u={u} gl={gl} onClaim={async () => {
+    const r = await N.sureOdul();
+    if (r.ok) { NET.chips = r.cip; sfx('win'); buzz(); onDone('Süre ödülü alındı: +' + L.chipFmt(r.odul) + ' çip', 'good'); } else onDone(r.msg, 'bad');
+    yenile();
+  }} />;
+  const left = Math.max(0, Math.ceil(gl[0] - sec)), pct = Math.min(100, (sec * 100) / gl[0]);
+  const h = Math.floor(left / 3600), m = Math.floor((left % 3600) / 60), sc = left % 60;
+  const lt = h ? h + ' sa ' + m + ' dk' : m + ':' + String(sc).padStart(2, '0');
+  return (
+    <Pressable onPress={onPress} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 0.6 * u, paddingHorizontal: 0.9 * u, paddingVertical: 0.35 * u, borderRadius: 1.2 * u, backgroundColor: 'rgba(0,0,0,0.35)', borderWidth: 1, borderColor: 'rgba(126,240,181,0.35)' }}>
+      <Text allowFontScaling={false} style={{ fontSize: 1.8 * u }}>⏱</Text>
+      <View style={{ width: 9 * u, height: 0.8 * u, borderRadius: 9, backgroundColor: 'rgba(255,255,255,0.15)', overflow: 'hidden' }}>
+        <View style={{ width: pct + '%', height: '100%', backgroundColor: C.good }} />
+      </View>
+      <Text allowFontScaling={false} numberOfLines={1} style={{ color: '#7ef0b5', fontWeight: '800', fontSize: 1.8 * u }}>+{L.chipShort(gl[1])} · {lt}</Text>
+    </Pressable>
+  );
+}
 // el sonu açıklamalarından sadece rakamlar: "El açamadı 202" → 202, "Yandan taşı açıldı (1×20) +20" → +20
 function numNotes(notes) {
   const parts = notes.map(n => n.replace(/\([^)]*\)/g, '').split(/\s+/).filter(w => /\d/.test(w)).join(' ')).filter(Boolean);
@@ -660,14 +688,14 @@ function SidePlate({ u, i, g, cur, onGift, onInfo, bet }) {
   const P = g.players[i], active = g.turn === i && g.phase !== 'over';
   return (
     <View style={{ flex: 1 }}>
-    {active ? <ClockPill u={u} who="bot" style={{ position: 'absolute', top: -1.3 * u, right: -u, zIndex: 4, minWidth: 6.4 * u }} /> : null}
     <BetTag u={u} fx={bet} style={{ top: -2 * u }} />
     {active ? <SiraIsik u={u} k={5.4} /> : null}
     <View style={[styles.plate, { borderRadius: 2 * u, padding: 1.4 * u, gap: 0.8 * u }]}>
       <Frame9 src={DOKU.deri} k={3 * u} />
       {active ? <TimeFill u={u} who="bot" vertical r={2 * u} /> : null}
       <Pressable onPress={onInfo} hitSlop={6} style={{ alignItems: 'center', gap: 0.8 * u, alignSelf: 'stretch' }}>
-        <Avatar u={u} i={i} name={P.name} size={6.4} />
+        {active ? <ClockPill u={u} who="bot" style={{ minWidth: 8 * u }} /> : null}
+        <Avatar u={u} i={i} name={P.name} size={active ? 5.4 : 6.4} />
         <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.nm, { fontSize: 3 * u }]}>{P.name}</Text>
         {g.cfg.team ? <Text allowFontScaling={false} style={{ color: '#ffb3a8', fontWeight: '800', fontSize: 1.9 * u, marginTop: -0.6 * u, letterSpacing: 0.15 * u }}>RAKİP</Text> : null}
       </Pressable>
@@ -1602,6 +1630,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
               <Text allowFontScaling={false} style={{ color: GOLD, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2.6 * u }}>{L.chipFmt(table.net ? (NET.chips || 0) : L.wallet().chips)}</Text>
             </View>
           ) : null}
+          {table.net ? <NetPtPill u={u} onPress={() => setPtOpen(true)} onDone={(m, k) => toast(m, k)} /> : null}
           {!L.MODE.offline && !table.net && !table.egitim ? <PtPill u={u} onPress={() => setPtOpen(true)} onClaim={() => { const n = L.ptClaim(); if (n) { sfx('win'); buzz(); toast('Süre ödülü alındı: +' + L.chipFmt(n) + ' çip', 'good'); } }} /> : null}
         </View>
         <TopPlate u={u} g={g} bet={betFx} cur={giftOf(2)} onGift={() => setGiftFor(2)} onInfo={() => setInfoFor(2)} />

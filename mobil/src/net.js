@@ -116,6 +116,15 @@ export function listen(masa, onView, onHead) {
 }
 
 // liderlik tablosu: tur 'cip' ya da 'xp'; ilk 50 + benim satırım
+// online süre ödülü: sunucu oyun süresini sayar, ödülü sunucu verir
+export async function sureOdul() {
+  try {
+    const tok = await token();
+    const r = await fetch(SB_URL + '/rest/v1/rpc/sure_odul_al', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: '{}' });
+    const j = await r.json().catch(() => null);
+    return j && j.ok ? j : { ok: false, msg: (j && j.msg) || 'Ödül alınamadı.' };
+  } catch (e) { return { ok: false, msg: 'Sunucuya bağlanılamadı.' }; }
+}
 export async function liderlik(tur) {
   try {
     const tok = await token();
