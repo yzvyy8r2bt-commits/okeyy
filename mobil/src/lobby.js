@@ -12,7 +12,7 @@ export const SALONS = [
   { id: 'kral', name: 'Krallar', sub: 'Kahvenin sahipleri', min: 1000000, max: 25000000, step: 1000000, hands: [1, 2, 4, 8], hue: ['#a0182e', '#3d0610'] },
   { id: 'vip', name: 'VİPler', sub: 'Seçkinler', min: 25000000, max: 250000000, step: 25000000, hands: [1, 2, 4, 8, 12], hue: ['#2a2a2a', '#000000'] },
 ];
-export const START_CHIPS = 50000, ENTRY_MULT = 1, TABLE_FEE = 0.07;
+export const START_CHIPS = 25000, ENTRY_MULT = 1, TABLE_FEE = 0.07;
 export const DAILY_STREAK = [10000, 15000, 20000, 25000, 30000, 35000, 50000];
 export const BOT_NAMES = ['Ahmet', 'Mehmet', 'Ayşe', 'Fatma', 'Hasan', 'Hüseyin', 'Zeynep', 'Emine', 'Mustafa', 'Ali', 'Hatice', 'Osman', 'Yusuf', 'Elif', 'İbrahim', 'Murat', 'Serkan', 'Gül', 'Kemal', 'Sevim', 'Cemil', 'Nuri', 'Recep', 'Dilek', 'Erol', 'Tülay', 'Bayram', 'Şükrü'];
 export const MODE_CHIPS = [

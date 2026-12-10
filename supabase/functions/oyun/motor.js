@@ -1771,7 +1771,7 @@ const SALONS = [
   { id: 'kral', name: 'Krallar', min: 1000000, max: 25000000, step: 1000000, hands: [1, 2, 4, 8] },
   { id: 'vip', name: 'VİPler', min: 25000000, max: 250000000, step: 25000000, hands: [1, 2, 4, 8, 12] },
 ];
-const START_CHIPS = 50000, TABLE_FEE = 0.07;
+const START_CHIPS = 25000, TABLE_FEE = 0.07;
 const DAILY_STREAK = [10000, 15000, 20000, 25000, 30000, 35000, 50000];
 const TURN_SEC = 45, HAND_GAP_SEC = 10;
 // 1. ortadakinden (2.'nin iadesi düşüldükten sonra) kalanı alır, 2. bahsini geri alır, kazanandan %7 masa ücreti
