@@ -3,14 +3,14 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { DEV_NAME } from './media';
 
 export const SALONS = [
-  { id: 'caylak', name: 'Çaylaklar', sub: 'Yeni başlayanlar', min: 500, max: 2500, step: 500, hands: [1], maxIn: 60000, hue: ['#1f8f86', '#0b3d3a'] },
-  { id: 'cayci', name: 'Çaycılar', sub: 'Çay ocağının dostları', min: 2500, max: 10000, step: 2500, hands: [1, 2], maxIn: 100000, hue: ['#1f7a3c', '#0d3b1c'] },
-  { id: 'kahveci', name: 'Müdavimler', sub: 'Mahallenin müdavimleri', min: 10000, max: 25000, step: 5000, hands: [1, 2], maxIn: 250000, hue: ['#8a4b22', '#3b1c09'] },
-  { id: 'usta', name: 'Ustalar', sub: 'Masanın ağır topları', min: 25000, max: 75000, step: 5000, hands: [1, 2, 4], maxIn: 750000, hue: ['#3c47b8', '#161b55'] },
-  { id: 'pro', name: 'Profesyoneller', sub: 'İşin erbabı', min: 75000, max: 250000, step: 25000, hands: [1, 2, 4], maxIn: 2500000, hue: ['#7a2fb0', '#2c0d45'] },
+  { id: 'caylak', name: 'Çaylaklar', sub: 'Yeni başlayanlar', min: 1000, max: 10000, step: 1000, hands: [1], maxIn: 100000, hue: ['#1f8f86', '#0b3d3a'] },
+  { id: 'cayci', name: 'Çaycılar', sub: 'Çay ocağının dostları', min: 5000, max: 25000, step: 2500, hands: [1], maxIn: 250000, hue: ['#1f7a3c', '#0d3b1c'] },
+  { id: 'kahveci', name: 'Müdavimler', sub: 'Mahallenin müdavimleri', min: 15000, max: 50000, step: 5000, hands: [1], maxIn: 500000, hue: ['#8a4b22', '#3b1c09'] },
+  { id: 'usta', name: 'Ustalar', sub: 'Masanın ağır topları', min: 50000, max: 150000, step: 10000, hands: [1, 2], maxIn: 1500000, hue: ['#3c47b8', '#161b55'] },
+  { id: 'pro', name: 'Profesyoneller', sub: 'İşin erbabı', min: 100000, max: 250000, step: 25000, hands: [1, 2, 4], maxIn: 2500000, hue: ['#7a2fb0', '#2c0d45'] },
   { id: 'efsane', name: 'Efsaneler', sub: 'Sadece büyükler', min: 250000, max: 1000000, step: 50000, hands: [1, 2, 4, 8], maxIn: 10000000, hue: ['#b8860b', '#4a2d00'] },
-  { id: 'kral', name: 'Krallar', sub: 'Kahvenin sahipleri', min: 1000000, max: 5000000, step: 500000, hands: [1, 2, 4, 8], maxIn: 50000000, hue: ['#a0182e', '#3d0610'] },
-  { id: 'vip', name: 'VİPler', sub: 'Seçkinler', min: 5000000, max: 100000000, step: 5000000, hands: [1, 2, 4, 8, 12], hue: ['#2a2a2a', '#000000'] },
+  { id: 'kral', name: 'Krallar', sub: 'Kahvenin sahipleri', min: 1000000, max: 25000000, step: 1000000, hands: [1, 2, 4, 8], maxIn: 250000000, hue: ['#a0182e', '#3d0610'] },
+  { id: 'vip', name: 'VİPler', sub: 'Seçkinler', min: 25000000, max: 250000000, step: 25000000, hands: [1, 2, 4, 8, 12], hue: ['#2a2a2a', '#000000'] },
 ];
 export const START_CHIPS = 50000, ENTRY_MULT = 1, TABLE_FEE = 0.07;
 export const DAILY_STREAK = [10000, 15000, 20000, 25000, 30000, 35000, 50000];

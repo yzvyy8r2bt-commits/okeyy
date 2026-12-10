@@ -340,7 +340,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
                 </View> : null}
                 <View pointerEvents="none" style={{ position: 'absolute', left: '6.5%', right: '6.5%', top: '54%', bottom: '6.5%', borderRadius: chh * 0.07, backgroundColor: 'rgba(0,0,0,0.55)', paddingHorizontal: chh * 0.04, justifyContent: 'center' }}>
                   <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[{ textAlign: 'center', color: '#fff', fontFamily: NUM_FONT, fontWeight: '900', fontSize: chh * 0.09 }, golge]}>{s.name}</Text>
-                  {[[['Bahis', L.chipShort(s.min) + ' – ' + L.chipShort(s.max)], ['El', s.hands.join('-')]], [['Min giriş', L.chipShort(L.salonEntry(s))], ['Maks', s.maxIn ? L.chipShort(s.maxIn) : 'Sınırsız']]].map((sat, r) => (
+                  {[[['Bahis', L.chipShort(s.min) + (s.maxIn ? ' – ' + L.chipShort(s.max) : ' ve üstü')], ['El', s.hands.join('-')]], [['Min giriş', L.chipShort(L.salonEntry(s))], ['Maks', s.maxIn ? L.chipShort(s.maxIn) : 'Sınırsız']]].map((sat, r) => (
                     <View key={r} style={{ flexDirection: r ? 'row' : 'column', justifyContent: 'space-between' }}>
                       {sat.map(([k, v], c) => (
                         <Text key={k} allowFontScaling={false} numberOfLines={1} style={[{ flexShrink: 1, textAlign: c && r ? 'right' : 'left', fontSize: chh * 0.07, fontWeight: '800', color: '#ffe9b8' }, golge]}>
