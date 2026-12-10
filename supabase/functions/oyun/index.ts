@@ -60,9 +60,19 @@ async function kaydet(m: any, eskiSurum: number, state: any, G: any, ev: Olay[],
   if (error || !up || !up.length) return false;   // başka bir istek önce davrandı
   const views = [0, 1, 2, 3].map(k => ({ koltuk: k, oyuncu: m.koltuk[k], gorunum: M.viewFor(G, k) }));
   const head = { olaylar, olay_no: no, son_tarih: dl, ...extra };
-  const w = db.rpc('gorunum_yaz', { p_masa: m.id, p_surum: surum, p_views: views, p_head: head }).then(() => {});
+  // görünümler yazılır yazılmaz masadakilere kısa bir "yeni sürüm" haberi gider (sadece sürüm ve herkese açık başlık;
+  // eller gizli kalır, her oyuncu kendi görünümünü kendisi okur). Veritabanı değişiklik bildiriminden çok daha hızlı.
+  const w = db.rpc('gorunum_yaz', { p_masa: m.id, p_surum: surum, p_views: views, p_head: head })
+    .then(() => haberVer(m.id, { surum, head: { ...head, durum: extra.durum || m.durum } }))
+    .catch(() => {});
   if (typeof EdgeRuntime !== 'undefined' && EdgeRuntime.waitUntil) EdgeRuntime.waitUntil(w); else await w;
   return true;
+}
+async function haberVer(masa: number, payload: unknown) {
+  try {
+    await fetch(URL + '/realtime/v1/api/broadcast', { method: 'POST', headers: { apikey: SERVICE, Authorization: 'Bearer ' + SERVICE, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: [{ topic: 'masa-' + masa, event: 'surum', payload }] }) });
+  } catch { /* haber gitmezse veritabanı bildirimi ve yoklama yedekte */ }
 }
 function sonTarih(G: any) {
   if (!G || G.finished) return null;

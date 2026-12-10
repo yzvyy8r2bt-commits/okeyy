@@ -35,6 +35,7 @@ function dinle(u, masa) {
   };
   ws.onmessage = m => {
     let o; try { o = JSON.parse(m.data); } catch { return; }
+    if (o.event === 'broadcast' && o.payload && o.payload.event === 'surum') { u.hizli = u.hizli || []; u.hizli.push({ t: now(), surum: (o.payload.payload || {}).surum }); return; }
     if (o.event !== 'postgres_changes' || !o.payload || !o.payload.data) return;
     const rec = o.payload.data.record; if (rec && rec.oyuncu === u.uid) u.gelen.push({ t: now(), surum: rec.surum });
   };
@@ -75,7 +76,8 @@ function dinle(u, masa) {
     if (!r.ok || !r.r.ok) { hata++; console.log('atamadı', r.msg || r.r.msg); continue; }
     // diğer oyuncuların telefonuna canlı bağlantıyla ne kadar sürede ulaştı
     await sleep(1500);
-    for (const u of U) if (u !== sira) { const e = u.gelen.find(x => x.surum >= r.surum); if (e) kaydet('canli_baglanti_diger_oyuncuya', e.t - t0); else kaydet('canli_baglanti_ulasmadi', 1); }
+    for (const u of U) if (u !== sira) { const e = u.gelen.find(x => x.surum >= r.surum); if (e) kaydet('canli_baglanti_diger_oyuncuya', e.t - t0); else kaydet('canli_baglanti_ulasmadi', 1);
+      const hz = (u.hizli || []).find(x => x.surum >= r.surum); if (hz) kaydet('hizli_haber_diger_oyuncuya', hz.t - t0); else kaydet('hizli_haber_ulasmadi', 1); }
     tur++;
   }
   for (const u of U) { clearInterval(u.hb); try { u.ws.close(); } catch { /* */ } }

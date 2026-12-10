@@ -77,7 +77,7 @@ export function eventFor(e, seat) {
 
 // ---------- canlı bağlantı (Supabase Realtime): masadaki her değişiklik anında telefona gelir ----------
 // Kendi görünümün (masa_gorunum) ve masa başlığı (masalar: süre, duyurular, sonuç) dinlenir.
-export function listen(masa, onView, onHead) {
+export function listen(masa, onView, onHead, onFast) {
   let ws = null, dead = false, hb = null, ref = 1, retry = null, joined = false;
   const send = o => { try { ws && ws.readyState === 1 && ws.send(JSON.stringify(o)); } catch { /* kapandı */ } };
   const open = async () => {
@@ -99,6 +99,7 @@ export function listen(masa, onView, onHead) {
     ws.onmessage = (m) => {
       let o; try { o = JSON.parse(m.data); } catch { return; }
       if (o.event === 'phx_reply' && o.payload && o.payload.status === 'ok' && String(o.topic).startsWith('realtime:masa-')) joined = true;
+      if (o.event === 'broadcast' && o.payload && o.payload.event === 'surum') { if (onFast) onFast(o.payload.payload || {}); return; }
       if (o.event !== 'postgres_changes' || !o.payload || !o.payload.data) return;
       const d = o.payload.data, rec = d.record;
       if (!rec) return;

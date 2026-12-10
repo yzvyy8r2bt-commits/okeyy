@@ -1289,7 +1289,15 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
       if (h.durum === 'bitti' && h.sonuc && !NET.result) { NET.result = h.sonuc; if (!handEndRef.current || NET.wantSettle) showNetSettle(h.sonuc); }
     };
     GM.H.gift = (d) => { if (d && d.to === NET.seat && d.from !== NET.seat) { const gg = G(); const nm = gg ? gg.players[(d.from - NET.seat + 4) % 4].name : ''; toast(nm + ' sana ' + d.ad + ' gönderdi', 'alert'); } };
-    const stop = N.listen(NET.masa, takeView, takeHead);
+    // sunucudan hızlı haber: yeni sürüm var → başlığı hemen işle, kendi görünümünü hemen oku
+    const takeFast = async (d) => {
+      if (dead || !d) return;
+      if (d.head) takeHead(d.head);
+      if (!d.surum || d.surum <= NET.surum || NET.busy) return;
+      const v = await N.myView(NET.masa);
+      if (v) takeView(v);
+    };
+    const stop = N.listen(NET.masa, takeView, takeHead, takeFast);
     // canlı bağlantı açıkken yoklama seyrek (6 sn), koptuysa sık (2 sn): sunucuya gereksiz istek gitmesin
     let pn = 0;
     poll(); const id = setInterval(() => { pn++; if (!stop.canli || !stop.canli() || pn % 3 === 0) poll(); }, 2000);
