@@ -1,12 +1,12 @@
 // Sunucudaki çip kuralları (telefondaki mobil/src/lobby.js ile aynı değerler — biri değişirse öbürü de değişmeli)
 const SALONS = [
-  { id: 'caylak', name: 'Çaylaklar', min: 1000, max: 10000, step: 1000, hands: [1], maxIn: 50000 },
-  { id: 'cayci', name: 'Çaycılar', min: 5000, max: 25000, step: 2500, hands: [1], maxIn: 125000 },
-  { id: 'kahveci', name: 'Müdavimler', min: 15000, max: 50000, step: 5000, hands: [1], maxIn: 250000 },
-  { id: 'usta', name: 'Ustalar', min: 50000, max: 150000, step: 10000, hands: [1, 2], maxIn: 750000 },
-  { id: 'pro', name: 'Profesyoneller', min: 100000, max: 250000, step: 25000, hands: [1, 2, 4], maxIn: 1250000 },
+  { id: 'caylak', name: 'Çaylaklar', min: 1000, max: 10000, step: 1000, hands: [1], maxIn: 25000 },
+  { id: 'cayci', name: 'Çaycılar', min: 5000, max: 25000, step: 2500, hands: [1], maxIn: 62500 },
+  { id: 'kahveci', name: 'Müdavimler', min: 15000, max: 50000, step: 5000, hands: [1], maxIn: 125000 },
+  { id: 'usta', name: 'Ustalar', min: 50000, max: 150000, step: 10000, hands: [1, 2], maxIn: 375000 },
+  { id: 'pro', name: 'Profesyoneller', min: 100000, max: 250000, step: 25000, hands: [1, 2, 4], maxIn: 625000 },
   { id: 'efsane', name: 'Efsaneler', min: 250000, max: 1000000, step: 50000, hands: [1, 2, 4, 8], maxIn: 5000000 },
-  { id: 'kral', name: 'Krallar', min: 1000000, max: 25000000, step: 1000000, hands: [1, 2, 4, 8], maxIn: 125000000 },
+  { id: 'kral', name: 'Krallar', min: 1000000, max: 25000000, step: 1000000, hands: [1, 2, 4, 8] },
   { id: 'vip', name: 'VİPler', min: 25000000, max: 250000000, step: 25000000, hands: [1, 2, 4, 8, 12] },
 ];
 const START_CHIPS = 50000, TABLE_FEE = 0.07;
