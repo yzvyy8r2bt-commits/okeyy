@@ -28,7 +28,7 @@ function Satir({ u, r, tur }) {
           ? <Image source={DOKU.lid.madalya[r.sira - 1]} resizeMode="contain" style={{ width: 5.6 * u, height: 6.4 * u, marginVertical: -0.6 * u }} />
           : <Text allowFontScaling={false} style={[{ color: '#f3e2c0', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 2.8 * u }, gold]}>{r.sira}</Text>}
       </View>
-      <Text allowFontScaling={false} numberOfLines={1} style={[{ flex: 1, color: r.ben ? '#fff6d8' : '#f3e2c0', fontWeight: '900', fontSize: 2.7 * u }, gold]}>
+      <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={[{ flex: 1, color: r.ben ? '#fff6d8' : '#f3e2c0', fontWeight: '900', fontSize: 2.7 * u }, gold]}>
         {r.ad}{r.ben ? '  (Sen)' : ''}
       </Text>
       {r.sira === 1 ? <Image source={DOKU.lid.tac} resizeMode="contain" style={{ width: 5 * u, height: 3.4 * u }} /> : null}

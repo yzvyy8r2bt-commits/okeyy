@@ -175,8 +175,8 @@ export default function OnlineLobby({ u, ins, onBack, onStart, set }) {
                 <Text allowFontScaling={false} style={{ color: C.ink, fontWeight: '800', fontSize: 2.4 * u }}>{full}/4</Text>
               </View>
               <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 1.9 * u, marginTop: 0.4 * u }}>{tags(t.ayar).join(' · ')}</Text>
-              <Text allowFontScaling={false} numberOfLines={2} style={{ color: '#7ef0b5', fontSize: 1.7 * u, marginTop: 0.3 * u }}>{PENS.filter(([k]) => t.ayar.pen && t.ayar.pen[k] !== false).map(([, n]) => n).join(' · ') || 'Cezasız'}</Text>
-              <Text allowFontScaling={false} numberOfLines={1} style={{ color: C.ink, fontSize: 2 * u, marginTop: 0.5 * u }}>{t.isim.filter(Boolean).join(', ')}</Text>
+              <Text allowFontScaling={false} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: '#7ef0b5', fontSize: 1.7 * u, marginTop: 0.3 * u }}>{PENS.filter(([k]) => t.ayar.pen && t.ayar.pen[k] !== false).map(([, n]) => n).join(' · ') || 'Cezasız'}</Text>
+              <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={{ color: C.ink, fontSize: 2 * u, marginTop: 0.5 * u }}>{t.isim.filter(Boolean).join(', ')}</Text>
               <Btn u={u} sm pri label={seated === t.id ? 'Buradasın' : 'Otur'} disabled={!!seated || full >= 4} onPress={() => sit(t)} style={{ marginTop: 0.8 * u }} />
             </View>
           );
@@ -205,7 +205,7 @@ export default function OnlineLobby({ u, ins, onBack, onStart, set }) {
                     <View style={{ width: 7 * u, height: 7 * u, borderRadius: 3.5 * u, backgroundColor: n ? '#f29a32' : 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: n ? '#ffd27a' : 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' }}>
                       <Text allowFontScaling={false} style={{ color: n ? '#2d1800' : C.muted, fontWeight: '900', fontSize: 3.2 * u }}>{n ? n[0] : '?'}</Text>
                     </View>
-                    <Text allowFontScaling={false} numberOfLines={1} style={{ color: n ? C.ink : C.muted, fontSize: 2 * u, marginTop: 0.6 * u }}>{n || 'Boş'}</Text>
+                    <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={{ color: n ? C.ink : C.muted, fontSize: 2 * u, marginTop: 0.6 * u }}>{n || 'Boş'}</Text>
                   </View>
                 );
               })}

@@ -203,7 +203,7 @@ function PtAl({ u, gl, onClaim }) {
     <Animated.View style={{ transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] }) }] }}>
       <Pressable onPress={onClaim} hitSlop={8} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 0.6 * u, paddingHorizontal: 1.4 * u, paddingVertical: 0.5 * u, borderRadius: 1.4 * u, backgroundColor: pressed ? '#d98a00' : '#ffb320', borderWidth: 1.5, borderColor: '#fff0b0' })}>
         <Coin s={2.4 * u} />
-        <Text allowFontScaling={false} numberOfLines={1} style={{ color: '#3a1d00', fontWeight: '900', fontSize: 2.2 * u }}>Süre Ödülünü Al · +{L.chipShort(gl[1])}</Text>
+        <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={{ color: '#3a1d00', fontWeight: '900', fontSize: 2.2 * u }}>Süre Ödülünü Al · +{L.chipShort(gl[1])}</Text>
       </Pressable>
     </Animated.View>
   );
@@ -223,7 +223,7 @@ function PtPill({ u, onPress, onClaim }) {
       <View style={{ width: 9 * u, height: 0.8 * u, borderRadius: 9, backgroundColor: 'rgba(255,255,255,0.15)', overflow: 'hidden' }}>
         <View style={{ width: pct + '%', height: '100%', backgroundColor: C.good }} />
       </View>
-      <Text allowFontScaling={false} numberOfLines={1} style={{ color: '#7ef0b5', fontWeight: '800', fontSize: 1.8 * u }}>+{L.chipShort(gl[1])} · {lt}</Text>
+      <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={{ color: '#7ef0b5', fontWeight: '800', fontSize: 1.8 * u }}>+{L.chipShort(gl[1])} · {lt}</Text>
     </Pressable>
   );
 }
@@ -251,7 +251,7 @@ function NetPtPill({ u, onPress, onDone }) {
       <View style={{ width: 9 * u, height: 0.8 * u, borderRadius: 9, backgroundColor: 'rgba(255,255,255,0.15)', overflow: 'hidden' }}>
         <View style={{ width: pct + '%', height: '100%', backgroundColor: C.good }} />
       </View>
-      <Text allowFontScaling={false} numberOfLines={1} style={{ color: '#7ef0b5', fontWeight: '800', fontSize: 1.8 * u }}>+{L.chipShort(gl[1])} · {lt}</Text>
+      <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={{ color: '#7ef0b5', fontWeight: '800', fontSize: 1.8 * u }}>+{L.chipShort(gl[1])} · {lt}</Text>
     </Pressable>
   );
 }
@@ -281,7 +281,7 @@ function ChatBubble({ u, text, style }) {
   return (
     <View pointerEvents="none" style={[{ position: 'absolute', zIndex: 40, maxWidth: 34 * u, paddingHorizontal: 1.6 * u, paddingVertical: 0.9 * u, borderRadius: 1.8 * u,
       backgroundColor: '#fff', shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: u, shadowOffset: { width: 0, height: 0.4 * u }, elevation: 10 }, style]}>
-      <Text allowFontScaling={false} numberOfLines={3} style={{ color: '#1b1030', fontWeight: '800', fontSize: 2.5 * u }}>{text}</Text>
+      <Text allowFontScaling={false} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: '#1b1030', fontWeight: '800', fontSize: 2.5 * u }}>{text}</Text>
     </View>
   );
 }
@@ -519,7 +519,7 @@ function CezaOdulPencere({ u, g, onClose }) {
   const P = g.players[0];
   const satir = (e, k) => (
     <View key={k} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 0.5 * u, borderBottomWidth: 1, borderBottomColor: 'rgba(255,220,160,0.12)' }}>
-      <Text allowFontScaling={false} numberOfLines={1} style={{ flex: 1, color: '#f3e2c0', fontWeight: '800', fontSize: 2.5 * u }}>{e.ad}{e.n > 1 ? '  ×' + e.n : ''}</Text>
+      <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={{ flex: 1, color: '#f3e2c0', fontWeight: '800', fontSize: 2.5 * u }}>{e.ad}{e.n > 1 ? '  ×' + e.n : ''}</Text>
       <Text allowFontScaling={false} style={{ color: e.amt > 0 ? '#ff8a7a' : '#7ef0b5', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 2.7 * u }}>{e.amt > 0 ? '+' + e.amt : fmt(e.amt)}</Text>
     </View>
   );
@@ -630,8 +630,8 @@ function ActBtn({ u, label, sub, pri, disabled, onPress, arrow }) {
       flex: 1, minHeight: (sub ? 8.4 : 7) * u, maxHeight: (sub ? 11 : 9.4) * u, alignSelf: 'stretch', marginLeft: -1 * u, marginRight: -1 * u, alignItems: 'center', justifyContent: 'center', paddingLeft: arrow ? 5 * u : 2.2 * u, paddingRight: 2.2 * u,
       opacity: disabled ? (pri ? 0.85 : 0.5) : pressed ? 0.85 : 1, transform: [{ translateY: pressed ? 1 : 0 }] })}>
       <Skin src={src} cr={pri ? 0.5 : arrow ? 0.8 : 0.55} />
-      <Text allowFontScaling={false} numberOfLines={2} style={{ color: ink, fontWeight: '900', fontSize: (iki ? 2.7 : 3.8) * u, lineHeight: (iki ? 3.05 : 4.2) * u, textAlign: 'center', textShadowColor: pri ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.6)', textShadowRadius: 2, textShadowOffset: { width: 0, height: 1 } }}>{label}</Text>
-      {sub ? <Text allowFontScaling={false} numberOfLines={1} style={{ color: ink, fontWeight: '900', fontSize: 2.7 * u, opacity: 0.9 }}>{sub}</Text> : null}
+      <Text allowFontScaling={false} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: ink, fontWeight: '900', fontSize: (iki ? 2.7 : 3.8) * u, lineHeight: (iki ? 3.05 : 4.2) * u, textAlign: 'center', textShadowColor: pri ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.6)', textShadowRadius: 2, textShadowOffset: { width: 0, height: 1 } }}>{label}</Text>
+      {sub ? <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={{ color: ink, fontWeight: '900', fontSize: 2.7 * u, opacity: 0.9 }}>{sub}</Text> : null}
     </Pressable>
   );
 }
@@ -717,7 +717,7 @@ function TopPlate({ u, g, cur, onGift, onInfo, bet }) {
       <BetTag u={u} fx={bet} style={{ top: 1.6 * u }} />
       <Pressable onPress={onInfo} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 1.4 * u, flexShrink: 1 }}>
         <Avatar u={u} i={2} name={P.name} size={7.6} />
-        <Text allowFontScaling={false} numberOfLines={1} style={[styles.nm, { fontSize: 3.8 * u, flexShrink: 1 }]}>{P.name}{g.cfg.team ? ' · Eşin' : ''}</Text>
+        <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={[styles.nm, { fontSize: 3.8 * u, flexShrink: 1 }]}>{P.name}{g.cfg.team ? ' · Eşin' : ''}</Text>
       </Pressable>
       <View style={{ flexDirection: 'row', gap: 0.5 * u }}>{stateChips(u, P)}</View>
       {active ? <ClockPill u={u} who="bot" /> : null}
@@ -1000,7 +1000,7 @@ function SigYazi({ t, max, w, style }) {
   return (
     <View>
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: 2000, opacity: 0, flexDirection: 'row' }}><Text allowFontScaling={false} onLayout={e => setNw(e.nativeEvent.layout.width)} style={[style, { fontSize: max }]}>{t}</Text></View>
-      <Text allowFontScaling={false} numberOfLines={1} ellipsizeMode="clip" style={[style, { fontSize: fs }]}>{t}</Text>
+      <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} ellipsizeMode="clip" style={[style, { fontSize: fs }]}>{t}</Text>
     </View>
   );
 }
@@ -1741,7 +1741,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
               <Skin src={DOKU.bilgi} />
               {g.turn === 0 && g.phase !== 'over' ? <TimeFill u={u} who="me" r={3 * u} /> : null}
               <Avatar u={u} i={0} name={P.name} size={4.8} />
-              <Text allowFontScaling={false} numberOfLines={1} style={[styles.nm, { fontSize: 2.4 * u, flexShrink: 1 }]}>{table.net ? P.name : L.wallet().name}</Text>
+              <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={[styles.nm, { fontSize: 2.4 * u, flexShrink: 1 }]}>{table.net ? P.name : L.wallet().name}</Text>
               {stateChips(u, P)}
             </Pressable>
             </View>
@@ -1759,7 +1759,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
             </Pressable>
             <ClockPill u={u} who="me" style={{ alignSelf: 'center' }} />
             <View style={{ flex: 1, minWidth: 0, maxHeight: 6 * u, overflow: 'hidden', justifyContent: 'center', alignItems: statusMsg ? 'flex-start' : 'flex-end', paddingRight: midBox ? Math.max(0, rackW - (midBox.x - rackX) + 0.5 * u) : 0 }}>
-              {statusMsg ? <Text allowFontScaling={false} numberOfLines={2} style={{ color: statusKind === 'task' ? '#7ef0b5' : statusKind === 'alert' ? '#ffd27a' : '#ffc0b9', fontWeight: '700', fontSize: 2.3 * u }}>{statusMsg}</Text>
+              {statusMsg ? <Text allowFontScaling={false} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: statusKind === 'task' ? '#7ef0b5' : statusKind === 'alert' ? '#ffd27a' : '#ffc0b9', fontWeight: '700', fontSize: 2.3 * u }}>{statusMsg}</Text>
                 : null}
             </View>
             <View style={{ flexDirection: 'row', gap: 0.7 * u, alignItems: 'center' }}>
@@ -1895,7 +1895,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1.6 * u }}>
                   <Avatar u={u} i={0} name={nm} size={9} />
                   <View style={{ flex: 1 }}>
-                    <Text allowFontScaling={false} numberOfLines={1} style={{ color: C.ink, fontWeight: '900', fontSize: 4.2 * u }}>{nm}</Text>
+                    <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={{ color: C.ink, fontWeight: '900', fontSize: 4.2 * u }}>{nm}</Text>
                     {!table.net ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: u, marginTop: 0.4 * u }}>
                       <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.6 * u }}>Seviye {lv.lv}</Text>
                       <View style={{ flex: 1, maxWidth: 24 * u, height: 1.2 * u, borderRadius: u, backgroundColor: 'rgba(255,255,255,0.12)', overflow: 'hidden' }}><View style={{ width: Math.round(lv.rest * 100 / lv.need) + '%', height: '100%', backgroundColor: C.amber }} /></View>
@@ -1928,7 +1928,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1.6 * u }}>
                   <Avatar u={u} i={i} name={P.name} size={9} />
                   <View style={{ flex: 1 }}>
-                    <Text allowFontScaling={false} numberOfLines={1} style={{ color: C.ink, fontWeight: '900', fontSize: 4.2 * u }}>{P.name}</Text>
+                    <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={{ color: C.ink, fontWeight: '900', fontSize: 4.2 * u }}>{P.name}</Text>
                     <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.6 * u }}>Seviye {lv}{g.cfg.team ? (i === 2 ? ' · Eşin' : ' · Rakip') : ''}{fr ? ' · Arkadaşın' : ''}</Text>
                   </View>
                 </View>

@@ -43,11 +43,11 @@ export default function TileFace({ tile, w, h, fs, mark, glow, gb, blank, hw }) 
               // Android: iki haneli sayının her rakamı ayrı yazılır, yazı tipi geniş olsa da alt satıra kaymaz
               <View style={{ flexDirection: 'row', justifyContent: 'center', width: w * 1.1, marginHorizontal: -w * 0.05 }}>
                 {String(tile.n).split('').map((d, k) => (
-                  <Text key={k} allowFontScaling={false} numberOfLines={1} style={[styles.num, { fontSize: nf, marginTop: -nf * DIGIT_TOP, marginBottom: -nf * DIGIT_BOT, color, marginHorizontal: -nf * 0.04 }]}>{d}</Text>
+                  <Text key={k} allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={[styles.num, { fontSize: nf, marginTop: -nf * DIGIT_TOP, marginBottom: -nf * DIGIT_BOT, color, marginHorizontal: -nf * 0.04 }]}>{d}</Text>
                 ))}
               </View>
             ) : (
-              <Text allowFontScaling={false} numberOfLines={1} style={[styles.num, { fontSize: nf, marginTop: -nf * DIGIT_TOP, marginBottom: -nf * DIGIT_BOT, color }]}>{tile.n}</Text>
+              <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={[styles.num, { fontSize: nf, marginTop: -nf * DIGIT_TOP, marginBottom: -nf * DIGIT_BOT, color }]}>{tile.n}</Text>
             )}
             <View style={{
               width: fs * 0.3, height: fs * 0.3, borderRadius: fs, marginTop: fs * 0.12,
