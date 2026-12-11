@@ -8,6 +8,7 @@ import { FEATURES } from './config';
 import { DOKU, GOREV, AMCA } from './media';
 const SN = require('./senaryo');
 import * as ST from './store';
+import Liderlik from './Liderlik';
 
 const GOLD = '#ffe39a';
 const pfB = u => ({ color: C.ink, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2.8 * u });
@@ -186,6 +187,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   const [msg, setMsg] = useState(null);
   const [gift, setGift] = useState(false);
   const [ptOpen, setPtOpen] = useState(false);
+  const [lid, setLid] = useState(false);
   const go = (t, cfg) => onStart(t, cfg);
   // çip mağazası
   const [shop, setShop] = useState(false);
@@ -298,19 +300,11 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
           </View>
         ) : <>
         {FEATURES.ads ? <Btn u={u} wood sm label={adBtn.label} disabled={adBtn.dis} onPress={() => setAdOpen(true)} style={{ paddingHorizontal: 1.4 * u }} /> : null}
-        {L.ptReady() && ptG ? (
-          <Pressable onPress={() => { const n = L.ptClaim(); if (n) { say('Süre ödülü alındı: +' + L.chipFmt(n) + ' çip'); re(); } }} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 0.8 * u, minHeight: 6.6 * u, paddingHorizontal: 1.6 * u, borderRadius: 1.6 * u, backgroundColor: pressed ? '#d98a00' : '#ffb320', borderWidth: 1.5, borderColor: '#fff0b0' })}>
-            <Image source={DOKU.ik.kronometre} resizeMode="contain" style={{ width: 4 * u, height: 4 * u }} />
-            <Text allowFontScaling={false} style={{ color: '#3a1d00', fontWeight: '900', fontSize: 2.4 * u }}>Süre Ödülünü Al{'\n'}+{L.chipShort(ptG[1])}</Text>
-          </Pressable>
-        ) : null}
-        {L.ptReady() && ptG ? null : <Pressable onPress={() => setPtOpen(true)} style={({ pressed }) => [styles.ptBtn, { minHeight: 6.6 * u, borderRadius: 1.6 * u, paddingHorizontal: 1.2 * u, gap: 0.8 * u }, pressed && { opacity: 0.85 }]}>
-          <Image source={DOKU.ik.kronometre} resizeMode="contain" style={{ width: 4.2 * u, height: 4.2 * u }} />
-          <View style={{ gap: 0.5 * u }}>
-            <Text allowFontScaling={false} style={{ color: '#fff3dc', fontWeight: '900', fontSize: 2.3 * u }}>{ptG ? L.ptLabel(ptG[0]) + ' → +' + L.chipShort(ptG[1]) : 'Hepsi alındı'}</Text>
-            <View style={{ height: 0.9 * u, borderRadius: 9, backgroundColor: 'rgba(255,255,255,0.15)', overflow: 'hidden' }}><View style={{ width: ptPct + '%', height: '100%', backgroundColor: C.good }} /></View>
-          </View>
-        </Pressable>}
+        {/* süre ödülü masada (sol üst); lobide yerine liderlik tablosu */}
+        <Pressable onPress={() => setLid(true)} style={({ pressed }) => [styles.ptBtn, { minHeight: 6.6 * u, borderRadius: 1.6 * u, paddingHorizontal: 1.6 * u, gap: 0.8 * u }, pressed && { opacity: 0.85 }]}>
+          <Text allowFontScaling={false} style={{ fontSize: 3.2 * u }}>🏆</Text>
+          <Text allowFontScaling={false} style={{ color: '#fff3dc', fontWeight: '900', fontSize: 2.4 * u }}>Liderlik Tablosu</Text>
+        </Pressable>
         <Pressable disabled={!ST.magazaVar()} onPress={() => setShop(true)} style={({ pressed }) => [styles.chips, { borderRadius: 3 * u, paddingVertical: u, paddingLeft: 1.6 * u, paddingRight: ST.magazaVar() ? 0.8 * u : 1.6 * u }, pressed && { opacity: 0.85 }]}>
           <Coin s={3 * u} />
           <Text allowFontScaling={false} style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3 * u, color: GOLD }}>{L.chipFmt(w.chips)}</Text>
@@ -759,6 +753,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       </Dlg>
 
       {/* oyun süresi ödülleri */}
+      <Liderlik u={u} visible={lid} onClose={() => setLid(false)} />
       <Dlg u={u} visible={ptOpen} wide>
         <Text allowFontScaling={false} style={{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 5 * u, letterSpacing: 0.2 * u }}>OYUN SÜRESİ ÖDÜLLERİ</Text>
         <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.2 * u, marginTop: 0.4 * u }}>Toplam oyun süren: <Text style={{ color: C.amber, fontWeight: '800' }}>{L.ptFmt(pt.sec)}</Text>. Süre sadece masada oyun oynarken işler; oyun bitince durur, yeni oyunda kaldığı yerden devam eder. Son ödülden sonra hepsi en baştan yeniden başlar.{(pt.round || 1) > 1 ? ' (' + pt.round + '. tur)' : ''}</Text>
