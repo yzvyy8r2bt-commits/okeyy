@@ -53,7 +53,104 @@ function rekorBekle(kind, val) {
   const sonCare = g.deck.length <= 14 || g.players.some((p, k) => k !== 0 && p.opened);   // deste bitiyor ya da başkası açtı
   return !sonCare;
 }
+// ---- okeyi zor alınacak yere koyma ----
+// Bir taşın (renk, sayı) masada/atılanlarda/elimde kaç kopyası görünüyor (oyunda her taştan 2 tane var)
+function gorunen(c, n) {
+  const g = G(); let k = 0;
+  const say = t => { if (t && !t.wild && !t.gost && t.c === c && t.n === n) k++; };
+  for (const m of g.table) for (const it of m.items) say(it.t);
+  for (const p of g.players) for (const t of (p.discards || [])) say(t);
+  for (const t of me().slots) say(t);
+  return k;
+}
+// okey bu (renk, sayı) yerine konursa rakibin alma riski: iki kopya da görünüyorsa 0
+const tekRisk = (c, n) => { const v = gorunen(c, n); return v >= 2 ? 0 : v === 1 ? 0.5 : 1; };
+// bir grup (ıstakadaki sırasıyla) içindeki okeylerin riski
+function grupRisk(tiles) {
+  const a = E.analyzeMeld(tiles); if (!a) return 9;
+  let r = 0;
+  a.items.forEach(it => {
+    if (!it.t.wild) return;
+    if (a.type === 'set') r += (a.items.length === 3 && a.items.filter(x => x.t.wild).length === 1) ? 0.05 : tekRisk(it.c, a.items[0].n);
+    else r += tekRisk(it.c, it.n);
+  });
+  return r;
+}
+function grupDeger(groups) { let v = 0; for (const g of groups) { const a = E.analyzeMeld(g); if (!a) return -1; v += a.value; } return v; }
+// okeyleri farklı yerlere koyan açılış seçenekleri: her okeyi sırayla 52 taşın her birinin yerine koyup
+// en iyi diziliş aranır (okeyin gireceği her yer — var olan perler bozulup yeniden kurulsa bile — denenir)
+function okeyliSecenekler(hand) {
+  const W = hand.filter(t => t.wild); if (!W.length || W.length > 2) return [];
+  const yuzler = []; for (let c = 0; c < 4; c++) for (let n = 1; n <= 13; n++) yuzler.push([c, n]);
+  const out = [], gor = new Set();
+  const dene = (sahte) => {   // sahte: Map(sahteTaş -> okey)
+    const tiles = hand.map(t => { for (const [p, w] of sahte) if (w === t) return p; return t; });
+    const plan = E.bestSeries(tiles);
+    const geri = t => sahte.has(t) ? sahte.get(t) : t;
+    const groups = plan.melds.map(m => m.items.map(i => geri(i.t)));
+    const left = plan.leftover.map(geri);
+    const key = groups.map(g => g.map(t => t.id).join(',')).sort().join('|');
+    if (gor.has(key)) return; gor.add(key);
+    const v = grupDeger(groups); if (v < 0) return;
+    // okeyli 3'lü kütün eksik rengi zaten elimdeyse o taş sonra pere işlenir, küt 4'lü olur ve okey kolay alınır
+    let ek = 0;
+    for (const g of groups) {
+      const a = E.analyzeMeld(g);
+      if (!a || a.type !== 'set' || a.items.length !== 3 || !g.some(t => t.wild)) continue;
+      const renk = g.filter(t => !t.wild).map(t => t.c);
+      if (left.some(t => !t.wild && t.n === a.items[0].n && !renk.includes(t.c))) ek += 0.95;
+    }
+    out.push({ groups, left, deger: v, risk: groups.reduce((r, g) => r + grupRisk(g), 0) + ek + 0.3 * left.filter(t => t.wild).length });
+  };
+  dene(new Map());   // okeyler serbest (motorun kendi seçimi)
+  for (const [c, n] of yuzler) {
+    const p1 = { id: -501, c, n, wild: false, fake: false };
+    if (W.length === 1) { dene(new Map([[p1, W[0]]])); continue; }
+    dene(new Map([[p1, W[0]]]));   // ikinci okey serbest
+    for (const [c2, n2] of yuzler) dene(new Map([[p1, W[0]], [{ id: -502, c: c2, n: n2, wild: false, fake: false }, W[1]]]));
+  }
+  return out;
+}
+// okeyli açılışı en az riskli yerleşimle yapmaya çalış. Rekor kovalıyorsa ya da el bitiyorsa en yüksek sayı yeterli.
+function okeyliAc(plan) {
+  const P = me(), hand = P.slots.filter(Boolean);
+  if (!hand.some(t => t.wild)) return false;
+  const pen = (G().cfg && G().cfg.pen) || {};
+  const sec = okeyliSecenekler(hand);
+  if (!sec.length) return false;
+  const enIyi = sec.reduce((a, b) => (b.deger > a.deger ? b : a));
+  if (pen.rekor !== false && enIyi.deger >= 151) return false;   // rekor: en yüksek açılış
+  if (enIyi.left.length <= 1) return false;                         // el bitiyor: okeyin yeri önemsiz
+  const uygun = sec.filter(x => x.deger >= 101).sort((a, b) => (a.risk - b.risk) || (b.deger - a.deger));
+  for (const s of uygun.slice(0, 400)) {
+    const before = GM.exportState();
+    const slots = E.arrangeSlots(s.groups.concat(s.left.length ? [E.sortTiles(s.left)] : []));
+    if (!slots || slots.length !== P.slots.length) { continue; }
+    me().slots = slots;
+    const r0 = raf(), r = GM.hOpen('seri', true);
+    // ıstakaya sığdırırken gruplar birleşip okey başka yere geçmiş olabilir: masadaki gerçek riski kontrol et
+    const gercek = () => G().table.filter(m => m.owner === 0 && m.kind === 'series' && m.items.some(i => i.t.wild)).reduce((a, m) => a + grupRisk(m.items.map(i => i.t)), 0);
+    if (r && r.ok !== false && me().opened && !me().pend && gercek() <= s.risk + 0.01) {
+      if (rekorBekle('seri', me().openVal)) { GM.importState(before); GM.setMe(0); return false; }
+      console.log('okeyli açılış: değer ' + s.deger + ' (en yüksek ' + enIyi.deger + '), risk ' + s.risk.toFixed(2));
+      plan.push({ name: 'hOpen', args: ['seri', true], raf: r0 }); return true;
+    }
+    GM.importState(before); GM.setMe(0);
+  }
+  return false;
+}
+// açtıktan sonra yeni per indirirken: okey varsa en az riskli yerleşimle diz (el bitiyorsa en çok taş indiren)
+function okeyliDiz() {
+  const P = me(), hand = P.slots.filter(Boolean);
+  const sec = hand.some(t => t.wild) ? okeyliSecenekler(hand) : [];
+  if (!sec.length) { GM.hArrange('seri'); return; }
+  const bitir = sec.filter(x => x.left.length <= 1);
+  const s = bitir.length ? bitir.sort((a, b) => b.deger - a.deger)[0] : sec.sort((a, b) => (a.risk - b.risk) || (a.left.length - b.left.length) || (b.deger - a.deger))[0];
+  const slots = E.arrangeSlots(s.groups.concat(s.left.length ? [E.sortTiles(s.left)] : []));
+  if (slots && slots.length === P.slots.length) P.slots = slots; else GM.hArrange('seri');
+}
 function tryOpen(plan) {
+  if (okeyliAc(plan)) return true;
   for (const kind of ['seri', 'cift']) {
     const before = GM.exportState();
     GM.hArrange(kind);
@@ -95,7 +192,7 @@ function tryLay(plan) {
   for (let k = 0; k < 4; k++) {
     let any = false;
     if (P.openKind === 'cift' || GM.canPairLay(P)) { GM.hArrange('cift'); any = tryStep(plan, 'hProcessPairs') || any; }
-    if (P.openKind === 'seri') { GM.hArrange('seri'); any = tryStep(plan, 'hLay') || any; }
+    if (P.openKind === 'seri') { okeyliDiz(); any = tryStep(plan, 'hLay') || any; }
     any = tryStep(plan, 'hProcessAll') || any;
     if (!any) break;
   }
