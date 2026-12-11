@@ -499,9 +499,12 @@ function scoreHand(players, winner, opts) {
   return players.map((p, i) => {
     const notes = []; let base = 0;
     if (!draw && opts.team && i === (winner + 2) % 4) {
+      // eşi bitirince bu oyuncunun cezaları da silinir (sadece ödülleri, ör. rekor, kalır)
       const pn = ['Eşi bitirdi 0']; let pp = 0;
-      for (const x of (p.penLog || [])) { pp += x.amt; pn.push(x.label + ' +' + x.amt); }
-      return { base: 0, pen: pp, total: pp, notes: pn, pens: (p.penLog || []).map(e => ({ label: e.label, amt: e.amt })) };
+      const odul = (p.penLog || []).filter(x => x.amt < 0);
+      if ((p.penLog || []).some(x => x.amt > 0)) pn.push('Cezaları silindi');
+      for (const x of odul) { pp += x.amt; pn.push(x.label + ' −' + (-x.amt)); }
+      return { base: 0, pen: pp, total: pp, notes: pn, pens: odul.map(e => ({ label: e.label, amt: e.amt })) };
     }
     if (!draw && i === winner) {
       const wm = mult * (opts.cift ? 2 : 1);

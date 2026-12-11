@@ -192,8 +192,6 @@ function noteUse(P, tile) {
 function openCharge(P, tiles, kind, gate, pairs) {
   gate = gate || 'yanAc';
   if (!P.sideTile || P.sideUsed || !tiles.includes(P.sideTile) || !penOn(gate)) return;
-  // yandan alınan taş göstergeyle çift yapıldıysa ceza yok
-  if (pairs && pairs.some(p => p.includes(P.sideTile) && p.some(x => x !== P.sideTile && x.gost))) return;
   const V = G.players[(P.i + 3) % 4], t = P.sideTile;
   const mul = kind === 'cift' ? 20 : 10;
   let amt = t.n * mul;
@@ -210,10 +208,13 @@ function openCharge(P, tiles, kind, gate, pairs) {
   H.sfx('penalty');
 }
 // Elde (rakip eli dahil) taşın bir çiftte yer alabileceği çiftleri kur
+// yandan alınan (bu tur kullanılmamış) taş göstergeyle çift yapılamaz
+const GOST_YAN_MSG = 'Yandan aldığın taşı göstergeyle çift yapamazsın.';
+function gostYan(P, pr) { return !!(P && P.sideTile && !P.sideUsed && pr.includes(P.sideTile) && pr.some(x => x !== P.sideTile && x.gost && !x.wild)); }
 function pairsWith(hand, tile) {
   const rest = hand.filter(x => x !== tile);
   let partner = null;
-  if (!pj(tile)) partner = rest.find(x => !pj(x) && x.c === tile.c && x.n === tile.n) || rest.find(x => x.gost) || rest.find(x => x.wild);
+  if (!pj(tile)) partner = rest.find(x => !pj(x) && x.c === tile.c && x.n === tile.n) || rest.find(x => x.wild);   // yandan alınan taş göstergeyle çift olmaz
   else partner = rest.find(x => !pj(x)) || rest.find(x => pj(x));
   if (!partner) return null;
   const rem = rest.filter(x => x !== partner);
@@ -224,7 +225,8 @@ function canUseSide(P, tile) {
   const cur = handOf(P), hand = cur.includes(tile) ? cur : cur.concat([tile]);
   if (!P.opened) {
     const bs = bestSeries(hand, tile);
-    if (bs.usesMust && bs.value >= seriesNeed(P.i)) return true;
+    const laidS = bs.melds.reduce((a, m) => a + m.items.length, 0);
+    if (bs.usesMust && (bs.value >= seriesNeed(P.i) || (bs.melds.length && hand.length - laidS === 1))) return true;
     const pw = pairsWith(hand, tile);
     return !!(pw && pw.length >= pairsNeed(P.i));
   }
@@ -333,6 +335,7 @@ function openSeries(i, melds) {
 }
 function openPairs(i, pairs) {
   const P = G.players[i];
+  pairs = pairs.filter(pr => !gostYan(P, pr));
   openCharge(P, pairs.reduce((a, p) => a.concat(p), []), 'cift', undefined, pairs);
   for (const pr of pairs) {
     for (const t of pr) { removeFromHand(P, t); noteUse(P, t); }
@@ -343,11 +346,12 @@ function openPairs(i, pairs) {
   if (pairs.length > G.maxPairs) { G.maxPairs = pairs.length; G.maxPairsBy = P.name; }
   awardRecord(P, 'cift', pairs.length);
   logEv(i, 'Çift açtı: ' + pairs.length + ' çift');
+  if (hepsiCift()) voidHand();
   return pairs.length;
 }
 function addPairs(i, pairs) {
   const P = G.players[i];
-  pairs = pairs.filter(pr => !yasakGrup(P, pr));
+  pairs = pairs.filter(pr => !yasakGrup(P, pr) && !gostYan(P, pr));
   if (!pairs.length) return;
   openCharge(P, pairs.reduce((a, p) => a.concat(p), []), P.openKind === 'cift' ? 'cift' : 'seri', 'herTas', pairs);
   for (const pr of pairs) {
@@ -464,6 +468,22 @@ function finishHand(winner, info) {
   H.render();
   H.handEnd(rec, G.hands.length >= G.cfg.hands);
 }
+// Herkes çift açtıysa kimse bitemez (çift açan seriye işlemeden bitemez): el sayılmaz, yeniden dağıtılır
+function hepsiCift() { return G.players.every(p => p.opened && p.openKind === 'cift'); }
+function voidHand() {
+  if (G.phase === 'over') return;
+  G.phase = 'over';
+  const per = G.players.map(() => ({ base: 0, pen: 0, total: 0, notes: ['El sayılmadı'], pens: [] }));
+  const rec = {
+    no: G.hands.length + 1, kind: 'void', winner: null, mult: 1, tags: ['Herkes çift açtı: el yeniden oynanır'], draw: true, void: true, per,
+    title: 'Herkes çift açtı, el sayılmadı', penalties: G.players.map(() => 0), opened: G.players.map(p => !!p.opened)
+  };
+  H.banner('EL SAYILMADI', 'Herkes çift açtı · el yeniden dağıtılıyor', 'info');
+  logEv(-1, 'Herkes çift açtı: el sayılmadı, yeniden oynanacak.');
+  H.sfx('draw');
+  H.render();
+  H.handEnd(rec, false);
+}
 function endHandDraw() {
   if (G.phase === 'over') return;
   G.phase = 'over';
@@ -516,10 +536,11 @@ function hDraw(src) {
 function openPlanInfo(prefer, strict) {
   const P = G.players[ME];
   const an = rackAnalysis(P.slots);
+  an.pairs = an.pairs.filter(pr => !gostYan(P, pr));
   const needS = seriesNeed(ME), needP = pairsNeed(ME);
-  // Katlamalıda: tek taş kalacak şekilde (işlek yapmadan) eli bitirebiliyorsan rakibin sayısı aranmaz, 101 yeter
+  // Tek seferde bütün taşlarını açıp (işleme yapmadan) bitirebiliyorsan sayı tutmasa bile açabilirsin (elinde bitiş taşı kalmalı)
   const laid = an.melds.reduce((a, m) => a + m.items.length, 0);
-  const finishOpen = G.cfg.mode === 'katlamali' && an.melds.length > 0 && an.points >= 101 && handOf(P).length - laid === 1;
+  const finishOpen = an.melds.length > 0 && handOf(P).length - laid === 1;
   const sOK = (an.points >= needS && an.melds.length > 0) || finishOpen;
   const pOK = an.pairs.length >= needP;
   let kind = null;
@@ -558,7 +579,7 @@ function hOpen(prefer, strict) {
     pd.val += cur; bumpClock();
     if (handOf(P).length === 0) { restoreSnap(P, snap0); P.pend = pend0; H.render(); return fail(LAST_MSG); }
     const need = want === 'cift' ? pairsNeed(ME) : seriesNeed(ME);
-    const finishOpen = want === 'seri' && G.cfg.mode === 'katlamali' && pd.val >= 101 && handOf(P).length === 1;
+    const finishOpen = want === 'seri' && handOf(P).length === 1;
     if (pd.val >= need || finishOpen) {
       // açılış tamam
       P.opened = true; P.openKind = want; P.openVal = pd.val; P.openedThisTurn = true; H.ev('open', { i: ME, kind: want, val: pd.val });
@@ -577,6 +598,7 @@ function hOpen(prefer, strict) {
       logEv(ME, (want === 'seri' ? 'El açtı: ' + pd.val + ' puan' : 'Çift açtı: ' + pd.val + ' çift'));
       P.openSnap = pd.snap; P.pend = null;
       H.sfx('open'); H.render();
+      if (want === 'cift' && hepsiCift()) voidHand();
       return { ok: true, msg: want === 'seri' ? 'Elini açtın: ' + P.openVal + ' puan.' : 'Çift açtın: ' + P.openVal + ' çift.', kind: want };
     }
     H.sfx('open'); H.render();
@@ -795,6 +817,7 @@ function hProcessPairs(tileIds) {
     if (!pairs.length) return fail('İşlenecek çift yok. Istakada yan yana iki aynı taş dizmelisin.');
   }
   if (pairs.some(pr => yasakGrup(P, pr))) return fail(YASAK_MSG);
+  if (pairs.some(pr => gostYan(P, pr))) return fail(GOST_YAN_MSG);
   let note = '';
   if (P.openKind !== 'cift') {
     // seri açan, masada çift açan varken istediği kadar çift indirebilir (yandan alınan taşın çifti önce)
@@ -973,7 +996,7 @@ function botTryOpen(P) {
   const side = P.sideTile && !P.sideUsed ? P.sideTile : null;
   const plan = bestSeries(P.hand, side || undefined);
   const laidB = plan.melds.reduce((a, m) => a + m.items.length, 0);
-  const finishOpen = G.cfg.mode === 'katlamali' && plan.value >= 101 && P.hand.length - laidB === 1;
+  const finishOpen = plan.melds.length > 0 && P.hand.length - laidB === 1;
   if (plan.melds.length && (plan.value >= seriesNeed(P.i) || finishOpen) && (!side || plan.usesMust) && !plan.melds.some(m => m.items.some(x => x.t.fromPair))) {
     if (side) forceTileIn(plan, side);
     openSeries(P.i, plan.melds); return 'seri';

@@ -34,10 +34,10 @@ async function bekleBot() { for (let k = 0; k < 20 && !GM.getG().dur && GM.getG(
     }
     if (k === 4) {
       const r = GM.announceGost(0); ok(r.ok, 'gösterge söylendi'); ok(ben().penLog.some(e => e.k === 'gost' && e.amt === -40), 'gösterge −40'); ok(adim(0, G), 'adım tamam');
-      const r2 = GM.hDraw('side'); ok(r2.ok, 'yandan alındı'); const y = slotOf(t => t.c === 3 && t.n === 12); GM.hMove(y, 13);
+      const r2 = GM.hDraw('side'); ok(r2.ok, 'yandan alındı'); const y = slotOf(t => t === ben().sideTile); if (y !== 13) GM.hMove(y, 13);
       ok(E.rackAnalysis(ben().slots).pairs.length >= 5, '5 çift (' + E.rackAnalysis(ben().slots).pairs.length + ')'); ok(adim(1, G), 'adım 2 tamam');
       const r3 = GM.hOpen('cift', true); ok(r3.ok !== false && ben().opened && ben().openKind === 'cift', 'çift açıldı ' + (r3.msg || ''));
-      ok(!G.players[3].penLog.some(e => e.k === 'side'), 'Ali\'ye ceza yok');
+      ok(G.players[3].penLog.some(e => e.k === 'side' && e.amt === 240), 'Ali\'ye 12×20 = 240 ceza');
     }
     if (k === 5 && false) { const r = GM.hOpen('seri', true); ok(r.ok !== false && ben().opened, 'yardımlı açtı (' + ben().openVal + ')'); }
     if (k === 6 && false) {
