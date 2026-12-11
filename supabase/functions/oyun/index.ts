@@ -176,7 +176,10 @@ Deno.serve(async (req) => {
     switch (b.a) {
       case 'giris': {
         let p = await oyuncu(uid);
-        if (!p) { await db.from('oyuncular').insert({ id: uid, ad: guestName(), cip: M.START_CHIPS }); p = await oyuncu(uid); }
+        if (!p) {
+          // misafir adı rastgele; nadiren başkasınınkiyle çakışırsa yenisini dene (isimler tekil)
+          for (let k = 0; k < 6 && !p; k++) { await db.from('oyuncular').insert({ id: uid, ad: guestName(), cip: M.START_CHIPS }); p = await oyuncu(uid); }
+        }
         const { data: mas } = await db.from('masalar').select('id,durum').contains('koltuk', [uid]).in('durum', ['bekliyor', 'oynaniyor']).limit(1);
         return ok({ oyuncu: p, masa: mas && mas[0] ? mas[0].id : null });
       }

@@ -585,11 +585,15 @@ function Chip({ u, kind, children }) {
   const col = kind === 'ok' ? '#92f0c6' : kind === 'gold' ? C.amber : kind === 'bad' ? '#ffaaa2' : C.ink;
   return <Text allowFontScaling={false} style={{ fontSize: 2.1 * u, fontWeight: '700', color: col, backgroundColor: bg, borderRadius: 99, overflow: 'hidden', paddingHorizontal: 1.1 * u, paddingVertical: 0.3 * u }}>{children}</Text>;
 }
-function Avatar({ u, i, name, size }) {
+// masadakilerin profil fotoğrafları (0: ben); online masada sunucudan gelir
+const FOTO = { list: [null, null, null, null] };
+function Avatar({ u, i, name, size, foto }) {
   const s = size * u;
+  const f = foto !== undefined ? foto : FOTO.list[i];
   return (
-    <View style={{ width: s, height: s, borderRadius: s, backgroundColor: AV[i], borderWidth: 0.45 * u, borderColor: 'rgba(255,255,255,0.85)', alignItems: 'center', justifyContent: 'center' }}>
-      <Text allowFontScaling={false} style={{ color: '#fff', fontFamily: NUM_FONT, fontWeight: '800', fontSize: s * 0.62 }}>{(name || '?')[0].toUpperCase()}</Text>
+    <View style={{ width: s, height: s, borderRadius: s, backgroundColor: AV[i], borderWidth: 0.45 * u, borderColor: 'rgba(255,255,255,0.85)', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+      {f ? <Image source={{ uri: f }} style={{ width: s, height: s }} />
+        : <Text allowFontScaling={false} style={{ color: '#fff', fontFamily: NUM_FONT, fontWeight: '800', fontSize: s * 0.62 }}>{(name || '?')[0].toUpperCase()}</Text>}
     </View>
   );
 }
@@ -1092,6 +1096,23 @@ function Rehber({ u, ins, g, onDers, onLeave }) {
   );
 }
 function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
+  // profil fotoğrafları: kendi fotoğrafım her masada; online masada diğerlerininki sunucudan
+  const [, setFotoT] = useState(0);
+  useEffect(() => {
+    FOTO.list = [L.wallet().foto || null, null, null, null];
+    if (!table || !table.net) return;
+    let dead = false;
+    const al = async () => {
+      if (!NET.masa) return;
+      const r = await N.read('masalar?select=koltuk&id=eq.' + NET.masa);
+      const k = r && r[0] && r[0].koltuk; if (!k || dead) return;
+      const f = await N.fotolar(k); if (dead) return;
+      FOTO.list = [0, 1, 2, 3].map(j => j === 0 ? (L.wallet().foto || null) : (f[k[(j + (NET.seat || 0)) % 4]] || null));
+      setFotoT(t => t + 1);
+    };
+    al(); const id = setInterval(al, 30000);
+    return () => { dead = true; clearInterval(id); };
+  }, []);
   const ins = useSafeAreaInsets();
   const win = useWindowDimensions();
   const [, setTick] = useState(0);

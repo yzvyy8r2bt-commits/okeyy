@@ -9,16 +9,19 @@ import { DOKU, GOREV, AMCA } from './media';
 const SN = require('./senaryo');
 import * as ST from './store';
 import Liderlik from './Liderlik';
+import * as N from './net';
+import { fotoSec } from './foto';
 
 const GOLD = '#ffe39a';
 const pfB = u => ({ color: C.ink, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2.8 * u });
 const cLbl = u => ({ color: C.muted, fontWeight: '800', fontSize: 2.2 * u, letterSpacing: 0.15 * u, marginBottom: 0.6 * u });
 
-function Av({ u, name, size, sm }) {
+function Av({ u, name, size, sm, foto }) {
   const s = size * u;
   return (
-    <View style={{ width: s, height: s, borderRadius: s, backgroundColor: sm ? '#e0a03a' : '#f7a624', alignItems: 'center', justifyContent: 'center', borderWidth: 0.4 * u, borderColor: 'rgba(255,255,255,0.12)' }}>
-      <Text allowFontScaling={false} style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: s * 0.5, color: C.amberInk }}>{(name || '?')[0].toLocaleUpperCase('tr-TR')}</Text>
+    <View style={{ width: s, height: s, borderRadius: s, backgroundColor: sm ? '#e0a03a' : '#f7a624', alignItems: 'center', justifyContent: 'center', borderWidth: 0.4 * u, borderColor: 'rgba(255,255,255,0.12)', overflow: 'hidden' }}>
+      {foto ? <Image source={{ uri: foto }} style={{ width: s, height: s }} />
+        : <Text allowFontScaling={false} style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: s * 0.5, color: C.amberInk }}>{(name || '?')[0].toLocaleUpperCase('tr-TR')}</Text>}
     </View>
   );
 }
@@ -193,7 +196,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   const [shop, setShop] = useState(false);
   const [fiyat, setFiyat] = useState({});
   const [alim, setAlim] = useState(null);   // satın alınan paket (bekleniyor)
-  useEffect(() => ST.sonucDinle(r => { setAlim(null); re(); if (r && !r.iptal && r.msg) say(r.msg, !r.ok); }), []);
+  useEffect(() => ST.sonucDinle(r => { setAlim(null); if (r && r.isim) w.isimHak = (w.isimHak || 0) + 1; re(); if (r && !r.iptal && r.msg) say(r.msg, !r.ok); }), []);
   useEffect(() => { ST.magazaBaslat().catch(() => {}); }, []);   // yarım kalmış satın almaları tamamla
   useEffect(() => { if (shop) ST.fiyatlariAl().then(f => setFiyat({ ...f })).catch(() => {}); }, [shop]);
   const buy = async (pk) => { setAlim(pk.id); const r = await ST.satinAl(pk.id); if (!r.ok) { setAlim(null); say(r.msg, true); } };
@@ -204,6 +207,39 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   const [logoutAsk, setLogoutAsk] = useState(false);
   const [tcat, setTcat] = useState('oyun');
   const [rename, setRename] = useState(null);
+  const [isimHata, setIsimHata] = useState('');
+  const [isimBek, setIsimBek] = useState(false);
+  const [fotoYuk, setFotoYuk] = useState(false);
+  // tek isim: online hesabın adı ve fotoğrafı her yerde kullanılır
+  useEffect(() => {
+    if (L.MODE.offline) return;
+    N.login().then(r => {
+      const p = r && r.ok !== false && r.oyuncu; if (!p) return;
+      let degisti = false;
+      if (p.ad && p.ad !== w.name) { w.name = p.ad; degisti = true; }
+      if ((p.foto || null) !== (w.foto || null)) { w.foto = p.foto || null; degisti = true; }
+      if (p.isim_hakki !== undefined && p.isim_hakki !== w.isimHak) { w.isimHak = p.isim_hakki; degisti = true; }
+      if (degisti) { L.saveWallet(); re(); }
+    }).catch(() => {});
+  }, []);
+  const isimKaydet = async () => {
+    const n = (rename || '').trim();
+    if (!n) return;
+    setIsimBek(true);
+    const r = await N.isimDegistir(n);
+    setIsimBek(false);
+    if (r.hak !== undefined) w.isimHak = r.hak;
+    if (r.ok) { w.name = r.ad; L.saveWallet(); setRename(null); setIsimHata(''); say('İsmin değişti: ' + r.ad); re(); }
+    else { setIsimHata(r.msg || 'İsim değiştirilemedi.'); L.saveWallet(); re(); }
+  };
+  const fotoDegis = async () => {
+    if (fotoYuk) return;
+    setFotoYuk(true);
+    const r = await fotoSec();
+    setFotoYuk(false);
+    if (r.ok) { w.foto = r.foto; L.saveWallet(); say('Profil fotoğrafın güncellendi'); re(); }
+    else if (!r.iptal) say(r.msg || 'Fotoğraf yüklenemedi.', true);
+  };
   const [create, setCreate] = useState(null);     // { bet, mode, team, hands, hard, pen }
   const [wait, setWait] = useState(null);         // { t, cfg, left }
   const [pg, setPg] = useState(0);                // salonda görünen masa sırası (tek büyük masa)
@@ -284,7 +320,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
             <View style={{ width: 8 * u, height: 0.9 * u, borderRadius: 9, backgroundColor: 'rgba(0,0,0,0.45)', overflow: 'hidden' }}><View style={{ width: Math.round(100 * lv.rest / lv.need) + '%', height: '100%', backgroundColor: C.amber }} /></View>
           </View>
         </View>
-        <View style={{ position: 'absolute', left: 0, borderRadius: 9 * u, borderWidth: 0.4 * u, borderColor: '#ffd36b' }}><Av u={u} name={w.name} size={8.6} /></View>
+        <View style={{ position: 'absolute', left: 0, borderRadius: 9 * u, borderWidth: 0.4 * u, borderColor: '#ffd36b' }}><Av u={u} name={w.name} size={8.6} foto={w.foto} /></View>
       </Pressable>
       <Pressable onLongPress={() => onOnline && onOnline()} delayLongPress={2000}>
       <Image source={DOKU.logo} resizeMode="contain" style={{ width: 38 * u, height: 10.6 * u, marginVertical: -1.3 * u }} />
@@ -600,12 +636,16 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
           <View style={[styles.modal, { width: '76%', maxHeight: '96%', borderRadius: 2.4 * u, padding: 2.4 * u }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
             <View style={{ flexDirection: 'row', gap: 2 * u }}>
               <View style={[styles.pfCard, { flex: 1.6, borderRadius: 2 * u, padding: 1.6 * u, gap: 2 * u }]}>
-                <View style={{ width: 16 * u, height: 16 * u, borderRadius: 2 * u, backgroundColor: '#f7a624', alignItems: 'center', justifyContent: 'center' }}>
-                  <Text allowFontScaling={false} style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: 9 * u, color: C.amberInk }}>{w.name[0].toLocaleUpperCase('tr-TR')}</Text>
-                </View>
+                <Pressable onPress={fotoDegis} style={({ pressed }) => [{ width: 16 * u, height: 16 * u, borderRadius: 2 * u, backgroundColor: '#f7a624', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }, pressed && { opacity: 0.8 }]}>
+                  {w.foto ? <Image source={{ uri: w.foto }} style={{ width: 16 * u, height: 16 * u }} />
+                    : <Text allowFontScaling={false} style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: 9 * u, color: C.amberInk }}>{w.name[0].toLocaleUpperCase('tr-TR')}</Text>}
+                  <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0, paddingVertical: 0.3 * u, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center' }}>
+                    <Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '800', fontSize: 1.6 * u }}>{fotoYuk ? 'Yükleniyor…' : '📷 Fotoğraf'}</Text>
+                  </View>
+                </Pressable>
                 <View style={{ flex: 1, gap: 0.6 * u }}>
                   {[
-                    ['İSİM', <><Text allowFontScaling={false} style={pfB(u)}>{w.name}</Text><Text allowFontScaling={false} style={{ marginLeft: 'auto', color: C.muted, fontSize: 1.7 * u }}>Misafir</Text></>],
+                    ['İSİM', <Pressable onPress={() => setRename(w.name)} style={{ flex: 1, flexDirection: 'row', alignItems: 'center' }}><Text allowFontScaling={false} style={pfB(u)}>{w.name}</Text><Text allowFontScaling={false} style={{ marginLeft: 'auto', color: C.amber, fontWeight: '800', fontSize: 1.8 * u }}>✏️ Değiştir</Text></Pressable>],
                     ['ÇİP', <><Coin s={2.6 * u} /><Text allowFontScaling={false} style={pfB(u)}>{L.chipFmt(w.chips)}</Text></>],
                     ['SEVİYE', <><Text allowFontScaling={false} style={[pfB(u), { marginRight: u }]}>{lv.lv}</Text>
                       <View style={{ flex: 1, height: 1.2 * u, borderRadius: u, backgroundColor: 'rgba(255,255,255,0.12)', overflow: 'hidden' }}><View style={{ width: Math.round(lv.rest * 100 / lv.need) + '%', height: '100%', backgroundColor: C.amber }} /></View>
@@ -746,6 +786,17 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
                 </View>
               </Pressable>
             ))}
+            {/* isim değiştirme kartı */}
+            <Pressable disabled={!!alim} onPress={() => buy(ST.ISIM_KARTI)} style={({ pressed }) => [{ width: 24 * u, alignItems: 'center', paddingTop: 1.6 * u, paddingBottom: 1.4 * u }, pressed && { transform: [{ scale: 0.96 }] }, alim && alim !== ST.ISIM_KARTI.id && { opacity: 0.5 }]}>
+              <Frame9 src={DOKU.kart} k={2.6 * u} />
+              <Text allowFontScaling={false} style={{ fontSize: 7 * u, marginTop: 0.6 * u }}>🪪</Text>
+              <Text allowFontScaling={false} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: GOLD, fontFamily: NUM_FONT, fontWeight: '900', fontSize: 2.6 * u, marginTop: 0.4 * u, textAlign: 'center' }}>İsim Değiştirme{'\n'}Kartı</Text>
+              <Text allowFontScaling={false} style={{ color: '#f3dcb0', fontSize: 1.8 * u, marginTop: -0.2 * u }}>+1 isim hakkı</Text>
+              <View style={{ marginTop: 0.8 * u, height: 5 * u, minWidth: 17 * u, paddingHorizontal: 2 * u, alignItems: 'center', justifyContent: 'center' }}>
+                <Skin src={DOKU.btn.tur} />
+                <Text allowFontScaling={false} style={{ color: '#3a1d00', fontWeight: '900', fontSize: 2.6 * u }}>{alim === ST.ISIM_KARTI.id ? 'Bekleniyor…' : (fiyat[ST.ISIM_KARTI.id] || ST.ISIM_KARTI.fiyat)}</Text>
+              </View>
+            </Pressable>
           </View>
         </ScrollView>
         <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 1.7 * u, textAlign: 'center', marginTop: 1 * u }}>Çipler sadece oyun içinde kullanılır; gerçek paraya çevrilemez.</Text>
@@ -824,11 +875,17 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       {/* isim değiştir */}
       <Dlg u={u} visible={rename !== null}>
         <H2 u={u}>İsim Değiştir</H2>
-        <TextInput value={rename || ''} onChangeText={setRename} maxLength={14} autoFocus
-          style={{ marginTop: 2 * u, color: C.ink, fontSize: 3 * u, borderWidth: 1, borderColor: C.line, borderRadius: 1.2 * u, padding: 1.2 * u, backgroundColor: 'rgba(0,0,0,0.35)' }} />
+        <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2 * u, marginTop: 0.6 * u }}>
+          {w.isimHak > 0 ? 'İsim değiştirme hakkın: ' + w.isimHak + '. Her isim tek kişiye aittir.' : 'İsim değiştirme hakkın kalmadı. Mağazadan İsim Değiştirme Kartı alabilirsin.'}
+        </Text>
+        <TextInput value={rename || ''} onChangeText={t => { setRename(t); setIsimHata(''); }} maxLength={14} autoFocus editable={!isimBek}
+          style={{ marginTop: 1.4 * u, color: C.ink, fontSize: 3 * u, borderWidth: 1, borderColor: isimHata ? '#e5392b' : C.line, borderRadius: 1.2 * u, padding: 1.2 * u, backgroundColor: 'rgba(0,0,0,0.35)' }} />
+        {isimHata ? <Text allowFontScaling={false} style={{ color: '#ff8a7a', fontWeight: '800', fontSize: 2.2 * u, marginTop: 0.8 * u }}>{isimHata}</Text> : null}
         <View style={[styles.mrow, { marginTop: 2 * u }]}>
-          <Btn u={u} pri label="Kaydet" onPress={() => { const n = (rename || '').trim(); if (n) { w.name = n; L.saveWallet(); } setRename(null); }} />
-          <Btn u={u} label="Vazgeç" onPress={() => setRename(null)} />
+          {w.isimHak > 0
+            ? <Btn u={u} pri label={isimBek ? 'Kontrol ediliyor…' : 'Kaydet'} disabled={isimBek} onPress={isimKaydet} />
+            : <Btn u={u} pri label="Mağazaya Git" onPress={() => { setRename(null); setShop(true); }} />}
+          <Btn u={u} label="Vazgeç" onPress={() => { setRename(null); setIsimHata(''); }} />
         </View>
       </Dlg>
 

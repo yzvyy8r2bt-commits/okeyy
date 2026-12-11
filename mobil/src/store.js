@@ -2,7 +2,7 @@
 // Not: eski sürümlerde (bu özellikten önce yapılmış paketlerde) mağaza modülü yoktur;
 // o zaman hiçbir şey çökmeden "yeni sürümle gelecek" denir.
 import { Platform } from 'react-native';
-import { SB_URL } from './net';
+import { SB_URL, oturum } from './net';
 import { wallet, saveWallet, chipFmt } from './lobby';
 
 export const PAKETLER = [
@@ -14,6 +14,9 @@ export const PAKETLER = [
   { id: 'cip_25mn', cip: 25_000_000, fiyat: '1.499 ₺' },
   { id: 'cip_100mn', cip: 100_000_000, fiyat: '2.500 ₺', etiket: 'En avantajlı' },
 ];
+
+// isim değiştirme kartı (gerçek parayla; online hesaba 1 isim değiştirme hakkı ekler)
+export const ISIM_KARTI = { id: 'isim_karti', fiyat: '99,99 ₺' };
 
 let IAP = null;
 function mod() {
@@ -40,9 +43,13 @@ async function isle(p) {
     const body = Platform.OS === 'ios'
       ? { platform: 'ios', token: p.purchaseToken, cihaz: w.name }
       : { platform: 'android', data: p.dataAndroid, imza: p.signatureAndroid, cihaz: w.name };
-    const r = await fetch(SB_URL + '/functions/v1/satin-al', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const tok = await oturum();
+    const r = await fetch(SB_URL + '/functions/v1/satin-al', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}) }, body: JSON.stringify(body) });
     const j = await r.json().catch(() => ({}));
-    if (j.ok) {
+    if (j.ok && j.urun === 'isim_karti') {
+      await mod().finishTransaction({ purchase: p, isConsumable: true }).catch(() => {});
+      S.cb && S.cb({ ok: true, isim: true, msg: j.tekrar ? 'Bu satın alma zaten eklenmiş' : 'İsim değiştirme hakkın eklendi! Profilden ismini değiştirebilirsin.' });
+    } else if (j.ok) {
       if (!w.iap) w.iap = [];
       let eklendi = 0;
       if (!w.iap.includes(j.id)) { w.iap.push(j.id); w.chips = Math.round(w.chips + j.cip); eklendi = j.cip; saveWallet(); }
@@ -81,7 +88,7 @@ export async function fiyatlariAl() {
   const M = mod();
   if (!M || !(await magazaBaslat())) return {};
   try {
-    const ps = await M.fetchProducts({ skus: PAKETLER.map(p => p.id), type: 'in-app' });
+    const ps = await M.fetchProducts({ skus: PAKETLER.map(p => p.id).concat([ISIM_KARTI.id]), type: 'in-app' });
     (ps || []).forEach(p => { S.fiyat[p.id] = p.displayPrice || p.localizedPrice || ''; });
   } catch (e) { /* ağ yok */ }
   return S.fiyat;

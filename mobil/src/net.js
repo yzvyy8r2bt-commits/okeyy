@@ -117,6 +117,40 @@ export function listen(masa, onView, onHead, onFast) {
 }
 
 // liderlik tablosu: tur 'cip' ya da 'xp'; ilk 50 + benim satırım
+// oturum anahtarı (satın almada isim kartını hesaba işlemek için)
+export async function oturum() { try { return await token(); } catch (e) { return null; } }
+async function rpc(ad, body) {
+  try {
+    const tok = await token();
+    const r = await fetch(SB_URL + '/rest/v1/rpc/' + ad, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+    return await r.json().catch(() => null);
+  } catch (e) { return null; }
+}
+// isim değiştir (her isim tek; hak gerekir)
+export async function isimDegistir(yeni) {
+  const j = await rpc('isim_degistir', { yeni });
+  return j && typeof j === 'object' && 'ok' in j ? j : { ok: false, msg: 'Sunucuya bağlanılamadı. İnternetini kontrol et.' };
+}
+// profil fotoğrafı: telefondaki resmi yükle, adresini hesaba yaz
+export async function fotoYukle(uri, tip) {
+  try {
+    const tok = await token();
+    if (!S.uid) return { ok: false, msg: 'Hesaba bağlanılamadı.' };
+    const blob = await (await fetch(uri)).blob();
+    const yol = S.uid + '/foto.jpg';
+    const r = await fetch(SB_URL + '/storage/v1/object/profil/' + yol, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + tok, 'Content-Type': tip || 'image/jpeg', 'x-upsert': 'true', 'cache-control': '3600' }, body: blob });
+    if (!r.ok) return { ok: false, msg: 'Fotoğraf yüklenemedi.' };
+    const adres = SB_URL + '/storage/v1/object/public/profil/' + yol + '?v=' + Date.now();
+    const j = await rpc('foto_kaydet', { adres });
+    return j && j.ok ? { ok: true, foto: adres } : { ok: false, msg: (j && j.msg) || 'Fotoğraf kaydedilemedi.' };
+  } catch (e) { return { ok: false, msg: 'Fotoğraf yüklenemedi.' }; }
+}
+export async function fotoSil() { const j = await rpc('foto_kaydet', { adres: null }); return !!(j && j.ok); }
+// masadakilerin fotoğrafları: { id: adres }
+export async function fotolar(ids) {
+  const j = await rpc('fotolar', { ids: (ids || []).filter(Boolean) });
+  const o = {}; (Array.isArray(j) ? j : []).forEach(r => { o[r.id] = r.foto; }); return o;
+}
 // online süre ödülü: sunucu oyun süresini sayar, ödülü sunucu verir
 export async function sureOdul() {
   try {

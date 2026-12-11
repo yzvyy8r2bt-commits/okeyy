@@ -40,6 +40,14 @@
       "./plugins/arka-plan-sesi-yok",
       "expo-screen-orientation",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "Profil fotoğrafını seçmek için galerine erişmemiz gerekiyor.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-audio",
         {
           "microphonePermission": false,
