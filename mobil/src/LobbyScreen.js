@@ -1,6 +1,6 @@
 // Lobi ekranı: salonlar, masalar, masa açma, bekleme, günlük hediye, profil (web sürümünün düzeni)
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, ScrollView, Modal, TextInput, Image, useWindowDimensions, Animated, Easing } from 'react-native';
+import { View, Text, Pressable, StyleSheet, ScrollView, Modal, TextInput, Image, useWindowDimensions, Animated, Easing, Keyboard, Platform } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { C, Btn, Toggle, Coin, NUM_FONT, Sheet, tone, Skin, SlotBox, ArrowBtn, slotOf, Frame9 } from './ui';
 import * as L from './lobby';
@@ -99,11 +99,24 @@ function YenileBtn({ u, onPress, h = 8 }) {
     </Pressable>
   );
 }
+// klavye açıkken pencere ekranın üstüne kayar (yatay ekranda klavye yarıyı kaplıyor)
+function useKlavye() {
+  const [h, setH] = useState(0);
+  useEffect(() => {
+    const a = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', e => setH((e.endCoordinates && e.endCoordinates.height) || 0));
+    const b = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setH(0));
+    return () => { a.remove(); b.remove(); };
+  }, []);
+  return h;
+}
 function Dlg({ u, visible, children, wide }) {
+  const kh = useKlavye();
   return (
     <Sheet visible={visible}>
-      <View style={styles.modalBg}>
-        <View style={[styles.modal, { width: wide ? '86%' : '62%', maxHeight: '94%', borderRadius: 2.4 * u, padding: 2.4 * u }]}><Frame9 src={DOKU.panel} k={5.5 * u} />{children}</View>
+      <View style={[styles.modalBg, kh ? { justifyContent: 'flex-start', paddingTop: 0.8 * u, paddingBottom: kh } : null]}>
+        <View style={[styles.modal, { width: wide ? '86%' : '62%', maxHeight: kh ? '100%' : '94%', borderRadius: 2.4 * u, padding: kh ? 1.4 * u : 2.4 * u }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
+          {kh ? <ScrollView keyboardShouldPersistTaps="handled" style={{ flexGrow: 0 }}>{children}</ScrollView> : children}
+        </View>
       </View>
     </Sheet>
   );
@@ -337,10 +350,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         ) : <>
         {FEATURES.ads ? <Btn u={u} wood sm label={adBtn.label} disabled={adBtn.dis} onPress={() => setAdOpen(true)} style={{ paddingHorizontal: 1.4 * u }} /> : null}
         {/* süre ödülü masada (sol üst); lobide yerine liderlik tablosu */}
-        <Pressable onPress={() => setLid(true)} style={({ pressed }) => [styles.ptBtn, { minHeight: 6.6 * u, borderRadius: 1.6 * u, paddingHorizontal: 1.6 * u, gap: 0.8 * u }, pressed && { opacity: 0.85 }]}>
-          <Text allowFontScaling={false} style={{ fontSize: 3.2 * u }}>🏆</Text>
-          <Text allowFontScaling={false} style={{ color: '#fff3dc', fontWeight: '900', fontSize: 2.4 * u }}>Liderlik Tablosu</Text>
-        </Pressable>
+        <Btn u={u} wood sm pri icon={DOKU.ik.kupa} label="Liderlik Tablosu" onPress={() => setLid(true)} />
         <Pressable disabled={!ST.magazaVar()} onPress={() => setShop(true)} style={({ pressed }) => [styles.chips, { borderRadius: 3 * u, paddingVertical: u, paddingLeft: 1.6 * u, paddingRight: ST.magazaVar() ? 0.8 * u : 1.6 * u }, pressed && { opacity: 0.85 }]}>
           <Coin s={3 * u} />
           <Text allowFontScaling={false} style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3 * u, color: GOLD }}>{L.chipFmt(w.chips)}</Text>
@@ -878,7 +888,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2 * u, marginTop: 0.6 * u }}>
           {w.isimHak > 0 ? 'İsim değiştirme hakkın: ' + w.isimHak + '. Her isim tek kişiye aittir.' : 'İsim değiştirme hakkın kalmadı. Mağazadan İsim Değiştirme Kartı alabilirsin.'}
         </Text>
-        <TextInput value={rename || ''} onChangeText={t => { setRename(t); setIsimHata(''); }} maxLength={14} autoFocus editable={!isimBek}
+        <TextInput value={rename || ''} onChangeText={t => { setRename(t); setIsimHata(''); }} maxLength={14} autoFocus editable={!isimBek} autoCorrect={false} autoCapitalize="none" returnKeyType="done" onSubmitEditing={() => w.isimHak > 0 && isimKaydet()}
           style={{ marginTop: 1.4 * u, color: C.ink, fontSize: 3 * u, borderWidth: 1, borderColor: isimHata ? '#e5392b' : C.line, borderRadius: 1.2 * u, padding: 1.2 * u, backgroundColor: 'rgba(0,0,0,0.35)' }} />
         {isimHata ? <Text allowFontScaling={false} style={{ color: '#ff8a7a', fontWeight: '800', fontSize: 2.2 * u, marginTop: 0.8 * u }}>{isimHata}</Text> : null}
         <View style={[styles.mrow, { marginTop: 2 * u }]}>
