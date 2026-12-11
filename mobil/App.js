@@ -1632,10 +1632,10 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
       {/* ---- üst şerit ---- */}
       <View style={[styles.top, { height: 8.2 * u, gap: 1.5 * u }]}>
         <View style={[styles.brand, { gap: 0.8 * u, alignItems: 'center', flexDirection: 'row' }]}>
-          {(table.net ? NET.chips : !L.MODE.offline && !table.egitim) ? (   // sol üst: çipim + süre ödülü (dokununca ödül listesi)
+          {table && !L.MODE.offline && !table.egitim && table.bet ? (   // sol üst: masanın bahsi, yanında süre ödülü
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 0.6 * u, paddingHorizontal: 1.2 * u, paddingVertical: 0.3 * u, borderRadius: 2 * u, backgroundColor: 'rgba(0,0,0,0.45)', borderWidth: 1, borderColor: 'rgba(255,201,60,0.45)' }}>
               <Coin s={2.6 * u} />
-              <Text allowFontScaling={false} style={{ color: GOLD, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2.6 * u }}>{L.chipFmt(table.net ? (NET.chips || 0) : L.wallet().chips)}</Text>
+              <Text allowFontScaling={false} style={{ color: GOLD, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2.6 * u }}>{L.chipFmt(table.bet)}</Text>
             </View>
           ) : null}
           {table.net ? <NetPtPill u={u} onPress={() => setPtOpen(true)} onDone={(m, k) => toast(m, k)} /> : null}
@@ -1680,7 +1680,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
           ) : null}
         </Mat>
         <View onLayout={e => { setMidBox({ x: e.nativeEvent.layout.x, w: e.nativeEvent.layout.width }); setMidH(e.nativeEvent.layout.height); }} style={[styles.mid, { width: 12 * u, gap: 0.8 * u }]}>
-          <TableInfo u={u} g={g} bet={table && !L.MODE.offline ? table.bet : 0} />
+          <TableInfo u={u} g={g} bet={0} />
           <CenterBox u={u}>
             <TileFace tile={g.gosterge} w={cth * 9 / 11} h={cth} fs={cth * 0.58} />
           </CenterBox>
