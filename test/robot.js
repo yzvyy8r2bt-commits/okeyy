@@ -165,7 +165,12 @@ function ciftDiz(need) {
     if (es) al([side, es]);
     else if (GM.okeyleYanUygun(side)) { const w = kalan.find(x => wild(x) && !x.gost); if (w) al([side, w]); }
   }
-  for (const pr of E.bestPairs(kalan.filter(t => !wild(t))).pairs) al(pr);
+  if (need > 0 && !P.opened && !groups.length) {
+    // yandan taş yok: oyunun bot planına göre aç (okeyi sakla / rekor için kullan); null = bekle
+    const pl = GM.ciftAcisPlani(P, hand, need);
+    if (!pl) return false;
+    for (const pr of pl) al(pr);
+  } else for (const pr of E.bestPairs(kalan.filter(t => !wild(t))).pairs) al(pr);
   // açmak için eksik kalırsa okeyle tamamla (en yüksek tekli taşla)
   while (groups.length < need) {
     const w = kalan.find(wild); if (!w) break;
@@ -176,12 +181,13 @@ function ciftDiz(need) {
   const rest = E.sortTiles(kalan);
   const slots = E.arrangeSlots(groups.concat(rest.length ? (rest.length === 2 ? [[rest[0]], [rest[1]]] : [rest]) : []));
   if (slots && slots.length === P.slots.length) P.slots = slots;
+  return true;
 }
 function tryOpen(plan) {
   if (okeyliAc(plan)) return true;
   for (const kind of ['seri', 'cift']) {
     const before = GM.exportState();
-    if (kind === 'cift') ciftDiz(GM.pairsNeed(0)); else GM.hArrange(kind);
+    if (kind === 'cift') { if (ciftDiz(GM.pairsNeed(0)) === false) continue; } else GM.hArrange(kind);
     const r0 = raf(), r = GM.hOpen(kind, true);
     if (r && r.ok !== false && me().opened && !me().pend) {
       if (rekorBekle(kind, me().openVal)) { console.log('rekor için bekliyor (' + kind + ' ' + me().openVal + ')'); GM.importState(before); GM.setMe(0); return false; }
@@ -254,7 +260,8 @@ function chooseDiscard(hafiza) {
   const inUse = t => an.meldIds.has(t.id) || (P.openKind === 'cift' && an.pairIds.has(t.id));
   const wrong = t => g.table.length && E.isWrongDiscard(t, g.table);
   const near = t => hand.filter(x => x !== t && !x.wild && ((x.c === t.c && Math.abs(x.n - t.n) <= 2) || (x.n === t.n && x.c !== t.c))).length;
-  const pool = hand.filter(t => !t.wild && !wrong(t) && !(P.sideTile && P.sideTile.id === t.id && !P.sideUsed));
+  const yanEsi = t => P.sideTile && P.sideUsed && t.id !== P.sideTile.id && t.c === P.sideTile.c && t.n === P.sideTile.n;   // yandan aldığının aynısı o tur atılmaz
+  const pool = hand.filter(t => !t.wild && !wrong(t) && !yanEsi(t) && !(P.sideTile && P.sideTile.id === t.id && !P.sideUsed));
   const free = pool.filter(t => !inUse(t));
   const list = (free.length ? free : pool.length ? pool : hand).slice();
   const dz = new Map(list.map(t => [t.id, Math.max(0, tehlike(t, hafiza))]));

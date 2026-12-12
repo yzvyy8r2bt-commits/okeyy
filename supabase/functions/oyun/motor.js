@@ -1365,6 +1365,12 @@ function hProcessPairs(tileIds) {
   H.render();
   return { ok: true, msg: pairs.length + ' çift ' + (P.openKind === 'cift' ? 'işlendi' : 'indirildi') + '.' + note };
 }
+// Yandan alıp kullandığın taşın aynısı (eşi) elindeyse o tur onu sağına atamazsın
+function yanEsiYasak(P, t) {
+  const y = P.sideTile;
+  return !!(y && P.sideUsed && t && t !== y && !t.wild && !y.wild && t.c === y.c && t.n === y.n && handOf(P).length > 1);
+}
+const YAN_ESI_MSG = t => 'Yandan aldığın ' + tileName(t) + ' taşının aynısını bu tur atamazsın. Başka bir taş at.';
 function hDiscard(tileId) {
   const e = humanTurnErr('discard'); if (e) return e;
   const P = G.players[ME];
@@ -1390,6 +1396,7 @@ function hDiscard(tileId) {
       : P.openKind === 'cift' ? 'Yandan aldığın ' + nm + ' taşıyla önce çift indirmelisin. Kullanamayacaksan taşı Yan kutusuna geri sürükle.'
       : 'Yandan aldığın ' + nm + ' taşını önce işlemeli ya da per indirmelisin. Kullanamayacaksan taşı Yan kutusuna geri sürükle.');
   }
+  if (yanEsiYasak(P, t)) return fail(YAN_ESI_MSG(t));
   if (P.regathered && !P.opened && penOn('yanlisAcma')) {
     addPenalty(P, 'badopen', 'Yanlış el açma', 101);
     H.toast('Elini geri toplayıp yeniden açamadın: +101 ceza', 'bad'); H.sfx('penalty');
@@ -1515,6 +1522,25 @@ function azOkey(pairs, need, handLen) {
   if (nat.length >= need) return nat;
   return nat.concat(wp.slice(0, need - nat.length));
 }
+// Kaç çiftle açınca rekor ödülü alınır (0 = ödül yok)
+function ciftRekor(k) { if (!penOn('rekor')) return 0; const cur = G.rec && G.rec.cift; return (cur && k <= cur.val) ? 0 : recTier('cift', k); }
+// Bot elini (yandan taş almadan) çift açacaksa hangi çiftlerle açsın? null = bekle.
+// - Doğal çiftler yetiyorsa onlarla açar, okeyi elde tutar (sonra yandan gelen 5+ taşa ceza yazdırmak için).
+// - Okeyle rekor ödülü (7/8 çift) alacaksa okeyi kullanır.
+// - Açmak için okey şartsa ve yandan açma cezası açıksa okeyi yandan gelecek taşa saklar (deste azalınca bekleme biter).
+function ciftAcisPlani(P, hand, need) {
+  const bp = bestPairs(hand), nat = bp.pairs.filter(p => !p.some(pj)), wp = bp.pairs.filter(p => p.some(pj));
+  if (bp.pairs.length < need) return null;
+  if (hand.length - bp.pairs.length * 2 <= 1) return bp.pairs;        // el bitiyor
+  const taban = Math.max(need, nat.length);
+  if (ciftRekor(bp.pairs.length) > ciftRekor(taban)) {               // okeyle ödül
+    let k = taban; while (ciftRekor(k) < ciftRekor(bp.pairs.length)) k++;
+    return nat.concat(wp.slice(0, k - nat.length));
+  }
+  if (nat.length >= need) return nat;
+  if (penOn('yanAc') && G.deck.length > 20) return null;              // okeyi yandan gelecek taşa sakla
+  return nat.concat(wp.slice(0, need - nat.length));
+}
 // yandan alınan taş seri açarak / perlere işleyerek kullanılabilir mi (çift dışı yol)
 function yanSeriIle(P, side) {
   const hand = handOf(P).concat([side]);
@@ -1545,6 +1571,15 @@ function botChooseDraw(P) {
   if (!P.opened) {
     const p0 = countPairsOf(P.hand);
     if (ciftOk && p0 >= 3 && countPairsOf(P.hand.concat([side])) > p0) return 'side';
+    // doğal çiftler + yandan gelen taşın çifti (eşiyle ya da okeyle) açmaya yetiyorsa al: atana ceza yazılır
+    const nat = bestPairs(P.hand.filter(x => !pj(x))).pairs.length;
+    const es = dogalEs(P.hand, side) || (P.hand.some(pj) && okeyleYanUygun(side));
+    if (es && nat + 1 >= pairsNeed(P.i)) return 'side';
+  }
+  // çift açtıysa: eşi elindeyse ya da (her taş cezalıda) okeyle ceza yazdırmaya değerse al
+  if (P.openKind === 'cift' && pairsWith(P.hand.concat([side]), side)) {
+    if (dogalEs(P.hand, side)) return 'side';
+    if (penOn('herTas') && P.hand.some(pj) && okeyleYanUygun(side)) return 'side';
   }
   if (partnerScore(side, P.hand) >= 6 && (ciftOk || yanSeriIle(P, side))) return 'side';
   return 'deck';
@@ -1576,8 +1611,8 @@ function botTryOpen(P) {
     }
     return null;
   }
-  const pr = bestPairs(P.hand), need = pairsNeed(P.i);
-  if (pr.pairs.length >= need) { openPairs(P.i, azOkey(pr.pairs, need, P.hand.length)); return 'cift'; }
+  const plan2 = ciftAcisPlani(P, P.hand, pairsNeed(P.i));
+  if (plan2) { openPairs(P.i, plan2); return 'cift'; }
   return null;
 }
 // Eli açık bot, yandan aldığı taşı işleyemediyse yeni per / çift indirir
@@ -1610,7 +1645,8 @@ function botProcess(P, keep) {
       const pw = sd && botYanCiftOk(P, sd) ? pairsWith(P.hand, sd) : null;
       const all = pw || bestPairs(P.hand).pairs;
       // okeyi elde tut: sadece doğal çiftleri indir (yandan alınan taşın çifti hariç); el bitiyorsa hepsi
-      const sec = all.length * 2 >= P.hand.length - 1 ? all : (pw ? [pw[0]].concat(azOkey(pw.slice(1), 0)) : azOkey(all, 0));
+      const sona = G.deck.length <= 10;   // deste bitmek üzere: okeyi elde bırakma
+      const sec = (sona || all.length * 2 >= P.hand.length - 1) ? all : (pw ? [pw[0]].concat(azOkey(pw.slice(1), 0)) : azOkey(all, 0));
       if (sec.length) { addPairs(P.i, sec); count = sec.length; }
     }
   }
@@ -1678,13 +1714,14 @@ function botPickDiscard(P) {
   const ciftRisk = t => (pj(t) || ikizCikti(t)) ? 0 : (sag.opened ? (sag.openKind === 'cift' ? 4 : 0) : 1);
   const score = t => partnerScore(t, hand) + (t.wild ? 1000 : 0) + ciftRisk(t);
   const sorter = (a, b) => (score(a) - score(b)) || (b.n - a.n);
-  let cands = plan.leftover.slice();
+  let cands = plan.leftover.filter(t => !yanEsiYasak(P, t));
+  if (!cands.length) cands = hand.filter(t => !yanEsiYasak(P, t));
   if (!cands.length) cands = hand.slice();
   cands.sort(sorter);
   if (!slip) {
     const safe = cands.filter(t => !isWrongDiscard(t, G.table));
     if (safe.length) return safe[0];
-    const any = hand.slice().sort(sorter).filter(t => !isWrongDiscard(t, G.table));
+    const any = hand.slice().sort(sorter).filter(t => !isWrongDiscard(t, G.table) && !yanEsiYasak(P, t));
     if (any.length) return any[0];
   }
   return cands[0];
