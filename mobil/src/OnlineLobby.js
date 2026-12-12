@@ -2,7 +2,7 @@
 // Masa aç, boş koltuğa otur, 4 kişi olunca oyun başlar. Çipler sunucuda tutulur.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet, Image, useWindowDimensions } from 'react-native';
-import { C, Btn, Toggle, Coin, NUM_FONT, Sheet, cyc, tone } from './ui';
+import { C, Btn, Toggle, Coin, NUM_FONT, Sheet, cyc, tone, KapatX } from './ui';
 import * as L from './lobby';
 import * as N from './net';
 import { DOKU } from './media';
@@ -220,6 +220,7 @@ export default function OnlineLobby({ u, ins, onBack, onStart, set }) {
       <Sheet visible={fltOpen}>
         <View style={st.bg}>
           <View style={[st.modal, { width: '56%', borderRadius: 2.4 * u, padding: 2.6 * u, gap: 1.2 * u }]}>
+            <KapatX u={u} onPress={() => setFltOpen(false)} />
             <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '900', fontSize: 4 * u, textAlign: 'center' }}>Masa Filtrele</Text>
             <Row u={u} label="El sayısı" val={flt.hands === 'any' ? 'Hepsi' : flt.hands + ' El'} onPrev={() => setFlt({ ...flt, hands: cyc(['any', ...s.hands], flt.hands, -1) })} onNext={() => setFlt({ ...flt, hands: cyc(['any', ...s.hands], flt.hands, 1) })} />
             <Row u={u} label="Tek / Eşli" val={flt.team === 'any' ? 'Hepsi' : flt.team ? 'Eşli' : 'Tek'} onPrev={() => setFlt({ ...flt, team: cyc([false, 'any', true], flt.team, -1) })} onNext={() => setFlt({ ...flt, team: cyc([false, 'any', true], flt.team, 1) })} />
@@ -239,6 +240,7 @@ export default function OnlineLobby({ u, ins, onBack, onStart, set }) {
         <View style={st.bg}>
           {me ? (() => { const lv = L.levelInfo(me.xp || 0); return (
             <View style={[st.modal, { width: '50%', borderRadius: 2.4 * u, padding: 3 * u, alignItems: 'center', gap: 0.8 * u }]}>
+              <KapatX u={u} onPress={() => setProf(false)} />
               <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '900', fontSize: 4 * u }}>{me.ad}</Text>
               <Text allowFontScaling={false} style={{ color: C.ink, fontSize: 2.8 * u, fontWeight: '800' }}>Seviye {lv.lv}</Text>
               <View style={{ width: '80%', height: 1.4 * u, borderRadius: u, backgroundColor: 'rgba(255,255,255,0.12)', overflow: 'hidden' }}><View style={{ width: Math.round(100 * lv.rest / lv.need) + '%', height: '100%', backgroundColor: C.good }} /></View>
@@ -261,6 +263,7 @@ export default function OnlineLobby({ u, ins, onBack, onStart, set }) {
         <View style={st.bg}>
           {create ? (
             <View style={[st.modal, { width: '84%', maxHeight: '96%', borderRadius: 2.4 * u, padding: 2.4 * u }]}>
+              <KapatX u={u} onPress={() => setCreate(null)} />
               <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '900', fontSize: 4 * u, textAlign: 'center' }}>Masa Aç · {s.name}</Text>
               <View style={{ flexDirection: 'row', gap: 2 * u, marginTop: 1.2 * u }}>
                 <View style={{ flex: 1, gap: 1 * u }}>

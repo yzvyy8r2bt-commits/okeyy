@@ -1,7 +1,7 @@
 // Liderlik tablosu (çevrimiçi): çipe ya da seviyeye göre ilk 50 + benim sıram
 import React, { useEffect, useState } from 'react';
 import { View, Text, Pressable, ScrollView, Image, ActivityIndicator } from 'react-native';
-import { C, Coin, NUM_FONT, Sheet, Frame9, Skin } from './ui';
+import { C, Coin, NUM_FONT, Sheet, Frame9, Skin, KapatX } from './ui';
 import * as L from './lobby';
 import * as N from './net';
 import { DOKU } from './media';
@@ -55,6 +55,7 @@ export default function Liderlik({ u, visible, onClose }) {
       <Pressable onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.62)', alignItems: 'center', justifyContent: 'center' }}>
         <Pressable onPress={() => {}} style={{ width: '78%', height: '86%', marginTop: 6 * u, paddingTop: 8 * u, paddingBottom: 3 * u, paddingHorizontal: 4 * u }}>
           <Frame9 src={DOKU.lid.panel} k={6.5 * u} />
+          <KapatX u={u} onPress={onClose} top={2 * u} right={2 * u} />
           <Image source={DOKU.lid.serit} resizeMode="contain" style={{ position: 'absolute', alignSelf: 'center', top: -9 * u, width: 56 * u, height: 56 * u * 235 / 926 }} />
           <Pressable onPress={onClose} hitSlop={10} style={{ position: 'absolute', top: -1.4 * u, right: -1.4 * u, width: 6.4 * u, height: 6.4 * u, zIndex: 5 }}>
             <Image source={DOKU.kapat} resizeMode="contain" style={{ width: '100%', height: '100%' }} />

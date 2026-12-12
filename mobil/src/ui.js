@@ -154,6 +154,15 @@ const styles = StyleSheet.create({
   box2: { borderWidth: 2, borderColor: 'rgba(255,255,255,0.35)', alignItems: 'center', justifyContent: 'center' },
 });
 
+// Pencerelerin sağ üst köşesindeki kapatma (X) düğmesi
+export function KapatX({ u, onPress, top, right }) {
+  if (!onPress) return null;
+  return (
+    <Pressable onPress={onPress} hitSlop={10} style={({ pressed }) => ({ position: 'absolute', top: top !== undefined ? top : 1 * u, right: right !== undefined ? right : 1 * u, zIndex: 60, elevation: 60, width: 5.6 * u, height: 5.6 * u, borderRadius: 3 * u, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? '#9e1f17' : '#c8291e', borderWidth: 0.35 * u, borderColor: '#ffd36b', shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 3, shadowOffset: { width: 0, height: 2 } })}>
+      <Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 3.2 * u, lineHeight: 3.6 * u, marginTop: -0.2 * u }}>✕</Text>
+    </Pressable>
+  );
+}
 // Pencere katmanı: iOS'un yerel Modal'ı yerine ekranın üstüne binen katman.
 // Yerel Modal'larda biri kapanırken diğeri açılırsa iOS ikincisini gösteremiyor ve oyun kilitleniyordu.
 export function Sheet({ visible, children }) {

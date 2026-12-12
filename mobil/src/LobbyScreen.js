@@ -2,7 +2,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, Modal, TextInput, Image, useWindowDimensions, Animated, Easing, Keyboard, Platform } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { C, Btn, Toggle, Coin, NUM_FONT, Sheet, tone, Skin, SlotBox, ArrowBtn, slotOf, Frame9 } from './ui';
+import { C, Btn, Toggle, Coin, NUM_FONT, Sheet, tone, Skin, SlotBox, ArrowBtn, slotOf, Frame9, KapatX } from './ui';
 import * as L from './lobby';
 import { FEATURES } from './config';
 import { DOKU, GOREV, AMCA } from './media';
@@ -109,12 +109,13 @@ function useKlavye() {
   }, []);
   return h;
 }
-function Dlg({ u, visible, children, wide }) {
+function Dlg({ u, visible, children, wide, onClose }) {
   const kh = useKlavye();
   return (
     <Sheet visible={visible}>
       <View style={[styles.modalBg, kh ? { justifyContent: 'flex-start', paddingTop: 0.8 * u, paddingBottom: kh } : null]}>
         <View style={[styles.modal, { width: wide ? '86%' : '62%', maxHeight: kh ? '100%' : '94%', borderRadius: 2.4 * u, padding: kh ? 1.4 * u : 2.4 * u }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
+          <KapatX u={u} onPress={onClose} />
           {kh ? <ScrollView keyboardShouldPersistTaps="handled" style={{ flexGrow: 0 }}>{children}</ScrollView> : children}
         </View>
       </View>
@@ -147,7 +148,7 @@ const PEN_INFO = [
 ];
 function PenInfo({ u, visible, onClose, onAmca }) {
   return (
-    <Dlg u={u} visible={visible} wide>
+    <Dlg u={u} visible={visible} wide onClose={onClose}>
       <H2 u={u}>Ceza Modları Bilgisi</H2>
       <Sub u={u} style={{ marginBottom: 1.2 * u }}>Masa açarken bu modları tek tek açıp kapatabilirsin. Kapalı mod o masada uygulanmaz.</Sub>
       <ScrollView>
@@ -609,6 +610,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       <Sheet visible={gift}>
         <View style={styles.modalBg}>
           <View style={{ width: '88%', maxHeight: '96%', paddingTop: 7.4 * u, paddingBottom: 3 * u, paddingHorizontal: 4 * u, marginTop: 6 * u }}><Frame9 src={DOKU.son.panel} k={7 * u} />
+            <KapatX u={u} onPress={() => setGift(false)} top={1.6 * u} right={1.6 * u} />
             <View pointerEvents="none" style={{ position: 'absolute', top: -9.4 * u, left: 0, right: 0, alignItems: 'center' }}>
               <View style={{ width: 66 * u, height: 15.6 * u, alignItems: 'center', justifyContent: 'flex-end' }}>
                 <Image source={DOKU.gun.serit} resizeMode="contain" style={{ position: 'absolute', width: '100%', height: '100%' }} />
@@ -644,6 +646,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       <Sheet visible={prof}>
         <View style={styles.modalBg}>
           <View style={[styles.modal, { width: '76%', maxHeight: '96%', borderRadius: 2.4 * u, padding: 2.4 * u }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
+            <KapatX u={u} onPress={() => setProf(false)} />
             <View style={{ flexDirection: 'row', gap: 2 * u }}>
               <View style={[styles.pfCard, { flex: 1.6, borderRadius: 2 * u, padding: 1.6 * u, gap: 2 * u }]}>
                 <Pressable onPress={fotoDegis} style={({ pressed }) => [{ width: 16 * u, height: 16 * u, borderRadius: 2 * u, backgroundColor: '#f7a624', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }, pressed && { opacity: 0.8 }]}>
@@ -767,7 +770,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       </Sheet>
 
       {/* çıkış onayı */}
-      <Dlg u={u} visible={logoutAsk}>
+      <Dlg u={u} visible={logoutAsk} onClose={() => setLogoutAsk(false)}>
         <H2 u={u}>Çıkış Yap</H2>
         <Sub u={u}>Giriş ekranına dönülecek. Oradan başka bir hesapla (Apple, Facebook, Email) ya da misafir olarak girebilirsin.</Sub>
         <Sub u={u} style={{ color: C.ink }}>Misafir hesabındaki çiplerin ve ilerlemen bu telefonda saklı kalır, silinmez.</Sub>
@@ -778,7 +781,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       </Dlg>
 
       {/* çip mağazası */}
-      <Dlg u={u} visible={shop} wide>
+      <Dlg u={u} visible={shop} wide onClose={() => setShop(false)}>
         <Text allowFontScaling={false} style={{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 5 * u, letterSpacing: 0.2 * u, textAlign: 'center' }}>ÇİP MAĞAZASI</Text>
         <Text allowFontScaling={false} style={{ color: '#f3dcb0', fontSize: 2.2 * u, textAlign: 'center', marginTop: 0.2 * u }}>Çipin: <Text style={{ color: GOLD, fontWeight: '900' }}>{L.chipFmt(w.chips)}</Text>{ST.magazaVar() ? '' : '  ·  Çip satın alma yeni sürümle gelecek'}</Text>
         <ScrollView style={{ marginTop: 1.4 * u, flexGrow: 0 }}>
@@ -815,7 +818,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
 
       {/* oyun süresi ödülleri */}
       <Liderlik u={u} visible={lid} onClose={() => setLid(false)} />
-      <Dlg u={u} visible={ptOpen} wide>
+      <Dlg u={u} visible={ptOpen} wide onClose={() => setPtOpen(false)}>
         <Text allowFontScaling={false} style={{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 5 * u, letterSpacing: 0.2 * u }}>OYUN SÜRESİ ÖDÜLLERİ</Text>
         <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.2 * u, marginTop: 0.4 * u }}>Toplam oyun süren: <Text style={{ color: C.amber, fontWeight: '800' }}>{L.ptFmt(pt.sec)}</Text>. Süre sadece masada oyun oynarken işler; oyun bitince durur, yeni oyunda kaldığı yerden devam eder. Son ödülden sonra hepsi en baştan yeniden başlar.{(pt.round || 1) > 1 ? ' (' + pt.round + '. tur)' : ''}</Text>
         <ScrollView style={{ marginTop: 1.4 * u, flexGrow: 0 }}>
@@ -837,7 +840,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       </Dlg>
 
       {/* reklam izle */}
-      <Dlg u={u} visible={adOpen && adPlay === null}>
+      <Dlg u={u} visible={adOpen && adPlay === null} onClose={() => setAdOpen(false)}>
         <H2 u={u}>Reklam İzle, Çip Kazan</H2>
         <Sub u={u}>Reklamı sonuna kadar izlersen <Text style={{ color: C.ink, fontWeight: '800' }}>{L.chipFmt(L.AD_REWARD)} çip</Text> kazanırsın. Günde en fazla {L.AD_DAILY} reklam, iki reklam arası {L.AD_COOL / 60000} dakika.</Sub>
         <View style={{ flexDirection: 'row', gap: 1.2 * u, marginVertical: 2 * u }}>
@@ -883,7 +886,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       </Sheet>
 
       {/* isim değiştir */}
-      <Dlg u={u} visible={rename !== null}>
+      <Dlg u={u} visible={rename !== null} onClose={() => { setRename(null); setIsimHata(''); }}>
         <H2 u={u}>İsim Değiştir</H2>
         <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2 * u, marginTop: 0.6 * u }}>
           {w.isimHak > 0 ? 'İsim değiştirme hakkın: ' + w.isimHak + '. Her isim tek kişiye aittir.' : 'İsim değiştirme hakkın kalmadı. Mağazadan İsim Değiştirme Kartı alabilirsin.'}
@@ -900,7 +903,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       </Dlg>
 
       {/* masa filtrele */}
-      <Dlg u={u} visible={fOpen} wide>
+      <Dlg u={u} visible={fOpen} wide onClose={() => setFOpen(false)}>
         <H2 u={u}>Masa Filtrele</H2>
         <Sub u={u}>Sadece seçtiğin özelliklerdeki masalar listelenir.</Sub>
         <ScrollView style={{ marginTop: 1.4 * u }}>
@@ -937,6 +940,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         <View style={styles.modalBg}>
           {create ? (
             <View style={[styles.modal, { width: '80%', maxHeight: '96%', borderRadius: 2.4 * u, paddingHorizontal: 3 * u, paddingVertical: 2.4 * u }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
+              <KapatX u={u} onPress={() => setCreate(null)} />
               <Text allowFontScaling={false} style={{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 6.4 * u, letterSpacing: 0.3 * u }}>MASA AÇ · {cs.name.toLocaleUpperCase('tr-TR')}</Text>
               <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.6 * u, marginBottom: 1.4 * u }}>{L.MODE.offline ? 'Çevrimdışı masa: çip yok, istediğin gibi kur.' : 'Bahis: herkes ortaya koyar, en düşük puanlı oyuncu ortadakini alır.'}</Text>
               <ScrollView>
@@ -987,7 +991,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       </Sheet>
 
       {/* masaya oturdun: bekleme */}
-      <Dlg u={u} visible={!!wait} wide>
+      <Dlg u={u} visible={!!wait} wide onClose={() => { setWait(null); say('Masadan kalktın, çipin gitmedi'); }}>
         {wait ? (
           <ScrollView contentContainerStyle={{ alignItems: 'center' }}>
             <H2 u={u}>Masaya Oturdun</H2>
