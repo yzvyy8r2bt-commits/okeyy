@@ -1492,6 +1492,39 @@ function botDelay() {
   return (f ? 400 : 800) + Math.floor(rand() * (f ? 200 : 400));
 }
 function countPairsOf(hand) { return bestPairs(hand).pairs.length; }
+// Herkesin görebildiği yerlerde (atılanlar, masadaki perler, gösterge) bu yüzden kaç taş var
+function gorunenSay(c, n, haric) {
+  let k = 0;
+  const say = t => { if (t && t !== haric && !t.wild && t.c === c && t.n === n) k++; };
+  for (const p of G.players) for (const t of p.discards || []) say(t);
+  for (const m of G.table) for (const x of m.items) say(x.t);
+  say(G.gosterge);
+  return k;
+}
+// taşın eşi (ikizi) çıktı mı: artık doğal çift yapılamaz
+function ikizCikti(t) { return !!t && gorunenSay(t.c, t.n, t) >= 1; }
+// Yandan alınan taşı okeyle çift yapmak (ve ceza yazdırmak) ancak eşi çıktıysa ya da taş 5 ve üstüyse mantıklı
+function okeyleYanUygun(t) { return !!t && (pj(t) || ikizCikti(t) || t.n >= 5); }
+function dogalEs(hand, t) { return hand.some(x => x !== t && !pj(x) && x.c === t.c && x.n === t.n); }
+function botYanCiftOk(P, t) { return pj(t) || dogalEs(handOf(P), t) || okeyleYanUygun(t); }
+// Okeyi boşa harcama: doğal çiftler yetiyorsa okeyli çiftleri indirme (el bitiyorsa hepsini indir)
+function azOkey(pairs, need, handLen) {
+  const used = pairs.length * 2;
+  if (handLen !== undefined && handLen - used <= 1) return pairs;
+  const nat = pairs.filter(p => !p.some(pj)), wp = pairs.filter(p => p.some(pj));
+  if (nat.length >= need) return nat;
+  return nat.concat(wp.slice(0, need - nat.length));
+}
+// yandan alınan taş seri açarak / perlere işleyerek kullanılabilir mi (çift dışı yol)
+function yanSeriIle(P, side) {
+  const hand = handOf(P).concat([side]);
+  if (!P.opened) {
+    const bs = bestSeries(hand, side), laid = bs.melds.reduce((a, m) => a + m.items.length, 0);
+    return bs.usesMust && (bs.value >= seriesNeed(P.i) || (bs.melds.length > 0 && hand.length - laid === 1));
+  }
+  if (G.table.some(m => (m.kind === 'series' && extOpts(P, m, side)) || (!side.wild && findSwapIdx(m, side) >= 0))) return true;
+  return P.openKind === 'seri' && bestSeries(hand, side).usesMust;
+}
 
 function botChooseDraw(P) {
   const prev = G.players[(P.i + 3) % 4];
@@ -1499,6 +1532,8 @@ function botChooseDraw(P) {
   if (!side) return 'deck';
   if (!canUseSide(P, side)) return 'deck';
   if (side.wild) return 'side';
+  const ciftOk = botYanCiftOk(P, side);
+  if (!ciftOk && !yanSeriIle(P, side)) return 'deck';   // sadece okeyle çift yapıp ceza yazdırmak için almaz
   if (P.opened) {
     if (G.table.some(m => extOpts(P, m, side))) return 'side';
   }
@@ -1509,9 +1544,9 @@ function botChooseDraw(P) {
   }
   if (!P.opened) {
     const p0 = countPairsOf(P.hand);
-    if (p0 >= 3 && countPairsOf(P.hand.concat([side])) > p0) return 'side';
+    if (ciftOk && p0 >= 3 && countPairsOf(P.hand.concat([side])) > p0) return 'side';
   }
-  if (partnerScore(side, P.hand) >= 6) return 'side';
+  if (partnerScore(side, P.hand) >= 6 && (ciftOk || yanSeriIle(P, side))) return 'side';
   return 'deck';
 }
 // Plan, yandan alınan taşın kimliğini içersin (aynı yüzlü başka taşı onunla değiştir)
@@ -1534,12 +1569,15 @@ function botTryOpen(P) {
     openSeries(P.i, plan.melds); return 'seri';
   }
   if (side) {
-    const pw = pairsWith(P.hand, side);
-    if (pw && pw.length >= pairsNeed(P.i)) { openPairs(P.i, pw); return 'cift'; }
+    const pw = pairsWith(P.hand, side), need = pairsNeed(P.i);
+    if (pw && pw.length >= need && botYanCiftOk(P, side)) {
+      const sec = pw.length * 2 >= P.hand.length - 1 ? pw : [pw[0]].concat(azOkey(pw.slice(1), need - 1));
+      openPairs(P.i, sec); return 'cift';
+    }
     return null;
   }
-  const pr = bestPairs(P.hand);
-  if (pr.pairs.length >= pairsNeed(P.i)) { openPairs(P.i, pr.pairs); return 'cift'; }
+  const pr = bestPairs(P.hand), need = pairsNeed(P.i);
+  if (pr.pairs.length >= need) { openPairs(P.i, azOkey(pr.pairs, need, P.hand.length)); return 'cift'; }
   return null;
 }
 // Eli açık bot, yandan aldığı taşı işleyemediyse yeni per / çift indirir
@@ -1548,7 +1586,7 @@ function botLaySide(P) {
   if (!t || P.sideUsed) return;
   if (P.openKind === 'cift') {
     const pw = pairsWith(P.hand, t);
-    if (pw) addPairs(P.i, [pw[0]]);
+    if (pw && botYanCiftOk(P, t)) addPairs(P.i, [pw[0]]);
     return;
   }
   const plan = bestSeries(P.hand, t);
@@ -1569,9 +1607,11 @@ function botProcess(P, keep) {
     const sd = P.sideTile && !P.sideUsed ? P.sideTile : null;
     const direct = sd && G.table.some(m => m.kind === 'series' && extOpts(P, m, sd));
     if (!direct) {
-      const pw = sd ? pairsWith(P.hand, sd) : null;
-      const pr = pw ? { pairs: pw } : bestPairs(P.hand);
-      if (pr.pairs.length) { addPairs(P.i, pr.pairs); count = pr.pairs.length; }
+      const pw = sd && botYanCiftOk(P, sd) ? pairsWith(P.hand, sd) : null;
+      const all = pw || bestPairs(P.hand).pairs;
+      // okeyi elde tut: sadece doğal çiftleri indir (yandan alınan taşın çifti hariç); el bitiyorsa hepsi
+      const sec = all.length * 2 >= P.hand.length - 1 ? all : (pw ? [pw[0]].concat(azOkey(pw.slice(1), 0)) : azOkey(all, 0));
+      if (sec.length) { addPairs(P.i, sec); count = sec.length; }
     }
   }
   // Yandan alınan taş doğrudan işlenemiyorsa, diğer taşlar seçenekleri tüketmeden yeni per indir
@@ -1631,9 +1671,12 @@ function botProcess(P, keep) {
 function botPickDiscard(P) {
   const hand = P.hand;
   if (hand.length === 1) return hand[0];
-  const slip = rand() < 0.08;                       // dikkatsizlik: yanlışa atma ihtimali
+  const slip = false;                               // profesyonel: dikkatsizlik yok
   const plan = P.openKind === 'cift' ? { leftover: hand.slice() } : bestSeries(hand);
-  const score = t => partnerScore(t, hand) + (t.wild ? 1000 : 0);
+  // sağdaki rakip çift açtıysa (ya da çift topluyorsa) eşi çıkmamış taşı atmak ona çift verir: eşi çıkmış "ölü" taşları tercih et
+  const sag = G.players[(P.i + 1) % 4];
+  const ciftRisk = t => (pj(t) || ikizCikti(t)) ? 0 : (sag.opened ? (sag.openKind === 'cift' ? 4 : 0) : 1);
+  const score = t => partnerScore(t, hand) + (t.wild ? 1000 : 0) + ciftRisk(t);
   const sorter = (a, b) => (score(a) - score(b)) || (b.n - a.n);
   let cands = plan.leftover.slice();
   if (!cands.length) cands = hand.slice();

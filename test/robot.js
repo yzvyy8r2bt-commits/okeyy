@@ -149,11 +149,39 @@ function okeyliDiz() {
   const slots = E.arrangeSlots(s.groups.concat(s.left.length ? [E.sortTiles(s.left)] : []));
   if (slots && slots.length === P.slots.length) P.slots = slots; else GM.hArrange('seri');
 }
+// Çift dizilimi: okeyi boşa harcama. Doğal çiftler + (uygunsa) yandan alınan taşın çifti;
+// okeyli çift sadece açmak için gerekiyorsa (need) ya da el bitiyorsa.
+function ciftDiz(need) {
+  GM.hArrange('cift');
+  const P = me(), hand = P.slots.filter(Boolean);
+  const wild = t => E.pj(t);
+  const bp = E.bestPairs(hand);
+  if (hand.length - bp.pairs.length * 2 <= 1) return;   // hepsi iniyor: el biter
+  const side = P.sideTile && !P.sideUsed ? hand.find(t => t.id === P.sideTile.id) : null;
+  const kalan = hand.slice(), groups = [];
+  const al = arr => { for (const t of arr) kalan.splice(kalan.indexOf(t), 1); groups.push(arr); };
+  if (side && !wild(side)) {
+    const es = kalan.find(x => x !== side && !wild(x) && x.c === side.c && x.n === side.n);
+    if (es) al([side, es]);
+    else if (GM.okeyleYanUygun(side)) { const w = kalan.find(x => wild(x) && !x.gost); if (w) al([side, w]); }
+  }
+  for (const pr of E.bestPairs(kalan.filter(t => !wild(t))).pairs) al(pr);
+  // açmak için eksik kalırsa okeyle tamamla (en yüksek tekli taşla)
+  while (groups.length < need) {
+    const w = kalan.find(wild); if (!w) break;
+    const tek = kalan.filter(t => !wild(t)).sort((a, b) => b.n - a.n)[0];
+    if (!tek) break;
+    al([tek, w]);
+  }
+  const rest = E.sortTiles(kalan);
+  const slots = E.arrangeSlots(groups.concat(rest.length ? (rest.length === 2 ? [[rest[0]], [rest[1]]] : [rest]) : []));
+  if (slots && slots.length === P.slots.length) P.slots = slots;
+}
 function tryOpen(plan) {
   if (okeyliAc(plan)) return true;
   for (const kind of ['seri', 'cift']) {
     const before = GM.exportState();
-    GM.hArrange(kind);
+    if (kind === 'cift') ciftDiz(GM.pairsNeed(0)); else GM.hArrange(kind);
     const r0 = raf(), r = GM.hOpen(kind, true);
     if (r && r.ok !== false && me().opened && !me().pend) {
       if (rekorBekle(kind, me().openVal)) { console.log('rekor için bekliyor (' + kind + ' ' + me().openVal + ')'); GM.importState(before); GM.setMe(0); return false; }
@@ -191,7 +219,7 @@ function tryLay(plan) {
   trySwaps(plan);
   for (let k = 0; k < 4; k++) {
     let any = false;
-    if (P.openKind === 'cift' || GM.canPairLay(P)) { GM.hArrange('cift'); any = tryStep(plan, 'hProcessPairs') || any; }
+    if (P.openKind === 'cift' || GM.canPairLay(P)) { ciftDiz(0); any = tryStep(plan, 'hProcessPairs') || any; }
     if (P.openKind === 'seri') { okeyliDiz(); any = tryStep(plan, 'hLay') || any; }
     any = tryStep(plan, 'hProcessAll') || any;
     if (!any) break;
@@ -211,7 +239,9 @@ function tehlike(t, hafiza) {
     if (x.n === t.n && x.c !== t.c) d -= 1;          // o sayıyı toplamıyor
     if (x.c === t.c && Math.abs(x.n - t.n) <= 1) d -= 1;   // o rengin o bölgesini toplamıyor
   }
-  if (sag.opened && sag.openKind === 'cift') d += 1;  // çift açtıysa her taş risk
+  // çift açtıysa eşi çıkmamış her taş ona çift verir; eşi çıkmış (ölü) taş güvenli
+  if (sag.opened && sag.openKind === 'cift') d += GM.ikizCikti(t) ? -2 : 3;
+  else if (!sag.opened && !GM.ikizCikti(t)) d += 1;
   if (g.deck.length <= 15) d *= 2;                    // sona doğru daha dikkatli
   return d;
 }
@@ -256,7 +286,15 @@ async function robotTurn(u, masa, v) {
     if (prev.discards.length && (me().opened || allowOpen)) {
       load(v);
       const r = GM.hDraw('side');
-      if (r && r.ok !== false) { planTurn(allowOpen); side = me().sideUsed; }
+      if (r && r.ok !== false) {
+        const st = me().sideTile;
+        planTurn(allowOpen); side = me().sideUsed;
+        // sadece okeyle çift yapıp ceza yazdırmak için yandan alma (eşi çıkmadıysa ve taş 5'ten küçükse)
+        if (side && st && !GM.okeyleYanUygun(st)) {
+          const m = G().table.find(x => x.items.some(it => it.t && it.t.id === st.id));
+          if (m && m.kind === 'pair' && m.items.some(it => E.pj(it.t))) side = false;
+        }
+      }
     }
     await sleep(800 + Math.random() * 700);
     const d = await istek(u, { a: 'hamle', masa, ad: 'hDraw', args: [side ? 'side' : 'deck'] });
