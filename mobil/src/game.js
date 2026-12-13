@@ -191,17 +191,13 @@ function noteUse(P, tile) {
 // Birden çok taş: bu taşlardan biri yandan alınansa (3) açılışta ceza + (4) kullanıldı
 function openCharge(P, tiles, kind, gate, pairs) {
   gate = gate || 'yanAc';
+  // atılan işlek taşla açarsa / per indirirse / çift açarsa / işlerse: atanın 101'i durur, üstüne yandan açma cezası da yazılır
+  if (P.sideRef && P.sideRef.entry && penOn('yanAc')) gate = 'yanAc';
   if (!P.sideTile || P.sideUsed || !tiles.includes(P.sideTile) || !penOn(gate)) return;
   const V = G.players[(P.i + 3) % 4], t = P.sideTile;
   const mul = kind === 'cift' ? 20 : 10;
-  let amt = t.n * mul;
-  if (P.sideRef && P.sideRef.entry && V.penLog.includes(P.sideRef.entry)) {
-    // işlek taş zaten ×10'a çevrildi; çiftte fark kadar ekle
-    amt = kind === 'cift' ? t.n * 10 : 0;
-    if (amt) { P.sideRef.entry.amt += amt; V.penalty += amt; P.sideRef.entry.label = 'Yandan taşı açıldı (' + t.n + '×20)'; }
-  } else {
-    addPenalty(V, 'side', (gate === 'herTas' ? 'Her taş ceza (' : 'Yandan taşı açıldı (') + t.n + '×' + mul + ')', amt);
-  }
+  const amt = t.n * mul;
+  addPenalty(V, 'side', (gate === 'herTas' ? 'Her taş ceza (' : 'Yandan taşı açıldı (') + t.n + '×' + mul + ')', amt);
   if (!amt) return;
   logEv(P.i, V.name + ' oyuncusuna yandan alınan taşı ' + (gate === 'herTas' ? 'indirdiği' : 'açtığı') + ' için +' + amt + ' ceza');
   { const yt = (gate === 'herTas' ? 'indirdi' : 'açtı') + ': ' + V.name + ' +' + amt + ' ceza'; H.toast(youTxt(P, 'Yandan aldığın taşı ' + yt, P.name + ' yandan aldığı taşı ' + yt), 'bad'); }
@@ -294,14 +290,8 @@ function takeSide(i) {
   giveTile(P, t); G.phase = 'discard';
   P.sideTile = t; P.sideUsed = false; P.sideRef = null;
   const e = prev.penLog.find(x => x.k === 'wrong' && x.tileId === t.id);
-  if (e) {
-    // işlek/okey taşı yandan alındı: atanın 101 cezası silinir (taş geri bırakılırsa geri yazılır)
-    const k = prev.penLog.indexOf(e);
-    prev.penLog.splice(k, 1); prev.penalty -= e.amt;
-    P.sideRef = { victim: prev.i, entry: e, idx: k };
-    logEv(i, prev.name + ' işlek taşı yandan alındı: 101 cezası silindi');
-    H.toast(prev.name + ' işlek attı ama taş yandan alındı: 101 cezası silindi', 'good');
-  }
+  // işlek/okey taşı yandan alındı: atanın 101 cezası durur (kullanılırsa üstüne yandan açma cezası da yazılır)
+  if (e) P.sideRef = { victim: prev.i, entry: e, idx: prev.penLog.indexOf(e) };
   return t;
 }
 // Yandan alınan taşı kullanamayınca geri bırak (ceza yok ya da yanlış açma cezasıyla)
