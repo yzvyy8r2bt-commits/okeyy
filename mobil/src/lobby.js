@@ -87,10 +87,13 @@ export function recordGame(win, gain) {
 export const salonEntry = s => s.min * ENTRY_MULT;
 // çevrimdışı oyun: çip yok, bütün salon ve masalar açık, ilerleme (istatistik, görev, seviye) sayılmaz
 export const MODE = { offline: false };
-export const tooRich = s => !MODE.offline && !!s.maxIn && wallet().chips > s.maxIn;
-export const canEnter = s => MODE.offline || (wallet().chips >= salonEntry(s) && !tooRich(s));
+// Online deneme hesabı: lobi online çiplerle çalışır, salona girince online masaya gider
+export const ONL = { on: false, cip: 0 };
+export const cips = () => (ONL.on ? ONL.cip : wallet().chips);
+export const tooRich = s => !MODE.offline && !!s.maxIn && cips() > s.maxIn;
+export const canEnter = s => MODE.offline || (cips() >= salonEntry(s) && !tooRich(s));
 export const enterMsg = s => (tooRich(s) ? s.name + ' salonuna en fazla ' + chipFmt(s.maxIn) + ' çiple girilebilir. Daha üst bir salonda oyna.' : s.name + ' salonuna girmek için en az ' + chipFmt(salonEntry(s)) + ' çip gerekir.');
-export const canSit = bet => MODE.offline || wallet().chips >= bet * ENTRY_MULT;
+export const canSit = bet => MODE.offline || cips() >= bet * ENTRY_MULT;
 
 // ---------- günlük hediye (7 günlük seri) ----------
 export const giftReady = () => wallet().gift !== today();

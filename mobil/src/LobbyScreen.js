@@ -233,6 +233,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       if (p.ad && p.ad !== w.name) { w.name = p.ad; degisti = true; }
       if ((p.foto || null) !== (w.foto || null)) { w.foto = p.foto || null; degisti = true; }
       if (p.isim_hakki !== undefined && p.isim_hakki !== w.isimHak) { w.isimHak = p.isim_hakki; degisti = true; }
+      if (p.online_test) { L.ONL.on = true; L.ONL.cip = p.cip; degisti = true; }   // online deneme hesabı
       if (degisti) { L.saveWallet(); re(); }
     }).catch(() => {});
   }, []);
@@ -310,10 +311,12 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   const quick = () => {
     const t = L.quickPick(set, view === 'salon' ? salon : null);
     if (!t) { say('Çipin hiçbir salona yetmiyor. Günlük hediyeni al.', true); return; }
+    if (L.ONL.on && onOnline) { onOnline(t.salon, true); return; }   // online deneme: Hemen Oyna online masaya
     sitAt(t);
   };
   const enterSalon = (i) => {
     if (!L.canEnter(L.SALONS[i])) { say(L.enterMsg(L.SALONS[i]), true); return; }
+    if (L.ONL.on && onOnline) { onOnline(i); return; }   // online deneme: salon online masalara açılır
     setSalon(i); setView('salon'); setPg(0); pos.setValue(0);
   };
   const openCreate = () => {
@@ -354,7 +357,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         <Btn u={u} wood sm pri icon={DOKU.ik.kupa} label="Liderlik Tablosu" onPress={() => setLid(true)} style={{ maxWidth: 25 * u, paddingHorizontal: 1 * u }} />
         <Pressable disabled={!ST.magazaVar()} onPress={() => setShop(true)} style={({ pressed }) => [styles.chips, { borderRadius: 3 * u, paddingVertical: u, paddingLeft: 1.6 * u, paddingRight: ST.magazaVar() ? 0.8 * u : 1.6 * u }, pressed && { opacity: 0.85 }]}>
           <Coin s={3 * u} />
-          <Text allowFontScaling={false} style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3 * u, color: GOLD }}>{L.chipFmt(w.chips)}</Text>
+          <Text allowFontScaling={false} style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3 * u, color: GOLD }}>{L.chipFmt(L.cips())}</Text>
           {ST.magazaVar() ? <View style={{ width: 3.6 * u, height: 3.6 * u, borderRadius: 2 * u, marginLeft: 0.6 * u, backgroundColor: '#2fa864', borderWidth: 0.3 * u, borderColor: '#bff5cf', alignItems: 'center', justifyContent: 'center' }}><Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 2.8 * u, lineHeight: 3.2 * u }}>+</Text></View> : null}
         </Pressable>
         <Btn u={u} wood sm icon={DOKU.ik.hediye} pri={L.giftReady()} label={L.giftReady() ? 'Günlük Hediye · ' + L.nextGiftDay() + '. gün' : 'Hediye Alındı'} onPress={() => setGift(true)} />
@@ -659,7 +662,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
                 <View style={{ flex: 1, gap: 0.6 * u }}>
                   {[
                     ['İSİM', <Pressable onPress={() => setRename(w.name)} style={{ flex: 1, flexDirection: 'row', alignItems: 'center' }}><Text allowFontScaling={false} style={pfB(u)}>{w.name}</Text><Text allowFontScaling={false} style={{ marginLeft: 'auto', color: C.amber, fontWeight: '800', fontSize: 1.8 * u }}>✏️ Değiştir</Text></Pressable>],
-                    ['ÇİP', <><Coin s={2.6 * u} /><Text allowFontScaling={false} style={pfB(u)}>{L.chipFmt(w.chips)}</Text></>],
+                    ['ÇİP', <><Coin s={2.6 * u} /><Text allowFontScaling={false} style={pfB(u)}>{L.chipFmt(L.cips())}</Text></>],
                     ['SEVİYE', <><Text allowFontScaling={false} style={[pfB(u), { marginRight: u }]}>{lv.lv}</Text>
                       <View style={{ flex: 1, height: 1.2 * u, borderRadius: u, backgroundColor: 'rgba(255,255,255,0.12)', overflow: 'hidden' }}><View style={{ width: Math.round(lv.rest * 100 / lv.need) + '%', height: '100%', backgroundColor: C.amber }} /></View>
                       <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 1.7 * u, marginLeft: u }}>{lv.rest}/{lv.need}</Text></>],

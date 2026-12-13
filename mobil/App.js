@@ -2120,6 +2120,7 @@ function Root() {
   const [set, setSet] = useState(DEF_SET);
   const [screen, setScreen] = useState('login');
   // oyun açıkken gelen güncelleme: yalnız lobide/salonda bakılır ve gösterilir, masada oyun bölünmez
+  const onlineAc = useRef({});         // lobiden online'a: hangi salon, Hemen Oyna mı
   const onlineFrom = useRef('login');   // çevrimiçi lobiden "Geri" denince dönülecek ekran
   const [liveUpd, setLiveUpd] = useState(null);
   const [liveOff, setLiveOff] = useState(false);   // "Sonra" dendi: bir sonraki oyun bitene kadar sorma
@@ -2226,7 +2227,8 @@ function Root() {
     return (
       <>
         <StatusBar hidden />
-        <OnlineLobby u={u} ins={ins} set={set} onBack={() => setScreen(onlineFrom.current || 'login')} onStart={({ masa, seat, view, surum, head }) => {
+        <OnlineLobby u={u} ins={ins} set={set} initSalon={onlineAc.current.salon} autoQuick={onlineAc.current.hizli} onBack={() => { onlineAc.current = {}; setScreen(onlineFrom.current || 'login'); }} onStart={({ masa, seat, view, surum, head }) => {
+          onlineAc.current = { salon: head.salon, hizli: false };
           Object.assign(NET, { on: true, masa, seat, bet: head.bahis, salon: head.salon, surum: -1, evNo: head.olay_no || 0, deadline: head.son_tarih ? Date.parse(head.son_tarih) : 0, result: null, wantSettle: false, busy: false, drop: null, chips: 0 });
           N.me().then(p => { if (p) NET.chips = p.cip; });
           applyView(view, surum);
@@ -2290,7 +2292,7 @@ function Root() {
           </View>
         </View>
       </Sheet>
-      <LobbyScreen u={u} ins={ins} set={set} saveSet={saveSet} onStart={start} flash={flash} openSettings={() => setSetOpen(true)} onOnline={() => { onlineFrom.current = 'lobby'; setScreen('online'); }}
+      <LobbyScreen u={u} ins={ins} set={set} saveSet={saveSet} onStart={start} flash={flash} openSettings={() => setSetOpen(true)} onOnline={(sal, hizli) => { onlineFrom.current = 'lobby'; onlineAc.current = { salon: Number.isInteger(sal) ? sal : undefined, hizli: !!hizli }; setScreen('online'); }}
         onLogout={() => { setSetOpen(false); AsyncStorage.removeItem(LOGIN_KEY).catch(() => {}); setTimeout(() => setScreen('login'), 400); }} />
       <SettingsModal u={u} visible={setOpen} set={set} saveSet={saveSet} onClose={() => setSetOpen(false)} onRules={() => { setSetOpen(false); setRulesOpen('rules'); }} onHowto={() => { setSetOpen(false); setRulesOpen('howto'); }} 
         onLogout={() => { setSetOpen(false); AsyncStorage.removeItem(LOGIN_KEY).catch(() => {}); setTimeout(() => setScreen('login'), 400); }} />

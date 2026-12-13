@@ -12,11 +12,11 @@ const fmt = n => L.chipFmt(n || 0);
 const PENS = [['rekor', 'Rekorlu'], ['okeyCal', 'Okey çalma cezası'], ['herTas', 'Her taş cezalı'], ['yanAc', 'Yandan açma cezalı'], ['gosterge', 'Gösterge']];
 const tags = a => [a.team ? 'Eşli' : 'Tek', a.hands + ' El', a.mode === 'katlamali' ? 'Katlamalı' : 'Katlamasız', a.hard ? 'Yardımsız' : 'Yardımlı'];
 
-export default function OnlineLobby({ u, ins, onBack, onStart, set }) {
+export default function OnlineLobby({ u, ins, onBack, onStart, set, initSalon, autoQuick }) {
   const WIN = useWindowDimensions();   // arka plan resmi tüm ekranı kaplasın
   const [me, setMe] = useState(null);
   const [err, setErr] = useState(null);
-  const [salon, setSalon] = useState(1);
+  const [salon, setSalon] = useState(Number.isInteger(initSalon) ? initSalon : 1);
   const [tables, setTables] = useState(null);
   const [seated, setSeated] = useState(null);     // oturduğum masa (bekleme)
   const [create, setCreate] = useState(null);
@@ -62,6 +62,8 @@ export default function OnlineLobby({ u, ins, onBack, onStart, set }) {
       if (dead) return;
       if (!h) { setSeated(null); return; }
       setWait(h);
+      // masa boş kalınca süre dolar: sunucu boş koltuklara bot oturtup oyunu başlatır
+      if (h.durum === 'bekliyor' && h.son_tarih && Date.now() > Date.parse(h.son_tarih) + 800) N.timeUp(seated);
       if (h.durum === 'oynaniyor') {
         const v = await N.myView(seated);
         if (!dead && v) onStart({ masa: h.id, seat: v.koltuk, view: v.gorunum, surum: v.surum, head: h });
@@ -106,6 +108,12 @@ export default function OnlineLobby({ u, ins, onBack, onStart, set }) {
     if (!r.ok) { say(r.msg, true); return; }
     setSeated(r.masa); refreshMe(); say('Uygun masa yoktu, senin için yeni masa açıldı.');
   };
+  // lobiden Hemen Oyna ile gelindiyse masalar yüklenince bir kez otomatik otur
+  const autoDone = useRef(false);
+  useEffect(() => {
+    if (!autoQuick || autoDone.current || !me || !tables || seated) return;
+    autoDone.current = true; quick();
+  }, [autoQuick, me, tables, seated]);
   const openCreate = () => {
     const s = L.SALONS[salon];
     setCreate({ bet: s.min, hands: s.hands[0], team: false, mode: 'katlamali', hard: false, pen: { rekor: true, okeyCal: true, herTas: true, yanAc: true, gosterge: true } });

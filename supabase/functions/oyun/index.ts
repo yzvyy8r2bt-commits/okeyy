@@ -96,7 +96,7 @@ async function haberVer(masa: number, payload: unknown) {
 }
 function sonTarih(G: any) {
   if (!G || G.finished) return null;
-  if (botSira(G)) return new Date(Date.now() + 2500).toISOString();   // kalkanın yerindeki bot ~2,5 sn'de oynar
+  if (botSira(G)) return new Date(Date.now() + 1500).toISOString();   // kalkanın yerindeki bot ~2,5 sn'de oynar
   const sec = G.phase === 'over' ? M.HAND_GAP_SEC : M.TURN_SEC;
   return new Date(Date.now() + sec * 1000).toISOString();
 }
@@ -111,18 +111,38 @@ async function oyuncu(uid: string) {
 }
 
 // ---------- oyunu başlat (4 koltuk doldu) ----------
+// ---------- boş koltuklara sunucu botu (online deneme hesapları için) ----------
+const BOT_BEKLE = 15000;   // masada bu kadar süre yeni kimse gelmezse boş koltuklara bot oturur
+const BOT_ADLARI = ['Hatice', 'Zeynep', 'Cemil', 'Nuri', 'Dilek', 'Sevim', 'Şükrü', 'Ali', 'Fadime', 'Rıza', 'Hüsnü', 'Gülten', 'Kemal', 'Nermin', 'Halil', 'Saadet', 'Yaşar', 'Melek', 'Recep', 'Emine'];
+async function botSuresi(koltuk: (string | null)[]) {
+  const ids = koltuk.filter(Boolean) as string[];
+  if (!ids.length || ids.length >= 4) return null;
+  const { data } = await db.from('oyuncular').select('id').in('id', ids).eq('online_test', true).limit(1);
+  return data && data.length ? new Date(Date.now() + BOT_BEKLE).toISOString() : null;
+}
+async function botlaDoldur(m: any) {
+  if (m.durum !== 'bekliyor' || !m.son_tarih || Date.now() < Date.parse(m.son_tarih) - 500) return false;
+  if (!m.koltuk.some(Boolean)) return false;
+  const koltuk = m.koltuk.slice(), isim = m.isim.slice();
+  const adlar = BOT_ADLARI.filter(a => !isim.includes(a)).sort(() => Math.random() - 0.5);
+  for (let k = 0; k < 4; k++) if (!koltuk[k]) isim[k] = adlar.pop() || ('Oyuncu ' + (k + 1));
+  const { data: up } = await db.from('masalar').update({ isim, son_tarih: null, surum: m.surum + 1 }).eq('id', m.id).eq('surum', m.surum).select('*');
+  if (!up || !up.length) return false;
+  return await baslat(up[0]);
+}
+
 async function baslat(m: any) {
   const paid: string[] = [];
   try {
-    for (const u of m.koltuk) { await cip(u, -m.bahis); paid.push(u); }
+    for (const u of m.koltuk) { if (!u) continue; await cip(u, -m.bahis); paid.push(u); }
   } catch {
     for (const u of paid) await cip(u, m.bahis);   // biri yetmedi: alınanları geri ver, çipi yetmeyeni kaldır
-    const kalan = await Promise.all(m.koltuk.map(async (u: string) => ((await oyuncu(u))?.cip ?? 0) >= m.bahis));
+    const kalan = await Promise.all(m.koltuk.map(async (u: string) => !!u && ((await oyuncu(u))?.cip ?? 0) >= m.bahis));
     const koltuk = m.koltuk.map((u: string, k: number) => kalan[k] ? u : null), isim = m.isim.map((n: string, k: number) => kalan[k] ? n : null);
     await db.from('masalar').update({ koltuk, isim }).eq('id', m.id);
     return false;
   }
-  const cfg = { ...m.ayar, speed: 'normal', humans: [true, true, true, true], names: m.isim };
+  const cfg = { ...m.ayar, speed: 'normal', humans: m.koltuk.map((x: string | null) => !!x), names: m.isim };
   const out = run(null, () => M.newGame(cfg));
   const v0 = m.surum || 0;
   await db.from('masa_gizli').upsert({ masa: m.id, durum: { ...out.state, _v: v0, _ev: [], _evno: m.olay_no || 0 } });
@@ -159,7 +179,9 @@ function otoHamle(G: any) {
 
 // süre dolduysa sırası gelen yerine oyna (telefonlardan ya da zamanlayıcıdan çağrılır)
 async function sureIsle(masaId: number) {
-  const { m, g } = await masaOku(masaId); if (!m || !g || m.durum !== 'oynaniyor') return false;
+  const { m, g } = await masaOku(masaId);
+  if (m && m.durum === 'bekliyor') return await botlaDoldur(m);
+  if (!m || !g || m.durum !== 'oynaniyor') return false;
   const sonT = g.durum._dl || m.son_tarih;
   if (!sonT || Date.now() < Date.parse(sonT) - 500) return false;
   const v = g.durum._v;
@@ -188,7 +210,7 @@ async function otur(uid: string, masaId: number, istek?: number) {
   let k = Number.isInteger(istek) && !m.koltuk[istek as number] ? istek as number : m.koltuk.findIndex((x: string | null) => !x);
   if (k < 0) return no('Masa dolu.');
   const koltuk = m.koltuk.slice(), isim = m.isim.slice(); koltuk[k] = uid; isim[k] = p.ad;
-  const { data: up } = await db.from('masalar').update({ koltuk, isim, surum: m.surum + 1 }).eq('id', m.id).eq('surum', m.surum).select('*');
+  const { data: up } = await db.from('masalar').update({ koltuk, isim, surum: m.surum + 1, son_tarih: await botSuresi(koltuk) }).eq('id', m.id).eq('surum', m.surum).select('*');
   if (!up || !up.length) return no('Koltuk az önce doldu, tekrar dene.');
   if (koltuk.every(Boolean)) await baslat(up[0]);
   return ok({ masa: m.id, koltuk: k });
@@ -199,7 +221,7 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   // zamanlayıcı (veritabanı her 10 sn'de bir): süresi dolan bütün masalar ilerler, kimse bağlı olmasa bile
   if (await cronOk(req.headers.get('x-cron'))) {
-    const { data: ms } = await db.from('masalar').select('id').eq('durum', 'oynaniyor').lt('son_tarih', new Date(Date.now() - 1500).toISOString()).limit(25);
+    const { data: ms } = await db.from('masalar').select('id').in('durum', ['oynaniyor', 'bekliyor']).lt('son_tarih', new Date(Date.now() - 1500).toISOString()).limit(25);
     let n = 0; for (const x of ms || []) { try { if (await sureIsle(x.id)) n++; } catch { /* sonraki turda */ } }
     return ok({ n });
   }
@@ -241,7 +263,7 @@ Deno.serve(async (req) => {
         if (s.maxIn && p.cip > s.maxIn) return no(s.name + ' salonuna en fazla ' + s.maxIn + ' çiple girilebilir.');
         const { data: var_ } = await db.from('masalar').select('id').contains('koltuk', [uid]).in('durum', ['bekliyor', 'oynaniyor']).limit(1);
         if (var_ && var_.length) return no('Zaten bir masadasın.');
-        const { data: m, error } = await db.from('masalar').insert({ salon: b.salon, bahis, ayar: M.cleanCfg(b.salon, b.ayar), koltuk: [uid, null, null, null], isim: [p.ad, null, null, null] }).select('*').single();
+        const { data: m, error } = await db.from('masalar').insert({ salon: b.salon, bahis, ayar: M.cleanCfg(b.salon, b.ayar), koltuk: [uid, null, null, null], isim: [p.ad, null, null, null], son_tarih: await botSuresi([uid]) }).select('*').single();
         if (error) return no(error.message);
         return ok({ masa: m.id, koltuk: 0 });
       }
@@ -260,7 +282,7 @@ Deno.serve(async (req) => {
           if (ts && ts[0]) return await otur(uid, ts[0].id, eski >= 0 ? eski : undefined);
           const koltuk = [null, null, null, null] as (string | null)[], isim = [null, null, null, null] as (string | null)[];
           const k = eski >= 0 ? eski : 0; koltuk[k] = uid; isim[k] = p.ad;
-          const { data: yeni, error } = await db.from('masalar').insert({ salon: m.salon, bahis: m.bahis, ayar: m.ayar, koltuk, isim, onceki: m.id }).select('id').single();
+          const { data: yeni, error } = await db.from('masalar').insert({ salon: m.salon, bahis: m.bahis, ayar: m.ayar, koltuk, isim, onceki: m.id, son_tarih: await botSuresi(koltuk) }).select('id').single();
           if (!error && yeni) return ok({ masa: yeni.id, koltuk: k });
           // aynı anda başkası açtıysa (tekil kayıt) tekrar dene: onun masasına oturulur
         }
@@ -295,7 +317,7 @@ Deno.serve(async (req) => {
         }
         const koltuk = m.koltuk.slice(), isim = m.isim.slice(); koltuk[k] = null; isim[k] = null;
         if (koltuk.every((x: string | null) => !x)) await db.from('masalar').delete().eq('id', m.id);
-        else await db.from('masalar').update({ koltuk, isim, surum: m.surum + 1 }).eq('id', m.id);
+        else await db.from('masalar').update({ koltuk, isim, surum: m.surum + 1, son_tarih: await botSuresi(koltuk) }).eq('id', m.id);
         return ok({});
       }
       case 'hamle': {

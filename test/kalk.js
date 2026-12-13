@@ -30,7 +30,7 @@ function insan(seat) {
   let oyun = 0, el = 0, botTur = 0;
   for (let k = 0; k < 40; k++) {
     E.setRng(E.mulberry(100 + k));
-    GM.newGame({ humans: [true, true, true, true], names: ['Ali', 'Veli', 'Can', 'Cem'], hands: [1, 2, 4][k % 3], mode: k % 2 ? 'katlamali' : 'klasik', team: k % 4 === 0, speed: 'normal' });
+    GM.newGame({ humans: k % 5 === 1 ? [true, false, false, false] : [true, true, true, true], names: ['Ali', 'Veli', 'Can', 'Cem'], hands: [1, 2, 4][k % 3], mode: k % 2 ? 'katlamali' : 'klasik', team: k % 4 === 0, speed: 'normal' });
     let n = 0; const kalkan = [k % 4, (k + 2) % 4];
     while (!G().finished && n < 4000) {
       n++;
