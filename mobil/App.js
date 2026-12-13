@@ -119,6 +119,13 @@ function clockState(who) {
   const now = Date.now();
   if (NET.on) {
     if (!NET.deadline || (who === 'me') !== (g.turn === 0)) return null;
+    // sunucu botu birkaç saniyede oynar (kısa süre): saat 0:02'den başlamasın, normal tur süresi gibi görünsün
+    if (g.turn !== 0 && NET.deadline - now < 5000) {
+      const key = 'n' + g.handNo + ':' + g.turnNo;
+      if (key !== CLK.bKey) { CLK.bKey = key; CLK.bEnd = now + TURN_SEC * 1000; }
+      const bl = Math.max(0, CLK.bEnd - now);
+      return { s: Math.ceil(bl / 1000), p: Math.min(1, bl / (TURN_SEC * 1000)), left: bl };
+    }
     const left = Math.max(0, NET.deadline - now);
     return { s: Math.ceil(left / 1000), p: Math.min(1, left / NET.total), left };
   }
