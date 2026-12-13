@@ -610,7 +610,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       <Sheet visible={gift}>
         <View style={styles.modalBg}>
           <View style={{ width: '88%', maxHeight: '96%', paddingTop: 7.4 * u, paddingBottom: 3 * u, paddingHorizontal: 4 * u, marginTop: 6 * u }}><Frame9 src={DOKU.son.panel} k={7 * u} />
-            <KapatX u={u} onPress={() => setGift(false)} top={1.6 * u} right={1.6 * u} />
+            <KapatX u={u} onPress={() => setGift(false)} />
             <View pointerEvents="none" style={{ position: 'absolute', top: -9.4 * u, left: 0, right: 0, alignItems: 'center' }}>
               <View style={{ width: 66 * u, height: 15.6 * u, alignItems: 'center', justifyContent: 'flex-end' }}>
                 <Image source={DOKU.gun.serit} resizeMode="contain" style={{ position: 'absolute', width: '100%', height: '100%' }} />
@@ -672,7 +672,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
                   ))}
                 </View>
               </View>
-              <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 0.8 * u, alignContent: 'flex-start', paddingRight: 10.5 * u }}>
+              <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 0.8 * u, alignContent: 'flex-start' }}>
                 {[['stat', 'İstatistikler'], ['tasks', 'Görevler'], ['level', 'Seviye']].map(([id, t]) => (
                   <Btn key={id} u={u} pri={ptab === id} label={t} onPress={() => setPtab(id)} style={{ width: '31.5%', paddingHorizontal: 0.4 * u }} />
                 ))}
@@ -1053,7 +1053,7 @@ const styles = StyleSheet.create({
   pgTag: { position: 'absolute', alignSelf: 'center', left: '42%', right: '42%', alignItems: 'center', backgroundColor: 'rgba(10,4,24,0.75)' },
   msg: { position: 'absolute', alignSelf: 'center', backgroundColor: '#2c1252', maxWidth: '80%' },
   modalBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' },
-  modal: { overflow: 'hidden' },
+  modal: { overflow: 'visible' },
   mrow: { flexDirection: 'row', justifyContent: 'center', gap: 10 },
   dg: { alignItems: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', backgroundColor: 'rgba(0,0,0,0.3)' },
   pfRow: { flexDirection: 'row', alignItems: 'center' },

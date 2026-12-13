@@ -392,7 +392,7 @@ function YazbozKagit({ u, g, cols, name, onClose }) {
     <View style={{ flexDirection: 'row', alignItems: 'center' }}>
       <Pressable onPress={() => {}} style={{ width: pw, height: ph }}>
         <Image source={esli ? DOKU.yazboz.esli : DOKU.yazboz.tek} resizeMode="stretch" style={{ position: 'absolute', width: pw, height: ph }} />
-        <KapatX u={u} onPress={onClose} top={0.6 * u} right={0.6 * u} />
+        <KapatX u={u} onPress={onClose} />
         <Text allowFontScaling={false} style={[yaz, { position: 'absolute', top: ph * 0.045, left: 0, right: 0, textAlign: 'center', color: '#1f3b8a', fontSize: ph * 0.03, letterSpacing: ph * 0.004 }]}>YAZ-BOZ</Text>
         {cols.map((c, k) => (
           <Text key={k} allowFontScaling={false} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6} style={[yaz, { position: 'absolute', left: colX(k) + 0.6 * u, width: colW(k) - 1.2 * u, top: ph * (Z.head - 0.062), height: ph * 0.058, textAlign: 'center', textAlignVertical: 'bottom', color: ink, fontSize: Math.min(fs, ph * 0.026) }]}>{c.map(name).join(' & ')}</Text>
@@ -540,7 +540,7 @@ function CezaOdulPencere({ u, g, onClose }) {
   return (
     <Pressable onPress={() => {}} style={{ width: Math.min(96 * u, win.width * 0.62), maxHeight: win.height * 0.9, paddingHorizontal: 5 * u, paddingTop: 4.4 * u, paddingBottom: 3.4 * u }}>
       <Frame9 src={DOKU.son.panel} k={7 * u} />
-      <KapatX u={u} onPress={onClose} top={1.6 * u} right={1.6 * u} />
+      <KapatX u={u} onPress={onClose} />
       <Text allowFontScaling={false} style={{ color: '#ffd36b', fontWeight: '900', fontSize: 3.6 * u, textAlign: 'center', marginBottom: 1.6 * u, textShadowColor: 'rgba(0,0,0,0.7)', textShadowRadius: 3 }}>Cezalarım / Ödüllerim</Text>
       <ScrollView style={{ flexGrow: 0 }} showsVerticalScrollIndicator={false}>
         {g.phase !== 'over' || !g.hands.length ? blok('Bu el (El ' + (g.hands.length + 1) + ')', P.penLog || [], 'b') : null}
@@ -2353,7 +2353,7 @@ const styles = StyleSheet.create({
   bannerWrap: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
   banner: { backgroundColor: '#1b5e8e', alignItems: 'center' },
   modalBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' },
-  modal: { width: '70%', overflow: 'hidden' },
+  modal: { width: '70%', overflow: 'visible' },
   modalT: { color: C.amber, fontWeight: '900', textAlign: 'center', marginBottom: 6 },
   resRow: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.08)' },
   resName: { color: '#fff', fontWeight: '800' },

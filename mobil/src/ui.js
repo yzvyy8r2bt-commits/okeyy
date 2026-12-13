@@ -154,11 +154,11 @@ const styles = StyleSheet.create({
   box2: { borderWidth: 2, borderColor: 'rgba(255,255,255,0.35)', alignItems: 'center', justifyContent: 'center' },
 });
 
-// Pencerelerin sağ üst köşesindeki kapatma (X) düğmesi
+// Pencerelerin sağ üst köşesindeki kapatma (X) düğmesi: köşenin dışına taşar, yazıların üstüne binmez
 export function KapatX({ u, onPress, top, right }) {
   if (!onPress) return null;
   return (
-    <Pressable onPress={onPress} hitSlop={10} style={({ pressed }) => ({ position: 'absolute', top: top !== undefined ? top : 1 * u, right: right !== undefined ? right : 1 * u, zIndex: 60, elevation: 60, width: 11 * u, height: 11 * u, borderRadius: 5.5 * u, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? '#9e1f17' : '#c8291e', borderWidth: 0.6 * u, borderColor: '#ffd36b', shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 3, shadowOffset: { width: 0, height: 2 } })}>
+    <Pressable onPress={onPress} hitSlop={10} style={({ pressed }) => ({ position: 'absolute', top: top !== undefined ? top : -3 * u, right: right !== undefined ? right : -3 * u, zIndex: 60, elevation: 60, width: 11 * u, height: 11 * u, borderRadius: 5.5 * u, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? '#9e1f17' : '#c8291e', borderWidth: 0.6 * u, borderColor: '#ffd36b', shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 3, shadowOffset: { width: 0, height: 2 } })}>
       <Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 6.2 * u, lineHeight: 7 * u, marginTop: -0.3 * u }}>✕</Text>
     </Pressable>
   );
