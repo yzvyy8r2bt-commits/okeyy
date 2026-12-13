@@ -226,7 +226,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   const [fotoYuk, setFotoYuk] = useState(false);
   // tek isim: online hesabın adı ve fotoğrafı her yerde kullanılır
   useEffect(() => {
-    if (L.MODE.offline) return;
+    if (L.MODE.offline) { L.ONL.on = false; return; }
     N.login().then(r => {
       const p = r && r.ok !== false && r.oyuncu; if (!p) return;
       let degisti = false;
@@ -311,12 +311,12 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   const quick = () => {
     const t = L.quickPick(set, view === 'salon' ? salon : null);
     if (!t) { say('Çipin hiçbir salona yetmiyor. Günlük hediyeni al.', true); return; }
-    if (L.ONL.on && onOnline) { onOnline(t.salon, true); return; }   // online deneme: Hemen Oyna online masaya
+    if (L.onlAcik() && onOnline) { onOnline(t.salon, true); return; }   // online deneme: Hemen Oyna online masaya
     sitAt(t);
   };
   const enterSalon = (i) => {
     if (!L.canEnter(L.SALONS[i])) { say(L.enterMsg(L.SALONS[i]), true); return; }
-    if (L.ONL.on && onOnline) { onOnline(i); return; }   // online deneme: salon online masalara açılır
+    if (L.onlAcik() && onOnline) { onOnline(i); return; }   // online deneme: salon online masalara açılır
     setSalon(i); setView('salon'); setPg(0); pos.setValue(0);
   };
   const openCreate = () => {

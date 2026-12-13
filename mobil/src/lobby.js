@@ -89,7 +89,8 @@ export const salonEntry = s => s.min * ENTRY_MULT;
 export const MODE = { offline: false };
 // Online deneme hesabı: lobi online çiplerle çalışır, salona girince online masaya gider
 export const ONL = { on: false, cip: 0 };
-export const cips = () => (ONL.on ? ONL.cip : wallet().chips);
+export const onlAcik = () => ONL.on && !MODE.offline;   // çevrimdışı oynarken online deneme kapalı
+export const cips = () => (onlAcik() ? ONL.cip : wallet().chips);
 export const tooRich = s => !MODE.offline && !!s.maxIn && cips() > s.maxIn;
 export const canEnter = s => MODE.offline || (cips() >= salonEntry(s) && !tooRich(s));
 export const enterMsg = s => (tooRich(s) ? s.name + ' salonuna en fazla ' + chipFmt(s.maxIn) + ' çiple girilebilir. Daha üst bir salonda oyna.' : s.name + ' salonuna girmek için en az ' + chipFmt(salonEntry(s)) + ' çip gerekir.');
