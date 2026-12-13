@@ -191,7 +191,9 @@ function zamanla(t) {
   t.zaman = setTimeout(() => sira(t, async () => {
     if (MASALAR.get(t.id) !== t || t.m.durum !== 'oynaniyor') return;
     if (!t.d._dl || Date.now() < Date.parse(t.d._dl) - 300) { zamanla(t); return; }
-    const out = botSira(t.d) ? await botOyna(t.d) : run(t.d, () => otoHamle(M.getG()));
+    const once = anahtar(t.d), bot = botSira(t.d);
+    const out = bot ? await botOyna(t.d) : run(t.d, () => otoHamle(M.getG()));
+    if (process.env.OKEY_DEBUG) console.log('zaman', t.id, bot ? 'bot' : 'oto', once, '→', anahtar(out.G), 'ph', out.G.phase, 'turn', out.G.turn);
     uygula(t, out);
   }), ms);
 }
@@ -312,4 +314,9 @@ setInterval(() => {
   const now = Date.now();
   for (const t of MASALAR.values()) if (!t.izleyen.size && now - t.son > 10 * 60e3) kapatMasa(t);
 }, 60e3);
+// güvenlik: süresi geçtiği hâlde ilerlemeyen masa olursa zamanlayıcıyı yeniden kur
+setInterval(() => {
+  const now = Date.now();
+  for (const t of MASALAR.values()) if (t.m.durum === 'oynaniyor' && t.d._dl && now - Date.parse(t.d._dl) > 4000 && now - t.son > 4000) { console.warn('masa', t.id, 'takıldı, yeniden zamanlanıyor'); zamanla(t); }
+}, 3000);
 server.listen(PORT, () => console.log('okey canlı sunucu dinliyor:', PORT));

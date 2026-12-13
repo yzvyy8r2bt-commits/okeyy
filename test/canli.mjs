@@ -44,7 +44,7 @@ const fake = http.createServer(async (req, res) => {
 await new Promise(r => fake.listen(54321, r));
 
 // ---------- canlı sunucuyu başlat ----------
-const srv = spawn(process.execPath, ['sunucu-canli/server.mjs'], { env: { ...process.env, PORT: '54322', SUPABASE_URL: 'http://127.0.0.1:54321', SUPABASE_SERVICE_ROLE_KEY: 'eyJtest' }, stdio: ['ignore', 'pipe', 'pipe'] });
+const srv = spawn(process.execPath, ['sunucu-canli/server.mjs'], { env: { ...process.env, PORT: '54322', SUPABASE_URL: 'http://127.0.0.1:54321', SUPABASE_SERVICE_ROLE_KEY: 'eyJtest', OKEY_DEBUG: '1' }, stdio: ['ignore', 'pipe', 'pipe'] });
 let log = ''; srv.stdout.on('data', d => { log += d; }); srv.stderr.on('data', d => { log += d; });
 await new Promise(r => setTimeout(r, 600));
 const bitir = (kod, msg) => { console.log(msg); if (kod) console.log(log.slice(-3000)); srv.kill(); fake.close(); process.exit(kod); };
