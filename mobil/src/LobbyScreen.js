@@ -672,7 +672,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
                   ))}
                 </View>
               </View>
-              <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 0.8 * u, alignContent: 'flex-start' }}>
+              <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 0.8 * u, alignContent: 'flex-start', paddingRight: 10.5 * u }}>
                 {[['stat', 'İstatistikler'], ['tasks', 'Görevler'], ['level', 'Seviye']].map(([id, t]) => (
                   <Btn key={id} u={u} pri={ptab === id} label={t} onPress={() => setPtab(id)} style={{ width: '31.5%', paddingHorizontal: 0.4 * u }} />
                 ))}
