@@ -54,6 +54,7 @@ export const takeGift = () => call('hediye');
 export const createTable = (salon, bahis, ayar) => call('masa_ac', { salon, bahis, ayar });
 export const sit = (masa, koltuk) => call('otur', { masa, koltuk });
 export const leave = masa => call('kalk', { masa });
+export const again = masa => call('tekrar', { masa });
 export const move = (masa, ad, args, raf) => call('hamle', { masa, ad, args, raf }, 1);
 export const timeUp = masa => call('sure', { masa }, 1);
 export const ready = masa => call('hazir', { masa }, 1);

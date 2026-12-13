@@ -1,7 +1,7 @@
 // Kahve Usulü 101 Okey — App Store / Play Store sürümü (Expo)
 // Masa düzeni web sürümüyle birebir: tüm ölçüler u = ekran yüksekliği / 100
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, ScrollView, useWindowDimensions, Modal, Animated, Easing, AppState, TextInput, Platform, Image } from 'react-native';
+import { View, Text, Pressable, StyleSheet, ScrollView, useWindowDimensions, Modal, Animated, Easing, AppState, TextInput, Platform, Image, Alert } from 'react-native';
 import { DOKU, AMCA } from './src/media';
 import { StatusBar } from 'expo-status-bar';
 import * as ScreenOrientation from 'expo-screen-orientation';
@@ -2074,12 +2074,12 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
                   <Text key={n} allowFontScaling={false} style={{ fontSize: 1.9 * u, fontWeight: '700', color: on ? '#7ef0b5' : '#ff9a9a', borderWidth: 1, borderColor: on ? 'rgba(126,240,181,0.55)' : 'rgba(255,120,120,0.45)', borderRadius: u, paddingHorizontal: u, paddingVertical: 0.4 * u }}>{on ? '✓ ' : '✕ '}{n}</Text>
                 ))}
               </View>
-              <Text allowFontScaling={false} style={{ color: C.muted, textAlign: 'center', fontSize: 2.1 * u, marginTop: 1.4 * u }}>{L.MODE.offline ? 'Masadan kalkarsan oyun biter.' : 'Oyun bitmeden masadan kalkarsan ortaya koyduğun ' + L.chipFmt(table.bet) + ' çip geri gelmez.'}</Text>
+              <Text allowFontScaling={false} style={{ color: C.muted, textAlign: 'center', fontSize: 2.1 * u, marginTop: 1.4 * u }}>{L.MODE.offline ? 'Masadan kalkarsan oyun biter.' : (NET.on ? 'Oyun bitmeden kalkarsan yerine bot geçer, ortaya koyduğun ' : 'Oyun bitmeden masadan kalkarsan ortaya koyduğun ') + L.chipFmt(table.bet) + ' çip geri gelmez.'}</Text>
               <View style={{ flexDirection: 'row', justifyContent: 'center', gap: u, marginTop: 2 * u }}>
                 <Btn u={u} pri label="Oyuna Dön" onPress={() => setMenuOpen(false)} />
                 <Btn u={u} label="Ayarlar" onPress={() => { setMenuOpen(false); setSetOpen(true); }} />
                 <Btn u={u} label="Kurallar" onPress={() => { setMenuOpen(false); setRulesOpen('rules'); }} />
-                <Btn u={u} label="Masadan Kalk" style={{ backgroundColor: 'rgba(255,107,94,0.25)', borderColor: 'rgba(255,107,94,0.6)' }} onPress={() => { setMenuOpen(false); if (NET.on) { leave({ m: 'Masadan ayrıldın. Oyun sürüyor: sıran gelince süre dolunca senin yerine oynanır. Geri dönmek için Çevrimiçi\'ye gir.' }); return; } if (table.egitim) { leave(); return; } L.recordGame(false, 0); leave(L.MODE.offline ? { m: 'Masadan kalktın' } : { m: 'Masadan kalktın: ' + L.chipFmt(table.bet) + ' çip gitti', bad: true }); }} />
+                <Btn u={u} label="Masadan Kalk" style={{ backgroundColor: 'rgba(255,107,94,0.25)', borderColor: 'rgba(255,107,94,0.6)' }} onPress={() => { setMenuOpen(false); if (NET.on) { const ms = NET.masa; N.leave(ms).catch(() => {}); leave({ m: 'Masadan kalktın. Yerine bot oynuyor, ortaya koyduğun ' + L.chipFmt(table.bet) + ' çip geri gelmez.', bad: true }); return; } if (table.egitim) { leave(); return; } L.recordGame(false, 0); leave(L.MODE.offline ? { m: 'Masadan kalktın' } : { m: 'Masadan kalktın: ' + L.chipFmt(table.bet) + ' çip gitti', bad: true }); }} />
               </View>
             </View>
           ) : null}
@@ -2240,7 +2240,12 @@ function Root() {
   if (screen === 'game' && table && table.net) {
     return <Game key={table.id} set={set} saveSet={saveSet} table={table}
       onLeave={() => { NET.on = false; setScreen('online'); }}
-      onAgain={() => { NET.on = false; setScreen('online'); }} />;
+      onAgain={async () => {
+        const ms = NET.masa; NET.on = false;
+        const r = await N.again(ms).catch(() => null);
+        if (!r || !r.ok) Alert.alert('Aynı Masada Tekrar', (r && r.msg) || 'Bağlantı sorunu, tekrar dene.');
+        setScreen('online');
+      }} />;
   }
   if (screen === 'game' && table) {
     return <Game key={table.id + ':' + GM.getG().epoch} set={set} saveSet={saveSet} table={table}

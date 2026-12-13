@@ -21,7 +21,7 @@ jobs:
       - name: Motoru paketle
         run: node sunucu/paketle.js
       - name: Sunucu testleri
-        run: node test/sunucu.js
+        run: node test/sunucu.js && node test/kalk.js
       - uses: supabase/setup-cli@v1
         with:
           version: latest

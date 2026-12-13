@@ -72,9 +72,9 @@ export function Btn({ u, label, onPress, pri, sm, disabled, style, wood = true, 
       pri && [styles.btnPri, { borderBottomWidth: 0.4 * u }],
       wood && { backgroundColor: 'transparent', borderWidth: 0, borderBottomWidth: 0, paddingHorizontal: (sm ? 2.4 : 2.8) * u }, disabled && { opacity: 0.36 }, pressed && { transform: [{ translateY: 1 }], opacity: 0.85 }, style]}>
       {wood ? <Skin src={pri ? DOKU.btn.tur : DOKU.btn.ahsap} /> : null}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 0.8 * u }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 0.8 * u, flexShrink: 1 }}>
         {icon ? <Image source={icon} resizeMode="contain" style={{ width: 4 * u, height: 4 * u }} /> : null}
-        <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.btnTxt, { fontSize: (sm ? 2.8 : 2.9) * u }, wood && !pri && { color: '#f6e7c8' }, pri && { color: C.amberInk }]}>{label}</Text>
+        <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.btnTxt, { flexShrink: 1 }, { fontSize: (sm ? 2.8 : 2.9) * u }, wood && !pri && { color: '#f6e7c8' }, pri && { color: C.amberInk }]}>{label}</Text>
       </View>
     </Pressable>
   );
@@ -158,8 +158,8 @@ const styles = StyleSheet.create({
 export function KapatX({ u, onPress, top, right }) {
   if (!onPress) return null;
   return (
-    <Pressable onPress={onPress} hitSlop={10} style={({ pressed }) => ({ position: 'absolute', top: top !== undefined ? top : 1 * u, right: right !== undefined ? right : 1 * u, zIndex: 60, elevation: 60, width: 5.6 * u, height: 5.6 * u, borderRadius: 3 * u, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? '#9e1f17' : '#c8291e', borderWidth: 0.35 * u, borderColor: '#ffd36b', shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 3, shadowOffset: { width: 0, height: 2 } })}>
-      <Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 3.2 * u, lineHeight: 3.6 * u, marginTop: -0.2 * u }}>✕</Text>
+    <Pressable onPress={onPress} hitSlop={10} style={({ pressed }) => ({ position: 'absolute', top: top !== undefined ? top : 1 * u, right: right !== undefined ? right : 1 * u, zIndex: 60, elevation: 60, width: 11 * u, height: 11 * u, borderRadius: 5.5 * u, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? '#9e1f17' : '#c8291e', borderWidth: 0.6 * u, borderColor: '#ffd36b', shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 3, shadowOffset: { width: 0, height: 2 } })}>
+      <Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 6.2 * u, lineHeight: 7 * u, marginTop: -0.3 * u }}>✕</Text>
     </Pressable>
   );
 }

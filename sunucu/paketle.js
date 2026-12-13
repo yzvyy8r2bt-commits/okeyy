@@ -22,7 +22,7 @@ ${gor}
 ${kur}
 const HEDIYELER = ${JSON.stringify(HED)};
 export { HEDIYELER, viewFor, eventFor, SALONS, START_CHIPS, DAILY_STREAK, TURN_SEC, HAND_GAP_SEC, payouts, cleanCfg, H, everOpened, setMe, exportState, importState, newGame, nextHand, setRng, mulberry, handOf, seriesNeed, pairsNeed, tileName, isGostTwin, canAnnounce, announceGost, canPairLay,
-  hDraw, hOpen, hProcess, hSwap, hProcessPairs, hProcessAll, hLay, hRegather, hReturnSide, hDiscard, hArrange, hMove, hInsert, scoreHand };
+  hDraw, hOpen, hProcess, hSwap, hProcessPairs, hProcessAll, hLay, hRegather, hReturnSide, hDiscard, hArrange, hMove, hInsert, scoreHand, botTurn };
 export const getG = () => G;
 `;
 const dst = path.join(__dirname, '../supabase/functions/oyun/motor.js');

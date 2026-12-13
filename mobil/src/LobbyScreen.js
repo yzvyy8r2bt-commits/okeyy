@@ -351,7 +351,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         ) : <>
         {FEATURES.ads ? <Btn u={u} wood sm label={adBtn.label} disabled={adBtn.dis} onPress={() => setAdOpen(true)} style={{ paddingHorizontal: 1.4 * u }} /> : null}
         {/* süre ödülü masada (sol üst); lobide yerine liderlik tablosu */}
-        <Btn u={u} wood sm pri icon={DOKU.ik.kupa} label="Liderlik Tablosu" onPress={() => setLid(true)} />
+        <Btn u={u} wood sm pri icon={DOKU.ik.kupa} label="Liderlik Tablosu" onPress={() => setLid(true)} style={{ maxWidth: 25 * u, paddingHorizontal: 1 * u }} />
         <Pressable disabled={!ST.magazaVar()} onPress={() => setShop(true)} style={({ pressed }) => [styles.chips, { borderRadius: 3 * u, paddingVertical: u, paddingLeft: 1.6 * u, paddingRight: ST.magazaVar() ? 0.8 * u : 1.6 * u }, pressed && { opacity: 0.85 }]}>
           <Coin s={3 * u} />
           <Text allowFontScaling={false} style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3 * u, color: GOLD }}>{L.chipFmt(w.chips)}</Text>
