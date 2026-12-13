@@ -190,7 +190,7 @@ function ArrowPick({ u, label, opts, val, onPick, pen }) {
   );
 }
 
-export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSettings, flash, onLogout, onOnline }) {
+export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSettings, flash, onLogout, onOnline, onNetStart }) {
   const WIN = useWindowDimensions();   // arka plan resmi tüm ekranı kaplasın
   const [, setTick] = useState(0);
   const re = () => setTick(t => t + 1);
@@ -246,7 +246,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       if (p.ad && p.ad !== w.name) { w.name = p.ad; degisti = true; }
       if ((p.foto || null) !== (w.foto || null)) { w.foto = p.foto || null; degisti = true; }
       if (p.isim_hakki !== undefined && p.isim_hakki !== w.isimHak) { w.isimHak = p.isim_hakki; degisti = true; }
-      if (p.online_test) { L.ONL.on = true; L.ONL.cip = p.cip; degisti = true; }   // online deneme hesabı
+      if (p.online_test) { L.ONL.on = true; L.ONL.cip = p.cip; degisti = true; if (r.masa) netBekle(r.masa); }   // online deneme hesabı (oturduğu masa varsa bekleme penceresi)
       if (degisti) { L.saveWallet(); re(); }
     }).catch(() => {});
   }, []);
@@ -304,19 +304,54 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   const pt = L.ptState(), ptG = L.PT_GOALS[pt.got], ptPct = ptG ? Math.min(100, Math.round(pt.sec * 100 / ptG[0])) : 100;
 
   // masaya oturunca 10 sn bekleme (bu sürede çip düşmeden kalkılabilir)
+  // online masa: sunucudan masa durumu (kim oturdu, botlar ne zaman gelecek, oyun başladı mı)
+  const netMasa = wait && wait.net;
   useEffect(() => {
-    if (!wait) return;
+    if (!netMasa) return;
+    let dead = false;
+    const bak = async () => {
+      const h = await N.tableHead(netMasa);
+      if (dead) return;
+      if (!h || h.durum === 'bitti') { setWait(null); return; }
+      if (h.durum === 'oynaniyor') {
+        const v = await N.myView(netMasa);
+        if (!dead && v && onNetStart) { setWait(null); onNetStart({ masa: h.id, seat: v.koltuk, view: v.gorunum, surum: v.surum, head: h }); }
+        return;
+      }
+      const ben = wait.uid ? h.koltuk.indexOf(wait.uid) : -1;
+      const sira = [0, 1, 2, 3].map(k => (k + Math.max(0, ben)) % 4);
+      const left = h.son_tarih ? Math.max(0, Math.ceil((Date.parse(h.son_tarih) - Date.now()) / 1000)) : null;
+      setWait(x => x && x.net === netMasa ? { ...x, left, cfg: { ...x.cfg, names: sira.map((k, j) => j === 0 ? w.name : (h.isim[k] || '…')) } } : x);
+      if (h.son_tarih && Date.now() > Date.parse(h.son_tarih) + 800) N.timeUp(netMasa);
+    };
+    bak(); const id = setInterval(bak, 1500);
+    return () => { dead = true; clearInterval(id); };
+  }, [netMasa]);
+  const netKalk = async () => {
+    const m = wait && wait.net; setWait(null);
+    if (m) { await N.leave(m).catch(() => {}); say('Masadan kalktın, çipin gitmedi'); onlYukle(salon); }
+  };
+  useEffect(() => {
+    if (!wait || wait.net) return;
     if (wait.left <= 0) { start(); return; }
     const id = setTimeout(() => setWait(x => x && { ...x, left: x.left - 1 }), 1000);
     return () => clearTimeout(id);
   }, [wait]);
+  // online masaya oturuldu: çevrimdışıdaki "Masaya Oturdun" penceresi, sunucudan güncellenir
+  const netBekle = async (masa, t0) => {
+    const me = await N.me().catch(() => null);
+    const h = await N.tableHead(masa);
+    const a = (h && h.ayar) || {};
+    const t = t0 || { salon: h ? h.salon : salon, bet: h ? h.bahis : 0, hands: a.hands, team: !!a.team, mode: a.mode, hard: !!a.hard, pen: { ...(a.pen || {}) } };
+    setWait({ net: masa, uid: me && me.id, t, cfg: { names: [w.name, '…', '…', '…'] }, left: null });
+  };
   const sitAt = async (t) => {
     if (!L.canSit(t.bet)) { say('Bu masaya oturmak için en az ' + L.chipFmt(t.bet * L.ENTRY_MULT) + ' çip gerekir.', true); return; }
     if (L.onlAcik() && onOnline) {
       // online deneme: gerçek masaya otur (ya da yeni masa aç), bekleme online ekranda
       const r = t.masa ? await N.sit(t.masa) : await N.createTable(t.salon, t.bet, { hands: t.hands, team: t.team, mode: t.mode, hard: t.hard, pen: t.pen });
       if (!r || !r.ok) { say((r && r.msg) || 'Bağlantı sorunu, tekrar dene.', true); onlYukle(salon); return; }
-      setCreate(null); onOnline(t.salon); return;
+      setCreate(null); netBekle(r.masa, t); return;
     }
     setCreate(null);
     setWait({ t, cfg: L.tableCfg(t, 'Sen'), left: 10 });
@@ -327,10 +362,16 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
     L.addChips(-x.t.bet);
     go(x.t, x.cfg);
   };
-  const quick = () => {
+  const quick = async () => {
     const t = L.quickPick(set, view === 'salon' ? salon : null);
     if (!t) { say('Çipin hiçbir salona yetmiyor. Günlük hediyeni al.', true); return; }
-    if (L.onlAcik() && onOnline) { onOnline(t.salon, true); return; }   // online deneme: Hemen Oyna online masaya
+    if (L.onlAcik()) {   // online deneme: o salonda en kalabalık uygun masaya otur, yoksa aynı ayarlarla masa aç
+      const r = await N.tablesIn(t.salon);
+      const adaylar = (r || []).filter(m => m.isim.filter(Boolean).length < 4 && L.canSit(m.bahis)).sort((a, b) => b.isim.filter(Boolean).length - a.isim.filter(Boolean).length);
+      if (adaylar.length) { const m = adaylar[0]; sitAt({ masa: m.id, salon: m.salon, bet: m.bahis, ...m.ayar, team: !!m.ayar.team, hard: !!m.ayar.hard, pen: { ...(m.ayar.pen || {}) } }); return; }
+      sitAt({ ...t, masa: undefined });
+      return;
+    }
     sitAt(t);
   };
   const enterSalon = (i) => {
@@ -1012,7 +1053,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       </Sheet>
 
       {/* masaya oturdun: bekleme */}
-      <Dlg u={u} visible={!!wait} wide onClose={() => { setWait(null); say('Masadan kalktın, çipin gitmedi'); }}>
+      <Dlg u={u} visible={!!wait} wide onClose={() => { if (wait && wait.net) { netKalk(); return; } setWait(null); say('Masadan kalktın, çipin gitmedi'); }}>
         {wait ? (
           <ScrollView contentContainerStyle={{ alignItems: 'center' }}>
             <H2 u={u}>Masaya Oturdun</H2>
@@ -1040,12 +1081,20 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
               <Coin s={3.4 * u} /><Text allowFontScaling={false} style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3.6 * u, color: GOLD }}>{L.chipFmt(wait.t.bet)}</Text>
             </View>
             </>}
+            {wait.net ? <>
+              {wait.left !== null ? <Text allowFontScaling={false} style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: 7 * u, color: C.amber, marginTop: u }}>{wait.left}</Text> : null}
+              <Sub u={u}>{wait.left !== null ? 'Oyuncular bekleniyor. ' + wait.left + ' saniye içinde kimse gelmezse boş yerlere bot oturur ve oyun başlar.' : 'Oyuncular bekleniyor. Masa dolunca oyun başlar.'} Başlayınca bahsin ortaya konur.</Sub>
+              <View style={[styles.mrow, { marginTop: 1.6 * u }]}>
+                <Btn u={u} label="Masadan Kalk" onPress={netKalk} />
+              </View>
+            </> : <>
             <Text allowFontScaling={false} style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: 7 * u, color: C.amber, marginTop: u }}>{wait.left}</Text>
             <Sub u={u}>Oyun {wait.left} saniye içinde başlıyor.{L.MODE.offline ? '' : ' Başlayınca bahsin ortaya konur.'}</Sub>
             <View style={[styles.mrow, { marginTop: 1.6 * u }]}>
               <Btn u={u} pri label="Hemen Başlat" onPress={start} />
               <Btn u={u} label="Masadan Kalk" onPress={() => { setWait(null); say('Masadan kalktın, çipin gitmedi'); }} />
             </View>
+            </>}
           </ScrollView>
         ) : null}
       </Dlg>

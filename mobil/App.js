@@ -2223,11 +2223,8 @@ function Root() {
       </>
     );
   }
-  if (screen === 'online') {
-    return (
-      <>
-        <StatusBar hidden />
-        <OnlineLobby u={u} ins={ins} set={set} initSalon={onlineAc.current.salon} autoQuick={onlineAc.current.hizli} onBack={() => { onlineAc.current = {}; setScreen(onlineFrom.current || 'login'); }} onStart={({ masa, seat, view, surum, head }) => {
+  // online masa başladı: ağ durumunu kur, oyun ekranına geç (online lobiden ya da online deneme lobisinden)
+  const netBasla = ({ masa, seat, view, surum, head }) => {
           onlineAc.current = { salon: head.salon, hizli: false };
           Object.assign(NET, { on: true, masa, seat, bet: head.bahis, salon: head.salon, surum: -1, evNo: head.olay_no || 0, deadline: head.son_tarih ? Date.parse(head.son_tarih) : 0, result: null, wantSettle: false, busy: false, drop: null, chips: 0 });
           N.me().then(p => { if (p) NET.chips = p.cip; });
@@ -2235,18 +2232,23 @@ function Root() {
           CLK.tOut = 0; CLK.cKey = null;
           setTable({ id: 'n' + masa, salon: head.salon, bet: head.bahis, ...head.ayar, net: true });
           setScreen('game');
-        }} />
+        };
+  if (screen === 'online') {
+    return (
+      <>
+        <StatusBar hidden />
+        <OnlineLobby u={u} ins={ins} set={set} initSalon={onlineAc.current.salon} autoQuick={onlineAc.current.hizli} onBack={() => { onlineAc.current = {}; setScreen(onlineFrom.current || 'login'); }} onStart={netBasla} />
       </>
     );
   }
   if (screen === 'game' && table && table.net) {
     return <Game key={table.id} set={set} saveSet={saveSet} table={table}
-      onLeave={() => { NET.on = false; setScreen('online'); }}
+      onLeave={() => { NET.on = false; setScreen(L.onlAcik() ? 'lobby' : 'online'); }}
       onAgain={async () => {
         const ms = NET.masa; NET.on = false;
         const r = await N.again(ms).catch(() => null);
         if (!r || !r.ok) Alert.alert('Aynı Masada Tekrar', (r && r.msg) || 'Bağlantı sorunu, tekrar dene.');
-        setScreen('online');
+        setScreen(L.onlAcik() ? 'lobby' : 'online');
       }} />;
   }
   if (screen === 'game' && table) {
@@ -2292,7 +2294,7 @@ function Root() {
           </View>
         </View>
       </Sheet>
-      <LobbyScreen u={u} ins={ins} set={set} saveSet={saveSet} onStart={start} flash={flash} openSettings={() => setSetOpen(true)} onOnline={(sal, hizli) => { onlineFrom.current = 'lobby'; onlineAc.current = { salon: Number.isInteger(sal) ? sal : undefined, hizli: !!hizli }; setScreen('online'); }}
+      <LobbyScreen u={u} ins={ins} set={set} saveSet={saveSet} onStart={start} flash={flash} openSettings={() => setSetOpen(true)} onNetStart={netBasla} onOnline={(sal, hizli) => { onlineFrom.current = 'lobby'; onlineAc.current = { salon: Number.isInteger(sal) ? sal : undefined, hizli: !!hizli }; setScreen('online'); }}
         onLogout={() => { setSetOpen(false); AsyncStorage.removeItem(LOGIN_KEY).catch(() => {}); setTimeout(() => setScreen('login'), 400); }} />
       <SettingsModal u={u} visible={setOpen} set={set} saveSet={saveSet} onClose={() => setSetOpen(false)} onRules={() => { setSetOpen(false); setRulesOpen('rules'); }} onHowto={() => { setSetOpen(false); setRulesOpen('howto'); }} 
         onLogout={() => { setSetOpen(false); AsyncStorage.removeItem(LOGIN_KEY).catch(() => {}); setTimeout(() => setScreen('login'), 400); }} />
