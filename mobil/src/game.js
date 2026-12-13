@@ -189,9 +189,24 @@ function noteUse(P, tile) {
   P.sideUsed = true; P.sideRef = null;
 }
 // Birden çok taş: bu taşlardan biri yandan alınansa (3) açılışta ceza + (4) kullanıldı
+// İşlek taş yandan alınıp sadece pere işlendi: atanın 101'i silinir (taş geri bırakılır ya da başka türlü kullanılırsa geri yazılır)
+function islekSil(P) {
+  const V = G.players[(P.i + 3) % 4], e = P.sideRef && P.sideRef.entry;
+  const k = e ? V.penLog.indexOf(e) : -1;
+  if (k < 0) return;
+  V.penLog.splice(k, 1); V.penalty -= e.amt; P.sideRef.idx = k;
+  logEv(P.i, V.name + ' işlek attı, taş pere işlendi: 101 cezası silindi');
+  H.toast(V.name + ' işlek attı ama taş pere işlendi: 101 cezası silindi', 'good');
+}
+function islekGeri(P) {
+  const V = G.players[(P.i + 3) % 4], e = P.sideRef && P.sideRef.entry;
+  if (!e || V.penLog.includes(e)) return;
+  V.penLog.splice(Math.min(P.sideRef.idx, V.penLog.length), 0, e); V.penalty += e.amt;
+}
 function openCharge(P, tiles, kind, gate, pairs) {
   gate = gate || 'yanAc';
   // atılan işlek taşla açarsa / per indirirse / çift açarsa / işlerse: atanın 101'i durur, üstüne yandan açma cezası da yazılır
+  if (P.sideRef && P.sideRef.entry && P.sideTile && !P.sideUsed && tiles.includes(P.sideTile)) islekGeri(P);   // açar/per indirirse 101 durur
   if (P.sideRef && P.sideRef.entry && penOn('yanAc')) gate = 'yanAc';
   if (!P.sideTile || P.sideUsed || !tiles.includes(P.sideTile) || !penOn(gate)) return;
   const V = G.players[(P.i + 3) % 4], t = P.sideTile;
@@ -375,8 +390,9 @@ function processTile(i, t, m, opt) {
     if (!m.lim || m.lim.turn !== G.turnNo || m.lim.by !== i) m.lim = { turn: G.turnNo, by: i, lo: 0, hi: 0 };
     m.lim[opt.side]++;
   }
-  // işlek taşı yandan alıp masadaki pere işlerse: atanın sadece 101'i kalır, ek ceza yok
-  if (!(P.sideRef && P.sideRef.entry && P.sideTile === t)) openCharge(P, [t], 'seri', 'herTas');
+  // işlek taşı yandan alıp sadece masadaki pere işlerse: atanın 101 cezası silinir
+  if (P.sideRef && P.sideRef.entry && P.sideTile === t) islekSil(P);
+  else openCharge(P, [t], 'seri', 'herTas');
   noteUse(P, t);
 }
 // Atış. Yanlışa atma cezasını burada keser.
