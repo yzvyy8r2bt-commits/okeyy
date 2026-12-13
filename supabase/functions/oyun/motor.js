@@ -907,7 +907,8 @@ function processTile(i, t, m, opt) {
     if (!m.lim || m.lim.turn !== G.turnNo || m.lim.by !== i) m.lim = { turn: G.turnNo, by: i, lo: 0, hi: 0 };
     m.lim[opt.side]++;
   }
-  openCharge(P, [t], 'seri', 'herTas');
+  // işlek taşı yandan alıp masadaki pere işlerse: atanın sadece 101'i kalır, ek ceza yok
+  if (!(P.sideRef && P.sideRef.entry && P.sideTile === t)) openCharge(P, [t], 'seri', 'herTas');
   noteUse(P, t);
 }
 // Atış. Yanlışa atma cezasını burada keser.
