@@ -1,5 +1,5 @@
 // Lobi ekranı: salonlar, masalar, masa açma, bekleme, günlük hediye, profil (web sürümünün düzeni)
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, Modal, TextInput, Image, useWindowDimensions, Animated, Easing, Keyboard, Platform } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { C, Btn, Toggle, Coin, NUM_FONT, Sheet, tone, Skin, SlotBox, ArrowBtn, slotOf, Frame9, KapatX } from './ui';
@@ -196,6 +196,19 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   const re = () => setTick(t => t + 1);
   const [view, setView] = useState('home');
   const [salon, setSalon] = useState(0);
+  // online deneme: salondaki gerçek masalar (sunucudaki hazır bot masaları dahil), 3 sn'de bir yenilenir
+  const [onlTab, setOnlTab] = useState(null);
+  const onlYukle = useCallback(async (si) => {
+    const r = await N.tablesIn(si);
+    if (!r) return;
+    setOnlTab(r.map(m => ({ id: 'o' + m.id, masa: m.id, salon: m.salon, bet: m.bahis, hands: (m.ayar || {}).hands, team: !!(m.ayar || {}).team, mode: (m.ayar || {}).mode, hard: !!(m.ayar || {}).hard, pen: { ...((m.ayar || {}).pen || {}) }, seats: m.isim.map(x => x || null) })));
+  }, []);
+  useEffect(() => {
+    if (view !== 'salon' || !L.onlAcik()) return;
+    setOnlTab(null); onlYukle(salon);
+    const id = setInterval(() => onlYukle(salon), 3000);
+    return () => clearInterval(id);
+  }, [view, salon]);
   const [salAlan, setSalAlan] = useState([0, 0]);
   const F0 = { team: 'all', mode: 'all', hands: 'all', hard: 'all', pen: {} };
   const [filter, setFilter] = useState(F0);
@@ -297,8 +310,14 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
     const id = setTimeout(() => setWait(x => x && { ...x, left: x.left - 1 }), 1000);
     return () => clearTimeout(id);
   }, [wait]);
-  const sitAt = (t) => {
+  const sitAt = async (t) => {
     if (!L.canSit(t.bet)) { say('Bu masaya oturmak için en az ' + L.chipFmt(t.bet * L.ENTRY_MULT) + ' çip gerekir.', true); return; }
+    if (L.onlAcik() && onOnline) {
+      // online deneme: gerçek masaya otur (ya da yeni masa aç), bekleme online ekranda
+      const r = t.masa ? await N.sit(t.masa) : await N.createTable(t.salon, t.bet, { hands: t.hands, team: t.team, mode: t.mode, hard: t.hard, pen: t.pen });
+      if (!r || !r.ok) { say((r && r.msg) || 'Bağlantı sorunu, tekrar dene.', true); onlYukle(salon); return; }
+      setCreate(null); onOnline(t.salon); return;
+    }
     setCreate(null);
     setWait({ t, cfg: L.tableCfg(t, 'Sen'), left: 10 });
   };
@@ -316,7 +335,6 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   };
   const enterSalon = (i) => {
     if (!L.canEnter(L.SALONS[i])) { say(L.enterMsg(L.SALONS[i]), true); return; }
-    if (L.onlAcik() && onOnline) { onOnline(i); return; }   // online deneme: salon online masalara açılır
     setSalon(i); setView('salon'); setPg(0); pos.setValue(0);
   };
   const openCreate = () => {
@@ -418,7 +436,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   const fit = t => (filter.team === 'all' || (filter.team === 'esli') === t.team) && (filter.mode === 'all' || filter.mode === t.mode) &&
     (filter.hands === 'all' || filter.hands === t.hands) && (filter.hard === 'all' || (filter.hard === 'yardimsiz') === !!t.hard) &&
     Object.keys(filter.pen).every(k => filter.pen[k] === undefined || penOn(t.pen, k) === filter.pen[k]);
-  const list = L.tablesOf(salon).filter(t => t.seats.some(x => !x) && fit(t));
+  const list = (L.onlAcik() ? (onlTab || []) : L.tablesOf(salon)).filter(t => t.seats.some(x => !x) && fit(t));
   const fCount = ['team', 'mode', 'hands', 'hard'].filter(k => filter[k] !== 'all').length + Object.values(filter.pen).filter(v => v !== undefined).length;
   const tableCard = (t) => {
     const ok = L.canSit(t.bet);
@@ -582,7 +600,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         </GestureDetector>
       ) : <View style={{ flex: 1, justifyContent: 'center' }}><Text allowFontScaling={false} style={{ width: '100%', textAlign: 'center', color: 'rgba(190,240,232,0.5)', fontSize: 2.6 * u }}>Bu filtrede boş yeri olan masa yok. Masa açabilirsin.</Text></View>}
       <View style={[styles.bottom, { gap: 1.4 * u }]}>
-        <YenileBtn u={u} onPress={() => { L.genTables(salon); setPg(0); re(); }} />
+        <YenileBtn u={u} onPress={() => { if (L.onlAcik()) onlYukle(salon); else L.genTables(salon); setPg(0); re(); }} />
         <MenuBtn u={u} src={DOKU.mb.masaac_30} w={30} label="Masa Aç" onPress={openCreate} />
         <MenuBtn u={u} src={DOKU.mb.hemen_36} w={36} label="Hemen Oyna" onPress={quick} />
         <MenuBtn u={u} src={DOKU.mb.filtre_36} w={36} label={fCount ? 'Masa Filtrele · ' + fCount : 'Masa Filtrele'} onPress={() => setFOpen(true)} />

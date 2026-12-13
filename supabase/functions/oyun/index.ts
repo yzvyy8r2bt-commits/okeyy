@@ -125,7 +125,7 @@ async function botlaDoldur(m: any) {
   if (!m.koltuk.some(Boolean)) return false;
   const koltuk = m.koltuk.slice(), isim = m.isim.slice();
   const adlar = BOT_ADLARI.filter(a => !isim.includes(a)).sort(() => Math.random() - 0.5);
-  for (let k = 0; k < 4; k++) if (!koltuk[k]) isim[k] = adlar.pop() || ('Oyuncu ' + (k + 1));
+  for (let k = 0; k < 4; k++) if (!koltuk[k] && !isim[k]) isim[k] = adlar.pop() || ('Oyuncu ' + (k + 1));
   const { data: up } = await db.from('masalar').update({ isim, son_tarih: null, surum: m.surum + 1 }).eq('id', m.id).eq('surum', m.surum).select('*');
   if (!up || !up.length) return false;
   return await baslat(up[0]);
@@ -138,7 +138,7 @@ async function baslat(m: any) {
   } catch {
     for (const u of paid) await cip(u, m.bahis);   // biri yetmedi: alınanları geri ver, çipi yetmeyeni kaldır
     const kalan = await Promise.all(m.koltuk.map(async (u: string) => !!u && ((await oyuncu(u))?.cip ?? 0) >= m.bahis));
-    const koltuk = m.koltuk.map((u: string, k: number) => kalan[k] ? u : null), isim = m.isim.map((n: string, k: number) => kalan[k] ? n : null);
+    const koltuk = m.koltuk.map((u: string, k: number) => kalan[k] ? u : null), isim = m.isim.map((n: string, k: number) => (kalan[k] || !m.koltuk[k]) ? n : null);
     await db.from('masalar').update({ koltuk, isim }).eq('id', m.id);
     return false;
   }
@@ -207,12 +207,14 @@ async function otur(uid: string, masaId: number, istek?: number) {
   const s = M.SALONS[m.salon]; if (s.maxIn && p.cip > s.maxIn) return no('Bu salon için çipin fazla.');
   const { data: var_ } = await db.from('masalar').select('id').contains('koltuk', [uid]).in('durum', ['bekliyor', 'oynaniyor']).limit(1);
   if (var_ && var_.length) return no('Zaten bir masadasın.');
-  let k = Number.isInteger(istek) && !m.koltuk[istek as number] ? istek as number : m.koltuk.findIndex((x: string | null) => !x);
+  // boş koltuk: ne oyuncu ne bot oturuyor (hazır masalarda botların sadece adı yazılıdır)
+  const bos = (k: number) => !m.koltuk[k] && !m.isim[k];
+  let k = Number.isInteger(istek) && bos(istek as number) ? istek as number : [0, 1, 2, 3].find(bos) ?? -1;
   if (k < 0) return no('Masa dolu.');
   const koltuk = m.koltuk.slice(), isim = m.isim.slice(); koltuk[k] = uid; isim[k] = p.ad;
   const { data: up } = await db.from('masalar').update({ koltuk, isim, surum: m.surum + 1, son_tarih: await botSuresi(koltuk) }).eq('id', m.id).eq('surum', m.surum).select('*');
   if (!up || !up.length) return no('Koltuk az önce doldu, tekrar dene.');
-  if (koltuk.every(Boolean)) await baslat(up[0]);
+  if (koltuk.every((x: string | null, j: number) => x || isim[j])) await baslat(up[0]);
   return ok({ masa: m.id, koltuk: k });
 }
 
