@@ -25,8 +25,73 @@ async function token() {
 export const myId = () => S.uid;
 export async function hasSession() { try { const j = JSON.parse(await AsyncStorage.getItem(SKEY)); return !!(j && j.ref); } catch { return false; } }
 
+// ---------- gerçek zamanlı sunucu (sürekli açık bağlantı) ----------
+// Oyun sürerken hamleler bu hattan gider; masa sunucunun hafızasında durur, cevap ~0,1 sn.
+// Sunucu adresi veritabanındaki ayarlardan okunur; yoksa ya da bağlantı kurulamazsa eski yol (tek tek istek) kullanılır.
+const CANLI = { url: undefined, urlT: 0, ws: null, girdi: false, masa: null, onPush: null, bek: new Map(), id: 0, retry: null, ping: null };
+const CANLI_ISLER = { hamle: 'hamle', hazir: 'hazir', kalk: 'kalk', sure: 'sure', hediye_gonder: 'hediye_gonder' };
+async function canliUrl() {
+  if (CANLI.url !== undefined && Date.now() < CANLI.urlT) return CANLI.url;
+  const r = await read('ayarlar?select=deger&ad=eq.ws_url');
+  CANLI.url = (r && r[0] && r[0].deger) || null; CANLI.urlT = Date.now() + 5 * 60e3;
+  return CANLI.url;
+}
+function canliGonder(o) { try { if (CANLI.ws && CANLI.ws.readyState === 1) { CANLI.ws.send(JSON.stringify(o)); return true; } } catch { /* kapandı */ } return false; }
+function canliIste(o, ms = 5000) {
+  return new Promise(res => {
+    const id = ++CANLI.id;
+    const tm = setTimeout(() => { CANLI.bek.delete(id); res(null); }, ms);
+    CANLI.bek.set(id, j => { clearTimeout(tm); res(j); });
+    if (!canliGonder({ ...o, id })) { clearTimeout(tm); CANLI.bek.delete(id); res(null); }
+  });
+}
+async function canliAc() {
+  if (CANLI.ws || !CANLI.masa) return;
+  const url = await canliUrl().catch(() => null);
+  if (!url || !CANLI.masa || CANLI.ws) return;
+  let ws; try { ws = new WebSocket(url); } catch { return; }
+  CANLI.ws = ws; CANLI.girdi = false;
+  ws.onopen = async () => {
+    let tok; try { tok = await token(); } catch { tok = null; }
+    const g = await canliIste({ t: 'giris', token: tok });
+    if (!g || !g.ok || CANLI.ws !== ws) { try { ws.close(); } catch { /* yok */ } return; }
+    const m = CANLI.masa;
+    const z = m ? await canliIste({ t: 'izle', masa: m }) : null;
+    if (CANLI.ws === ws && z && z.ok && CANLI.masa === m) CANLI.girdi = true;
+  };
+  ws.onmessage = (e) => {
+    let o; try { o = JSON.parse(e.data); } catch { return; }
+    if (o.t === 'c') { const f = CANLI.bek.get(o.id); CANLI.bek.delete(o.id); if (f) f(o); return; }
+    if ((o.t === 'v' || o.t === 'h') && o.masa === CANLI.masa && CANLI.onPush) CANLI.onPush(o);
+  };
+  const kapandi = () => {
+    if (CANLI.ws !== ws) return;
+    CANLI.ws = null; CANLI.girdi = false;
+    for (const f of CANLI.bek.values()) f(null); CANLI.bek.clear();
+    clearTimeout(CANLI.retry);
+    if (CANLI.masa) CANLI.retry = setTimeout(canliAc, 1500);
+  };
+  ws.onclose = kapandi;
+  ws.onerror = () => { try { ws.close(); } catch { /* yok */ } kapandi(); };
+  clearInterval(CANLI.ping);
+  CANLI.ping = setInterval(() => canliGonder({ t: 'ping' }), 20000);
+}
+function canliIzle(masa, onPush) { CANLI.masa = +masa; CANLI.onPush = onPush; if (CANLI.ws) { CANLI.girdi = false; canliIste({ t: 'izle', masa: +masa }).then(z => { if (z && z.ok && CANLI.masa === +masa) CANLI.girdi = true; }); } else canliAc(); }
+function canliBirak(masa) {
+  if (CANLI.masa !== +masa) return;
+  CANLI.masa = null; CANLI.onPush = null; CANLI.girdi = false;
+  clearTimeout(CANLI.retry); clearInterval(CANLI.ping);
+  const ws = CANLI.ws; CANLI.ws = null; try { ws && ws.close(); } catch { /* yok */ }
+}
+export const canliAcik = () => CANLI.girdi;
+
 // sunucu fonksiyonuna istek
 export async function call(a, body, tries = 2) {
+  // oyun sürerken: gerçek zamanlı sunucu (bağlıysa); "oyun sürmüyor" derse eski yola düşer
+  if (CANLI_ISLER[a] && CANLI.girdi && body && +body.masa === CANLI.masa) {
+    const j = await canliIste({ t: CANLI_ISLER[a], ...body });
+    if (j && !j.yok) return j;
+  }
   for (let k = 0; k < tries; k++) {
     try {
       const tok = await token();
@@ -112,8 +177,14 @@ export function listen(masa, onView, onHead, onFast) {
     ws.onerror = () => { try { ws.close(); } catch { /* yok */ } };
   };
   open();
-  const stop = () => { dead = true; clearTimeout(retry); clearInterval(hb); try { ws && ws.close(); } catch { /* yok */ } };
-  stop.canli = () => joined && ws && ws.readyState === 1;   // canlı bağlantı açık ve masaya katıldı mı
+  // gerçek zamanlı sunucu: görünüm ve başlık doğrudan gelir
+  canliIzle(masa, (o) => {
+    if (dead) return;
+    if (o.t === 'v' && o.gorunum) onView({ surum: o.surum, gorunum: o.gorunum, oyuncu: S.uid });
+    if (o.head) onHead(o.head);
+  });
+  const stop = () => { dead = true; clearTimeout(retry); clearInterval(hb); try { ws && ws.close(); } catch { /* yok */ } canliBirak(masa); };
+  stop.canli = () => (joined && ws && ws.readyState === 1) || CANLI.girdi;   // canlı bağlantı açık ve masaya katıldı mı
   return stop;
 }
 

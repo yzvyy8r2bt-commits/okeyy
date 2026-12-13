@@ -29,3 +29,7 @@ const dst = path.join(__dirname, '../supabase/functions/oyun/motor.js');
 fs.mkdirSync(path.dirname(dst), { recursive: true });
 fs.writeFileSync(dst, out);
 console.log('motor.js yazıldı:', out.length, 'bayt');
+// gerçek zamanlı oyun sunucusu (Render) aynı motoru kullanır
+const dst2 = path.join(__dirname, '../sunucu-canli/motor.mjs');
+fs.mkdirSync(path.dirname(dst2), { recursive: true });
+fs.writeFileSync(dst2, out);

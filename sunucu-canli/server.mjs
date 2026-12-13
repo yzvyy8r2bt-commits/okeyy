@@ -1,0 +1,315 @@
+// Kahve Usulü 101 Okey — gerçek zamanlı oyun sunucusu (Render, Frankfurt)
+// Oyun sürerken masalar bu sunucunun hafızasında durur; telefonlar sürekli açık bir bağlantıyla (WebSocket) bağlanır.
+// Hamle gelir gelmez işlenir ve masadaki herkese hemen gönderilir; veritabanına kayıt arkadan yapılır.
+// Masa açma, oturma, giriş gibi işler Supabase'deki eski sunucuda kalır. Bu sunucu kapalıysa telefonlar eski yola döner.
+import http from 'node:http';
+import crypto from 'node:crypto';
+import * as M from './motor.mjs';
+import { wsUpgrade } from './ws.mjs';
+
+const SB = (process.env.SUPABASE_URL || 'https://auldmowasprpkdlbnhnj.supabase.co').replace(/\/$/, '');
+const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+const PORT = +(process.env.PORT || 10000);
+if (!KEY) console.error('UYARI: SUPABASE_SERVICE_ROLE_KEY tanımlı değil');
+
+M.setRng(() => crypto.randomInt(0, 2 ** 32) / 2 ** 32);   // güvenli rastgele
+const HAMLELER = new Set(['hDraw', 'hOpen', 'hProcess', 'hSwap', 'hProcessPairs', 'hProcessAll', 'hLay', 'hRegather', 'hReturnSide', 'hDiscard', 'announceGost']);
+
+// ---------- Supabase (REST, servis anahtarı) ----------
+const BAS = () => { const h = { apikey: KEY, 'Content-Type': 'application/json' }; if (KEY.startsWith('eyJ')) h.Authorization = 'Bearer ' + KEY; return h; };
+async function rest(method, path, body, prefer) {
+  const h = BAS(); if (prefer) h.Prefer = prefer;
+  const r = await fetch(SB + '/rest/v1/' + path, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body) });
+  const txt = await r.text();
+  let j = null; try { j = txt ? JSON.parse(txt) : null; } catch { j = null; }
+  if (!r.ok) throw new Error((j && (j.message || j.msg)) || ('HTTP ' + r.status));
+  return j;
+}
+const rpc = (ad, body) => rest('POST', 'rpc/' + ad, body);
+async function masaOku(id) {
+  const [m, g] = await Promise.all([rest('GET', 'masalar?select=*&id=eq.' + id), rest('GET', 'masa_gizli?select=*&masa=eq.' + id)]);
+  return { m: m && m[0], g: g && g[0] };
+}
+async function oyuncu(uid) { const r = await rest('GET', 'oyuncular?select=*&id=eq.' + uid); return r && r[0]; }
+async function cip(kim, miktar) { return await rpc('cip_degistir', { kim, miktar }); }
+
+// kullanıcı kimliği (telefonun oturum anahtarından)
+const kimlikler = new Map();
+async function kimlik(tok) {
+  if (!tok) return null;
+  const c = kimlikler.get(tok); if (c && c.t > Date.now()) return c.uid;
+  const r = await fetch(SB + '/auth/v1/user', { headers: { apikey: KEY, Authorization: 'Bearer ' + tok } });
+  if (!r.ok) return null;
+  const j = await r.json().catch(() => null), uid = j && j.id;
+  if (uid) kimlikler.set(tok, { uid, t: Date.now() + 10 * 60e3 });
+  return uid || null;
+}
+
+// ---------- motoru bir masa durumunda çalıştır (Supabase sunucusundakiyle aynı) ----------
+function hazirla(ev) {
+  const H = M.H;
+  for (const t of ['toast', 'banner', 'sfx', 'ev']) H[t] = (...args) => { ev.push({ t, args }); };
+  for (const t of ['render', 'log', 'handStart', 'discarded', 'turn', 'gameEnd']) H[t] = () => {};
+  H.handEnd = (rec, last) => { ev.push({ t: 'handEnd', args: [last] }); };
+}
+function run(state, fn) {
+  const ev = []; hazirla(ev);
+  M.H.wait = () => new Promise(() => {});
+  if (state) M.importState(state);
+  const r = fn();
+  const G0 = M.getG();
+  if (G0 && G0.phase === 'over' && !G0.finished && G0.hands.length >= G0.cfg.hands) M.nextHand();
+  return { r, G: M.getG(), state: JSON.parse(M.exportState()), ev };
+}
+async function botOyna(state) {
+  const ev = []; hazirla(ev);
+  M.importState(state);
+  const G = M.getG(), sp = G.cfg.speed;
+  G.cfg.speed = 'fast';
+  M.H.wait = () => Promise.resolve();
+  try { await M.botTurn(G.turn); } finally { M.H.wait = () => new Promise(() => {}); }
+  const G1 = M.getG(); G1.cfg.speed = sp;
+  if (G1 && G1.phase === 'over' && !G1.finished && G1.hands.length >= G1.cfg.hands) M.nextHand();
+  return { G: M.getG(), state: JSON.parse(M.exportState()), ev };
+}
+const botSira = G => G && !G.finished && G.phase !== 'over' && G.players[G.turn] && G.players[G.turn].bot;
+const BOT_SN = 2200;   // bot hamlesi arası (ekranda görünsün diye kısa bekleme)
+function sonTarih(G) {
+  if (!G || G.finished) return null;
+  if (botSira(G)) return new Date(Date.now() + BOT_SN).toISOString();
+  const sec = G.phase === 'over' ? M.HAND_GAP_SEC : M.TURN_SEC;
+  return new Date(Date.now() + sec * 1000).toISOString();
+}
+const anahtar = x => x ? [x.handNo, x.turnNo, x.clk || 0, x.phase === 'over' ? 1 : 0, x.finished ? 1 : 0].join(':') : '';
+
+function otoHamle(G) {
+  if (G.phase === 'over') { M.nextHand(); return; }
+  const i = G.turn; M.setMe(i);
+  const P = G.players[i];
+  if (G.phase === 'draw') M.hDraw('deck');
+  if (M.getG() !== G || G.phase !== 'discard' || G.turn !== i) return;
+  if (P.pend || (P.sideTile && !P.sideUsed)) M.hRegather();
+  if (P.sideTile && !P.sideUsed) { M.hReturnSide(); if (G.phase === 'draw') M.hDraw('deck'); }
+  if (G.phase !== 'discard' || G.turn !== i) return;
+  const hand = M.handOf(P);
+  const first = hand.find(t => t.id === G.freshId) || hand[hand.length - 1];
+  for (const t of [first, ...hand]) { if (!t) continue; const r = M.hDiscard(t.id); if (G.turn !== i || G.phase === 'over' || (r && r.ok !== false)) return; }
+}
+
+// ---------- hafızadaki masalar ----------
+// masa: { id, m (masalar satırı), d (gizli durum), izleyen: Map<koltuk, Set<baglanti>>, kuyruk, zaman, kayit }
+const MASALAR = new Map();
+function sira(t, fn) {   // aynı masadaki işler sırayla
+  const p = t.kuyruk.then(fn, fn);
+  t.kuyruk = p.catch(e => console.error('masa', t.id, e));
+  return p;
+}
+async function masaAl(id) {
+  let t = MASALAR.get(id);
+  if (t) return t;
+  const { m, g } = await masaOku(id);
+  if (!m || !g || m.durum !== 'oynaniyor') return null;
+  t = MASALAR.get(id); if (t) return t;   // bu arada başkası yükledi
+  t = { id, m, d: g.durum, izleyen: new Map(), kuyruk: Promise.resolve(), zaman: null, kayit: Promise.resolve(), son: Date.now() };
+  MASALAR.set(id, t);
+  zamanla(t);
+  return t;
+}
+async function yenidenYukle(t) {
+  const { m, g } = await masaOku(t.id);
+  if (!m || !g) { kapatMasa(t); return; }
+  t.m = m; t.d = g.durum;
+  if (m.durum !== 'oynaniyor') { herkeseGonder(t, true); kapatMasa(t); return; }
+  herkeseGonder(t); zamanla(t);
+}
+function kapatMasa(t) { clearTimeout(t.zaman); MASALAR.delete(t.id); }
+
+function bas(t) { return { olaylar: t.d._ev || [], olay_no: t.d._evno || 0, son_tarih: t.d._dl || null, durum: t.m.durum, sonuc: t.m.sonuc || null }; }
+function gorunumGonder(t, k, conn) {
+  try {
+    M.importState(t.d);
+    const msg = JSON.stringify({ t: 'v', masa: t.id, surum: t.d._v, gorunum: M.viewFor(M.getG(), k), head: bas(t) });
+    if (conn) conn.send(msg); else for (const c of t.izleyen.get(k) || []) c.send(msg);
+  } catch (e) { console.error('görünüm', e); }
+}
+function herkeseGonder(t) { for (const k of t.izleyen.keys()) gorunumGonder(t, k); }
+
+// yeni durumu uygula: önce hafızaya + telefonlara (anında), sonra veritabanına (arkadan, sırayla)
+function uygula(t, out, extra) {
+  const eski = t.d._v, surum = eski + 1, prevKey = out.state._prevKey; delete out.state._prevKey;
+  let olaylar = (t.d._ev || []).slice(), no = t.d._evno || 0;
+  for (const e of out.ev) olaylar.push({ no: ++no, ...e });
+  olaylar = olaylar.slice(-40);
+  const dl = prevKey && t.d._dl && prevKey === anahtar(out.G) ? t.d._dl : sonTarih(out.G);
+  t.d = { ...out.state, _v: surum, _ev: olaylar, _evno: no, _dl: dl };
+  t.son = Date.now();
+  if (extra) Object.assign(t.m, extra);
+  herkeseGonder(t);
+  zamanla(t);
+  const durum = t.d, m = { ...t.m }, G = out.G, bitti = !!G.finished;
+  const views = [0, 1, 2, 3].filter(k => m.koltuk[k] && !(G.players[k] && G.players[k].bot)).map(k => ({ koltuk: k, oyuncu: m.koltuk[k], gorunum: M.viewFor(G, k) }));
+  const head = { olaylar, olay_no: no, son_tarih: dl, ...(extra || {}) };
+  const sonucG = bitti ? { totals: G.totals.slice(), ever: M.everOpened() } : null;
+  t.kayit = t.kayit.then(async () => {
+    const up = await rest('PATCH', 'masa_gizli?masa=eq.' + t.id + '&durum->>_v=eq.' + eski, { durum }, 'return=representation');
+    if (!up || !up.length) { console.warn('masa', t.id, 'sürüm çakıştı, yeniden yükleniyor'); await yenidenYukle(t); return; }
+    await rpc('gorunum_yaz', { p_masa: t.id, p_surum: surum, p_views: views, p_head: head });
+    haberVer(t.id, { surum, head: { ...head, durum: m.durum } });
+    if (sonucG) await bitir(t, m, sonucG);
+  }).catch(e => console.error('kayıt', t.id, e.message));
+}
+async function haberVer(masa, payload) {
+  try {
+    await fetch(SB + '/realtime/v1/api/broadcast', { method: 'POST', headers: { ...BAS(), Authorization: 'Bearer ' + KEY }, body: JSON.stringify({ messages: [{ topic: 'masa-' + masa, event: 'surum', payload }] }) });
+  } catch { /* yedek yollar var */ }
+}
+async function bitir(t, m, s) {
+  const { pay, fee } = M.payouts(s.totals, m.bahis, !!m.ayar.team, s.ever);
+  for (let k = 0; k < 4; k++) {
+    if (!m.koltuk[k]) continue;
+    try {
+      if (pay[k]) await cip(m.koltuk[k], pay[k]);
+      const p = await oyuncu(m.koltuk[k]);
+      if (p) await rest('PATCH', 'oyuncular?id=eq.' + p.id, { oyun: p.oyun + 1, galibiyet: p.galibiyet + (pay[k] > m.bahis ? 1 : 0), xp: p.xp + 20 + (pay[k] > m.bahis ? 30 : 0) });
+    } catch (e) { console.error('ödeme', t.id, k, e.message); }
+  }
+  const sonuc = { toplam: s.totals, odeme: pay, ucret: fee };
+  await rest('PATCH', 'masalar?id=eq.' + t.id, { durum: 'bitti', sonuc, son_tarih: null });
+  t.m.durum = 'bitti'; t.m.sonuc = sonuc;
+  const ms = JSON.stringify({ t: 'h', masa: t.id, head: bas(t) });
+  for (const set of t.izleyen.values()) for (const c of set) c.send(ms);
+  haberVer(t.id, { head: { durum: 'bitti', sonuc } });
+  clearTimeout(t.zaman);
+  setTimeout(() => { if (MASALAR.get(t.id) === t) MASALAR.delete(t.id); }, 120e3);
+}
+
+// süre / bot zamanlayıcısı
+function zamanla(t) {
+  clearTimeout(t.zaman);
+  if (t.m.durum !== 'oynaniyor' || !t.d._dl || t.d.finished) return;
+  const ms = Math.max(50, Date.parse(t.d._dl) - Date.now());
+  t.zaman = setTimeout(() => sira(t, async () => {
+    if (MASALAR.get(t.id) !== t || t.m.durum !== 'oynaniyor') return;
+    if (!t.d._dl || Date.now() < Date.parse(t.d._dl) - 300) { zamanla(t); return; }
+    const out = botSira(t.d) ? await botOyna(t.d) : run(t.d, () => otoHamle(M.getG()));
+    uygula(t, out);
+  }), ms);
+}
+
+// ---------- telefondan gelen işler ----------
+async function isle(conn, o) {
+  if (o.t === 'giris') { conn.uid = await kimlik(o.token); return { ok: !!conn.uid }; }
+  if (!conn.uid) return { ok: false, msg: 'Giriş yapılmamış.' };
+  const masa = +o.masa; if (!masa) return { ok: false, msg: 'Masa yok.' };
+  const t = await masaAl(masa);
+  if (!t) return { ok: false, yok: true, msg: 'Oyun sürmüyor.' };
+  const seat = t.m.koltuk.indexOf(conn.uid);
+  if (o.t === 'izle') {
+    if (seat < 0) return { ok: false, msg: 'Bu masada değilsin.' };
+    if (conn.masa && conn.masa !== t) birak(conn);
+    conn.masa = t; conn.koltuk = seat;
+    if (!t.izleyen.has(seat)) t.izleyen.set(seat, new Set());
+    t.izleyen.get(seat).add(conn);
+    gorunumGonder(t, seat, conn);
+    return { ok: true };
+  }
+  if (seat < 0) return { ok: false, msg: 'Bu masada değilsin.' };
+  return await sira(t, async () => {
+    if (MASALAR.get(t.id) !== t || t.m.durum !== 'oynaniyor') return { ok: false, yok: true, msg: 'Oyun sürmüyor.' };
+    const d = t.d, k0 = anahtar(d);
+    switch (o.t) {
+      case 'hamle': {
+        if (!HAMLELER.has(o.ad)) return { ok: false, msg: 'Geçersiz hamle.' };
+        const out = run(d, () => {
+          M.setMe(seat);
+          const G = M.getG(), P = G.players[seat];
+          if (Array.isArray(o.raf) && P.slots && o.raf.length === P.slots.length) {
+            const byId = new Map(P.slots.filter(Boolean).map(x => [x.id, x]));
+            const ids = o.raf.filter(x => x !== null);
+            if (ids.length === byId.size && ids.every(id => byId.has(id)) && new Set(ids).size === ids.length) P.slots = o.raf.map(id => id === null ? null : byId.get(id));
+          }
+          if (o.ad === 'announceGost') return M.announceGost(seat);
+          return M[o.ad](...(Array.isArray(o.args) ? o.args : []));
+        });
+        uygula(t, { ...out, state: { ...out.state, _prevKey: k0 } });
+        const r = out.r || {};
+        M.importState(t.d);
+        return { ok: true, r: { ok: r.ok !== false, msg: r.msg || '', kind: r.kind }, tile: r.tile ? r.tile.id : undefined, gorunum: M.viewFor(M.getG(), seat), surum: t.d._v };
+      }
+      case 'hazir': {
+        if (d.phase !== 'over' || d.finished) return { ok: true };
+        const out = run(d, () => {
+          const G = M.getG();
+          G._hazir = Array.from(new Set([...(G._hazir || []), seat, ...G.players.filter(p => p.bot).map(p => p.i)]));
+          if (G._hazir.length >= 4) { G._hazir = []; M.nextHand(); }
+        });
+        uygula(t, { ...out, state: { ...out.state, _prevKey: k0 } });
+        return { ok: true };
+      }
+      case 'sure': return { ok: true };   // süreyi bu sunucu kendisi takip eder
+      case 'kalk': {
+        const k = seat, botAd = (t.m.isim[k] || 'Oyuncu') + ' (Bot)';
+        const out = run(d, () => {
+          const G = M.getG(), P = G.players[k];
+          if (G.turn === k && G.phase !== 'over') { M.setMe(k); if (P.pend || (P.sideTile && !P.sideUsed)) M.hRegather(); if (P.sideTile && !P.sideUsed) M.hReturnSide(); }
+          if (P.human) { P.hand = (P.slots || []).filter(Boolean); P.slots = null; }
+          P.human = false; P.bot = true; P.name = botAd;
+          G.cfg.humans = (G.cfg.humans || [true, true, true, true]).slice(); G.cfg.humans[k] = false;
+          G.cfg.names = (G.cfg.names || []).slice(); G.cfg.names[k] = botAd;
+          G._hazir = (G._hazir || []).filter(x => x !== k);
+        });
+        const koltuk = t.m.koltuk.slice(), isim = t.m.isim.slice(); koltuk[k] = null; isim[k] = botAd;
+        const hepsiBos = koltuk.every(x => !x);
+        for (const c of t.izleyen.get(k) || []) { c.masa = null; }
+        t.izleyen.delete(k);
+        uygula(t, out, { koltuk, isim });
+        t.kayit = t.kayit.then(() => rest('PATCH', 'masalar?id=eq.' + t.id, hepsiBos ? { koltuk, isim, durum: 'bitti', son_tarih: null } : { koltuk, isim })).catch(e => console.error('kalk', e.message));
+        if (hepsiBos) { t.m.durum = 'bitti'; kapatMasa(t); }
+        return { ok: true, bot: true };
+      }
+      case 'hediye_gonder': {
+        const it = M.HEDIYELER[o.ad]; if (!it) return { ok: false, msg: 'Hediye bulunamadı.' };
+        if (it.perm) return { ok: false, msg: 'Bu hediye çevrimiçinde yakında açılacak.' };
+        const to = +o.kime; if (!(to >= 0 && to < 4)) return { ok: false, msg: 'Bu masada değilsin.' };
+        const cur = (d._hediye || {})[to];
+        if (cur && it.p <= cur.p) return { ok: false, msg: 'Oyuncunun üzerindeki hediyeden daha pahalı bir hediye seçmelisin.' };
+        try { await cip(conn.uid, -it.p); } catch { return { ok: false, msg: 'Bu hediye için yeterli çipin yok.' }; }
+        const out = run(d, () => { const G = M.getG(); G._hediye = { ...(G._hediye || {}), [to]: { ad: o.ad, p: it.p, from: seat } }; });
+        out.ev.push({ t: 'gift', args: [{ from: seat, to, ad: o.ad }] });
+        uygula(t, { ...out, state: { ...out.state, _prevKey: k0 } });
+        const p = await oyuncu(conn.uid);
+        return { ok: true, cip: p && p.cip };
+      }
+      default: return { ok: false, msg: 'Bilinmeyen istek.' };
+    }
+  });
+}
+function birak(conn) {
+  const t = conn.masa; if (!t) return;
+  const set = t.izleyen.get(conn.koltuk); if (set) { set.delete(conn); if (!set.size) t.izleyen.delete(conn.koltuk); }
+  conn.masa = null;
+}
+
+// ---------- HTTP + WebSocket ----------
+const server = http.createServer((req, res) => {
+  res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+  res.end(JSON.stringify({ ok: true, ad: 'okey-canli', masalar: MASALAR.size, zaman: new Date().toISOString() }));
+});
+wsUpgrade(server, (conn) => {
+  conn.uid = null; conn.masa = null; conn.canli = Date.now();
+  conn.onmessage = async (metin) => {
+    conn.canli = Date.now();
+    let o; try { o = JSON.parse(metin); } catch { return; }
+    if (o.t === 'ping') { conn.send({ t: 'pong', id: o.id }); return; }
+    let cevap;
+    try { cevap = await isle(conn, o); } catch (e) { console.error('işlem', o.t, e); cevap = { ok: false, msg: 'Sunucu hatası: ' + e.message }; }
+    if (o.id !== undefined) conn.send({ t: 'c', id: o.id, ...cevap });
+  };
+  conn.onclose = () => birak(conn);
+});
+// sessiz bağlantıları kapat, uzun süre hareketsiz masaları hafızadan at (veritabanında zaten kayıtlı)
+setInterval(() => {
+  const now = Date.now();
+  for (const t of MASALAR.values()) if (!t.izleyen.size && now - t.son > 10 * 60e3) kapatMasa(t);
+}, 60e3);
+server.listen(PORT, () => console.log('okey canlı sunucu dinliyor:', PORT));

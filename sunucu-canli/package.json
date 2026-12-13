@@ -1,0 +1,10 @@
+{
+  "name": "okey-canli",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Kahve Usulü 101 Okey — gerçek zamanlı oyun sunucusu",
+  "main": "server.mjs",
+  "scripts": { "start": "node server.mjs" },
+  "engines": { "node": ">=20" }
+}

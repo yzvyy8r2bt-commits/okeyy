@@ -1,0 +1,22 @@
+# Render: gerçek zamanlı oyun sunucusu (Frankfurt). "New > Blueprint" ile bu depo seçilince kurulur.
+services:
+  - type: web
+    name: okey-canli
+    runtime: node
+    region: frankfurt
+    plan: starter
+    rootDir: sunucu-canli
+    buildCommand: echo hazir
+    startCommand: node server.mjs
+    healthCheckPath: /
+    autoDeploy: true
+    buildFilter:
+      paths:
+        - sunucu-canli/**
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: SUPABASE_URL
+        value: https://auldmowasprpkdlbnhnj.supabase.co
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
