@@ -1518,8 +1518,15 @@ function gorunenSay(c, n, haric) {
 }
 // taşın eşi (ikizi) çıktı mı: artık doğal çift yapılamaz
 function ikizCikti(t) { return !!t && gorunenSay(t.c, t.n, t) >= 1; }
-// Yandan alınan taşı okeyle çift yapmak (ve ceza yazdırmak) ancak eşi çıktıysa ya da taş 5 ve üstüyse mantıklı
-function okeyleYanUygun(t) { return !!t && (pj(t) || ikizCikti(t) || t.n >= 5); }
+// Yandan alınan taşı okeyle çift yapıp ceza yazdırmak: okey değerli, küçük taşa harcanmaz.
+// 5 ve üstü: hemen kullan. 3–4: sadece eşi çıktıysa (doğal çift artık imkânsız). 1–2: daha büyük taşı bekle.
+// Deste bitmek üzereyse (son tur fırsatları) her taşa kullan.
+function okeyleYanUygun(t) {
+  if (!t) return false;
+  if (pj(t) || t.n >= 5) return true;
+  if (G.deck.length <= 12) return true;
+  return t.n >= 3 && ikizCikti(t);
+}
 function dogalEs(hand, t) { return hand.some(x => x !== t && !pj(x) && x.c === t.c && x.n === t.n); }
 function botYanCiftOk(P, t) { return pj(t) || dogalEs(handOf(P), t) || okeyleYanUygun(t); }
 // Okeyi boşa harcama: doğal çiftler yetiyorsa okeyli çiftleri indirme (el bitiyorsa hepsini indir)
