@@ -39,7 +39,7 @@ const STEP = (seed) => {
   await shot('lobi');
   try {   // Kendi Kahvehanen: masa kur → bekleme masası → davet paneli
     const k = page.getByText('Kendi Kahvehanen', { exact: true }).first();
-    if (await k.count()) { await k.click().catch(() => {}); await page.waitForTimeout(1500); await shot('kahve_panel');
+    if (await k.count()) { const bb = await k.boundingBox(); if (bb) await page.mouse.click(bb.x + bb.width / 2, bb.y - 40); await page.waitForTimeout(1500); await shot('kahve_panel');
       const mk = page.getByText('Masa Kur', { exact: true }).first(); if (await mk.count()) { await mk.click().catch(() => {}); await page.waitForTimeout(1200); await shot('kahve_kur');
         const kk = page.getByText('Kahvehaneni Kur', { exact: true }).first(); if (await kk.count()) { await kk.click().catch(() => {}); await page.waitForTimeout(6000); await shot('bekleme_masasi');
           const de = page.getByText('DAVET ET', { exact: true }).first(); if (await de.count()) { await de.click().catch(() => {}); await page.waitForTimeout(3500); await shot('davet_arkadas');
