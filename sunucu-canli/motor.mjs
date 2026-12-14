@@ -1524,7 +1524,7 @@ function ikizCikti(t) { return !!t && gorunenSay(t.c, t.n, t) >= 1; }
 function okeyleYanUygun(t) {
   if (!t) return false;
   if (pj(t) || t.n >= 5) return true;
-  if (G.deck.length <= 12) return true;
+  if (G.deck.length <= 4) return true;
   return t.n >= 3 && ikizCikti(t);
 }
 function dogalEs(hand, t) { return hand.some(x => x !== t && !pj(x) && x.c === t.c && x.n === t.n); }
