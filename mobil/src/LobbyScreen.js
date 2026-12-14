@@ -109,14 +109,15 @@ function useKlavye() {
   }, []);
   return h;
 }
-function Dlg({ u, visible, children, wide, onClose }) {
+function Dlg({ u, visible, children, wide, onClose, klavye }) {
   const kh = useKlavye();
   return (
     <Sheet visible={visible}>
       <View style={[styles.modalBg, kh ? { justifyContent: 'flex-start', paddingTop: 0.8 * u, paddingBottom: kh } : null]}>
         <View style={[styles.modal, { width: wide ? '86%' : '62%', maxHeight: kh ? '100%' : '94%', borderRadius: 2.4 * u, padding: kh ? 1.4 * u : 2.4 * u }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
           <KapatX u={u} onPress={onClose} />
-          {kh ? <ScrollView keyboardShouldPersistTaps="handled" style={{ flexGrow: 0 }}>{children}</ScrollView> : children}
+          {/* yazı kutusu olan pencerede kaydırma kutusu hep aynı kalır: klavye açılınca içerik yeniden kurulursa kutu odağı kaybeder, klavye açılıp kapanır */}
+          {klavye ? <ScrollView keyboardShouldPersistTaps="handled" scrollEnabled={!!kh} style={{ flexGrow: 0 }}>{children}</ScrollView> : children}
         </View>
       </View>
     </Sheet>
@@ -957,7 +958,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       </Sheet>
 
       {/* isim değiştir */}
-      <Dlg u={u} visible={rename !== null} onClose={() => { setRename(null); setIsimHata(''); }}>
+      <Dlg u={u} klavye visible={rename !== null} onClose={() => { setRename(null); setIsimHata(''); }}>
         <H2 u={u}>İsim Değiştir</H2>
         <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2 * u, marginTop: 0.6 * u }}>
           {w.isimHak > 0 ? 'İsim değiştirme hakkın: ' + w.isimHak + '. Her isim tek kişiye aittir.' : 'İsim değiştirme hakkın kalmadı. Mağazadan İsim Değiştirme Kartı alabilirsin.'}
