@@ -234,6 +234,15 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   const [logoutAsk, setLogoutAsk] = useState(false);
   const [tcat, setTcat] = useState('oyun');
   const [rename, setRename] = useState(null);
+  // isim kutusu: pencere açılınca klavye kendiliğinden açılsın (Android'de autoFocus güvenilir değil)
+  const isimRef = useRef(null);
+  const isimAcik = rename !== null;
+  useEffect(() => {
+    if (!isimAcik) return;
+    const t1 = setTimeout(() => isimRef.current && isimRef.current.focus(), 350);
+    const t2 = setTimeout(() => isimRef.current && !isimRef.current.isFocused() && isimRef.current.focus(), 900);
+    return () => { clearTimeout(t1); clearTimeout(t2); };
+  }, [isimAcik]);
   const [isimHata, setIsimHata] = useState('');
   const [isimBek, setIsimBek] = useState(false);
   const [fotoYuk, setFotoYuk] = useState(false);
@@ -720,7 +729,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
                 </Pressable>
                 <View style={{ flex: 1, gap: 0.6 * u }}>
                   {[
-                    ['İSİM', <Pressable onPress={() => setRename(w.name)} style={{ flex: 1, flexDirection: 'row', alignItems: 'center' }}><Text allowFontScaling={false} style={pfB(u)}>{w.name}</Text><Text allowFontScaling={false} style={{ marginLeft: 'auto', color: C.amber, fontWeight: '800', fontSize: 1.8 * u }}>✏️ Değiştir</Text></Pressable>],
+                    ['İSİM', <Pressable onPress={() => { setProf(false); setRename(w.name); }} style={{ flex: 1, flexDirection: 'row', alignItems: 'center' }}><Text allowFontScaling={false} style={pfB(u)}>{w.name}</Text><Text allowFontScaling={false} style={{ marginLeft: 'auto', color: C.amber, fontWeight: '800', fontSize: 1.8 * u }}>✏️ Değiştir</Text></Pressable>],
                     ['ÇİP', <><Coin s={2.6 * u} /><Text allowFontScaling={false} style={pfB(u)}>{L.chipFmt(L.cips())}</Text></>],
                     ['SEVİYE', <><Text allowFontScaling={false} style={[pfB(u), { marginRight: u }]}>{lv.lv}</Text>
                       <View style={{ flex: 1, height: 1.2 * u, borderRadius: u, backgroundColor: 'rgba(255,255,255,0.12)', overflow: 'hidden' }}><View style={{ width: Math.round(lv.rest * 100 / lv.need) + '%', height: '100%', backgroundColor: C.amber }} /></View>
@@ -953,7 +962,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2 * u, marginTop: 0.6 * u }}>
           {w.isimHak > 0 ? 'İsim değiştirme hakkın: ' + w.isimHak + '. Her isim tek kişiye aittir.' : 'İsim değiştirme hakkın kalmadı. Mağazadan İsim Değiştirme Kartı alabilirsin.'}
         </Text>
-        <TextInput value={rename || ''} onChangeText={t => { setRename(t); setIsimHata(''); }} maxLength={14} autoFocus editable={!isimBek} autoCorrect={false} autoCapitalize="none" returnKeyType="done" onSubmitEditing={() => w.isimHak > 0 && isimKaydet()}
+        <TextInput ref={isimRef} value={rename || ''} onChangeText={t => { setRename(t); setIsimHata(''); }} maxLength={14} editable={!isimBek} showSoftInputOnFocus onPressIn={() => isimRef.current && isimRef.current.focus()} autoCorrect={false} autoCapitalize="none" returnKeyType="done" onSubmitEditing={() => w.isimHak > 0 && isimKaydet()}
           style={{ marginTop: 1.4 * u, color: C.ink, fontSize: 3 * u, borderWidth: 1, borderColor: isimHata ? '#e5392b' : C.line, borderRadius: 1.2 * u, padding: 1.2 * u, backgroundColor: 'rgba(0,0,0,0.35)' }} />
         {isimHata ? <Text allowFontScaling={false} style={{ color: '#ff8a7a', fontWeight: '800', fontSize: 2.2 * u, marginTop: 0.8 * u }}>{isimHata}</Text> : null}
         <View style={[styles.mrow, { marginTop: 2 * u }]}>
