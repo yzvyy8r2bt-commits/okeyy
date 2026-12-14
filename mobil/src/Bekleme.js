@@ -89,55 +89,60 @@ export default function Bekleme({ u, ins, win, masa, t: t0, ben, onStart, onLeav
     say((r && r.msg) || 'Bağlantı sorunu.', !(r && r.ok));
   };
 
-  // koltuk: oturan varsa yüzü ve adı, boşsa "DAVET ET"
-  const Koltuk = ({ rel, style, dikey }) => {
+  // koltuk: oturan varsa yüzü ve adı, boşsa "DAVET ET" görseli (300x330)
+  const SW = 15 * u, SH = SW * 330 / 300;
+  const Koltuk = ({ rel, style }) => {
     const k = koltukAt(rel), ad = h ? h.isim[k] : (rel === 0 ? '…' : null);
     if (ad) return (
-      <View style={[{ alignItems: 'center', gap: 0.6 * u }, style]}>
-        <Yuz u={u} ad={ad} size={rel === 0 ? 7 : 6} />
-        <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ maxWidth: 18 * u, color: '#fff', fontWeight: '900', fontSize: 2.6 * u, textShadowColor: '#000', textShadowRadius: 3 }}>{ad}</Text>
+      <View style={[{ alignItems: 'center', gap: 0.4 * u }, style]}>
+        <View style={{ borderRadius: 9 * u, borderWidth: 0.7 * u, borderColor: '#f3c24f', shadowColor: '#000', shadowOpacity: 0.6, shadowRadius: 5, elevation: 8 }}>
+          <Yuz u={u} ad={ad} size={rel === 0 ? 8 : 9} />
+        </View>
+        <View style={{ backgroundColor: 'rgba(30,12,4,0.9)', borderWidth: 0.3 * u, borderColor: '#f3c24f', borderRadius: 1.4 * u, paddingHorizontal: 1.6 * u, paddingVertical: 0.2 * u }}>
+          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ maxWidth: 18 * u, color: '#fff', fontWeight: '900', fontSize: 2.6 * u }}>{ad}</Text>
+        </View>
       </View>
     );
     return (
-      <Pressable onPress={() => setPanel(p => p || 'ark')} style={({ pressed }) => [{ alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(20,10,4,0.85)', borderWidth: 0.35 * u, borderColor: GOLD, borderRadius: 1.6 * u, transform: [{ scale: pressed ? 0.95 : 1 }] },
-        dikey ? { width: 8 * u, height: 34 * u, gap: 0.4 * u, paddingVertical: 1 * u } : { flexDirection: 'row', paddingHorizontal: 2.4 * u, height: 7 * u, gap: 1 * u }, style]}>
-        <Text allowFontScaling={false} style={{ color: GOLD, fontWeight: '900', fontSize: 4.4 * u, lineHeight: 4.8 * u }}>+</Text>
-        {dikey ? 'DAVET ET'.split('').map((c, j) => <Text key={j} allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 2.2 * u, lineHeight: 2.5 * u }}>{c}</Text>)
-          : <Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 2.8 * u }}>DAVET ET</Text>}
+      <Pressable onPress={() => setPanel(p => p || 'ark')} style={({ pressed }) => [{ width: SW, height: SH, transform: [{ scale: pressed ? 0.93 : 1 }] }, style]}>
+        <Image source={DOKU.bekle.davet} resizeMode="contain" style={{ width: SW, height: SH }} />
       </Pressable>
     );
   };
 
   const W = win.width, H = win.height;
+  const BT = 19 * u;                                   // masadan ayrıl düğmesi
+  const pL = ins.left + 2 * u + SW + 2 * u + BT + 1.5 * u, pR = ins.right + 2 * u + SW + 1.5 * u;
+  const pH = 60 * u, pW = Math.min(W - pL - pR, pH * 2.58);
+  const pX = pL + (W - pL - pR - pW) / 2;
+  const kapat = ozel && kurucu;
   return (
     <View style={{ flex: 1, backgroundColor: '#1a0c04' }}>
-      <Image pointerEvents="none" source={DOKU.masa} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, width: W, height: H }} />
-      {/* yeşil masa */}
-      <View pointerEvents="none" style={{ position: 'absolute', left: ins.left + 18 * u, right: ins.right + 18 * u, top: 11 * u, bottom: 16 * u, borderRadius: 3 * u, overflow: 'hidden', borderWidth: 0.6 * u, borderColor: '#7a4a1c' }}>
-        <Image source={DOKU.cuha} resizeMode="cover" style={{ width: '100%', height: '100%' }} />
-      </View>
+      <Image pointerEvents="none" source={DOKU.bekle.masa} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, width: W, height: H }} />
 
-      {/* koltuklar */}
-      <Koltuk rel={2} style={{ position: 'absolute', top: 1.6 * u, alignSelf: 'center' }} />
-      <Koltuk rel={3} dikey style={{ position: 'absolute', left: ins.left + 4 * u, top: H / 2 - 17 * u }} />
-      <Koltuk rel={1} dikey style={{ position: 'absolute', right: ins.right + 4 * u, top: H / 2 - 17 * u }} />
-      <Koltuk rel={0} style={{ position: 'absolute', bottom: 2 * u + ins.bottom, alignSelf: 'center' }} />
+      {/* koltuklar (görseldeki sandalyelerin üstünde) */}
+      <Koltuk rel={2} style={{ position: 'absolute', top: 0.5 * u, left: W / 2 - SW / 2 }} />
+      <Koltuk rel={3} style={{ position: 'absolute', left: ins.left + 2 * u, top: H / 2 - SH / 2 }} />
+      <Koltuk rel={1} style={{ position: 'absolute', right: ins.right + 2 * u, top: H / 2 - SH / 2 }} />
+      <Koltuk rel={0} style={{ position: 'absolute', bottom: 1.5 * u + ins.bottom, alignSelf: 'center' }} />
 
-      {/* masadan ayrıl */}
-      <Pressable onPress={kalk} style={({ pressed }) => ({ position: 'absolute', left: ins.left + 22 * u, top: H / 2 - 9 * u, width: 18 * u, height: 18 * u, borderRadius: 9 * u, backgroundColor: pressed ? '#9e1f17' : '#c8291e', borderWidth: 0.8 * u, borderColor: '#ffd36b', alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.6, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 10, zIndex: 20 })}>
-        <Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 3 * u, textAlign: 'center', lineHeight: 3.4 * u }}>{ozel && kurucu ? 'KAHVEYİ\nKAPAT' : 'MASADAN\nAYRIL'}</Text>
+      {/* masadan ayrıl / kahveyi kapat */}
+      <Pressable onPress={kalk} style={({ pressed }) => ({ position: 'absolute', left: pX - BT - 1.5 * u, top: H / 2 - BT / 2, width: BT, height: BT, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.93 : 1 }], zIndex: 20 })}>
+        <Image source={kapat ? DOKU.bekle.ayrilBos : DOKU.bekle.ayril} resizeMode="contain" style={{ position: 'absolute', width: BT, height: BT }} />
+        {kapat ? <Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 2.9 * u, textAlign: 'center', lineHeight: 3.3 * u, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 3 }}>{'KAHVEYİ\nKAPAT'}</Text> : null}
       </Pressable>
 
       {/* orta panel: masa bilgisi ve bekleme */}
-      <View style={{ position: 'absolute', left: ins.left + 44 * u, right: ins.right + 22 * u, top: H / 2 - 20 * u, minHeight: 40 * u, paddingVertical: 2 * u, paddingHorizontal: 3 * u, alignItems: 'center', gap: 1 * u }}>
-        <Frame9 src={DOKU.panel} k={5 * u} />
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1 * u, backgroundColor: 'rgba(0,0,0,0.4)', borderRadius: 1.6 * u, paddingHorizontal: 2.4 * u, paddingVertical: 0.4 * u }}>
-          {ozel || !t.bet ? <Text allowFontScaling={false} style={{ color: GOLD, fontFamily: NUM_FONT, fontWeight: '900', fontSize: 4 * u }}>{ozel ? 'Kendi Kahvehanen · Çipsiz' : 'Çipsiz'}</Text>
-            : <><Coin s={4.2 * u} /><Text allowFontScaling={false} style={{ color: GOLD, fontFamily: NUM_FONT, fontWeight: '900', fontSize: 4.4 * u }}>{L.chipFmt(t.bet)}</Text></>}
-        </View>
+      <View style={{ position: 'absolute', left: pX, width: pW, top: H / 2 - pH / 2, height: pH, paddingTop: pH * 0.15, paddingBottom: pH * 0.13, paddingHorizontal: pW * 0.06, alignItems: 'center', justifyContent: 'space-evenly' }}>
+        <Image pointerEvents="none" source={DOKU.bekle.panel} resizeMode="stretch" style={{ position: 'absolute', top: 0, left: 0, width: pW, height: pH }} />
+        {ozel || !t.bet ? <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: GOLD, fontFamily: NUM_FONT, fontWeight: '900', fontSize: 4 * u, textShadowColor: '#000', textShadowRadius: 3 }}>{ozel ? 'Kendi Kahvehanen · Çipsiz' : 'Çipsiz'}</Text>
+          : <View style={{ width: 9 * u * 3.2, height: 9 * u * 3.2 * 150 / 480, alignItems: 'center', justifyContent: 'center' }}>
+              <Image source={DOKU.bekle.bahis} resizeMode="stretch" style={{ position: 'absolute', width: 9 * u * 3.2, height: 9 * u * 3.2 * 150 / 480 }} />
+              <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ marginLeft: 9 * u, width: 9 * u * 3.2 - 11 * u, textAlign: 'center', color: GOLD, fontFamily: NUM_FONT, fontWeight: '900', fontSize: 4.6 * u }}>{L.chipFmt(t.bet)}</Text>
+            </View>}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 0.8 * u }}>
           {L.tableTags(t).map(x => (
-            <Text key={x} allowFontScaling={false} style={{ fontSize: 2.6 * u, fontWeight: '900', color: '#fff', backgroundColor: tone(x) ? tone(x).bg : 'rgba(0,0,0,0.5)', borderWidth: 0.2 * u, borderColor: tone(x) ? tone(x).bd : 'rgba(255,255,255,0.3)', borderRadius: 1 * u, paddingHorizontal: 1.4 * u, paddingVertical: 0.3 * u, overflow: 'hidden' }}>{x}</Text>
+            <Text key={x} allowFontScaling={false} style={{ fontSize: 2.6 * u, fontWeight: '900', color: '#fff', backgroundColor: tone(x) ? tone(x).bg : 'rgba(0,0,0,0.5)', borderWidth: 0.2 * u, borderColor: tone(x) ? tone(x).bd : 'rgba(255,215,120,0.5)', borderRadius: 1 * u, paddingHorizontal: 1.4 * u, paddingVertical: 0.3 * u, overflow: 'hidden' }}>{x}</Text>
           ))}
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 0.6 * u }}>
@@ -146,20 +151,20 @@ export default function Bekleme({ u, ins, win, masa, t: t0, ben, onStart, onLeav
           ))}
         </View>
         {ozel ? (
-          <View style={{ alignItems: 'center', gap: 0.6 * u }}>
-            <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2 * u, fontWeight: '800' }}>DAVET KODU</Text>
-            <Text allowFontScaling={false} selectable style={{ fontFamily: NUM_FONT, fontWeight: '900', fontSize: 6 * u, letterSpacing: 1 * u, color: GOLD }}>{h && h.kod}</Text>
-            <View style={{ flexDirection: 'row', gap: 1 * u }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 * u }}>
+            <View style={{ alignItems: 'center' }}>
+              <Text allowFontScaling={false} style={{ color: '#e9c98a', fontSize: 1.9 * u, fontWeight: '800' }}>DAVET KODU</Text>
+              <Text allowFontScaling={false} selectable style={{ fontFamily: NUM_FONT, fontWeight: '900', fontSize: 5.4 * u, letterSpacing: 0.8 * u, color: GOLD }}>{h && h.kod}</Text>
+            </View>
+            <View style={{ gap: 0.8 * u }}>
               <Btn u={u} pri sm label="Kodu Paylaş" onPress={() => Share.share({ message: 'Kahve Usulü 101 Okey\'de kahvehaneme gel! Oyunda "Kendi Kahvehanen" > "Koda Katıl" deyip şu kodu yaz: ' + (h && h.kod) }).catch(() => {})} />
               {kurucu ? <Btn u={u} wood sm label="Boş Yerlere Bot" onPress={async () => { const r = await N.botEkle(masa, 3); if (!r || !r.ok) say((r && r.msg) || 'Bağlantı sorunu.', true); }} /> : null}
             </View>
           </View>
-        ) : <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.2 * u, fontWeight: '700', textAlign: 'center' }}>Masa ücreti, %7 oranında kazanan oyuncudan alınır. Bahis oyun başlayınca ortaya konur.</Text>}
-        <View style={{ backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 1.4 * u, paddingHorizontal: 2.4 * u, paddingVertical: 0.8 * u }}>
-          <Text allowFontScaling={false} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: '#fff', fontWeight: '900', fontSize: 2.8 * u, textAlign: 'center' }}>
-            {left !== null ? 'Diğer oyuncular bekleniyor… ' + left + ' sn içinde kimse gelmezse boş yerlere bot oturur.' : 'Diğer oyuncuların katılması bekleniyor…'}
-          </Text>
-        </View>
+        ) : <Text allowFontScaling={false} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: '#e9c98a', fontSize: 2.1 * u, fontWeight: '700', textAlign: 'center' }}>Masa ücreti, %7 oranında kazanan oyuncudan alınır. Bahis oyun başlayınca ortaya konur.</Text>}
+        <Text allowFontScaling={false} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: '#fff', fontWeight: '900', fontSize: 2.7 * u, textAlign: 'center', textShadowColor: '#000', textShadowRadius: 3 }}>
+          {left !== null ? 'Diğer oyuncular bekleniyor… ' + left + ' sn içinde kimse gelmezse boş yerlere bot oturur.' : 'Diğer oyuncuların katılması bekleniyor…'}
+        </Text>
       </View>
 
       {/* davet paneli */}
