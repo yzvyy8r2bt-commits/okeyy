@@ -10,7 +10,7 @@ const PENS = ['rekor', 'okeyCal', 'herTas', 'yanAc', 'gosterge'];
   for (let k = 0; k < N; k++) {
     const yeniCift = k % 2 === 0;   // yarısında koltuklar yer değiştirir
     const eski = yeniCift ? [false, true, false, true] : [true, false, true, false];
-    const cfg = { mode: k % 4 < 2 ? 'katlamali' : 'klasik', team: false, hands: 1, hard: false, pen: Object.fromEntries(PENS.map((p, j) => [p, j === 2 || j === 3 ? true : ((k >> j) & 1) === 0])), _bot2: eski };
+    const cfg = { mode: k % 4 < 2 ? 'katlamali' : 'klasik', team: !!process.env.ESLI && k % 2 === 1, hands: 1, hard: false, pen: Object.fromEntries(PENS.map((p, j) => [p, j === 2 || j === 3 ? true : ((k >> j) & 1) === 0])), [process.env.KARS === 'donme' ? '_donmez' : '_bot2']: eski };
     E.setRng(E.mulberry(7919 * k + 3));
     const G = GM.newGame(cfg, { allBots: true });
     let spins = 0;
