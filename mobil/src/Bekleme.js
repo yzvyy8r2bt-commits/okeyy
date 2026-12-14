@@ -100,7 +100,7 @@ export default function Bekleme({ u, ins, win, masa, t: t0, ben, onStart, onLeav
     );
     return (
       <Pressable onPress={() => setPanel(p => p || 'ark')} style={({ pressed }) => [{ alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(20,10,4,0.85)', borderWidth: 0.35 * u, borderColor: GOLD, borderRadius: 1.6 * u, transform: [{ scale: pressed ? 0.95 : 1 }] },
-        dikey ? { width: 8 * u, height: 26 * u, gap: 1 * u } : { flexDirection: 'row', paddingHorizontal: 2.4 * u, height: 7 * u, gap: 1 * u }, style]}>
+        dikey ? { width: 8 * u, height: 34 * u, gap: 0.4 * u, paddingVertical: 1 * u } : { flexDirection: 'row', paddingHorizontal: 2.4 * u, height: 7 * u, gap: 1 * u }, style]}>
         <Text allowFontScaling={false} style={{ color: GOLD, fontWeight: '900', fontSize: 4.4 * u, lineHeight: 4.8 * u }}>+</Text>
         {dikey ? 'DAVET ET'.split('').map((c, j) => <Text key={j} allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 2.2 * u, lineHeight: 2.5 * u }}>{c}</Text>)
           : <Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 2.8 * u }}>DAVET ET</Text>}
@@ -119,8 +119,8 @@ export default function Bekleme({ u, ins, win, masa, t: t0, ben, onStart, onLeav
 
       {/* koltuklar */}
       <Koltuk rel={2} style={{ position: 'absolute', top: 1.6 * u, alignSelf: 'center' }} />
-      <Koltuk rel={3} dikey style={{ position: 'absolute', left: ins.left + 4 * u, top: H / 2 - 13 * u }} />
-      <Koltuk rel={1} dikey style={{ position: 'absolute', right: ins.right + 4 * u, top: H / 2 - 13 * u }} />
+      <Koltuk rel={3} dikey style={{ position: 'absolute', left: ins.left + 4 * u, top: H / 2 - 17 * u }} />
+      <Koltuk rel={1} dikey style={{ position: 'absolute', right: ins.right + 4 * u, top: H / 2 - 17 * u }} />
       <Koltuk rel={0} style={{ position: 'absolute', bottom: 2 * u + ins.bottom, alignSelf: 'center' }} />
 
       {/* masadan ayrıl */}
