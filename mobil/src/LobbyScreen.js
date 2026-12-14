@@ -535,16 +535,14 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         })() : null}
       </View>
       <View style={[styles.bottom, { gap: 1.4 * u }]}>
-        {/* arkadaşlar: yuvarlak düğme, gelen istek sayısı rozetle */}
-        <Pressable onPress={() => { if (L.MODE.offline) { say('Arkadaşlar için internetle (Misafir Girişi) oynamalısın.', true); return; } setArk(true); arkYukle(); }}
-          style={({ pressed }) => ({ width: 8.6 * u, height: 8.6 * u, borderRadius: 4.3 * u, alignItems: 'center', justifyContent: 'center', backgroundColor: '#5a2e10', borderWidth: 0.45 * u, borderColor: GOLD, transform: [{ scale: pressed ? 0.94 : 1 }], shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 3, shadowOffset: { width: 0, height: 2 }, elevation: 6 })}>
-          <Text allowFontScaling={false} style={{ fontSize: 4.4 * u, marginTop: -0.3 * u }}>👥</Text>
-          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ position: 'absolute', bottom: -2.6 * u, width: 14 * u, textAlign: 'center', color: '#ffe9b8', fontWeight: '900', fontSize: 1.9 * u, textShadowColor: '#000', textShadowRadius: 3 }}>Arkadaşlar</Text>
+        {/* arkadaşlar: gelen istek + davet sayısı rozetle */}
+        <View>
+          <Btn u={u} wood label="👥 Arkadaşlar" style={{ minHeight: 7.6 * u }} onPress={() => { if (L.MODE.offline) { say('Arkadaşlar için internetle (Misafir Girişi) oynamalısın.', true); return; } setArk(true); arkYukle(); }} />
           {(() => { const n = (arkList || []).filter(a => a.durum !== 'kabul' && a.gelen).length + davet.length; return n ? (
-            <View style={{ position: 'absolute', top: -0.8 * u, right: -0.8 * u, minWidth: 3.6 * u, height: 3.6 * u, borderRadius: 1.8 * u, backgroundColor: '#d62d20', borderWidth: 0.3 * u, borderColor: '#fff', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 0.6 * u }}>
+            <View pointerEvents="none" style={{ position: 'absolute', top: -1 * u, right: -1 * u, minWidth: 3.6 * u, height: 3.6 * u, borderRadius: 1.8 * u, backgroundColor: '#d62d20', borderWidth: 0.3 * u, borderColor: '#fff', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 0.6 * u }}>
               <Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 2 * u }}>{n}</Text>
             </View>) : null; })()}
-        </Pressable>
+        </View>
         <MenuBtn u={u} src={DOKU.mb.hemen_38} w={38} label="Hemen Oyna" onPress={quick} />
         <Btn u={u} wood label="Ceza Eğitimleri" icon={AMCA.selam} onPress={() => { const d = SN.dersKur(0); go(d.table, d.cfg); }} style={{ minHeight: 7.6 * u }} />
         <MenuBtn u={u} src={DOKU.mb.ceza_44} w={44} label="Ceza Modları Bilgisi" onPress={() => setPenInfo(true)} />
