@@ -1719,8 +1719,12 @@ function botPickDiscard(P) {
   // sağdaki rakip çift açtıysa (ya da çift topluyorsa) eşi çıkmamış taşı atmak ona çift verir: eşi çıkmış "ölü" taşları tercih et
   const sag = G.players[(P.i + 1) % 4];
   const ciftRisk = t => (pj(t) || ikizCikti(t)) ? 0 : (sag.opened ? (sag.openKind === 'cift' ? 4 : 0) : 1);
-  const score = t => partnerScore(t, hand) + (t.wild ? 1000 : 0) + ciftRisk(t);
-  const sorter = (a, b) => (score(a) - score(b)) || (b.n - a.n);
+  // taşın değeri: el açmadan önce büyük taşlar 101'e ulaşmak için değerli (küçük işe yaramayanı at);
+  // açtıktan sonra eldeki taşlar ceza sayılır (büyük işe yaramayanı at). Çift toplayanda sayı önemsiz.
+  const ciftci = P.openKind === 'cift' || (!P.opened && countPairsOf(hand) >= 4);
+  const deger = t => (t.wild || ciftci) ? 0 : (P.opened ? -t.n : t.n) * 0.15;
+  const score = t => partnerScore(t, hand) + (t.wild ? 1000 : 0) + ciftRisk(t) + deger(t);
+  const sorter = (a, b) => (score(a) - score(b)) || (P.opened ? b.n - a.n : a.n - b.n);
   let cands = plan.leftover.filter(t => !yanEsiYasak(P, t));
   if (!cands.length) cands = hand.filter(t => !yanEsiYasak(P, t));
   if (!cands.length) cands = hand.slice();
