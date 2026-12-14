@@ -1216,11 +1216,22 @@ function botPickDiscard(P) {
       if (x.n === t.n && x.c !== t.c) p -= 0.08;
       if (x.c === t.c && Math.abs(x.n - t.n) <= 1) p -= 0.08;
     }
-    if (sag.opened && sag.openKind === 'cift') p = ikizCikti(t) ? p * 0.2 : Math.max(p, 0.6);
+    if (sag.opened && sag.openKind === 'cift') p = ikizCikti(t) ? Math.max(p * 0.2, okeyIht * 0.9) : Math.max(p, 0.6);
     if (G.deck.length <= 15) p *= 1.4;     // sona doğru herkes daha çok taşa ihtiyaç duyar
     return Math.max(0.05, Math.min(1, p));
   };
-  const risk = t => (cezaAcik && !t.wild && !olu(t)) ? t.n * carpan * ihtimal(t) : 0;
+  // OKEY: eşi çıkmış "ölü" taş bile okeyle çift/per yapılabilir (çift açan 13'lüyü okeyle indirirse 260 ceza).
+  // Sağdakinin elinde okey olma ihtimali: görünmeyen okey sayısı ve onun elindeki taş sayısından.
+  const gorunurOkey = hand.filter(x => x.wild).length + G.table.reduce((a, m) => a + m.items.filter(x => x.t && x.t.wild).length, 0)
+    + G.players.reduce((a, p) => a + (p.discards || []).filter(x => x.wild).length, 0);
+  const gizliOkey = Math.max(0, 2 - gorunurOkey);
+  const gorunmeyen = Math.max(1, G.deck.length + G.players.filter(p => p !== P).reduce((a, p) => a + handOf(p).length, 0));
+  const okeyIht = gizliOkey ? 1 - Math.pow(1 - Math.min(1, handOf(sag).length / gorunmeyen), gizliOkey) : 0;
+  const risk = t => {
+    if (!cezaAcik || t.wild) return 0;
+    if (!olu(t)) return t.n * carpan * ihtimal(t);
+    return v2 ? 0 : t.n * carpan * okeyIht * 0.8;   // ölü taş: ancak okeyle kullanılabilir
+  };
   // taşın el için değeri: açmadan önce büyük taş 101'e ulaşmak için değerli. Açtıktan sonra eldeki taş ceza sayılır,
   // ama büyük taşı ancak ceza riski yoksa atar (13 sayıdan kurtulayım derken 130 ceza yemek olmaz). Çift toplayanda sayı önemsiz.
   const ciftci = P.openKind === 'cift' || (!P.opened && countPairsOf(hand) >= 4);
