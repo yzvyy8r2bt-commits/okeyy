@@ -37,6 +37,16 @@ const STEP = (seed) => {
   await page.evaluate(() => window.__R.skip()); await page.waitForTimeout(1500);
   await page.evaluate(() => { window.__R.L.MODE.offline = false; window.__R.setScreen('lobby'); }); await page.waitForTimeout(1200);
   await shot('lobi');
+  try {   // Kendi Kahvehanen: masa kur → bekleme masası → davet paneli
+    const k = page.getByText('Kendi Kahvehanen', { exact: true }).first();
+    if (await k.count()) { await k.click().catch(() => {}); await page.waitForTimeout(1500); await shot('kahve_panel');
+      const mk = page.getByText('Masa Kur', { exact: true }).first(); if (await mk.count()) { await mk.click().catch(() => {}); await page.waitForTimeout(1200); await shot('kahve_kur');
+        const kk = page.getByText('Kahvehaneni Kur', { exact: true }).first(); if (await kk.count()) { await kk.click().catch(() => {}); await page.waitForTimeout(6000); await shot('bekleme_masasi');
+          const de = page.getByText('DAVET ET', { exact: true }).first(); if (await de.count()) { await de.click().catch(() => {}); await page.waitForTimeout(3500); await shot('davet_arkadas');
+            const lo = page.getByText('Lobidekiler', { exact: true }).first(); if (await lo.count()) { await lo.click().catch(() => {}); await page.waitForTimeout(3500); await shot('davet_lobi'); } }
+          const kp = page.getByText(/KAPAT|AYRIL/).first(); if (await kp.count()) { await kp.click().catch(() => {}); await page.waitForTimeout(2500); } } } }
+    await page.evaluate(() => { window.__R.L.MODE.offline = false; window.__R.setScreen('lobby'); }); await page.waitForTimeout(1500);
+  } catch (e) { console.log('kahvehane', e.message); }
   try {   // liderlik tablosu (çevrimiçi lobi)
     await page.evaluate(() => window.__R.setScreen('online')); await page.waitForTimeout(6000);
     const lb = page.getByText('Liderlik Tablosu', { exact: true }).first();

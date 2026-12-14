@@ -130,6 +130,7 @@ export const davetGonder = (kime, masa) => rpc('davet_gonder', { kime_: kime, ma
 export const davetler = () => rpc('davetlerim', {});
 export const davetKapat = id => rpc('davet_kapat', { id_: id });
 export const buradayim = () => rpc('buradayim', {});
+export const lobidekiler = () => rpc('lobidekiler', {});
 export const leave = masa => call('kalk', { masa });
 export const again = masa => call('tekrar', { masa });
 export const move = (masa, ad, args, raf) => call('hamle', { masa, ad, args, raf }, 1);

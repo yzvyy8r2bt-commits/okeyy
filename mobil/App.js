@@ -24,6 +24,7 @@ const E = require('./src/engine');
 const GM = require('./src/game');
 const SN = require('./src/senaryo');
 import * as N from './src/net';
+import Bekleme from './src/Bekleme';
 import OnlineLobby from './src/OnlineLobby';
 
 const G = () => GM.getG();
@@ -2144,6 +2145,7 @@ function Root() {
   }, [screen]);
   const [table, setTable] = useState(null);
   const [flash, setFlash] = useState(null);
+  const [bekle, setBekle] = useState(null);   // online masa bekleme: { masa, t }
   const [setOpen, setSetOpen] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
 
@@ -2240,6 +2242,10 @@ function Root() {
           setTable({ id: 'n' + masa, salon: head.salon, bet: head.bahis, ...head.ayar, net: true });
           setScreen('game');
         };
+  if (screen === 'bekle' && bekle) {
+    return <Bekleme u={u} ins={ins} win={win} masa={bekle.masa} t={bekle.t} onStart={(x) => { setBekle(null); netBasla(x); }}
+      onLeave={(m) => { setBekle(null); setScreen('lobby'); setFlash(m ? { m, at: Date.now() } : null); }} />;
+  }
   if (screen === 'online') {
     return (
       <>
@@ -2250,12 +2256,12 @@ function Root() {
   }
   if (screen === 'game' && table && table.net) {
     return <Game key={table.id} set={set} saveSet={saveSet} table={table}
-      onLeave={() => { NET.on = false; setScreen(L.onlAcik() ? 'lobby' : 'online'); }}
+      onLeave={() => { NET.on = false; setScreen(L.onlAcik() || +table.salon === L.KAHVE_SALON ? 'lobby' : 'online'); }}
       onAgain={async () => {
         const ms = NET.masa; NET.on = false;
         const r = await N.again(ms).catch(() => null);
         if (!r || !r.ok) Alert.alert('Aynı Masada Tekrar', (r && r.msg) || 'Bağlantı sorunu, tekrar dene.');
-        setScreen(L.onlAcik() ? 'lobby' : 'online');
+        setScreen(L.onlAcik() || +table.salon === L.KAHVE_SALON ? 'lobby' : 'online');
       }} />;
   }
   if (screen === 'game' && table) {
@@ -2301,7 +2307,7 @@ function Root() {
           </View>
         </View>
       </Sheet>
-      <LobbyScreen u={u} ins={ins} set={set} saveSet={saveSet} onStart={start} flash={flash} openSettings={() => setSetOpen(true)} onNetStart={netBasla} onOnline={(sal, hizli) => { onlineFrom.current = 'lobby'; onlineAc.current = { salon: Number.isInteger(sal) ? sal : undefined, hizli: !!hizli }; setScreen('online'); }}
+      <LobbyScreen u={u} ins={ins} set={set} saveSet={saveSet} onStart={start} flash={flash} openSettings={() => setSetOpen(true)} onNetStart={netBasla} onBekle={(masa, t) => { setBekle({ masa, t: t || { salon: 0, bet: 0, pen: {} } }); setScreen('bekle'); }} onOnline={(sal, hizli) => { onlineFrom.current = 'lobby'; onlineAc.current = { salon: Number.isInteger(sal) ? sal : undefined, hizli: !!hizli }; setScreen('online'); }}
         onLogout={() => { setSetOpen(false); AsyncStorage.removeItem(LOGIN_KEY).catch(() => {}); setTimeout(() => setScreen('login'), 400); }} />
       <SettingsModal u={u} visible={setOpen} set={set} saveSet={saveSet} onClose={() => setSetOpen(false)} onRules={() => { setSetOpen(false); setRulesOpen('rules'); }} onHowto={() => { setSetOpen(false); setRulesOpen('howto'); }} 
         onLogout={() => { setSetOpen(false); AsyncStorage.removeItem(LOGIN_KEY).catch(() => {}); setTimeout(() => setScreen('login'), 400); }} />

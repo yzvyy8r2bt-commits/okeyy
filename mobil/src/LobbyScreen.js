@@ -191,7 +191,7 @@ function ArrowPick({ u, label, opts, val, onPick, pen }) {
   );
 }
 
-export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSettings, flash, onLogout, onOnline, onNetStart }) {
+export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSettings, flash, onLogout, onOnline, onNetStart, onBekle }) {
   const WIN = useWindowDimensions();   // arka plan resmi tüm ekranı kaplasın
   const [, setTick] = useState(0);
   const re = () => setTick(t => t + 1);
@@ -268,7 +268,8 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       if (p.isim_hakki !== undefined && p.isim_hakki !== w.isimHak) { w.isimHak = p.isim_hakki; degisti = true; }
       if (p.kahvehane_hakki !== undefined) setHak(p.kahvehane_hakki);
       if (p.id) setBenId(p.id);
-      if (p.online_test) { L.ONL.on = true; L.ONL.cip = p.cip; degisti = true; if (r.masa) netBekle(r.masa); }   // online deneme hesabı (oturduğu masa varsa bekleme penceresi)
+      if (p.online_test) { L.ONL.on = true; L.ONL.cip = p.cip; degisti = true; }
+      if (r.masa) netBekle(r.masa);   // oturduğu online masa varsa: masaya dön   // online deneme hesabı (oturduğu masa varsa bekleme penceresi)
       if (degisti) { L.saveWallet(); re(); }
     }).catch(() => {});
   }, []);
@@ -375,6 +376,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   }, [wait]);
   // online masaya oturuldu: çevrimdışıdaki "Masaya Oturdun" penceresi, sunucudan güncellenir
   const netBekle = async (masa, t0) => {
+    if (onBekle) { onBekle(masa, t0); return; }   // online masa: bekleme masanın kendisinde (davet et, masadan ayrıl)
     const me = await N.me().catch(() => null);
     const h = await N.tableHead(masa);
     const a = (h && h.ayar) || {};
@@ -398,7 +400,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   };
   const davetKatil = async (d) => {
     setDavet(x => x.filter(y => y.id !== d.id)); N.davetKapat(d.id);
-    const r = await N.kodaKatil(d.kod);
+    const r = d.kod ? await N.kodaKatil(d.kod) : await N.sit(d.masa);
     if (!r || !r.ok) { say((r && r.msg) || 'Masaya girilemedi.', true); return; }
     netBekle(r.masa);
   };
@@ -1194,7 +1196,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       {davet.length && !wait ? (
         <View style={{ position: 'absolute', top: 10 * u + ins.top, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 1.4 * u, backgroundColor: 'rgba(30,14,4,0.95)', borderColor: GOLD, borderWidth: 0.3 * u, borderRadius: 2 * u, paddingVertical: 1 * u, paddingHorizontal: 2 * u, zIndex: 400, elevation: 40 }}>
           <Text allowFontScaling={false} style={{ fontSize: 4 * u }}>☕</Text>
-          <Text allowFontScaling={false} numberOfLines={2} style={{ color: '#fff', fontWeight: '900', fontSize: 2.6 * u, maxWidth: 60 * u }}>{davet[0].kimden} seni kahvehanesine çağırıyor!</Text>
+          <Text allowFontScaling={false} numberOfLines={2} style={{ color: '#fff', fontWeight: '900', fontSize: 2.6 * u, maxWidth: 60 * u }}>{davet[0].kimden} {davet[0].ozel ? 'seni kahvehanesine çağırıyor!' : 'seni masasına çağırıyor' + (davet[0].bahis ? ' (' + L.chipShort(davet[0].bahis) + ')' : '') + '!'}</Text>
           <Btn u={u} pri sm label="Katıl" onPress={() => davetKatil(davet[0])} />
           <Btn u={u} sm label="Kapat" onPress={() => { N.davetKapat(davet[0].id); setDavet(x => x.slice(1)); }} />
         </View>
