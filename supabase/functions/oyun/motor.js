@@ -836,6 +836,7 @@ function takeSide(i) {
   const t = prev.discards.pop();
   giveTile(P, t); G.phase = 'discard';
   P.sideTile = t; P.sideUsed = false; P.sideRef = null;
+  if (!t.wild) (P.yanAldi = P.yanAldi || []).push({ c: t.c, n: t.n });   // herkes görür: botlar bu oyuncunun neye ihtiyacı olduğunu tahmin eder
   const e = prev.penLog.find(x => x.k === 'wrong' && x.tileId === t.id);
   // işlek/okey taşı yandan alındı: atanın 101 cezası durur (kullanılırsa üstüne yandan açma cezası da yazılır)
   if (e) P.sideRef = { victim: prev.i, entry: e, idx: prev.penLog.indexOf(e) };
@@ -1731,14 +1732,37 @@ function botPickDiscard(P) {
     if ((az(c, n - 2) && az(c, n - 1)) || (az(c, n - 1) && az(c, n + 1)) || (az(c, n + 1) && az(c, n + 2))) return false;   // sıralı seri
     return true;
   };
-  const risk = t => (cezaAcik && !t.wild && !olu(t)) ? t.n * carpan : 0;
+  // HAFIZA: sağdakinin yandan aldıkları (ihtiyacı olan bölge) ve attıkları (ihtiyacı olmayan bölge) — herkesin gördüğü bilgi.
+  // ihtimal: atılan taşı sağdakinin kullanma olasılığı tahmini (0,05–1).
+  const v2 = G.cfg._bot2 && G.cfg._bot2[P.i];
+  const ihtimal = t => {
+    if (v2) return 1;
+    let p = sag.opened ? 0.45 : 0.3;
+    for (const a of sag.yanAldi || []) {
+      if (a.c === t.c && a.n === t.n) p += 0.35;
+      else if (a.c === t.c && Math.abs(a.n - t.n) <= 2) p += 0.25;
+      else if (a.n === t.n) p += 0.25;
+    }
+    for (const x of sag.discards || []) {
+      if (x.wild) continue;
+      if (x.n === t.n && x.c !== t.c) p -= 0.08;
+      if (x.c === t.c && Math.abs(x.n - t.n) <= 1) p -= 0.08;
+    }
+    if (sag.opened && sag.openKind === 'cift') p = ikizCikti(t) ? p * 0.2 : Math.max(p, 0.6);
+    if (G.deck.length <= 15) p *= 1.4;     // sona doğru herkes daha çok taşa ihtiyaç duyar
+    return Math.max(0.05, Math.min(1, p));
+  };
+  const risk = t => (cezaAcik && !t.wild && !olu(t)) ? t.n * carpan * ihtimal(t) : 0;
   // taşın el için değeri: açmadan önce büyük taş 101'e ulaşmak için değerli. Açtıktan sonra eldeki taş ceza sayılır,
   // ama büyük taşı ancak ceza riski yoksa atar (13 sayıdan kurtulayım derken 130 ceza yemek olmaz). Çift toplayanda sayı önemsiz.
   const ciftci = P.openKind === 'cift' || (!P.opened && countPairsOf(hand) >= 4);
-  const deger = t => (t.wild || ciftci) ? 0 : (!P.opened ? t.n * 0.15 : (risk(t) ? 0 : -t.n * 0.15));
+  const DW = v2 ? 0.15 : 0.15;
+  const deger = t => (t.wild || ciftci) ? 0 : (!P.opened ? t.n * DW : (risk(t) ? 0 : -t.n * DW));
   // ceza açık değilse bile çift açmış sağdakine çift verecek taşı pek atma (eli bitirmesine yardım eder)
   const ciftVer = t => (!cezaAcik && sag.opened && sag.openKind === 'cift' && !pj(t) && !ikizCikti(t)) ? 2 : 0;
-  const score = t => partnerScore(t, hand) + (t.wild ? 1000 : 0) + risk(t) * 0.025 + deger(t) + ciftVer(t);
+  // ceza olmasa da sağdakine yarayacak taşı vermek onun eli bitirmesine yardım eder
+  const yardim = t => (!cezaAcik && !v2 && !t.wild && !olu(t)) ? ihtimal(t) * 3 : 0;
+  const score = t => partnerScore(t, hand) + (t.wild ? 1000 : 0) + risk(t) * (v2 ? 0.025 : 0.2) + deger(t) + ciftVer(t) + yardim(t);
   const sorter = (a, b) => (score(a) - score(b)) || (risk(a) - risk(b)) || (P.opened ? b.n - a.n : a.n - b.n);
   if (G.cfg._eskiBot && G.cfg._eskiBot[P.i]) {   // karşılaştırma testi için eski atma mantığı
     const eski = t => partnerScore(t, hand) + (t.wild ? 1000 : 0) + ((pj(t) || ikizCikti(t)) ? 0 : (sag.opened ? (sag.openKind === 'cift' ? 4 : 0) : 1));
