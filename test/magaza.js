@@ -38,13 +38,14 @@ const STEP = (seed) => {
   await page.evaluate(() => { window.__R.L.MODE.offline = false; window.__R.setScreen('lobby'); }); await page.waitForTimeout(1200);
   await shot('lobi');
   try {   // Kendi Kahvehanen: masa kur → bekleme masası → davet paneli
-    const k = page.getByText('Kendi Kahvehanen', { exact: true }).first();
-    if (await k.count()) { const bb = await k.boundingBox(); if (bb) await page.mouse.click(bb.x + bb.width / 2, bb.y - 40); await page.waitForTimeout(1500); await shot('kahve_panel');
-      const mk = page.getByText('Masa Kur', { exact: true }).first(); if (await mk.count()) { await mk.click().catch(() => {}); await page.waitForTimeout(1200); await shot('kahve_kur');
-        const kk = page.getByText('Kahvehaneni Kur', { exact: true }).first(); if (await kk.count()) { await kk.click().catch(() => {}); await page.waitForTimeout(6000); await shot('bekleme_masasi');
-          const de = page.getByText('DAVET ET', { exact: true }).first(); if (await de.count()) { await de.click().catch(() => {}); await page.waitForTimeout(3500); await shot('davet_arkadas');
-            const lo = page.getByText('Lobidekiler', { exact: true }).first(); if (await lo.count()) { await lo.click().catch(() => {}); await page.waitForTimeout(3500); await shot('davet_lobi'); } }
-          const kp = page.getByText(/KAPAT|AYRIL/).first(); if (await kp.count()) { await kp.click().catch(() => {}); await page.waitForTimeout(2500); } } } }
+    const bas = async (t, dy = 0) => { const el = (typeof t === 'string' ? page.getByText(t, { exact: true }) : page.getByText(t)).last(); if (!(await el.count())) return false; const bb = await el.boundingBox(); if (!bb) return false; await page.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2 + dy); return true; };
+    if (await bas('Kendi Kahvehanen', -40)) { await page.waitForTimeout(1500); await shot('kahve_panel');
+      if (await bas('Masa Kur')) { await page.waitForTimeout(1200); await shot('kahve_kur');
+        if (await bas('Kahvehaneni Kur')) { await page.waitForTimeout(7000); await shot('bekleme_masasi');
+          if (await bas('DAVET ET')) { await page.waitForTimeout(3500); await shot('davet_arkadas');
+            if (await bas('Lobidekiler')) { await page.waitForTimeout(3500); await shot('davet_lobi'); }
+            await bas('✕'); await page.waitForTimeout(800); }
+          await bas(/KAPAT|AYRIL/); await page.waitForTimeout(2500); } } }
     await page.evaluate(() => { window.__R.L.MODE.offline = false; window.__R.setScreen('lobby'); }); await page.waitForTimeout(1500);
   } catch (e) { console.log('kahvehane', e.message); }
   try {   // liderlik tablosu (çevrimiçi lobi)
