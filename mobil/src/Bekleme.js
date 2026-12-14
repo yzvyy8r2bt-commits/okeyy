@@ -113,8 +113,9 @@ export default function Bekleme({ u, ins, win, masa, t: t0, ben, onStart, onLeav
   const W = win.width, H = win.height;
   const BT = 19 * u;                                   // masadan ayrıl düğmesi
   const pL = ins.left + 2 * u + SW + 2 * u + BT + 1.5 * u, pR = ins.right + 2 * u + SW + 1.5 * u;
-  const pH = 60 * u, pW = Math.min(W - pL - pR, pH * 2.58);
-  const pX = pL + (W - pL - pR - pW) / 2;
+  const kenar = Math.max(pL, pR);                       // panel ekranın tam ortasında
+  const pH = 60 * u, pW = Math.min(W - 2 * kenar, pH * 2.58);
+  const pX = (W - pW) / 2;
   const kapat = ozel && kurucu;
   return (
     <View style={{ flex: 1, backgroundColor: '#1a0c04' }}>
