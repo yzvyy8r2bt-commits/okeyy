@@ -41,7 +41,7 @@ const STEP = (seed) => {
     const bas = async (t, dy = 0) => { const el = (typeof t === 'string' ? page.getByText(t, { exact: true }) : page.getByText(t)).last(); if (!(await el.count())) return false; const bb = await el.boundingBox(); if (!bb) return false; await page.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2 + dy); return true; };
     if (await bas('Kendi Kahvehanen', -40)) { await page.waitForTimeout(1500); await shot('kahve_panel');
       if (await bas('Masa Kur')) { await page.waitForTimeout(1200); await shot('kahve_kur');
-        if (await bas('Kahvehaneni Kur')) { await page.waitForTimeout(7000); await shot('bekleme_masasi');
+        if (await bas('Kahvehaneni Kur')) { await page.waitForTimeout(1200); await shot('kahve_kur_sonra'); await page.waitForTimeout(6000); await shot('bekleme_masasi');
           if (await bas('DAVET ET')) { await page.waitForTimeout(3500); await shot('davet_arkadas');
             if (await bas('Lobidekiler')) { await page.waitForTimeout(3500); await shot('davet_lobi'); }
             await bas('✕'); await page.waitForTimeout(800); }
