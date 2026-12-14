@@ -39,6 +39,8 @@ const STEP = (seed) => {
   await shot('lobi');
   try {   // Kendi Kahvehanen: masa kur → bekleme masası → davet paneli
     const bas = async (t, dy = 0) => { const el = (typeof t === 'string' ? page.getByText(t, { exact: true }) : page.getByText(t)).last(); if (!(await el.count())) return false; const bb = await el.boundingBox(); if (!bb) return false; await page.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2 + dy); return true; };
+    await page.evaluate(() => window.__R.setScreen('online')); await page.waitForTimeout(5000);   // online hesabı oluşsun (giriş)
+    await page.evaluate(() => { window.__R.L.MODE.offline = false; window.__R.setScreen('lobby'); }); await page.waitForTimeout(2500);
     if (await bas('Kendi Kahvehanen', -40)) { await page.waitForTimeout(1500); await shot('kahve_panel');
       if (await bas('Masa Kur')) { await page.waitForTimeout(1200); await shot('kahve_kur');
         if (await bas('Kahvehaneni Kur')) { await page.waitForTimeout(1200); await shot('kahve_kur_sonra'); await page.waitForTimeout(6000); await shot('bekleme_masasi');
