@@ -1716,15 +1716,36 @@ function botPickDiscard(P) {
   if (hand.length === 1) return hand[0];
   const slip = false;                               // profesyonel: dikkatsizlik yok
   const plan = P.openKind === 'cift' ? { leftover: hand.slice() } : bestSeries(hand);
-  // sağdaki rakip çift açtıysa (ya da çift topluyorsa) eşi çıkmamış taşı atmak ona çift verir: eşi çıkmış "ölü" taşları tercih et
+  // CEZA RİSKİ: atılan taşı sağdaki kullanırsa ceza yenir (açmadıysa "yandan açma", açtıysa "her taş").
+  // Risk = taş sayısı × çarpan (13'lü işlenirse 130 ceza). Taş hiçbir şekilde kullanılamıyorsa ("ölü") risk yok.
   const sag = G.players[(P.i + 1) % 4];
-  const ciftRisk = t => (pj(t) || ikizCikti(t)) ? 0 : (sag.opened ? (sag.openKind === 'cift' ? 4 : 0) : 1);
-  // taşın değeri: el açmadan önce büyük taşlar 101'e ulaşmak için değerli (küçük işe yaramayanı at);
-  // açtıktan sonra eldeki taşlar ceza sayılır (büyük işe yaramayanı at). Çift toplayanda sayı önemsiz.
+  const cezaAcik = sag.opened ? penOn('herTas') : penOn('yanAc');
+  const carpan = sag.opened ? (sag.openKind === 'cift' ? 20 : 10) : 12;
+  const az = (c, n) => n >= 1 && n <= 13 && gorunenSay(c, n) < 2;          // bu taştan hâlâ ele geçebilecek var mı
+  const RENK = [0, 1, 2, 3];
+  const olu = t => {
+    if (pj(t)) return false;
+    if (!ikizCikti(t)) return false;                                      // çift yapılabilir
+    if (RENK.filter(c => c !== t.c && az(c, t.n)).length >= 2) return false;   // aynı sayı farklı renk (üçlü/dörtlü)
+    const { c, n } = t;
+    if ((az(c, n - 2) && az(c, n - 1)) || (az(c, n - 1) && az(c, n + 1)) || (az(c, n + 1) && az(c, n + 2))) return false;   // sıralı seri
+    return true;
+  };
+  const risk = t => (cezaAcik && !t.wild && !olu(t)) ? t.n * carpan : 0;
+  // taşın el için değeri: açmadan önce büyük taş 101'e ulaşmak için değerli. Açtıktan sonra eldeki taş ceza sayılır,
+  // ama büyük taşı ancak ceza riski yoksa atar (13 sayıdan kurtulayım derken 130 ceza yemek olmaz). Çift toplayanda sayı önemsiz.
   const ciftci = P.openKind === 'cift' || (!P.opened && countPairsOf(hand) >= 4);
-  const deger = t => (t.wild || ciftci) ? 0 : (P.opened ? -t.n : t.n) * 0.15;
-  const score = t => partnerScore(t, hand) + (t.wild ? 1000 : 0) + ciftRisk(t) + deger(t);
-  const sorter = (a, b) => (score(a) - score(b)) || (P.opened ? b.n - a.n : a.n - b.n);
+  const deger = t => (t.wild || ciftci) ? 0 : (!P.opened ? t.n * 0.15 : (risk(t) ? 0 : -t.n * 0.15));
+  // ceza açık değilse bile çift açmış sağdakine çift verecek taşı pek atma (eli bitirmesine yardım eder)
+  const ciftVer = t => (!cezaAcik && sag.opened && sag.openKind === 'cift' && !pj(t) && !ikizCikti(t)) ? 2 : 0;
+  const score = t => partnerScore(t, hand) + (t.wild ? 1000 : 0) + risk(t) * 0.025 + deger(t) + ciftVer(t);
+  const sorter = (a, b) => (score(a) - score(b)) || (risk(a) - risk(b)) || (P.opened ? b.n - a.n : a.n - b.n);
+  if (G.cfg._eskiBot && G.cfg._eskiBot[P.i]) {   // karşılaştırma testi için eski atma mantığı
+    const eski = t => partnerScore(t, hand) + (t.wild ? 1000 : 0) + ((pj(t) || ikizCikti(t)) ? 0 : (sag.opened ? (sag.openKind === 'cift' ? 4 : 0) : 1));
+    const es = (a, b) => (eski(a) - eski(b)) || (b.n - a.n);
+    const c0 = (plan.leftover.length ? plan.leftover : hand).filter(t => !yanEsiYasak(P, t)).sort(es);
+    return c0.find(t => !isWrongDiscard(t, G.table)) || c0[0] || hand[0];
+  }
   let cands = plan.leftover.filter(t => !yanEsiYasak(P, t));
   if (!cands.length) cands = hand.filter(t => !yanEsiYasak(P, t));
   if (!cands.length) cands = hand.slice();
