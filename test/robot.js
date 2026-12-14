@@ -265,7 +265,12 @@ function chooseDiscard(hafiza) {
   const free = pool.filter(t => !inUse(t));
   const list = (free.length ? free : pool.length ? pool : hand).slice();
   const dz = new Map(list.map(t => [t.id, Math.max(0, tehlike(t, hafiza))]));
-  list.sort((a, b) => (dz.get(a.id) - dz.get(b.id)) || (a.n - b.n) || (near(a) - near(b)));
+  // ceza riski: sağdaki açmadıysa "yandan açma", açtıysa "her taş" cezası. Risk yoksa ve el açıldıysa büyük taşı at
+  // (elde kalan sayı ceza yazılır); risk varsa küçük taşı at (13 işlenirse 130 ceza).
+  const sag = g.players[(P.i + 1) % 4], pen = (g.cfg && g.cfg.pen) || {};
+  const cezaAcik = sag.opened ? !!pen.herTas : !!pen.yanAc;
+  const buyukAt = P.opened && !cezaAcik;
+  list.sort((a, b) => (dz.get(a.id) - dz.get(b.id)) || (buyukAt ? b.n - a.n : a.n - b.n) || (near(a) - near(b)));
   return list[0];
 }
 // bir turun planı (taş çekildikten sonra)
