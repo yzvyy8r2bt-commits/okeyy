@@ -1,6 +1,6 @@
 // Lobi ekranı: salonlar, masalar, masa açma, bekleme, günlük hediye, profil (web sürümünün düzeni)
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, ScrollView, Modal, TextInput, Image, useWindowDimensions, Animated, Easing, Keyboard, Platform } from 'react-native';
+import { View, Text, Pressable, StyleSheet, ScrollView, Modal, TextInput, Image, useWindowDimensions, Animated, Easing, Keyboard, Platform, Share } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { C, Btn, Toggle, Coin, NUM_FONT, Sheet, tone, Skin, SlotBox, ArrowBtn, slotOf, Frame9, KapatX } from './ui';
 import * as L from './lobby';
@@ -197,6 +197,16 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   const re = () => setTick(t => t + 1);
   const [view, setView] = useState('home');
   const [salon, setSalon] = useState(0);
+  // Kendi Kahvehanen + arkadaşlar
+  const [kahveAc, setKahveAc] = useState(false);      // kahvehane paneli
+  const [kodYaz, setKodYaz] = useState(null);         // davet kodu yazma kutusu
+  const [hak, setHak] = useState(null);               // masa kurma hakkı (online hesap)
+  const [benId, setBenId] = useState(null);
+  const [ark, setArk] = useState(false);              // arkadaşlar penceresi (davet modunda masa numarası)
+  const [arkList, setArkList] = useState(null);
+  const [arkAd, setArkAd] = useState('');
+  const [davet, setDavet] = useState([]);             // bana gelen kahvehane davetleri
+  const arkYukle = useCallback(async () => { const r = await N.arkadaslar(); setArkList(Array.isArray(r) ? r : []); }, []);
   // online deneme: salondaki gerçek masalar (sunucudaki hazır bot masaları dahil), 3 sn'de bir yenilenir
   const [onlTab, setOnlTab] = useState(null);
   const onlYukle = useCallback(async (si) => {
@@ -224,7 +234,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   const [shop, setShop] = useState(false);
   const [fiyat, setFiyat] = useState({});
   const [alim, setAlim] = useState(null);   // satın alınan paket (bekleniyor)
-  useEffect(() => ST.sonucDinle(r => { setAlim(null); if (r && r.isim) w.isimHak = (w.isimHak || 0) + 1; re(); if (r && !r.iptal && r.msg) say(r.msg, !r.ok); }), []);
+  useEffect(() => ST.sonucDinle(r => { setAlim(null); if (r && r.isim) w.isimHak = (w.isimHak || 0) + 1; if (r && r.kahve) setHak(h => (h || 0) + 3); re(); if (r && !r.iptal && r.msg) say(r.msg, !r.ok); }), []);
   useEffect(() => { ST.magazaBaslat().catch(() => {}); }, []);   // yarım kalmış satın almaları tamamla
   useEffect(() => { if (shop) ST.fiyatlariAl().then(f => setFiyat({ ...f })).catch(() => {}); }, [shop]);
   const buy = async (pk) => { setAlim(pk.id); const r = await ST.satinAl(pk.id); if (!r.ok) { setAlim(null); say(r.msg, true); } };
@@ -256,6 +266,8 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       if (p.ad && p.ad !== w.name) { w.name = p.ad; degisti = true; }
       if ((p.foto || null) !== (w.foto || null)) { w.foto = p.foto || null; degisti = true; }
       if (p.isim_hakki !== undefined && p.isim_hakki !== w.isimHak) { w.isimHak = p.isim_hakki; degisti = true; }
+      if (p.kahvehane_hakki !== undefined) setHak(p.kahvehane_hakki);
+      if (p.id) setBenId(p.id);
       if (p.online_test) { L.ONL.on = true; L.ONL.cip = p.cip; degisti = true; if (r.masa) netBekle(r.masa); }   // online deneme hesabı (oturduğu masa varsa bekleme penceresi)
       if (degisti) { L.saveWallet(); re(); }
     }).catch(() => {});
@@ -314,6 +326,15 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   const pt = L.ptState(), ptG = L.PT_GOALS[pt.got], ptPct = ptG ? Math.min(100, Math.round(pt.sec * 100 / ptG[0])) : 100;
 
   // masaya oturunca 10 sn bekleme (bu sürede çip düşmeden kalkılabilir)
+  // çevrimiçi görün + gelen kahvehane davetlerini yokla
+  useEffect(() => {
+    if (L.MODE.offline) return;
+    let dead = false;
+    const yokla = async () => { const r = await N.davetler(); if (!dead && Array.isArray(r)) setDavet(r); };
+    N.buradayim(); yokla();
+    const a = setInterval(yokla, 12000), b = setInterval(() => N.buradayim(), 120000);
+    return () => { dead = true; clearInterval(a); clearInterval(b); };
+  }, []);
   // online masa: sunucudan masa durumu (kim oturdu, botlar ne zaman gelecek, oyun başladı mı)
   const netMasa = wait && wait.net;
   useEffect(() => {
@@ -331,7 +352,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       const ben = wait.uid ? h.koltuk.indexOf(wait.uid) : -1;
       const sira = [0, 1, 2, 3].map(k => (k + Math.max(0, ben)) % 4);
       const left = h.son_tarih ? Math.max(0, Math.ceil((Date.parse(h.son_tarih) - Date.now()) / 1000)) : null;
-      setWait(x => x && x.net === netMasa ? { ...x, left, cfg: { ...x.cfg, names: sira.map((k, j) => j === 0 ? w.name : (h.isim[k] || '…')) } } : x);
+      setWait(x => x && x.net === netMasa ? { ...x, left, ozel: !!h.ozel, kod: h.kod, kurucu: h.kurucu, cfg: { ...x.cfg, names: sira.map((k, j) => j === 0 ? w.name : (h.isim[k] || '…')) } } : x);
       if (h.son_tarih && Date.now() > Date.parse(h.son_tarih) + 800) N.timeUp(netMasa);
     };
     bak(); const id = setInterval(bak, 1500);
@@ -339,7 +360,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   }, [netMasa]);
   const netKalk = async () => {
     const m = wait && wait.net; setWait(null);
-    if (m) { await N.leave(m).catch(() => {}); say('Masadan kalktın, çipin gitmedi'); onlYukle(salon); }
+    if (m) { const r = await N.leave(m).catch(() => null); say(r && r.kapandi ? 'Kahvehaneni kapattın' : 'Masadan kalktın, çipin gitmedi'); onlYukle(salon); }
   };
   useEffect(() => {
     if (!wait || wait.net) return;
@@ -353,8 +374,30 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
     const h = await N.tableHead(masa);
     const a = (h && h.ayar) || {};
     const t = t0 || { salon: h ? h.salon : salon, bet: h ? h.bahis : 0, hands: a.hands, team: !!a.team, mode: a.mode, hard: !!a.hard, pen: { ...(a.pen || {}) } };
-    setWait({ net: masa, uid: me && me.id, t, cfg: { names: [w.name, '…', '…', '…'] }, left: null });
+    setWait({ net: masa, uid: me && me.id, t, cfg: { names: [w.name, '…', '…', '…'] }, left: null, ozel: !!(h && h.ozel), kod: h && h.kod, kurucu: h && h.kurucu });
   };
+  // Kendi Kahvehanen: masa kur / koda katıl / paylaş / davet
+  const kahveKur = async (c) => {
+    if (L.MODE.offline) { say('Kendi Kahvehanen için internetle (Misafir Girişi) oynamalısın.', true); return; }
+    const r = await N.createTable(L.KAHVE_SALON, 0, { hands: c.hands, team: c.team, mode: c.mode, hard: c.hard, pen: c.pen });
+    if (!r || !r.ok) { say((r && r.msg) || 'Bağlantı sorunu, tekrar dene.', true); if (r && /hakkın kalmadı/.test(r.msg || '')) setKahveAc(true); return; }
+    setCreate(null); setKahveAc(false);
+    netBekle(r.masa, { salon: L.KAHVE_SALON, bet: 0, hands: c.hands, team: c.team, mode: c.mode, hard: c.hard, pen: { ...c.pen } });
+  };
+  const kodlaKatil = async () => {
+    const kod = String(kodYaz || '').trim().toUpperCase();
+    if (kod.length !== 5) { say('Davet kodu 5 harf/rakam.', true); return; }
+    const r = await N.kodaKatil(kod);
+    if (!r || !r.ok) { say((r && r.msg) || 'Bağlantı sorunu, tekrar dene.', true); return; }
+    setKodYaz(null); setKahveAc(false); netBekle(r.masa);
+  };
+  const davetKatil = async (d) => {
+    setDavet(x => x.filter(y => y.id !== d.id)); N.davetKapat(d.id);
+    const r = await N.kodaKatil(d.kod);
+    if (!r || !r.ok) { say((r && r.msg) || 'Masaya girilemedi.', true); return; }
+    netBekle(r.masa);
+  };
+  const kodPaylas = (kod) => Share.share({ message: 'Kahve Usulü 101 Okey\'de kahvehaneme gel! Oyunda "Kendi Kahvehanen" > "Koda Katıl" deyip şu kodu yaz: ' + kod }).catch(() => {});
   const sitAt = async (t) => {
     if (!L.canSit(t.bet)) { say('Bu masaya oturmak için en az ' + L.chipFmt(t.bet * L.ENTRY_MULT) + ' çip gerekir.', true); return; }
     if (L.onlAcik() && onOnline) {
@@ -443,6 +486,19 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         {salAlan[0] > 0 ? (() => {
           const gap = 1.6 * u, cw = Math.min((salAlan[0] - 3 * gap) / 4, ((salAlan[1] - gap) / 2) * KART_ORAN), chh = cw / KART_ORAN;
           const kart = (s, i) => {
+            if (s.ozel) return (
+              <Pressable key={s.id} onPress={() => setKahveAc(true)} style={{ width: cw, height: chh }}>
+                <Image pointerEvents="none" source={DOKU.salon[i]} resizeMode="stretch" style={{ position: 'absolute', left: 0, top: 0, width: cw, height: chh }} />
+                <View pointerEvents="none" style={{ position: 'absolute', left: '6.5%', right: '6.5%', top: '54%', bottom: '6.5%', borderRadius: chh * 0.07, backgroundColor: 'rgba(0,0,0,0.55)', paddingHorizontal: chh * 0.04, justifyContent: 'center' }}>
+                  <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[{ textAlign: 'center', color: '#fff', fontFamily: NUM_FONT, fontWeight: '900', fontSize: chh * 0.09 }, { textShadowColor: 'rgba(0,0,0,0.85)', textShadowRadius: 4 }]}>{s.name}</Text>
+                  {[['Çipsiz', 'Arkadaşlarınla'], ['El', '1 – 12'], ['Masa hakkın', hak === null ? '–' : String(hak)]].map(([k, v]) => (
+                    <Text key={k} allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={{ fontSize: chh * 0.07, fontWeight: '800', color: '#ffe9b8', textShadowColor: 'rgba(0,0,0,0.85)', textShadowRadius: 4 }}>
+                      {k}: <Text style={{ color: '#fff', fontWeight: '900' }}>{v}</Text>
+                    </Text>
+                  ))}
+                </View>
+              </Pressable>
+            );
             const ok = L.canEnter(s);
             const golge = { textShadowColor: 'rgba(0,0,0,0.85)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } };
             return (
@@ -468,7 +524,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
           };
           return (
             <View style={{ flex: 1, justifyContent: 'center', gap }}>
-              {[0, 4].map(b => <View key={b} style={{ flexDirection: 'row', justifyContent: 'center', gap }}>{L.SALONS.slice(b, b + 4).map((s, k) => kart(s, b + k))}</View>)}
+              {[0, 4].map(b => <View key={b} style={{ flexDirection: 'row', justifyContent: 'center', gap }}>{[...L.SALONS, L.KAHVE].slice(b, b + 4).map((s, k) => kart(s, b + k))}</View>)}
             </View>
           );
         })() : null}
@@ -662,7 +718,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
 
   // ---------- pencereler ----------
   const ready = L.giftReady(), day = L.shownDay();
-  const cs = create && L.SALONS[salon];
+  const cs = create && (create.kahve ? L.KAHVE : L.SALONS[salon]);
   const maxOk = cs ? Math.max(cs.min, Math.min(cs.max, Math.floor(w.chips / L.ENTRY_MULT / cs.step) * cs.step)) : 0;
   const pct = w.st.games ? Math.round(w.st.wins * 100 / w.st.games) : 0;
 
@@ -1013,12 +1069,12 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
           {create ? (
             <View style={[styles.modal, { width: '80%', maxHeight: '96%', borderRadius: 2.4 * u, paddingHorizontal: 3 * u, paddingVertical: 2.4 * u }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
               <KapatX u={u} onPress={() => setCreate(null)} />
-              <Text allowFontScaling={false} style={{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 6.4 * u, letterSpacing: 0.3 * u }}>MASA AÇ · {cs.name.toLocaleUpperCase('tr-TR')}</Text>
-              <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.6 * u, marginBottom: 1.4 * u }}>{L.MODE.offline ? 'Çevrimdışı masa: çip yok, istediğin gibi kur.' : 'Bahis: herkes ortaya koyar, en düşük puanlı oyuncu ortadakini alır.'}</Text>
+              <Text allowFontScaling={false} style={{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 6.4 * u, letterSpacing: 0.3 * u }}>{create.kahve ? 'KAHVEHANENİ KUR' : 'MASA AÇ · ' + cs.name.toLocaleUpperCase('tr-TR')}</Text>
+              <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.6 * u, marginBottom: 1.4 * u }}>{create.kahve ? 'Çipsiz özel masa. Ayarları sen seç; kurunca davet kodun çıkar, arkadaşlarını çağırırsın.' : L.MODE.offline ? 'Çevrimdışı masa: çip yok, istediğin gibi kur.' : 'Bahis: herkes ortaya koyar, en düşük puanlı oyuncu ortadakini alır.'}</Text>
               <ScrollView>
                 <View style={{ flexDirection: 'row', gap: 2.4 * u }}>
                   <View style={{ flex: 1 }}>
-                    {L.MODE.offline ? null : <>
+                    {L.MODE.offline || create.kahve ? null : <>
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                       <Text allowFontScaling={false} style={cLbl(u)}>BAHİS</Text>
                       <View style={{ flexDirection: 'row', alignItems: 'center' }}><Coin s={2.8 * u} /><Text allowFontScaling={false} style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3.2 * u, color: GOLD }}>{L.chipFmt(create.bet)}</Text></View>
@@ -1038,7 +1094,11 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
                       </View>
                     </View>
                     <Text allowFontScaling={false} style={[cLbl(u), { marginTop: 1.2 * u }]}>EL SAYISI</Text>
-                    <SegFull u={u} opts={cs.hands.map(h => [h, String(h)])} val={create.hands} onPick={v => setCreate({ ...create, hands: v })} />
+                    {create.kahve ? <>
+                      <SegFull u={u} opts={[1, 2, 3, 4, 5, 6].map(h => [h, String(h)])} val={create.hands} onPick={v => setCreate({ ...create, hands: v })} />
+                      <View style={{ height: 0.6 * u }} />
+                      <SegFull u={u} opts={[7, 8, 9, 10, 11, 12].map(h => [h, String(h)])} val={create.hands} onPick={v => setCreate({ ...create, hands: v })} />
+                    </> : <SegFull u={u} opts={cs.hands.map(h => [h, String(h)])} val={create.hands} onPick={v => setCreate({ ...create, hands: v })} />}
                   </View>
                   <View style={{ flex: 1.3 }}>
                     <Text allowFontScaling={false} style={cLbl(u)}>CEZALAR</Text>
@@ -1051,7 +1111,8 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
                 </View>
               </ScrollView>
               <View style={{ flexDirection: 'row', gap: 1.4 * u, marginTop: 1.6 * u }}>
-                <Btn u={u} pri label="Masayı Aç ve Otur" style={{ flex: 1.35, minHeight: 6.6 * u }} onPress={() => {
+                <Btn u={u} pri label={create.kahve ? 'Kahvehaneni Kur' : 'Masayı Aç ve Otur'} style={{ flex: 1.35, minHeight: 6.6 * u }} onPress={() => {
+                  if (create.kahve) { kahveKur(create); return; }
                   saveSet({ ...set, mode: create.mode, team: create.team, hands: create.hands, hard: create.hard, pen: create.pen });
                   sitAt({ id: 'c' + Date.now(), salon, bet: create.bet, hands: create.hands, team: create.team, mode: create.mode, hard: create.hard, pen: { ...create.pen }, seats: [null, null, null, null] });
                 }} />
@@ -1062,12 +1123,87 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         </View>
       </Sheet>
 
+      {/* Kendi Kahvehanen paneli */}
+      <Dlg u={u} klavye wide visible={kahveAc} onClose={() => { setKahveAc(false); setKodYaz(null); }}>
+        <H2 u={u}>Kendi Kahvehanen</H2>
+        <Sub u={u}>Arkadaşlarınla çipsiz oyna. Masayı sen kur, ayarları sen seç; davet koduyla ya da arkadaş listenden çağır.</Sub>
+        {L.MODE.offline ? <Sub u={u} style={{ color: '#ffb3a6', marginTop: u }}>Kendi Kahvehanen için internetle (Misafir Girişi) oynamalısın.</Sub> : <>
+          <Text allowFontScaling={false} style={{ color: GOLD, fontFamily: NUM_FONT, fontWeight: '900', fontSize: 3.4 * u, textAlign: 'center', marginTop: 1.2 * u }}>Masa kurma hakkın: {hak === null ? '…' : hak}</Text>
+          {kodYaz !== null ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1.2 * u, marginTop: 1.4 * u, justifyContent: 'center' }}>
+              <TextInput value={kodYaz} onChangeText={t => setKodYaz(t.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5))} autoFocus autoCapitalize="characters" autoCorrect={false} placeholder="KOD" placeholderTextColor="#8a7a66" returnKeyType="go" onSubmitEditing={kodlaKatil}
+                style={{ width: 30 * u, fontFamily: NUM_FONT, fontWeight: '900', fontSize: 5 * u, letterSpacing: 0.8 * u, textAlign: 'center', color: GOLD, backgroundColor: 'rgba(0,0,0,0.45)', borderRadius: 1.4 * u, paddingVertical: 0.6 * u }} />
+              <Btn u={u} pri label="Katıl" onPress={kodlaKatil} />
+            </View>
+          ) : null}
+          <View style={[styles.mrow, { marginTop: 1.6 * u, flexWrap: 'wrap', justifyContent: 'center' }]}>
+            <Btn u={u} pri label="Masa Kur" onPress={() => {
+              if (hak !== null && hak <= 0) { say('Masa kurma hakkın kalmadı. 3 masa hakkı alabilirsin.', true); return; }
+              setKahveAc(false); setKodYaz(null);
+              setCreate({ kahve: true, bet: 0, mode: set.mode, team: set.team, hands: 4, hard: set.hard, pen: { ...set.pen } });
+            }} />
+            <Btn u={u} wood label="Koda Katıl" onPress={() => setKodYaz(kodYaz === null ? '' : null)} />
+            <Btn u={u} wood label="Arkadaşlar" onPress={() => { setArk(true); arkYukle(); }} />
+            <Btn u={u} wood label={'3 Masa Hakkı · ' + (fiyat[ST.KAHVE_PAKET.id] || ST.KAHVE_PAKET.fiyat)} onPress={() => buy(ST.KAHVE_PAKET)} />
+          </View>
+        </>}
+      </Dlg>
+
+      {/* arkadaşlar (davet modunda: ark = masa numarası) */}
+      <Dlg u={u} klavye wide visible={!!ark} onClose={() => { setArk(false); setArkAd(''); }}>
+        <H2 u={u}>{typeof ark === 'number' ? 'Arkadaşını Davet Et' : 'Arkadaşlar'}</H2>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1.2 * u, marginTop: u, justifyContent: 'center' }}>
+          <TextInput value={arkAd} onChangeText={setArkAd} maxLength={14} autoCapitalize="none" autoCorrect={false} placeholder="Kullanıcı adıyla ekle" placeholderTextColor="#8a7a66" returnKeyType="send"
+            onSubmitEditing={async () => { if (!arkAd.trim()) return; const r = await N.arkadasEkle(arkAd.trim()); say((r && r.msg) || 'Bağlantı sorunu.', !(r && r.ok)); if (r && r.ok) { setArkAd(''); arkYukle(); } }}
+            style={{ flex: 1, maxWidth: 46 * u, fontSize: 2.8 * u, fontWeight: '800', color: C.ink, backgroundColor: 'rgba(0,0,0,0.4)', borderRadius: 1.4 * u, paddingHorizontal: 1.6 * u, paddingVertical: 0.8 * u }} />
+          <Btn u={u} pri sm label="Ekle" onPress={async () => { if (!arkAd.trim()) return; const r = await N.arkadasEkle(arkAd.trim()); say((r && r.msg) || 'Bağlantı sorunu.', !(r && r.ok)); if (r && r.ok) { setArkAd(''); arkYukle(); } }} />
+        </View>
+        <ScrollView style={{ maxHeight: 40 * u, alignSelf: 'stretch', marginTop: 1.2 * u }}>
+          {arkList === null ? <Sub u={u}>Yükleniyor…</Sub> : !arkList.length ? <Sub u={u}>Henüz arkadaşın yok. Arkadaşının kullanıcı adını yazıp ekle.</Sub> : arkList.map(a => (
+            <View key={a.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 1.2 * u, paddingVertical: 0.7 * u, borderBottomWidth: 0.15 * u, borderColor: 'rgba(255,255,255,0.12)' }}>
+              <Av u={u} name={a.ad} foto={a.foto} size={4.4} sm />
+              <View style={{ flex: 1 }}>
+                <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: C.ink, fontWeight: '900', fontSize: 2.8 * u }}>{a.ad}</Text>
+                <Text allowFontScaling={false} style={{ color: a.durum !== 'kabul' ? '#ffc93c' : a.cevrimici ? '#7ef0a0' : C.muted, fontSize: 2 * u, fontWeight: '800' }}>{a.durum !== 'kabul' ? (a.gelen ? 'Sana arkadaşlık isteği gönderdi' : 'İstek gönderildi') : a.cevrimici ? '● Çevrimiçi' : 'Çevrimdışı'}</Text>
+              </View>
+              {a.durum !== 'kabul' && a.gelen ? <>
+                <Btn u={u} pri sm label="Kabul" onPress={async () => { await N.arkadasCevap(a.id, true); arkYukle(); }} />
+                <Btn u={u} sm label="Reddet" onPress={async () => { await N.arkadasCevap(a.id, false); arkYukle(); }} />
+              </> : null}
+              {a.durum === 'kabul' && typeof ark === 'number' ? <Btn u={u} pri sm label="Davet Et" onPress={async () => { const r = await N.davetGonder(a.oyuncu, ark); say((r && r.msg) || 'Bağlantı sorunu.', !(r && r.ok)); }} /> : null}
+              {typeof ark !== 'number' && (a.durum === 'kabul' || !a.gelen) ? <Btn u={u} sm label="Sil" onPress={async () => { await N.arkadasSil(a.id); arkYukle(); }} /> : null}
+            </View>
+          ))}
+        </ScrollView>
+      </Dlg>
+
+      {/* gelen kahvehane daveti */}
+      {davet.length && !wait ? (
+        <View style={{ position: 'absolute', top: 10 * u + ins.top, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 1.4 * u, backgroundColor: 'rgba(30,14,4,0.95)', borderColor: GOLD, borderWidth: 0.3 * u, borderRadius: 2 * u, paddingVertical: 1 * u, paddingHorizontal: 2 * u, zIndex: 400, elevation: 40 }}>
+          <Text allowFontScaling={false} style={{ fontSize: 4 * u }}>☕</Text>
+          <Text allowFontScaling={false} numberOfLines={2} style={{ color: '#fff', fontWeight: '900', fontSize: 2.6 * u, maxWidth: 60 * u }}>{davet[0].kimden} seni kahvehanesine çağırıyor!</Text>
+          <Btn u={u} pri sm label="Katıl" onPress={() => davetKatil(davet[0])} />
+          <Btn u={u} sm label="Kapat" onPress={() => { N.davetKapat(davet[0].id); setDavet(x => x.slice(1)); }} />
+        </View>
+      ) : null}
+
       {/* masaya oturdun: bekleme */}
       <Dlg u={u} visible={!!wait} wide onClose={() => { if (wait && wait.net) { netKalk(); return; } setWait(null); say('Masadan kalktın, çipin gitmedi'); }}>
         {wait ? (
           <ScrollView contentContainerStyle={{ alignItems: 'center' }}>
-            <H2 u={u}>Masaya Oturdun</H2>
-            <Sub u={u} style={{ fontSize: 2.6 * u, fontWeight: '800', color: C.ink }}>{L.SALONS[wait.t.salon].name} Salonu</Sub>
+            <H2 u={u}>{wait.ozel ? 'Kahvehane Hazır' : 'Masaya Oturdun'}</H2>
+            <Sub u={u} style={{ fontSize: 2.6 * u, fontWeight: '800', color: C.ink }}>{wait.ozel ? 'Kendi Kahvehanen · çipsiz' : L.salonOf(wait.t.salon).name + ' Salonu'}</Sub>
+            {wait.ozel && wait.kod ? (
+              <View style={{ alignItems: 'center', marginTop: 1 * u, gap: 0.8 * u }}>
+                <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.2 * u, fontWeight: '800' }}>DAVET KODU</Text>
+                <Text allowFontScaling={false} selectable style={{ fontFamily: NUM_FONT, fontWeight: '900', fontSize: 7.4 * u, letterSpacing: 1.2 * u, color: GOLD, backgroundColor: 'rgba(0,0,0,0.45)', paddingHorizontal: 3 * u, paddingVertical: 0.4 * u, borderRadius: 1.6 * u, overflow: 'hidden' }}>{wait.kod}</Text>
+                <View style={styles.mrow}>
+                  <Btn u={u} pri label="Kodu Paylaş" onPress={() => kodPaylas(wait.kod)} />
+                  <Btn u={u} wood label="Arkadaş Davet Et" onPress={() => { setArk(wait.net); arkYukle(); }} />
+                  {wait.kurucu && wait.kurucu === wait.uid ? <Btn u={u} wood label="Boş Yerlere Bot" onPress={async () => { const r = await N.botEkle(wait.net, 3); if (!r || !r.ok) say((r && r.msg) || 'Bağlantı sorunu.', true); }} /> : null}
+                </View>
+              </View>
+            ) : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 0.8 * u, marginTop: 1.2 * u }}>
               {L.tableTags(wait.t).map(x => (
                 <Text key={x} allowFontScaling={false} style={{ fontSize: 3 * u, fontWeight: '900', letterSpacing: 0.1 * u, color: '#fff', backgroundColor: tone(x) ? tone(x).bg : 'rgba(0,0,0,0.45)', borderWidth: 0.25 * u, borderColor: tone(x) ? tone(x).bd : 'rgba(255,255,255,0.2)', paddingHorizontal: 1.6 * u, paddingVertical: 0.5 * u, borderRadius: 1.4 * u, overflow: 'hidden' }}>{String(x).toLocaleUpperCase('tr-TR')}</Text>
@@ -1086,16 +1222,16 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
                 </View>
               ))}
             </View>
-            {L.MODE.offline ? <Sub u={u}>Çevrimdışı oyun · çip yok</Sub> : <>
+            {L.MODE.offline || wait.ozel ? <Sub u={u}>{wait.ozel ? 'Çipsiz oyun · masa dolunca başlar' : 'Çevrimdışı oyun · çip yok'}</Sub> : <>
             <View style={[styles.bet, { borderRadius: 2 * u, paddingVertical: 0.6 * u, paddingHorizontal: 1.6 * u }]}>
               <Coin s={3.4 * u} /><Text allowFontScaling={false} style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3.6 * u, color: GOLD }}>{L.chipFmt(wait.t.bet)}</Text>
             </View>
             </>}
             {wait.net ? <>
               {wait.left !== null ? <Text allowFontScaling={false} style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: 7 * u, color: C.amber, marginTop: u }}>{wait.left}</Text> : null}
-              <Sub u={u}>{wait.left !== null ? 'Oyuncular bekleniyor. ' + wait.left + ' saniye içinde kimse gelmezse boş yerlere bot oturur ve oyun başlar.' : 'Oyuncular bekleniyor. Masa dolunca oyun başlar.'} Başlayınca bahsin ortaya konur.</Sub>
+              <Sub u={u}>{wait.left !== null ? 'Oyuncular bekleniyor. ' + wait.left + ' saniye içinde kimse gelmezse boş yerlere bot oturur ve oyun başlar.' : 'Oyuncular bekleniyor. Masa dolunca oyun başlar.'}{wait.ozel ? '' : ' Başlayınca bahsin ortaya konur.'}</Sub>
               <View style={[styles.mrow, { marginTop: 1.6 * u }]}>
-                <Btn u={u} label="Masadan Kalk" onPress={netKalk} />
+                <Btn u={u} label={wait.ozel && wait.kurucu === wait.uid ? 'Kahvehaneyi Kapat' : 'Masadan Kalk'} onPress={netKalk} />
               </View>
             </> : <>
             <Text allowFontScaling={false} style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: 7 * u, color: C.amber, marginTop: u }}>{wait.left}</Text>

@@ -1611,7 +1611,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
     const gg = G(), r = L.payouts(gg.totals, table.bet, !!gg.cfg.team, GM.everOpened()), win = r.pay[0], net = win - table.bet;
     L.addChips(win);
     const up = L.recordGame(net > 0, net);
-    L.taskGame(L.SALONS[table.salon].id, net > 0, gg.cfg);
+    L.taskGame((L.salonOf(table.salon) || L.SALONS[0]).id, net > 0, gg.cfg);
     setSettle({ r, net, up, tot: gg.totals.slice() });   // sonuç o anki puanlarla sabitlenir
   };
   const series = g.table.filter(m => m.kind === 'series'), pairs = g.table.filter(m => m.kind === 'pair');
@@ -2075,7 +2075,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
             <View style={[styles.modal, { borderRadius: 2.4 * u, padding: 3 * u }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
               <KapatX u={u} onPress={() => setMenuOpen(false)} />
               <Text allowFontScaling={false} style={[styles.modalT, { fontSize: 4.2 * u }]}>Masa</Text>
-              <Text allowFontScaling={false} style={{ color: C.muted, textAlign: 'center', fontSize: 2.2 * u }}>{L.MODE.offline ? 'Çevrimdışı · çipsiz' : 'Bahis ' + L.chipFmt(table.bet) + ' çip'} · {L.tableTags(table).join(' · ')}</Text>
+              <Text allowFontScaling={false} style={{ color: C.muted, textAlign: 'center', fontSize: 2.2 * u }}>{L.MODE.offline || !table.bet ? (table.bet ? '' : 'Çipsiz') + (L.MODE.offline ? 'Çevrimdışı · çipsiz' : '') : 'Bahis ' + L.chipFmt(table.bet) + ' çip'} · {L.tableTags(table).join(' · ')}</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 0.6 * u, marginTop: u }}>
                 {L.modeList(table.pen).map(([n, on]) => (
                   <Text key={n} allowFontScaling={false} style={{ fontSize: 1.9 * u, fontWeight: '700', color: on ? '#7ef0b5' : '#ff9a9a', borderWidth: 1, borderColor: on ? 'rgba(126,240,181,0.55)' : 'rgba(255,120,120,0.45)', borderRadius: u, paddingHorizontal: u, paddingVertical: 0.4 * u }}>{on ? '✓ ' : '✕ '}{n}</Text>
@@ -2086,7 +2086,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
                 <Btn u={u} pri label="Oyuna Dön" onPress={() => setMenuOpen(false)} />
                 <Btn u={u} label="Ayarlar" onPress={() => { setMenuOpen(false); setSetOpen(true); }} />
                 <Btn u={u} label="Kurallar" onPress={() => { setMenuOpen(false); setRulesOpen('rules'); }} />
-                <Btn u={u} label="Masadan Kalk" style={{ backgroundColor: 'rgba(255,107,94,0.25)', borderColor: 'rgba(255,107,94,0.6)' }} onPress={() => { setMenuOpen(false); if (NET.on) { const ms = NET.masa; N.leave(ms).catch(() => {}); leave({ m: 'Masadan kalktın. Yerine bot oynuyor, ortaya koyduğun ' + L.chipFmt(table.bet) + ' çip geri gelmez.', bad: true }); return; } if (table.egitim) { leave(); return; } L.recordGame(false, 0); leave(L.MODE.offline ? { m: 'Masadan kalktın' } : { m: 'Masadan kalktın: ' + L.chipFmt(table.bet) + ' çip gitti', bad: true }); }} />
+                <Btn u={u} label="Masadan Kalk" style={{ backgroundColor: 'rgba(255,107,94,0.25)', borderColor: 'rgba(255,107,94,0.6)' }} onPress={() => { setMenuOpen(false); if (NET.on) { const ms = NET.masa; N.leave(ms).catch(() => {}); leave({ m: table.bet ? 'Masadan kalktın. Yerine bot oynuyor, ortaya koyduğun ' + L.chipFmt(table.bet) + ' çip geri gelmez.' : 'Masadan kalktın. Yerine bot oynuyor.', bad: !!table.bet }); return; } if (table.egitim) { leave(); return; } L.recordGame(false, 0); leave(L.MODE.offline ? { m: 'Masadan kalktın' } : { m: 'Masadan kalktın: ' + L.chipFmt(table.bet) + ' çip gitti', bad: true }); }} />
               </View>
             </View>
           ) : null}
@@ -2263,7 +2263,7 @@ function Root() {
       onDers={(k) => { const d = SN.dersKur(k); start(d.table, d.cfg); }}
       onLeave={(f) => { setScreen('lobby'); setFlash(f ? { ...f, at: Date.now() } : null); }}
       onAgain={() => {
-        const s = L.SALONS[table.salon];
+        const s = L.salonOf(table.salon) || L.SALONS[0];
         if (!L.canEnter(s)) { setScreen('lobby'); setFlash({ m: L.enterMsg(s), bad: true, at: Date.now() }); return; }
         if (!L.canSit(table.bet)) { setScreen('lobby'); setFlash({ m: 'Aynı masa için yeterli çipin kalmadı.', bad: true, at: Date.now() }); return; }
         L.addChips(-table.bet); start(table, L.tableCfg(table, 'Sen'));

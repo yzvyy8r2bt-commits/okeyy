@@ -164,13 +164,14 @@ async function haberVer(masa, payload) {
   } catch { /* yedek yollar var */ }
 }
 async function bitir(t, m, s) {
-  const { pay, fee } = M.payouts(s.totals, m.bahis, !!m.ayar.team, s.ever);
+  const { pay, fee } = m.ozel ? { pay: [0, 0, 0, 0], fee: 0 } : M.payouts(s.totals, m.bahis, !!m.ayar.team, s.ever);   // Kendi Kahvehanen çipsiz
   for (let k = 0; k < 4; k++) {
     if (!m.koltuk[k]) continue;
     try {
       if (pay[k]) await cip(m.koltuk[k], pay[k]);
       const p = await oyuncu(m.koltuk[k]);
-      if (p) await rest('PATCH', 'oyuncular?id=eq.' + p.id, { oyun: p.oyun + 1, galibiyet: p.galibiyet + (pay[k] > m.bahis ? 1 : 0), xp: p.xp + 20 + (pay[k] > m.bahis ? 30 : 0) });
+      if (p && !m.ozel) await rest('PATCH', 'oyuncular?id=eq.' + p.id, { oyun: p.oyun + 1, galibiyet: p.galibiyet + (pay[k] > m.bahis ? 1 : 0), xp: p.xp + 20 + (pay[k] > m.bahis ? 30 : 0) });
+      else if (p) await rest('PATCH', 'oyuncular?id=eq.' + p.id, { xp: p.xp + 10 });
     } catch (e) { console.error('ödeme', t.id, k, e.message); }
   }
   const sonuc = { toplam: s.totals, odeme: pay, ucret: fee };

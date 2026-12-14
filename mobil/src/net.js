@@ -118,14 +118,26 @@ export const login = () => call('giris');
 export const takeGift = () => call('hediye');
 export const createTable = (salon, bahis, ayar) => call('masa_ac', { salon, bahis, ayar });
 export const sit = (masa, koltuk) => call('otur', { masa, koltuk });
+// Kendi Kahvehanen ve arkadaşlar
+export const kodaKatil = kod => call('koda_katil', { kod });
+export const botEkle = (masa, kac) => call('bot_ekle', { masa, kac });
+export const botCikar = (masa, koltuk) => call('bot_cikar', { masa, koltuk });
+export const arkadaslar = () => rpc('arkadaslarim', {});
+export const arkadasEkle = ad => rpc('arkadas_istek', { ad_: ad });
+export const arkadasCevap = (id, kabul) => rpc('arkadas_cevap', { id_: id, kabul });
+export const arkadasSil = id => rpc('arkadas_sil', { id_: id });
+export const davetGonder = (kime, masa) => rpc('davet_gonder', { kime_: kime, masa_: masa });
+export const davetler = () => rpc('davetlerim', {});
+export const davetKapat = id => rpc('davet_kapat', { id_: id });
+export const buradayim = () => rpc('buradayim', {});
 export const leave = masa => call('kalk', { masa });
 export const again = masa => call('tekrar', { masa });
 export const move = (masa, ad, args, raf) => call('hamle', { masa, ad, args, raf }, 1);
 export const timeUp = masa => call('sure', { masa }, 1);
 export const ready = masa => call('hazir', { masa }, 1);
 export const me = async () => { const r = await read('oyuncular?select=*'); return r && r[0]; };
-export const tablesIn = salon => read('masalar?select=id,salon,bahis,ayar,durum,isim,koltuk&durum=eq.bekliyor&salon=eq.' + salon + '&order=bahis.asc&limit=40');
-export const tableHead = id => read('masalar?select=id,durum,surum,son_tarih,olay_no,isim,koltuk,bahis,ayar,salon,sonuc&id=eq.' + id).then(r => r && r[0]);
+export const tablesIn = salon => read('masalar?select=id,salon,bahis,ayar,durum,isim,koltuk&durum=eq.bekliyor&ozel=eq.false&salon=eq.' + salon + '&order=bahis.asc&limit=40');
+export const tableHead = id => read('masalar?select=id,durum,surum,son_tarih,olay_no,isim,koltuk,bahis,ayar,salon,sonuc,ozel,kod,kurucu&id=eq.' + id).then(r => r && r[0]);
 export const tableEvents = id => read('masalar?select=olaylar,olay_no&id=eq.' + id).then(r => r && r[0]);
 export const myView = id => read('masa_gorunum?select=koltuk,gorunum,surum&masa=eq.' + id).then(r => r && r[0]);
 

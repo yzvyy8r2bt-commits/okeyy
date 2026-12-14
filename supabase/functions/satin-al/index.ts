@@ -18,6 +18,7 @@ const URUNLER: Record<string, number> = {
   cip_50bin: 50_000, cip_250bin: 250_000, cip_500bin: 500_000, cip_1_5mn: 1_500_000,
   cip_5mn: 5_000_000, cip_25mn: 25_000_000, cip_100mn: 100_000_000,
   isim_karti: 0,   // isim değiştirme kartı: çip değil, hesaba 1 isim değiştirme hakkı
+  kahvehane_3: 0,  // Kendi Kahvehanen: hesaba 3 özel masa kurma hakkı
 };
 
 const b64u = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0));
@@ -77,7 +78,7 @@ Deno.serve(async (req) => {
     if (cip === undefined) return cevap({ ok: false, msg: 'bilinmeyen ürün' });
     // isim kartı online hesaba işlenir: kim olduğunu oturum anahtarından öğren
     let uid: string | null = null;
-    if (m.urun === 'isim_karti') {
+    if (m.urun === 'isim_karti' || m.urun === 'kahvehane_3') {
       const jwt = (req.headers.get('Authorization') || '').replace('Bearer ', '');
       const { data: au } = await db.auth.getUser(jwt).catch(() => ({ data: null } as any));
       uid = au?.user?.id || null;
@@ -90,9 +91,13 @@ Deno.serve(async (req) => {
       if (!eski || eski.cihaz !== cihaz) return cevap({ ok: false, msg: 'Bu satın alma daha önce kullanılmış' });
       return cevap({ ok: true, id: m.id, urun: m.urun, cip, tekrar: true });
     }
-    if (uid) {
+    if (uid && m.urun === 'isim_karti') {
       const { data: o } = await db.from('oyuncular').select('isim_hakki').eq('id', uid).maybeSingle();
       await db.from('oyuncular').update({ isim_hakki: ((o && o.isim_hakki) || 0) + 1 }).eq('id', uid);
+    }
+    if (uid && m.urun === 'kahvehane_3') {
+      const { data: o } = await db.from('oyuncular').select('kahvehane_hakki').eq('id', uid).maybeSingle();
+      await db.from('oyuncular').update({ kahvehane_hakki: ((o && o.kahvehane_hakki) || 0) + 3 }).eq('id', uid);
     }
     return cevap({ ok: true, id: m.id, urun: m.urun, cip });
   } catch (e) {

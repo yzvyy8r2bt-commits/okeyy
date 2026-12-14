@@ -2,7 +2,6 @@
 const SALONS = [
   { id: 'caylak', name: 'Çaylaklar', min: 1000, max: 10000, step: 1000, hands: [1], maxIn: 25000 },
   { id: 'cayci', name: 'Çaycılar', min: 5000, max: 25000, step: 2500, hands: [1], maxIn: 62500 },
-  { id: 'kahveci', name: 'Müdavimler', min: 15000, max: 50000, step: 5000, hands: [1], maxIn: 125000 },
   { id: 'usta', name: 'Ustalar', min: 50000, max: 150000, step: 10000, hands: [1, 2], maxIn: 375000 },
   { id: 'pro', name: 'Profesyoneller', min: 100000, max: 250000, step: 25000, hands: [1, 2, 4], maxIn: 625000 },
   { id: 'efsane', name: 'Efsaneler', min: 250000, max: 1000000, step: 50000, hands: [1, 2, 4, 8], maxIn: 5000000 },
@@ -36,10 +35,14 @@ function payouts(totals, bet, team, opened) {   // opened: oyun boyunca elini en
   return { pay, fee };
 }
 // masa ayarını güvenli hale getir (telefondan gelen veri)
+// Kendi Kahvehanen: arkadaşlarla özel, çipsiz masa (salon numarası 7). Masayı kuran her ayarı seçer, 1–12 el.
+const KAHVE_SALON = 7;
+const KAHVE = { id: 'kahve', name: 'Kendi Kahvehanen', ozel: true, min: 0, max: 0, step: 0, hands: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] };
+const salonOf = i => (+i === KAHVE_SALON ? KAHVE : SALONS[i]);
 function cleanCfg(salon, a) {
-  const s = SALONS[salon]; a = a || {};
+  const s = salonOf(salon); a = a || {};
   const pen = {}; for (const k of ['rekor', 'okeyCal', 'herTas', 'yanAc', 'gosterge']) pen[k] = !(a.pen && a.pen[k] === false);
   if (pen.herTas) pen.yanAc = true;
   return { mode: a.mode === 'klasik' ? 'klasik' : 'katlamali', hands: s.hands.includes(+a.hands) ? +a.hands : s.hands[0], team: !!a.team, hard: !!a.hard, pen };
 }
-if (typeof module !== 'undefined' && module.exports) module.exports = { SALONS, START_CHIPS, TABLE_FEE, DAILY_STREAK, TURN_SEC, HAND_GAP_SEC, payouts, cleanCfg };
+if (typeof module !== 'undefined' && module.exports) module.exports = { SALONS, KAHVE, KAHVE_SALON, salonOf, START_CHIPS, TABLE_FEE, DAILY_STREAK, TURN_SEC, HAND_GAP_SEC, payouts, cleanCfg };

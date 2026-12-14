@@ -5,13 +5,16 @@ import { DEV_NAME } from './media';
 export const SALONS = [
   { id: 'caylak', name: 'Çaylaklar', sub: 'Yeni başlayanlar', min: 1000, max: 10000, step: 1000, hands: [1], maxIn: 25000, hue: ['#1f8f86', '#0b3d3a'] },
   { id: 'cayci', name: 'Çaycılar', sub: 'Çay ocağının dostları', min: 5000, max: 25000, step: 2500, hands: [1], maxIn: 62500, hue: ['#1f7a3c', '#0d3b1c'] },
-  { id: 'kahveci', name: 'Müdavimler', sub: 'Mahallenin müdavimleri', min: 15000, max: 50000, step: 5000, hands: [1], maxIn: 125000, hue: ['#8a4b22', '#3b1c09'] },
   { id: 'usta', name: 'Ustalar', sub: 'Masanın ağır topları', min: 50000, max: 150000, step: 10000, hands: [1, 2], maxIn: 375000, hue: ['#3c47b8', '#161b55'] },
   { id: 'pro', name: 'Profesyoneller', sub: 'İşin erbabı', min: 100000, max: 250000, step: 25000, hands: [1, 2, 4], maxIn: 625000, hue: ['#7a2fb0', '#2c0d45'] },
   { id: 'efsane', name: 'Efsaneler', sub: 'Sadece büyükler', min: 250000, max: 1000000, step: 50000, hands: [1, 2, 4, 8], maxIn: 5000000, hue: ['#b8860b', '#4a2d00'] },
   { id: 'kral', name: 'Krallar', sub: 'Kahvenin sahipleri', min: 1000000, max: 25000000, step: 1000000, hands: [1, 2, 4, 8], hue: ['#a0182e', '#3d0610'] },
   { id: 'vip', name: 'VİPler', sub: 'Seçkinler', min: 25000000, max: 250000000, step: 25000000, hands: [1, 2, 4, 8, 12], hue: ['#2a2a2a', '#000000'] },
 ];
+// Kendi Kahvehanen: arkadaşlarla özel, çipsiz masa (sunucuda salon 7). Masayı kuran her ayarı seçer, 1–12 el.
+export const KAHVE_SALON = 7;
+export const KAHVE = { id: 'kahve', name: 'Kendi Kahvehanen', sub: 'Arkadaşlarınla özel masa', ozel: true, min: 0, max: 0, step: 0, hands: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], hue: ['#7a4a1c', '#2e1606'] };
+export const salonOf = i => (+i === KAHVE_SALON ? KAHVE : SALONS[i]);
 export const START_CHIPS = 25000, ENTRY_MULT = 1, TABLE_FEE = 0.07;
 export const DAILY_STREAK = [10000, 15000, 20000, 25000, 30000, 35000, 50000];
 export const BOT_NAMES = ['Ahmet', 'Mehmet', 'Ayşe', 'Fatma', 'Hasan', 'Hüseyin', 'Zeynep', 'Emine', 'Mustafa', 'Ali', 'Hatice', 'Osman', 'Yusuf', 'Elif', 'İbrahim', 'Murat', 'Serkan', 'Gül', 'Kemal', 'Sevim', 'Cemil', 'Nuri', 'Recep', 'Dilek', 'Erol', 'Tülay', 'Bayram', 'Şükrü'];
@@ -228,7 +231,7 @@ export const CHAINS = [
   ['avci', 'okey', 'swap', [1, 3, 10, 25, 50, 100, 250], 2, '🎯', 'Okey Kapan', 'Masadan {n} kez okey çal.'],
   ['gosterge', 'okey', 'gost', [1, 3, 10, 25, 50, 100], 1, '👁', 'Göz Kulak', '{n} kez "Gösterge bende" de.'],
   ['cayci', 'salon', 'g_cayci', [5, 10, 25, 50, 100], 1, '🫖', 'Çay Ocağı', 'Çaycılar salonunda {n} oyun oyna.'],
-  ['kahveci', 'salon', 'g_kahveci', [5, 10, 25, 50, 100, 250], 1, '☕', 'Türk Kahvesi', 'Müdavimler salonunda {n} oyun oyna.'],
+  ['kahveci', 'salon', 'g_kahve', [1, 5, 10, 25, 50, 100], 1, '☕', 'Türk Kahvesi', 'Kendi Kahvehanende arkadaşlarınla {n} oyun oyna.'],
   ['ustasalon', 'salon', 'g_usta', [5, 10, 25, 50, 100], 2, '🎩', 'Ustaların Masası', 'Ustalar salonunda {n} oyun oyna.'],
   ['efsane', 'salon', 'w_efsane', [1, 5, 10, 25, 50], 3, '🔥', 'Altın Masa', 'Efsaneler salonunda {n} oyun kazan.'],
   ['kral', 'salon', 'w_kral', [1, 3, 10, 25], 3, '🦁', 'Tahtın Sahibi', 'Krallar salonunda {n} oyun kazan.'],

@@ -1944,7 +1944,6 @@ function eventFor(e, seat) {
 const SALONS = [
   { id: 'caylak', name: 'Çaylaklar', min: 1000, max: 10000, step: 1000, hands: [1], maxIn: 25000 },
   { id: 'cayci', name: 'Çaycılar', min: 5000, max: 25000, step: 2500, hands: [1], maxIn: 62500 },
-  { id: 'kahveci', name: 'Müdavimler', min: 15000, max: 50000, step: 5000, hands: [1], maxIn: 125000 },
   { id: 'usta', name: 'Ustalar', min: 50000, max: 150000, step: 10000, hands: [1, 2], maxIn: 375000 },
   { id: 'pro', name: 'Profesyoneller', min: 100000, max: 250000, step: 25000, hands: [1, 2, 4], maxIn: 625000 },
   { id: 'efsane', name: 'Efsaneler', min: 250000, max: 1000000, step: 50000, hands: [1, 2, 4, 8], maxIn: 5000000 },
@@ -1978,14 +1977,18 @@ function payouts(totals, bet, team, opened) {   // opened: oyun boyunca elini en
   return { pay, fee };
 }
 // masa ayarını güvenli hale getir (telefondan gelen veri)
+// Kendi Kahvehanen: arkadaşlarla özel, çipsiz masa (salon numarası 7). Masayı kuran her ayarı seçer, 1–12 el.
+const KAHVE_SALON = 7;
+const KAHVE = { id: 'kahve', name: 'Kendi Kahvehanen', ozel: true, min: 0, max: 0, step: 0, hands: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] };
+const salonOf = i => (+i === KAHVE_SALON ? KAHVE : SALONS[i]);
 function cleanCfg(salon, a) {
-  const s = SALONS[salon]; a = a || {};
+  const s = salonOf(salon); a = a || {};
   const pen = {}; for (const k of ['rekor', 'okeyCal', 'herTas', 'yanAc', 'gosterge']) pen[k] = !(a.pen && a.pen[k] === false);
   if (pen.herTas) pen.yanAc = true;
   return { mode: a.mode === 'klasik' ? 'klasik' : 'katlamali', hands: s.hands.includes(+a.hands) ? +a.hands : s.hands[0], team: !!a.team, hard: !!a.hard, pen };
 }
 
 const HEDIYELER = {"Çay":{"p":250,"cat":"kahve","perm":false},"Türk Kahvesi":{"p":500,"cat":"kahve","perm":false},"Ayran":{"p":300,"cat":"kahve","perm":false},"Gazoz":{"p":400,"cat":"kahve","perm":false},"Salep":{"p":750,"cat":"kahve","perm":false},"Limonata":{"p":600,"cat":"kahve","perm":false},"Maden Suyu":{"p":350,"cat":"kahve","perm":false},"Boza":{"p":800,"cat":"kahve","perm":false},"Şalgam":{"p":450,"cat":"kahve","perm":false},"Ihlamur":{"p":550,"cat":"kahve","perm":false},"Menengiç Kahvesi":{"p":900,"cat":"kahve","perm":false},"Simit":{"p":250,"cat":"yemek","perm":false},"Lokum":{"p":500,"cat":"yemek","perm":false},"Tost":{"p":400,"cat":"yemek","perm":false},"Kumpir":{"p":1000,"cat":"yemek","perm":false},"Baklava":{"p":1500,"cat":"yemek","perm":false},"Dondurma":{"p":750,"cat":"yemek","perm":false},"Gül":{"p":2500,"cat":"gonul","perm":false},"Nazar Boncuğu":{"p":1500,"cat":"gonul","perm":false},"Dört Yapraklı Yonca":{"p":2500,"cat":"gonul","perm":false},"Kalp":{"p":5000,"cat":"gonul","perm":false},"Pırlanta":{"p":25000,"cat":"gonul","perm":false},"Yüzük":{"p":10000,"cat":"gonul","perm":false},"Terlik":{"p":750,"cat":"takil","perm":false},"Domates":{"p":300,"cat":"takil","perm":false},"Biberon":{"p":1000,"cat":"takil","perm":false},"Kaplumbağa":{"p":1500,"cat":"takil","perm":false},"Mendil":{"p":500,"cat":"takil","perm":false},"Salyangoz":{"p":1000,"cat":"takil","perm":false},"Palyaço":{"p":2000,"cat":"takil","perm":false},"Uyku":{"p":750,"cat":"takil","perm":false},"Taç":{"p":25000,"cat":"kalici","perm":true},"Fötr Şapka":{"p":15000,"cat":"kalici","perm":true},"Güneş Gözlüğü":{"p":10000,"cat":"kalici","perm":true},"Kupa":{"p":50000,"cat":"kalici","perm":true},"Madalya":{"p":20000,"cat":"kalici","perm":true},"Yıldız":{"p":30000,"cat":"kalici","perm":true},"Tespih":{"p":12000,"cat":"kalici","perm":true},"Kol Saati":{"p":40000,"cat":"kalici","perm":true},"Altın Kolye":{"p":35000,"cat":"kalici","perm":true},"Papyon":{"p":8000,"cat":"kalici","perm":true},"Çiçek Buketi":{"p":18000,"cat":"kalici","perm":true},"Sarı-Kırmızı Forma":{"p":1000000,"cat":"ozel","perm":true},"Sarı-Lacivert Forma":{"p":1000000,"cat":"ozel","perm":true},"Siyah-Beyaz Forma":{"p":1000000,"cat":"ozel","perm":true},"Bordo-Mavi Forma":{"p":1000000,"cat":"ozel","perm":true},"Kırmızı-Yeşil Forma":{"p":1000000,"cat":"ozel","perm":true},"Kırmızı-Beyaz Forma":{"p":1000000,"cat":"ozel","perm":true},"Yeşil-Beyaz Forma":{"p":1000000,"cat":"ozel","perm":true},"Gelinlik":{"p":1000000,"cat":"ozel","perm":true},"Damatlık":{"p":1000000,"cat":"ozel","perm":true},"Altın Semaver":{"p":1000000,"cat":"ozel","perm":true},"Elmas Okey Taşı":{"p":1000000,"cat":"ozel","perm":true},"Kahvehane Tapusu":{"p":1000000,"cat":"ozel","perm":true},"Elmas Bardakta Çay":{"p":1000000,"cat":"ozel","perm":true},"Lüks Otomobil":{"p":1000000,"cat":"ozel","perm":true},"Lüks Yat":{"p":1000000,"cat":"ozel","perm":true}};
-export { HEDIYELER, viewFor, eventFor, SALONS, START_CHIPS, DAILY_STREAK, TURN_SEC, HAND_GAP_SEC, payouts, cleanCfg, H, everOpened, setMe, exportState, importState, newGame, nextHand, setRng, mulberry, handOf, seriesNeed, pairsNeed, tileName, isGostTwin, canAnnounce, announceGost, canPairLay,
+export { HEDIYELER, viewFor, eventFor, SALONS, KAHVE, KAHVE_SALON, salonOf, START_CHIPS, DAILY_STREAK, TURN_SEC, HAND_GAP_SEC, payouts, cleanCfg, H, everOpened, setMe, exportState, importState, newGame, nextHand, setRng, mulberry, handOf, seriesNeed, pairsNeed, tileName, isGostTwin, canAnnounce, announceGost, canPairLay,
   hDraw, hOpen, hProcess, hSwap, hProcessPairs, hProcessAll, hLay, hRegather, hReturnSide, hDiscard, hArrange, hMove, hInsert, scoreHand, botTurn };
 export const getG = () => G;

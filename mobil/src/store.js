@@ -17,6 +17,8 @@ export const PAKETLER = [
 
 // isim değiştirme kartı (gerçek parayla; online hesaba 1 isim değiştirme hakkı ekler)
 export const ISIM_KARTI = { id: 'isim_karti', fiyat: '99,99 ₺' };
+// Kendi Kahvehanen: 3 özel masa kurma hakkı (online hesaba)
+export const KAHVE_PAKET = { id: 'kahvehane_3', fiyat: '29,99 ₺' };
 
 let IAP = null;
 function mod() {
@@ -46,7 +48,10 @@ async function isle(p) {
     const tok = await oturum();
     const r = await fetch(SB_URL + '/functions/v1/satin-al', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}) }, body: JSON.stringify(body) });
     const j = await r.json().catch(() => ({}));
-    if (j.ok && j.urun === 'isim_karti') {
+    if (j.ok && j.urun === 'kahvehane_3') {
+      await mod().finishTransaction({ purchase: p, isConsumable: true }).catch(() => {});
+      S.cb && S.cb({ ok: true, kahve: true, msg: j.tekrar ? 'Bu satın alma zaten eklenmiş' : '3 masa kurma hakkı eklendi! Kendi Kahvehanen\'den masa kurabilirsin.' });
+    } else if (j.ok && j.urun === 'isim_karti') {
       await mod().finishTransaction({ purchase: p, isConsumable: true }).catch(() => {});
       S.cb && S.cb({ ok: true, isim: true, msg: j.tekrar ? 'Bu satın alma zaten eklenmiş' : 'İsim değiştirme hakkın eklendi! Profilden ismini değiştirebilirsin.' });
     } else if (j.ok) {
@@ -88,7 +93,7 @@ export async function fiyatlariAl() {
   const M = mod();
   if (!M || !(await magazaBaslat())) return {};
   try {
-    const ps = await M.fetchProducts({ skus: PAKETLER.map(p => p.id).concat([ISIM_KARTI.id]), type: 'in-app' });
+    const ps = await M.fetchProducts({ skus: PAKETLER.map(p => p.id).concat([ISIM_KARTI.id, KAHVE_PAKET.id]), type: 'in-app' });
     (ps || []).forEach(p => { S.fiyat[p.id] = p.displayPrice || p.localizedPrice || ''; });
   } catch (e) { /* ağ yok */ }
   return S.fiyat;

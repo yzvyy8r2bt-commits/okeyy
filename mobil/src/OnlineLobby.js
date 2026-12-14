@@ -204,7 +204,7 @@ export default function OnlineLobby({ u, ins, onBack, onStart, set, initSalon, a
         <View style={st.bg}>
           <View style={[st.modal, { width: '60%', borderRadius: 2.4 * u, padding: 3 * u, alignItems: 'center' }]}>
             <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '900', fontSize: 4 * u }}>Masaya oturdun</Text>
-            {wait ? <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.3 * u, marginTop: 0.6 * u }}>{L.SALONS[wait.salon].name} · {fmt(wait.bahis)} çip · {tags(wait.ayar).join(' · ')}</Text> : null}
+            {wait ? <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.3 * u, marginTop: 0.6 * u }}>{(L.salonOf(wait.salon) || L.SALONS[0]).name} · {fmt(wait.bahis)} çip · {tags(wait.ayar).join(' · ')}</Text> : null}
             <View style={{ flexDirection: 'row', gap: 2 * u, marginTop: 2.4 * u }}>
               {[0, 1, 2, 3].map(k => {
                 const n = wait && wait.isim[k];
