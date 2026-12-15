@@ -66,6 +66,11 @@ const STEP = (seed) => {
     await tik('Ceza Eğitimleri'); await page.waitForTimeout(800); await shot('ders1_bas');
     rap.push('1. ders açıldı: ' + (await var_('desteye dokunup')));
     await ev(new Function(R + `GM.hDraw('deck'); GM.H.render();`)); await page.waitForTimeout(1200); await shot('ders1_cekti');
+    // rakip taş hareketi: sağdaki taş atar (süzülür), karşıdaki desteden çeker
+    await ev(new Function(R + `const Q = g.players[1]; const t = Q.hand[0]; Q.hand.splice(0, 1); Q.discards.push(t); GM.H.render();`)); await page.waitForTimeout(140); await shot('ucan_atis');
+    await page.waitForTimeout(900); await shot('ucan_atis_bitti');
+    await ev(new Function(R + `const Q = g.players[2]; Q.hand.push(g.deck.pop()); g.turn = 2; g.phase = 'discard'; GM.H.render();`)); await page.waitForTimeout(150); await shot('ucan_cekis');
+    await ev(new Function(R + `g.turn = 0; g.phase = 'discard'; GM.H.render();`)); await page.waitForTimeout(600);
     await ev(new Function(R + `GM.hMove(find(3, 6), 20); GM.H.render();`)); await page.waitForTimeout(1200);
     await ev(new Function(R + `GM.hOpen('seri', true); GM.H.render();`)); await page.waitForTimeout(1800); await shot('ders1_son');
     rap.push('rekor −101 anlatıldı: ' + (await var_('Rekor! 155')));

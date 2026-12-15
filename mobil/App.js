@@ -1550,6 +1550,72 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
   }, [opKey]);
   useEffect(() => { if (!opBan) return; const t = setTimeout(() => setOpBan(null), 2800); return () => clearTimeout(t); }, [opBan && opBan.k]);
   const nhDone = useRef(null);   // aynı el sonu için iki kez basılmasın (geri sayım + dokunuş aynı anda)
+  // ---- RAKİP TAŞ HAREKETİ: atılan taş oyuncudan köşesine, desteden çekilen taş oyuncuya, yandan alınan taş köşeden oyuncuya süzülür ----
+  const plateRefs = useRef([null, null, null, null]);
+  const c1Ref = useRef(null), c2Ref = useRef(null);
+  const rects = useRef({});
+  const [ucan, setUcan] = useState(null);            // { tile, back, i(hedef köşe sahibi) }
+  const ucanPos = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
+  const ucanA = useRef(new Animated.Value(1)).current;
+  const kuyruk = useRef([]), ucuyor = useRef(false);
+  const hamPrev = useRef(null);
+  const olc = (ref) => new Promise(res => { if (!ref || !ref.current) return res(null); ref.current.measureInWindow((x, y, w, h) => res(w ? { x, y, w, h } : null)); });
+  const yerleriOlc = async () => {
+    const pairs = [['p1', { current: plateRefs.current[1] }], ['p2', { current: plateRefs.current[2] }], ['p3', { current: plateRefs.current[3] }],
+      ['c0', atRef], ['c1', c1Ref], ['c2', c2Ref], ['c3', yanRef], ['d', deckRef]];
+    const r = await Promise.all(pairs.map(([, ref]) => olc(ref)));
+    pairs.forEach(([k], j) => { if (r[j]) rects.current[k] = r[j]; });
+  };
+  const sonrakiUcus = useCallback(() => {
+    const e = kuyruk.current.shift();
+    if (!e) { ucuyor.current = false; setUcan(null); return; }
+    ucuyor.current = true;
+    const R0 = rects.current[e.from], R1 = rects.current[e.to];
+    if (!R0 || !R1) { sonrakiUcus(); return; }
+    const w = 9 * u, h = 11 * u;
+    ucanPos.setValue({ x: R0.x + R0.w / 2 - w / 2, y: R0.y + R0.h / 2 - h / 2 });
+    ucanA.setValue(0);
+    setUcan(e);
+    Animated.parallel([
+      Animated.timing(ucanPos, { toValue: { x: R1.x + R1.w / 2 - w / 2, y: R1.y + R1.h / 2 - h / 2 }, duration: 340, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+      Animated.timing(ucanA, { toValue: 1, duration: 340, easing: Easing.linear, useNativeDriver: true }),
+    ]).start(() => sonrakiUcus());
+  }, [u]);
+  const hamKey = !g ? '' : g.epoch + ':' + g.hands.length + ':' + g.handNo + '|' + g.players.map(p => p.discards.length + '.' + ((p.discards[p.discards.length - 1] || {}).id)).join(',') + '|' + g.deck.length + '|' + g.turn + g.phase;
+  useEffect(() => { const t = setTimeout(yerleriOlc, 600); return () => clearTimeout(t); }, [win.width, win.height]);
+  useEffect(() => {
+    if (!g) return;
+    const now = { el: g.epoch + ':' + g.hands.length + ':' + g.handNo, dl: g.players.map(p => p.discards.length), top: g.players.map(p => (p.discards[p.discards.length - 1] || {}).id), deck: g.deck.length, turn: g.turn, phase: g.phase };
+    const pr = hamPrev.current; hamPrev.current = now;
+    if (!pr || pr.el !== now.el || g.phase === 'over') return;
+    const ev = [];
+    let desteDus = Math.max(0, pr.deck - now.deck);
+    // sıra sırasıyla (önceki sıradaki oyuncudan başlayarak) her rakibin hamlesi
+    for (let k = 0; k < 4; k++) {
+      const j = (pr.turn + k) % 4;
+      if (j === 0) continue;
+      const onceki = (j + 3) % 4;
+      const atti = now.dl[j] > pr.dl[j];
+      const yandan = pr.dl[onceki] > 0 && now.dl[onceki] < pr.dl[onceki];   // öncekinin köşesindeki taş alındı
+      const cekti = (now.turn === j && now.phase === 'discard') || atti;
+      if (cekti && yandan) ev.push({ from: 'c' + onceki, to: 'p' + j, sideTop: pr.top[onceki], yan: true, j });
+      else if (cekti && desteDus > 0) { ev.push({ from: 'd', to: 'p' + j, back: true }); desteDus--; }
+      if (atti) ev.push({ from: 'p' + j, to: 'c' + j, tile: g.players[j].discards[g.players[j].discards.length - 1], i: j });
+      if (j === now.turn) break;
+    }
+    // yandan alınan taşın yüzü: artık alanın elinde, kimliğinden bulunur
+    for (const e of ev) if (e.yan) {
+      const P2 = g.players[e.j], hand = P2.hand || (P2.slots || []).filter(Boolean);
+      e.tile = hand.find(t => t.id === e.sideTop) || null; if (!e.tile) e.back = true;
+    }
+    if (!ev.length) return;
+    yerleriOlc().then(() => {
+      kuyruk.current.push(...ev);
+      if (!ucuyor.current) sonrakiUcus();
+    });
+  }, [hamKey]);
+  // uçan taş köşesine varana kadar köşede bir önceki taş görünür
+  const varmadi = i => !!ucan && !ucan.back && ucan.i === i || kuyruk.current.some(e => e.i === i);
   if (!g) return <View style={styles.root} />;
   const P = g.players[0];
   const ycols = g.cfg.team ? [[0, 2], [1, 3]] : [[0], [1], [2], [3]];
@@ -1674,7 +1740,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
           {table.net ? <NetPtPill u={u} onPress={() => setPtOpen(true)} onDone={(m, k) => toast(m, k)} /> : null}
           {!L.MODE.offline && !table.net && !table.egitim ? <PtPill u={u} onPress={() => setPtOpen(true)} onClaim={() => { const n = L.ptClaim(); if (n) { sfx('win'); buzz(); toast('Süre ödülü alındı: +' + L.chipFmt(n) + ' çip', 'good'); } }} /> : null}
         </View>
-        <TopPlate u={u} g={g} bet={betFx} cur={giftOf(2)} onGift={() => setGiftFor(2)} onInfo={() => setInfoFor(2)} />
+        <View ref={r => { plateRefs.current[2] = r; }} collapsable={false}><TopPlate u={u} g={g} bet={betFx} cur={giftOf(2)} onGift={() => setGiftFor(2)} onInfo={() => setInfoFor(2)} /></View>
         <View style={[styles.topActions, { gap: 0.8 * u }]}>
           <View>
             <Btn u={u} sm label="Sohbet" onPress={() => { setChatOpen(true); setUnread(0); }} />
@@ -1690,8 +1756,8 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
       {/* ---- masa ---- */}
       <View style={[styles.board, { gap: u, marginTop: 0.8 * u }]}>
         <View style={[styles.col, { width: 17.5 * u, gap: 0.8 * u, paddingBottom: 6.5 * u }]}>
-          <Corner u={u} tile={lastOf(2)} />
-          <SidePlate u={u} i={3} g={g} bet={betFx} cur={giftOf(3)} onGift={() => setGiftFor(3)} onInfo={() => setInfoFor(3)} />
+          <Corner u={u} cref={c2Ref} tile={varmadi(2) ? prevOf(2) : lastOf(2)} />
+          <View ref={r => { plateRefs.current[3] = r; }} collapsable={false} style={{ flex: 1 }}><SidePlate u={u} i={3} g={g} bet={betFx} cur={giftOf(3)} onGift={() => setGiftFor(3)} onInfo={() => setInfoFor(3)} /></View>
         </View>
         <Mat u={u} title="SERİ PERLER" limit={kat ? String(GM.seriesNeed(P.opened ? -1 : 0)) : null} side="left" style={{ flex: 1, zIndex: 3 }}>
           <View onLayout={e => { const { width: w, height: h } = e.nativeEvent.layout; if (!seriBox || Math.abs(seriBox.w - w) > 2 || Math.abs(seriBox.h - h) > 2) setSeriBox({ w, h }); }} style={{ flex: 1, marginBottom: 5.8 * u, overflow: 'hidden', flexDirection: 'row', alignItems: 'flex-start', padding: 1.2 * u, paddingTop: 3.4 * u, gap: 1.6 * u * ms }}>
@@ -1737,7 +1803,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
           </View>
         </Mat>
         <View style={[styles.col, { width: 17.5 * u, gap: 0.8 * u, paddingBottom: 6.5 * u }]}>
-          <Corner u={u} tile={lastOf(1)} />
+          <Corner u={u} cref={c1Ref} tile={varmadi(1) ? prevOf(1) : lastOf(1)} />
           {g.turn === 0 && g.phase !== 'over' ? (
             // sıra bende: sağdaki oyuncunun kutusu yerine açma düğmeleri
             <View style={{ flex: 1, justifyContent: 'center', gap: 0.7 * u }}>
@@ -1747,7 +1813,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
               {showRegather ? <ActBtn u={u} arrow label={'Geri\nTopla'} disabled={!disc} onPress={() => feedback(act('hRegather'))} /> : null}
             </View>
           ) : (
-            <SidePlate u={u} i={1} g={g} bet={betFx} cur={giftOf(1)} onGift={() => setGiftFor(1)} onInfo={() => setInfoFor(1)} />
+            <View ref={r => { plateRefs.current[1] = r; }} collapsable={false} style={{ flex: 1 }}><SidePlate u={u} i={1} g={g} bet={betFx} cur={giftOf(1)} onGift={() => setGiftFor(1)} onInfo={() => setInfoFor(1)} /></View>
           )}
         </View>
       </View>
@@ -1755,7 +1821,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
       {/* ---- benim bölümüm ---- */}
       <View style={[styles.me, { marginTop: 0.8 * u }]}>
         <View style={{ width: 17.5 * u, alignItems: 'center', marginTop: -7.5 * u, alignSelf: 'stretch' }}>
-          <Corner u={u} cref={yanRef} tile={ghost && ghost.src === 'side' ? prevOf(3) : lastOf(3)} hot={canSide && !!lastOf(3)} drag={sideDrag} />
+          <Corner u={u} cref={yanRef} tile={(ghost && ghost.src === 'side') || varmadi(3) ? prevOf(3) : lastOf(3)} hot={canSide && !!lastOf(3)} drag={sideDrag} />
           {disc && P.sideTile && !P.sideUsed ? (
             <Pressable onPress={() => feedback(act('hReturnSide'))}
               style={({ pressed }) => ({ marginTop: 0.8 * u, width: 15.5 * u, minHeight: 7.4 * u, alignItems: 'center', justifyContent: 'center', paddingLeft: 4.4 * u, paddingRight: 1.2 * u, opacity: pressed ? 0.8 : 1, transform: [{ translateY: pressed ? 1 : 0 }] })}>
@@ -1824,6 +1890,13 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
         </Animated.View>
       ) : null}
 
+      {ucan ? (
+        <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, zIndex: 998, elevation: 60, opacity: ucan.back ? ucanA.interpolate({ inputRange: [0, 0.75, 1], outputRange: [1, 1, 0] }) : 1,
+          transform: [...ucanPos.getTranslateTransform(), { scale: ucanA.interpolate({ inputRange: [0, 0.5, 1], outputRange: ucan.back ? [1, 0.95, 0.7] : [0.85, 1.08, 1] }) }], shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 8, shadowOffset: { width: 0, height: 4 } }}>
+          {ucan.back || !ucan.tile ? <TileBack w={9 * u} h={11 * u} fs={6.4 * u} count="" /> : <TileFace tile={ucan.tile} w={9 * u} h={11 * u} fs={6.4 * u} glow={false} />}
+        </Animated.View>
+      ) : null}
+
       {/* el sonu */}
       {chatOpen ? <ChatPanel u={u} ins={ins} msgs={chat} names={g.players.map((p, k) => k === 0 ? L.wallet().name : p.name)} onSend={sendChat} onClose={() => setChatOpen(false)} /> : null}
       <Sheet visible={!!handEnd}>
@@ -1850,6 +1923,25 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
                   </View>
                 </View>
                 <Text allowFontScaling={false} style={{ color: '#ffd77a', fontWeight: '800', textAlign: 'center', fontSize: 3.2 * u }}>{mine}</Text>
+                {g.cfg.team ? (() => {   // eşli: takımların toplam puanı ve fark
+                  const biz = tot[0] + tot[2], onlar = tot[1] + tot[3], fark = Math.abs(biz - onlar);
+                  const Kutu = ({ ad, v, iyi }) => (
+                    <View style={{ flex: 1, alignItems: 'center', paddingVertical: 0.8 * u, borderRadius: 1.6 * u, backgroundColor: iyi ? 'rgba(40,150,80,0.35)' : 'rgba(0,0,0,0.35)', borderWidth: 0.3 * u, borderColor: iyi ? '#7ef0a0' : 'rgba(255,215,122,0.4)' }}>
+                      <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: '#fff3dc', fontWeight: '800', fontSize: 2.5 * u }}>{ad}</Text>
+                      <Text allowFontScaling={false} style={{ color: iyi ? '#7ef0a0' : '#ffd77a', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 4.4 * u }}>{v}</Text>
+                    </View>
+                  );
+                  return (
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1.6 * u, marginTop: 1.2 * u }}>
+                      <Kutu ad={'Takımınız (' + (table.net ? g.players[0].name : L.wallet().name) + ' + ' + g.players[2].name + ')'} v={biz} iyi={biz < onlar} />
+                      <View style={{ alignItems: 'center' }}>
+                        <Text allowFontScaling={false} style={{ color: '#e8cfa0', fontWeight: '800', fontSize: 2.2 * u }}>FARK</Text>
+                        <Text allowFontScaling={false} style={{ color: '#fff', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 4 * u }}>{fark}</Text>
+                      </View>
+                      <Kutu ad={'Rakip (' + g.players[1].name + ' + ' + g.players[3].name + ')'} v={onlar} iyi={onlar < biz} />
+                    </View>
+                  );
+                })() : null}
                 {L.MODE.offline && !table.net ? (
                   <View style={{ marginVertical: 1.4 * u }}>
                     {order.map((i, k) => (
