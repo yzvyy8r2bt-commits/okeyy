@@ -91,7 +91,8 @@ export default function Bekleme({ u, ins, win, masa, t: t0, ben, onStart, onLeav
 
   // koltuk: oturan varsa yüzü ve adı, boşsa "DAVET ET" görseli (300x330)
   const SW = 15 * u, SH = SW * 330 / 300;
-  const Koltuk = ({ rel, style }) => {
+  // bileşen değil düz fonksiyon: her saniyelik yenilemede koltuk görseli baştan yüklenip sönüp yanmasın
+  const koltuk = (rel, style) => {
     const k = koltukAt(rel), ad = h ? h.isim[k] : (rel === 0 ? '…' : null);
     if (ad) return (
       <View style={[{ alignItems: 'center', gap: 0.4 * u }, style]}>
@@ -122,10 +123,10 @@ export default function Bekleme({ u, ins, win, masa, t: t0, ben, onStart, onLeav
       <Image pointerEvents="none" source={DOKU.bekle.masa} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, width: W, height: H }} />
 
       {/* koltuklar (görseldeki sandalyelerin üstünde) */}
-      <Koltuk rel={2} style={{ position: 'absolute', top: 0.5 * u, left: W / 2 - SW / 2 }} />
-      <Koltuk rel={3} style={{ position: 'absolute', left: ins.left + 2 * u, top: H / 2 - SH / 2 }} />
-      <Koltuk rel={1} style={{ position: 'absolute', right: ins.right + 2 * u, top: H / 2 - SH / 2 }} />
-      <Koltuk rel={0} style={{ position: 'absolute', bottom: 1.5 * u + ins.bottom, alignSelf: 'center' }} />
+      {koltuk(2, { position: 'absolute', top: 0.5 * u, left: W / 2 - SW / 2 })}
+      {koltuk(3, { position: 'absolute', left: ins.left + 2 * u, top: H / 2 - SH / 2 })}
+      {koltuk(1, { position: 'absolute', right: ins.right + 2 * u, top: H / 2 - SH / 2 })}
+      {koltuk(0, { position: 'absolute', bottom: 1.5 * u + ins.bottom, alignSelf: 'center' })}
 
       {/* masadan ayrıl / kahveyi kapat */}
       <Pressable onPress={kalk} style={({ pressed }) => ({ position: 'absolute', left: pX - BT - 1.5 * u, top: H / 2 - BT / 2, width: BT, height: BT, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.93 : 1 }], zIndex: 20 })}>
