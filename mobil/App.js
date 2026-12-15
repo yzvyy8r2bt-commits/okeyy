@@ -1615,6 +1615,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
     });
   }, [hamKey]);
   // uçan taş köşesine varana kadar köşede bir önceki taş görünür
+  if (typeof window !== 'undefined' && Platform.OS === 'web') window.__ucanDbg = () => JSON.stringify({ ucan: ucan && { ...ucan, tile: undefined }, k: kuyruk.current.length, ucuyor: ucuyor.current, rects: rects.current, prev: hamPrev.current });
   const varmadi = i => !!ucan && !ucan.back && ucan.i === i || kuyruk.current.some(e => e.i === i);
   if (!g) return <View style={styles.root} />;
   const P = g.players[0];
