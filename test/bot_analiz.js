@@ -1,5 +1,6 @@
 // Bot analizi: tüm botlu tek elleri oynatıp istatistik çıkarır (kim ne zaman açtı, kim bitirdi, cezalar, el sonu puanları).
 // node test/bot_analiz.js N   ·   env DENEY=0,2 → o koltuklarda cfg._deney açık (deney botu), diğerleri mevcut bot
+globalThis.BOT_ENV = process.env;
 const E = require('../mobil/src/engine');
 const GM = require('../mobil/src/game');
 GM.H.wait = () => Promise.resolve();
@@ -9,11 +10,12 @@ const deneyK = (process.env.DENEY || '').split(',').filter(Boolean).map(Number);
 const S = [0, 1].map(() => ({ el: 0, acti: 0, seri: 0, cift: 0, acTur: 0, bitirdi: 0, okeyBit: 0, puan: 0, yanCeza: 0, digerCeza: 0, eldekiPuan: 0, acamadi: 0 }));
 let beraber = 0, tur = 0, sayilan = 0, sureMs = 0;
 (async () => {
-  for (let k = 0; k < N; k++) {
+  for (let k = +(process.env.BAS || 0); k < +(process.env.BAS || 0) + N; k++) {
     const rot = k % 2;
     const deney = [0, 1, 2, 3].map(i => deneyK.length ? deneyK.includes((i + rot) % 4) : false);
+    const ileriYok = process.env.ILERIYOK ? deney.map(x => !x) : null;
     const cfg = { mode: k % 4 < 2 ? 'katlamali' : 'klasik', team: false, hands: 1, hard: false,
-      pen: Object.fromEntries(PENS.map((p, j) => [p, j === 2 || j === 3 ? true : ((k >> j) & 1) === 0])), _deney: deney };
+      pen: Object.fromEntries(PENS.map((p, j) => [p, j === 2 || j === 3 ? true : ((k >> j) & 1) === 0])), _deney: deney, _ileriYok: ileriYok };
     E.setRng(E.mulberry(104729 * k + 11));
     const acis = [null, null, null, null];
     let G;

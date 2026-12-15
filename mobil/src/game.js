@@ -295,6 +295,8 @@ function layMelds(i, melds) {
 /* ---------- Temel hamleler (insan ve bot ortak) ---------- */
 function drawFromDeck(i) {
   const P = G.players[i]; P.acted = true;
+  { const pv = G.players[(i + 3) % 4], y = pv.discards && pv.discards[pv.discards.length - 1];
+    if (y && !y.wild && !P.sideReturned) { (P.almadi = P.almadi || []).push({ c: y.c, n: y.n }); if (P.almadi.length > 12) P.almadi.shift(); } }
   const t = G.deck.pop();
   giveTile(P, t); G.phase = 'discard';
   return t;
@@ -1021,7 +1023,7 @@ function ciftAcisPlani(P, hand, need) {
     return nat.concat(wp.slice(0, k - nat.length));
   }
   if (nat.length >= need) return nat;
-  if (penOn('yanAc') && G.deck.length > 20) return null;              // okeyi yandan gelecek taşa sakla
+  if (penOn('yanAc') && G.deck.length > 8) return null;               // okeyi yandan gelecek taşa sakla (deste bitmeye yakınsa artık bekleme)
   return nat.concat(wp.slice(0, need - nat.length));
 }
 // yandan alınan taş seri açarak / perlere işleyerek kullanılabilir mi (çift dışı yol)
@@ -1035,11 +1037,35 @@ function yanSeriIle(P, side) {
   return P.openKind === 'seri' && bestSeries(hand, side).usesMust;
 }
 
+// Yandaki taş işlek mi (atana yanlışa atma 101'i yazıldı mı)
+function islekYan(prev, t) { return !!t && (prev.penLog || []).some(x => x.k === 'wrong' && x.tileId === t.id); }
+// Yandaki taşı alıp bu tur eli bitirebilir mi (deneme: her şey geri alınır, sesi/duyurusu çıkmaz)
+function yanlaBiter(P) {
+  const prev = G.players[(P.i + 3) % 4];
+  const s = takeSnap(P), disc = prev.discards.slice(), ya = (P.yanAldi || []).slice(), acted = P.acted, ph = G.phase, eseq = G.eSeq, logN = G.log.length;
+  const sus = {}; for (const k of ['render', 'log', 'toast', 'banner', 'sfx', 'ev']) { sus[k] = H[k]; H[k] = () => {}; }
+  let biter = false;
+  try {
+    takeSide(P.i);
+    botProcess(P);
+    if (P.sideTile && !P.sideUsed) botLaySide(P);
+    biter = P.sideUsed && handOf(P).length <= 1;
+  } catch (e) { biter = false; }
+  for (const k in sus) H[k] = sus[k];
+  restoreSnap(P, s); prev.discards = disc; P.yanAldi = ya; P.acted = acted; G.phase = ph; G.eSeq = eseq; G.log.length = Math.min(G.log.length, logN);
+  return biter;
+}
 function botChooseDraw(P) {
   const prev = G.players[(P.i + 3) % 4];
   const side = prev.discards[prev.discards.length - 1];
   if (!side) return 'deck';
   if (!canUseSide(P, side)) return 'deck';
+  // İŞLEK: eli açık bot işlek taşı alıp işlerse atanın 101'i silinir. Bitiremeyecekse sadece her taş cezalıda ve 8+ taşı alır
+  // (yoksa atan 101'den ucuza kurtulur). Bitirecekse her taşı alır.
+  if (P.opened && islekYan(prev, side)) {
+    if (yanlaBiter(P)) return 'side';
+    if (!(penOn('herTas') && !side.wild && side.n >= 8)) return 'deck';
+  }
   if (side.wild) return 'side';
   const ciftOk = botYanCiftOk(P, side);
   if (!ciftOk && !yanSeriIle(P, side)) return 'deck';   // sadece okeyle çift yapıp ceza yazdırmak için almaz
@@ -1190,6 +1216,7 @@ function botProcess(P, keep) {
 function botPickDiscard(P) {
   const hand = P.hand;
   if (hand.length === 1) return hand[0];
+  if (G.cfg._islekAt && G.cfg._islekAt[P.i]) { const w = hand.find(t => !t.wild && isWrongDiscard(t, G.table)); if (w) return w; }   // test: bilerek işlek atar
   const slip = false;                               // profesyonel: dikkatsizlik yok
   const plan = P.openKind === 'cift' ? { leftover: hand.slice() } : bestSeries(hand);
   // CEZA RİSKİ: atılan taşı sağdaki kullanırsa ceza yenir (açmadıysa "yandan açma", açtıysa "her taş").
@@ -1210,6 +1237,7 @@ function botPickDiscard(P) {
   // HAFIZA: sağdakinin yandan aldıkları (ihtiyacı olan bölge) ve attıkları (ihtiyacı olmayan bölge) — herkesin gördüğü bilgi.
   // ihtimal: atılan taşı sağdakinin kullanma olasılığı tahmini (0,05–1).
   const v2 = G.cfg._bot2 && G.cfg._bot2[P.i];
+  const F = (G.cfg._ileriYok && G.cfg._ileriYok[P.i]) ? '' : ((G.cfg._deney && G.cfg._deney[P.i] && ENV.FEAT) || DENEY.feat);
   const ihtimal = t => {
     if (v2) return 1;
     let p = sag.opened ? 0.45 : 0.3;
@@ -1217,6 +1245,10 @@ function botPickDiscard(P) {
       if (a.c === t.c && a.n === t.n) p += 0.35;
       else if (a.c === t.c && Math.abs(a.n - t.n) <= 2) p += 0.25;
       else if (a.n === t.n) p += 0.25;
+    }
+    if (F.includes('hafiza')) for (const a of sag.almadi || []) {
+      if (a.c === t.c && a.n === t.n) p -= 0.25;
+      else if (a.c === t.c && Math.abs(a.n - t.n) === 1) p -= 0.08;
     }
     for (const x of sag.discards || []) {
       if (x.wild) continue;
@@ -1260,7 +1292,17 @@ function botPickDiscard(P) {
   if (!cands.length) cands = hand.filter(t => !yanEsiYasak(P, t));
   if (!cands.length) cands = hand.slice();
   cands.sort(sorter);
-  const D = G.cfg._deney && G.cfg._deney[P.i];
+  const D = !(G.cfg._ileriYok && G.cfg._ileriYok[P.i]);
+  if (D && P.opened && P.openKind === 'seri' && F.includes('acik') && cands.length > 1) {
+    // AÇTIKTAN SONRA İLERİ BAKIŞ: hangi taşı atarsam önümüzdeki çekişlerle elde en az taş/sayı kalır (bitirmeye yaklaşma)
+    const sec = cands.filter(t => !t.wild && !isWrongDiscard(t, G.table)).slice(0, DENEY.aday);
+    if (sec.length > 1) {
+      const kal = acikIleri(P, hand, sec);
+      const sk = t => kal.get(t) + risk(t) * DENEY.riskW;
+      sec.sort((a, b) => sk(a) - sk(b));
+      return sec[0];
+    }
+  }
   if (D && !P.opened && cands.length > 1) {
     // İLERİ BAKIŞ: her aday için "bu taşı atarsam sonraki çekişte açmaya ne kadar yaklaşırım" (beklenen değer)
     const sec = cands.filter(t => !t.wild && !isWrongDiscard(t, G.table)).slice(0, DENEY.aday);
@@ -1281,12 +1323,15 @@ function botPickDiscard(P) {
   return cands[0];
 }
 // Deney ayarları (bot_analiz ile ölçülür)
-const DENEY = { aday: 6, riskW: 0.5, ps: 0, ciftW: 0.9, cekis: +(typeof process !== 'undefined' && process.env && process.env.CEKIS) || 1, ornek: 30 };
+const ENV = globalThis.BOT_ENV || {};   // sadece testler doldurur (sunucuda process.env okunmaz)
+const DENEY = { aday: 6, riskW: 0.5, ps: 0, ciftW: 1.0, cekis: +ENV.CEKIS || 4, ornek: 30, feat: 'acik,hafiza' };
+if (ENV.CIFTW) DENEY.ciftW = +ENV.CIFTW;
 // Açmaya ilerleme: seri değeri / gereken, çift sayısı / gereken (çift biraz daha az tercih edilir). 0..1
 function ilerleme(P, h) {
   const sv = bestSeries(h).value, sn = seriesNeed(P.i);
   const pc = bestPairs(h).pairs.length, pn = pairsNeed(P.i);
-  return Math.max(Math.min(1, sv / sn), Math.min(1, pc / pn) * DENEY.ciftW);
+  const cw = (G.cfg._deney && G.cfg._deney[P.i] && DENEY.feat.includes('cift') && ENV.CIFTW2) ? +ENV.CIFTW2 : DENEY.ciftW;
+  return Math.max(Math.min(1, sv / sn), Math.min(1, pc / pn) * cw);
 }
 // Her aday taş için: atınca kalan elin, görünmeyen taşlardan biri çekilince beklenen ilerlemesi (seri puanı ölçeğinde)
 function acmaIleri(P, hand, sec) {
@@ -1329,6 +1374,36 @@ function acmaIleri(P, hand, sec) {
     if (okeyGiz > 0) { e += okeyGiz * ilerleme(P, h.concat([{ c: G.okey ? G.okey.c : 0, n: G.okey ? G.okey.n : 1, wild: true }])); kapsanan += okeyGiz; }
     e += (top - kapsanan) * taban;
     out.set(t, (taban * 0.5 + 0.5 * e / Math.max(1, top)) * sn);
+  }
+  return out;
+}
+// Açık (seri) elde kalan yük: per olamayan ve masaya işlenemeyen taşların sayısı + adet cezası (bitirmek için hepsi gitmeli)
+function acikYuk(P, h) {
+  const bs = bestSeries(h), yer = new Set();
+  for (const m of bs.melds) for (const x of m.items) yer.add(x.t);
+  let y = 0;
+  for (const t of h) {
+    if (yer.has(t)) continue;
+    if (!t.wild && G.table.some(m => extOpts(P, m, t))) continue;
+    y += (t.wild ? 25 : t.n) + 12;
+  }
+  return y;
+}
+function acikIleri(P, hand, sec) {
+  const torba = [];
+  for (let c = 0; c < 4; c++) for (let n = 1; n <= 13; n++) {
+    let k = 2 - gorunenSay(c, n) - hand.filter(t => !t.wild && t.c === c && t.n === n).length;
+    if (G.okey && G.okey.c === c && G.okey.n === n) k = 0;
+    for (let q = 0; q < k; q++) torba.push({ c, n, wild: false });
+  }
+  let r = (G.turnNo * 2654435761 + P.i * 131) >>> 0; const rnd = () => ((r = (r * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const cek = Math.max(1, Math.min(DENEY.cekis, Math.ceil(G.deck.length / 4)));
+  const ornek = []; for (let q = 0; q < DENEY.ornek; q++) { const o = []; for (let z = 0; z < cek && torba.length; z++) o.push(torba[Math.floor(rnd() * torba.length)]); ornek.push(o); }
+  const out = new Map();
+  for (const t of sec) {
+    const h = hand.filter(x => x !== t);
+    let e = 0; for (const o of ornek) e += acikYuk(P, h.concat(o));
+    out.set(t, 0.4 * acikYuk(P, h) + 0.6 * e / ornek.length);
   }
   return out;
 }
