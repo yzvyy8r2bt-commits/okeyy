@@ -145,16 +145,16 @@ function ArkBtn({ u, tur = 2, label, onPress, sm, w }) {
 function ArkPencere({ u, visible, onClose, baslik, children }) {
   const win = useWindowDimensions(), ins = useSafeAreaInsets(), kh = useKlavye();
   const AR = 1087 / 591;
-  const ph = Math.min(win.height * 0.94, (win.width - ins.left - ins.right - 4 * u) / AR), pw = ph * AR;
+  const ph = Math.min(win.height * 0.92, (win.width - ins.left - ins.right - 4 * u) / AR), pw = ph * AR;
   // klavye açılınca pencere yukarı kayar ki yazı kutusu görünsün (içerik yeniden kurulmaz: odak kaçmaz)
-  const ustNormal = (win.height - ph) / 2, aramaAlt = ph * 0.21 + 8 * u;
+  const ustNormal = (win.height - ph) / 2, aramaAlt = ph * 0.27 + 8 * u;
   const ust = kh ? Math.min(ustNormal, win.height - kh - aramaAlt) : ustNormal;
   return (
     <Sheet visible={visible}>
       <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)' }} onPress={onClose}>
-        <Pressable onPress={() => {}} style={{ position: 'absolute', left: (win.width - pw) / 2, top: ust, width: pw, height: ph, paddingTop: ph * 0.2, paddingBottom: ph * 0.075, paddingHorizontal: pw * 0.052 }}>
+        <Pressable onPress={() => {}} style={{ position: 'absolute', left: (win.width - pw) / 2, top: ust, width: pw, height: ph, paddingTop: ph * 0.265, paddingBottom: ph * 0.1, paddingHorizontal: pw * 0.075 }}>
           <Image source={DOKU.ark.pencere} resizeMode="stretch" style={{ position: 'absolute', top: 0, left: 0, width: pw, height: ph }} />
-          {baslik ? <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ position: 'absolute', top: ph * 0.155, left: 0, right: 0, textAlign: 'center', color: GOLD, fontWeight: '900', fontSize: 2.2 * u }}>{baslik}</Text> : null}
+          {baslik ? <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ position: 'absolute', top: ph * 0.205, left: 0, right: 0, textAlign: 'center', color: GOLD, fontWeight: '900', fontSize: 2.2 * u }}>{baslik}</Text> : null}
           <KapatX u={u} onPress={onClose} />
           {children}
         </Pressable>
@@ -1244,7 +1244,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
               <Skin src={DOKU.ark.ara} cr={1.0} />
               <TextInput value={arkAd} onChangeText={setArkAd} maxLength={14} autoCapitalize="none" autoCorrect={false} placeholder="Kullanıcı adıyla arkadaş ekle" placeholderTextColor="#9c8568" returnKeyType="send"
                 onSubmitEditing={async () => { if (!arkAd.trim()) return; const r = await N.arkadasEkle(arkAd.trim()); say((r && r.msg) || 'Bağlantı sorunu.', !(r && r.ok)); if (r && r.ok) { setArkAd(''); arkYukle(); } }}
-                style={{ fontSize: 2.7 * u, fontWeight: '800', color: '#fff3dc', paddingVertical: 0 }} />
+                style={{ width: '100%', height: 5 * u, fontSize: 2.7 * u, fontWeight: '800', color: '#fff3dc', paddingVertical: 0 }} />
             </View>
             <ArkBtn u={u} tur={1} label="Ekle" w={14 * u} onPress={async () => { if (!arkAd.trim()) return; const r = await N.arkadasEkle(arkAd.trim()); say((r && r.msg) || 'Bağlantı sorunu.', !(r && r.ok)); if (r && r.ok) { setArkAd(''); arkYukle(); } }} />
           </View>
