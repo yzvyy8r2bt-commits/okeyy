@@ -260,6 +260,8 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   const [arkList, setArkList] = useState(null);
   const [arkProf, setArkProf] = useState(null);     // dokunulan arkadaşın profili
   const [arkMesaj, setArkMesaj] = useState(null);   // mesajlaşılan arkadaş
+  const [bildirKim, setBildirKim] = useState(null); // bildirilecek oyuncu
+  const [bildirEngel, setBildirEngel] = useState(true);
   const [msjList, setMsjList] = useState(null);
   const [msjYaz, setMsjYaz] = useState('');
   const msjRef = useRef(null);
@@ -1271,13 +1273,34 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       </Dlg>
 
       {/* arkadaşlar (davet modunda: ark = masa numarası): ChatGPT görselleriyle ahşap-altın pencere */}
-      <ArkPencere u={u} visible={!!ark} girdiAltta={!!arkMesaj} baslik={typeof ark === 'number' ? 'Arkadaşını Davet Et' : null} onClose={() => { if (arkMesaj) { setArkMesaj(null); arkYukle(); return; } if (arkProf) { setArkProf(null); return; } setArk(false); setArkAd(''); }}>
-        {arkMesaj ? (
+      <ArkPencere u={u} visible={!!ark} girdiAltta={!!arkMesaj} baslik={typeof ark === 'number' ? 'Arkadaşını Davet Et' : null} onClose={() => { if (bildirKim) { setBildirKim(null); return; } if (arkMesaj) { setArkMesaj(null); arkYukle(); return; } if (arkProf) { setArkProf(null); return; } setArk(false); setArkAd(''); }}>
+        {bildirKim ? (
+          <View style={{ flex: 1, alignItems: 'center', gap: 1 * u }}>
+            <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: '#ffd77a', fontWeight: '900', fontSize: 3 * u }}>⚠ {bildirKim.ad} oyuncusunu bildir</Text>
+            <Text allowFontScaling={false} style={{ color: '#e0c9a6', fontSize: 2.2 * u, textAlign: 'center' }}>Sebebi seç. Aranızdaki son mesajlar inceleme için ekibimize iletilir.</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 1 * u }}>
+              {['Küfür / hakaret', 'Taciz / rahatsız etme', 'Dolandırıcılık', 'Uygunsuz isim veya resim', 'Hile', 'Diğer'].map(w => (
+                <ArkBtn key={w} u={u} tur={2} sm w={24 * u} label={w} onPress={async () => {
+                  const k = bildirKim; setBildirKim(null);
+                  const r = await N.bildir(k.oyuncu, w);
+                  if (bildirEngel) { await N.engelle(k.oyuncu); setArkMesaj(null); setArkProf(null); arkYukle(); }
+                  say(((r && r.msg) || 'Bağlantı sorunu.') + (bildirEngel ? ' Oyuncu engellendi.' : ''), !(r && r.ok));
+                }} />
+              ))}
+            </View>
+            <Pressable onPress={() => setBildirEngel(e => !e)} style={{ flexDirection: 'row', alignItems: 'center', gap: 1 * u, paddingVertical: 0.6 * u }}>
+              <View style={{ width: 3.4 * u, height: 3.4 * u, borderRadius: 0.8 * u, borderWidth: 0.3 * u, borderColor: '#ffd77a', backgroundColor: bildirEngel ? '#f3b33d' : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{bildirEngel ? <Text allowFontScaling={false} style={{ color: '#3a1d00', fontWeight: '900', fontSize: 2.4 * u }}>✓</Text> : null}</View>
+              <Text allowFontScaling={false} style={{ color: '#fff3dc', fontWeight: '800', fontSize: 2.4 * u }}>Ayrıca engelle (arkadaşlıktan çıkar, mesaj atamasın)</Text>
+            </Pressable>
+            <ArkBtn u={u} tur={2} sm label="Vazgeç" onPress={() => setBildirKim(null)} />
+          </View>
+        ) : arkMesaj ? (
           <View style={{ flex: 1 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1.2 * u }}>
               <ArkBtn u={u} tur={2} sm label="‹ Geri" onPress={() => { setArkMesaj(null); arkYukle(); }} />
               <Av u={u} name={arkMesaj.ad} foto={arkMesaj.foto} size={5} sm />
               <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ flex: 1, color: '#fff3dc', fontWeight: '900', fontSize: 3 * u }}>{arkMesaj.ad}</Text>
+              <ArkBtn u={u} tur={3} sm label="⚠ Bildir / Engelle" onPress={() => { setBildirEngel(true); setBildirKim(arkMesaj); }} />
             </View>
             <ScrollView ref={msjRef} onContentSizeChange={() => msjRef.current && msjRef.current.scrollToEnd({ animated: false })} keyboardShouldPersistTaps="handled" style={{ flex: 1, marginVertical: 0.8 * u, backgroundColor: 'rgba(0,0,0,0.28)', borderRadius: 1.4 * u }} contentContainerStyle={{ padding: 1 * u, gap: 0.6 * u }}>
               {msjList === null ? <Sub u={u}>Yükleniyor…</Sub> : !msjList.length ? <Sub u={u} style={{ fontSize: 2.4 * u, marginTop: 3 * u }}>Henüz mesaj yok. İlk mesajı sen yaz!</Sub> : msjList.map(m => (
@@ -1314,7 +1337,10 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
                 </View> : null}
                 {a.durum !== 'kabul' && a.gelen ? <ArkBtn u={u} tur={1} label="Kabul Et" onPress={async () => { await N.arkadasCevap(a.id, true); setArkProf(null); arkYukle(); }} /> : null}
                 <ArkBtn u={u} tur={3} label={a.durum === 'kabul' ? 'Arkadaşlıktan Çıkar' : a.gelen ? 'Reddet' : 'İsteği Sil'} onPress={async () => { if (a.durum !== 'kabul' && a.gelen) await N.arkadasCevap(a.id, false); else await N.arkadasSil(a.id); setArkProf(null); arkYukle(); }} />
-                <ArkBtn u={u} tur={2} label="‹ Geri" onPress={() => setArkProf(null)} />
+                <View style={{ flexDirection: 'row', gap: 1 * u }}>
+                  <View style={{ flex: 1 }}><ArkBtn u={u} tur={2} label="‹ Geri" onPress={() => setArkProf(null)} /></View>
+                  <View style={{ flex: 1 }}><ArkBtn u={u} tur={3} label="⚠ Bildir" onPress={() => { setBildirEngel(false); setBildirKim(a); }} /></View>
+                </View>
               </View>
             </View>
           );

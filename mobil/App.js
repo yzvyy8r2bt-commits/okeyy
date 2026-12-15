@@ -2099,7 +2099,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
               <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.6 * u, textAlign: 'center', marginBottom: 1.4 * u }}>Sebebi seç. Bildirimin ekibimiz tarafından incelenir.</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: u, justifyContent: 'center' }}>
                 {['Hile yapıyor', 'Küfür / hakaret', 'Kasten oyunu uzatıyor', 'Uygunsuz isim', 'Diğer'].map(w => (
-                  <Btn key={w} u={u} label={w} style={{ minWidth: 26 * u }} onPress={() => { L.addReport(g.players[repFor].name, w); setRepFor(null); toast('Bildirimin alındı, teşekkürler. Ekibimiz inceleyecek.', 'good'); }} />
+                  <Btn key={w} u={u} label={w} style={{ minWidth: 26 * u }} onPress={() => { L.addReport(g.players[repFor].name, w); if (table && table.net) { const ad = g.players[repFor].name; N.bildirAd(ad, w, chat.filter(c => c.i === repFor).slice(-15).map(c => c.t).join(' | ')).catch(() => {}); } setRepFor(null); toast('Bildirimin alındı, teşekkürler. Ekibimiz inceleyecek.', 'good'); }} />
                 ))}
               </View>
               <View style={{ alignItems: 'center', marginTop: 1.6 * u }}><Btn u={u} pri label="Vazgeç" onPress={() => setRepFor(null)} /></View>
