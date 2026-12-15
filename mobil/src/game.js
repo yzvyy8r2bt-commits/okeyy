@@ -1260,6 +1260,18 @@ function botPickDiscard(P) {
   if (!cands.length) cands = hand.filter(t => !yanEsiYasak(P, t));
   if (!cands.length) cands = hand.slice();
   cands.sort(sorter);
+  const D = G.cfg._deney && G.cfg._deney[P.i];
+  if (D && !P.opened && cands.length > 1) {
+    // İLERİ BAKIŞ: her aday için "bu taşı atarsam sonraki çekişte açmaya ne kadar yaklaşırım" (beklenen değer)
+    const sec = cands.filter(t => !t.wild && !isWrongDiscard(t, G.table)).slice(0, DENEY.aday);
+    if (sec.length > 1) {
+      const ileri = acmaIleri(P, hand, sec);
+      const w = DENEY.riskW;
+      const sk = t => -ileri.get(t) + risk(t) * w + (DENEY.ps ? partnerScore(t, hand) * DENEY.ps : 0);
+      sec.sort((a, b) => sk(a) - sk(b));
+      return sec[0];
+    }
+  }
   if (!slip) {
     const safe = cands.filter(t => !isWrongDiscard(t, G.table));
     if (safe.length) return safe[0];
@@ -1267,6 +1279,58 @@ function botPickDiscard(P) {
     if (any.length) return any[0];
   }
   return cands[0];
+}
+// Deney ayarları (bot_analiz ile ölçülür)
+const DENEY = { aday: 6, riskW: 0.5, ps: 0, ciftW: 0.9, cekis: +(typeof process !== 'undefined' && process.env && process.env.CEKIS) || 1, ornek: 30 };
+// Açmaya ilerleme: seri değeri / gereken, çift sayısı / gereken (çift biraz daha az tercih edilir). 0..1
+function ilerleme(P, h) {
+  const sv = bestSeries(h).value, sn = seriesNeed(P.i);
+  const pc = bestPairs(h).pairs.length, pn = pairsNeed(P.i);
+  return Math.max(Math.min(1, sv / sn), Math.min(1, pc / pn) * DENEY.ciftW);
+}
+// Her aday taş için: atınca kalan elin, görünmeyen taşlardan biri çekilince beklenen ilerlemesi (seri puanı ölçeğinde)
+function acmaIleri(P, hand, sec) {
+  const kalan = new Map();   // yüz -> görünmeyen adet
+  let okeyGiz = 2;
+  for (const p of G.players) for (const t of p.discards || []) if (t.wild) okeyGiz--;
+  for (const m of G.table) for (const x of m.items) if (x.t && x.t.wild) okeyGiz--;
+  for (const t of hand) if (t.wild) okeyGiz--;
+  for (let c = 0; c < 4; c++) for (let n = 1; n <= 13; n++) {
+    let k = 2 - gorunenSay(c, n) - hand.filter(t => !t.wild && t.c === c && t.n === n).length;
+    if (G.okey && G.okey.c === c && G.okey.n === n) k = 0;
+    if (k > 0) kalan.set(c * 13 + n, k);
+  }
+  let top = 0; for (const v of kalan.values()) top += v; top += Math.max(0, okeyGiz);
+  const out = new Map(), sn = seriesNeed(P.i);
+  if (DENEY.cekis > 1) {
+    // çok adımlı: görünmeyen taşlardan rastgele "cekis" taş çekilmiş gelecekler örneklenir (her aday aynı örneklerle)
+    const torba = []; for (const [f, k] of kalan) for (let q = 0; q < k; q++) torba.push({ c: f % 13 === 0 ? f / 13 - 1 : Math.floor(f / 13), n: f % 13 || 13, wild: false });
+    for (let q = 0; q < okeyGiz; q++) torba.push({ c: G.okey ? G.okey.c : 0, n: G.okey ? G.okey.n : 1, wild: true });
+    let r = (G.turnNo * 2654435761 + P.i * 97) >>> 0; const rnd = () => ((r = (r * 1664525 + 1013904223) >>> 0) / 4294967296);
+    const kalanCek = Math.max(1, Math.min(DENEY.cekis, Math.ceil(G.deck.length / 4)));
+    const ornek = []; for (let q = 0; q < DENEY.ornek; q++) { const o = []; for (let z = 0; z < kalanCek && torba.length; z++) o.push(torba[Math.floor(rnd() * torba.length)]); ornek.push(o); }
+    for (const t of sec) {
+      const h = hand.filter(x => x !== t);
+      let e = 0; for (const o of ornek) e += ilerleme(P, h.concat(o));
+      out.set(t, (0.3 * ilerleme(P, h) + 0.7 * e / ornek.length) * sn);
+    }
+    return out;
+  }
+  for (const t of sec) {
+    const h = hand.filter(x => x !== t);
+    const taban = ilerleme(P, h);
+    let e = 0, kapsanan = 0;
+    for (const [f, k] of kalan) {
+      const c = Math.floor(f / 13), n = f % 13 || 13, cc = f % 13 === 0 ? c - 1 : c;
+      const x = { c: cc, n, wild: false };
+      if (!h.some(y => !y.wild && ((y.c === x.c && Math.abs(y.n - x.n) <= 2) || y.n === x.n || (y.c === x.c && Math.abs(y.n - x.n) === 12)))) continue;
+      e += k * ilerleme(P, h.concat([x])); kapsanan += k;
+    }
+    if (okeyGiz > 0) { e += okeyGiz * ilerleme(P, h.concat([{ c: G.okey ? G.okey.c : 0, n: G.okey ? G.okey.n : 1, wild: true }])); kapsanan += okeyGiz; }
+    e += (top - kapsanan) * taban;
+    out.set(t, (taban * 0.5 + 0.5 * e / Math.max(1, top)) * sn);
+  }
+  return out;
 }
 async function botTurn(i) {
   const ep = G.epoch, P = G.players[i];
@@ -1364,5 +1428,5 @@ function importState(str) { G = linkState(typeof str === 'string' ? JSON.parse(s
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { H, everOpened, setMe, getMe: () => ME, exportState, importState, newGame, nextHand, getG: () => G, startHand, hDraw, hOpen, hProcess, hSwap, hProcessPairs, hProcessAll, hLay, canPairLay, hRegather, hReturnSide, hDiscard, hArrange, hMove, hInsert,
     topOpenOf, needOf, sidePenalty, gostReward, recordReward, recTier, OKEY_STEAL,
-    swapOkey, doDiscard, finishHand, endHandDraw, openSeries, openPairs, addPairs, layMelds, takeSide, drawFromDeck, announceGost, canAnnounce, isGostTwin, openCharge, botTurn, continueFlow, seriesNeed, pairsNeed, handOf, advanceTurn, ikizCikti, okeyleYanUygun, ciftAcisPlani, penOn };
+    swapOkey, doDiscard, finishHand, endHandDraw, openSeries, openPairs, addPairs, layMelds, takeSide, drawFromDeck, announceGost, canAnnounce, isGostTwin, openCharge, botTurn, continueFlow, seriesNeed, pairsNeed, handOf, advanceTurn, ikizCikti, okeyleYanUygun, ciftAcisPlani, penOn, DENEY };
 }
