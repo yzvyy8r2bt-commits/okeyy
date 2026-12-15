@@ -1,5 +1,6 @@
 // Lobi ekranı: salonlar, masalar, masa açma, bekleme, günlük hediye, profil (web sürümünün düzeni)
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { View, Text, Pressable, StyleSheet, ScrollView, Modal, TextInput, Image, useWindowDimensions, Animated, Easing, Keyboard, Platform, Share } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { C, Btn, Toggle, Coin, NUM_FONT, Sheet, tone, Skin, SlotBox, ArrowBtn, slotOf, Frame9, KapatX } from './ui';
@@ -129,6 +130,59 @@ function SonBtn({ u, pri, label, onPress }) {
       <Skin src={pri ? DOKU.son.btn1 : DOKU.son.btn2} cr={0.55} />
       <Text allowFontScaling={false} style={{ color: pri ? '#3a1d00' : '#fff3dc', fontWeight: '900', fontSize: 2.8 * u }}>{label}</Text>
     </Pressable>
+  );
+}
+// ---- Arkadaşlar penceresi (ahşap-altın görseller) ----
+function ArkBtn({ u, tur = 2, label, onPress, sm, w }) {
+  const h = (sm ? 5.4 : 6.4) * u;
+  return (
+    <Pressable onPress={onPress} hitSlop={6} style={({ pressed }) => ({ height: h, minWidth: w || (sm ? 13 * u : 20 * u), paddingHorizontal: 2.4 * u, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.85 : 1, transform: [{ translateY: pressed ? 1 : 0 }] })}>
+      <Skin src={tur === 1 ? DOKU.ark.btn1 : tur === 3 ? DOKU.ark.btn3 : DOKU.ark.btn2} cr={0.53} />
+      <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: tur === 1 ? '#3a1d00' : '#fff3dc', fontWeight: '900', fontSize: (sm ? 2.4 : 2.8) * u, textShadowColor: tur === 1 ? 'transparent' : 'rgba(0,0,0,0.5)', textShadowRadius: 2 }}>{label}</Text>
+    </Pressable>
+  );
+}
+function ArkPencere({ u, visible, onClose, baslik, children }) {
+  const win = useWindowDimensions(), ins = useSafeAreaInsets(), kh = useKlavye();
+  const AR = 1087 / 591;
+  const ph = Math.min(win.height * 0.94, (win.width - ins.left - ins.right - 4 * u) / AR), pw = ph * AR;
+  // klavye açılınca pencere yukarı kayar ki yazı kutusu görünsün (içerik yeniden kurulmaz: odak kaçmaz)
+  const ustNormal = (win.height - ph) / 2, aramaAlt = ph * 0.21 + 8 * u;
+  const ust = kh ? Math.min(ustNormal, win.height - kh - aramaAlt) : ustNormal;
+  return (
+    <Sheet visible={visible}>
+      <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)' }} onPress={onClose}>
+        <Pressable onPress={() => {}} style={{ position: 'absolute', left: (win.width - pw) / 2, top: ust, width: pw, height: ph, paddingTop: ph * 0.2, paddingBottom: ph * 0.075, paddingHorizontal: pw * 0.052 }}>
+          <Image source={DOKU.ark.pencere} resizeMode="stretch" style={{ position: 'absolute', top: 0, left: 0, width: pw, height: ph }} />
+          {baslik ? <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ position: 'absolute', top: ph * 0.155, left: 0, right: 0, textAlign: 'center', color: GOLD, fontWeight: '900', fontSize: 2.2 * u }}>{baslik}</Text> : null}
+          <KapatX u={u} onPress={onClose} />
+          {children}
+        </Pressable>
+      </Pressable>
+    </Sheet>
+  );
+}
+// profil kartı görseli: yuvarlak resim yuvası ve dört istatistik kutusu (oranlar görselden ölçüldü)
+function ArkKart({ u, a, lv, istat }) {
+  const kh = 40 * u, kw = kh * 605 / 366;
+  const kutular = [[0.079, 0.182], [0.299, 0.18], [0.519, 0.18], [0.737, 0.183]];
+  return (
+    <View style={{ width: kw, height: kh }}>
+      <Image source={DOKU.ark.kart} resizeMode="stretch" style={{ position: 'absolute', width: kw, height: kh }} />
+      <View style={{ position: 'absolute', left: kw * 0.089, top: kh * 0.194, width: kw * 0.225, height: kh * 0.366, alignItems: 'center', justifyContent: 'center' }}>
+        <Av u={u} name={a.ad} foto={a.foto} size={kh * 0.31 / u} />
+      </View>
+      <View style={{ position: 'absolute', left: kw * 0.35, right: kw * 0.05, top: kh * 0.2, height: kh * 0.36, justifyContent: 'center' }}>
+        <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={{ color: '#fff3dc', fontWeight: '900', fontSize: 4.6 * u, textShadowColor: '#000', textShadowRadius: 3 }}>{a.ad}</Text>
+        <Text allowFontScaling={false} style={{ color: GOLD, fontWeight: '900', fontSize: 2.8 * u }}>Seviye {lv}</Text>
+      </View>
+      {istat.map(([k, v], j) => (
+        <View key={k} style={{ position: 'absolute', left: kw * kutular[j][0], width: kw * kutular[j][1], top: kh * 0.691, height: kh * 0.167, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 0.4 * u }}>
+          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={{ color: '#ffe39a', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 2.7 * u }}>{v}</Text>
+          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: '#d9c19a', fontWeight: '700', fontSize: 1.7 * u }}>{k}</Text>
+        </View>
+      ))}
+    </View>
   );
 }
 const H2 = ({ u, children }) => <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '900', fontSize: 4 * u, textAlign: 'center' }}>{children}</Text>;
@@ -1165,68 +1219,58 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         </>}
       </Dlg>
 
-      {/* arkadaşlar (davet modunda: ark = masa numarası) */}
-      <Dlg u={u} klavye wide visible={!!ark} onClose={() => { if (arkProf) { setArkProf(null); return; } setArk(false); setArkAd(''); }}>
+      {/* arkadaşlar (davet modunda: ark = masa numarası): ChatGPT görselleriyle ahşap-altın pencere */}
+      <ArkPencere u={u} visible={!!ark} baslik={typeof ark === 'number' ? 'Arkadaşını Davet Et' : null} onClose={() => { if (arkProf) { setArkProf(null); return; } setArk(false); setArkAd(''); }}>
         {arkProf ? (() => {
           const a = arkProf, lv = L.levelInfo(a.xp || 0).lv, oy = a.oyun || 0, gal = a.galibiyet || 0;
-          const kutu = (k, v) => (
-            <View key={k} style={{ flex: 1, minWidth: 16 * u, alignItems: 'center', paddingVertical: 0.9 * u, borderRadius: 1.4 * u, backgroundColor: 'rgba(0,0,0,0.35)', borderWidth: 0.15 * u, borderColor: 'rgba(255,215,122,0.35)' }}>
-              <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: '#ffe39a', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 3.4 * u }}>{v}</Text>
-              <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: C.muted, fontSize: 2 * u, fontWeight: '700' }}>{k}</Text>
-            </View>
-          );
           const ne = t => { if (!t) return '—'; const dk = Math.floor((Date.now() - new Date(t).getTime()) / 60000); return dk < 3 ? 'Çevrimiçi' : dk < 60 ? dk + ' dk önce' : dk < 1440 ? Math.floor(dk / 60) + ' saat önce' : Math.floor(dk / 1440) + ' gün önce'; };
           const uye = a.uye ? new Date(a.uye) : null;
           return (
-            <View style={{ alignItems: 'center', gap: 1.2 * u, alignSelf: 'stretch' }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 * u, alignSelf: 'stretch' }}>
-                <Av u={u} name={a.ad} foto={a.foto} size={11} />
-                <View style={{ flex: 1 }}>
-                  <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: C.ink, fontWeight: '900', fontSize: 4.4 * u }}>{a.ad}</Text>
-                  <Text allowFontScaling={false} style={{ color: GOLD, fontWeight: '800', fontSize: 2.6 * u }}>Seviye {lv}</Text>
-                  <Text allowFontScaling={false} style={{ color: a.cevrimici ? '#7ef0a0' : C.muted, fontWeight: '800', fontSize: 2.3 * u }}>{a.durum !== 'kabul' ? (a.gelen ? 'Sana arkadaşlık isteği gönderdi' : 'Arkadaşlık isteği gönderildi') : a.cevrimici ? '● Çevrimiçi' : 'Son görülme: ' + ne(a.son)}</Text>
-                </View>
-              </View>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: u, alignSelf: 'stretch' }}>
-                {kutu('Çip', L.chipFmt(a.cip || 0))}{kutu('Oyun', L.chipFmt(oy))}{kutu('Galibiyet', L.chipFmt(gal))}{kutu('Kazanma', '%' + (oy ? Math.round(100 * gal / oy) : 0))}
-              </View>
-              {uye ? <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.2 * u, fontWeight: '700' }}>Üyelik: {uye.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })}</Text> : null}
-              <View style={{ flexDirection: 'row', gap: 1.2 * u, marginTop: 0.4 * u }}>
-                {a.durum === 'kabul' && typeof ark === 'number' ? <Btn u={u} pri label="Davet Et" onPress={async () => { const r = await N.davetGonder(a.oyuncu, ark); say((r && r.msg) || 'Bağlantı sorunu.', !(r && r.ok)); }} /> : null}
-                <Btn u={u} label={a.durum === 'kabul' ? 'Arkadaşlıktan Çıkar' : 'İsteği Sil'} onPress={async () => { await N.arkadasSil(a.id); setArkProf(null); arkYukle(); }} />
-                <Btn u={u} pri label="‹ Geri" onPress={() => setArkProf(null)} />
+            <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 2 * u }}>
+              <ArkKart u={u} a={a} lv={lv} istat={[['Çip', L.chipShort ? L.chipShort(a.cip || 0) : L.chipFmt(a.cip || 0)], ['Oyun', L.chipFmt(oy)], ['Galibiyet', L.chipFmt(gal)], ['Kazanma', '%' + (oy ? Math.round(100 * gal / oy) : 0)]]} />
+              <View style={{ flex: 1, gap: 1.2 * u, alignItems: 'stretch' }}>
+                <Text allowFontScaling={false} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: a.cevrimici ? '#7ef0a0' : '#e8cfa0', fontWeight: '900', fontSize: 2.6 * u, textAlign: 'center' }}>{a.durum !== 'kabul' ? (a.gelen ? 'Sana arkadaşlık isteği gönderdi' : 'Arkadaşlık isteği gönderildi') : a.cevrimici ? '● Çevrimiçi' : 'Son görülme: ' + ne(a.son)}</Text>
+                {uye ? <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: '#c9b089', fontSize: 2.2 * u, fontWeight: '700', textAlign: 'center' }}>Üyelik: {uye.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })}</Text> : null}
+                {a.durum === 'kabul' && typeof ark === 'number' ? <ArkBtn u={u} tur={1} label="Davet Et" onPress={async () => { const r = await N.davetGonder(a.oyuncu, ark); say((r && r.msg) || 'Bağlantı sorunu.', !(r && r.ok)); }} /> : null}
+                {a.durum !== 'kabul' && a.gelen ? <ArkBtn u={u} tur={1} label="Kabul Et" onPress={async () => { await N.arkadasCevap(a.id, true); setArkProf(null); arkYukle(); }} /> : null}
+                <ArkBtn u={u} tur={3} label={a.durum === 'kabul' ? 'Arkadaşlıktan Çıkar' : a.gelen ? 'Reddet' : 'İsteği Sil'} onPress={async () => { if (a.durum !== 'kabul' && a.gelen) await N.arkadasCevap(a.id, false); else await N.arkadasSil(a.id); setArkProf(null); arkYukle(); }} />
+                <ArkBtn u={u} tur={2} label="‹ Geri" onPress={() => setArkProf(null)} />
               </View>
             </View>
           );
         })() : <>
-        <H2 u={u}>{typeof ark === 'number' ? 'Arkadaşını Davet Et' : 'Arkadaşlar'}</H2>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1.2 * u, marginTop: u, justifyContent: 'center' }}>
-          <TextInput value={arkAd} onChangeText={setArkAd} maxLength={14} autoCapitalize="none" autoCorrect={false} placeholder="Kullanıcı adıyla ekle" placeholderTextColor="#8a7a66" returnKeyType="send"
-            onSubmitEditing={async () => { if (!arkAd.trim()) return; const r = await N.arkadasEkle(arkAd.trim()); say((r && r.msg) || 'Bağlantı sorunu.', !(r && r.ok)); if (r && r.ok) { setArkAd(''); arkYukle(); } }}
-            style={{ flex: 1, maxWidth: 46 * u, fontSize: 2.8 * u, fontWeight: '800', color: C.ink, backgroundColor: 'rgba(0,0,0,0.4)', borderRadius: 1.4 * u, paddingHorizontal: 1.6 * u, paddingVertical: 0.8 * u }} />
-          <Btn u={u} pri sm label="Ekle" onPress={async () => { if (!arkAd.trim()) return; const r = await N.arkadasEkle(arkAd.trim()); say((r && r.msg) || 'Bağlantı sorunu.', !(r && r.ok)); if (r && r.ok) { setArkAd(''); arkYukle(); } }} />
-        </View>
-        <ScrollView style={{ maxHeight: 40 * u, alignSelf: 'stretch', marginTop: 1.2 * u }}>
-          {arkList === null ? <Sub u={u}>Yükleniyor…</Sub> : !arkList.length ? <Sub u={u}>Henüz arkadaşın yok. Arkadaşının kullanıcı adını yazıp ekle.</Sub> : arkList.map(a => (
-            <View key={a.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 1.2 * u, paddingVertical: 0.7 * u, borderBottomWidth: 0.15 * u, borderColor: 'rgba(255,255,255,0.12)' }}>
-              <Pressable onPress={() => setArkProf(a)} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 1.2 * u }}>
-              <Av u={u} name={a.ad} foto={a.foto} size={4.4} sm />
-              <View style={{ flex: 1 }}>
-                <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: C.ink, fontWeight: '900', fontSize: 2.8 * u }}>{a.ad}</Text>
-                <Text allowFontScaling={false} style={{ color: a.durum !== 'kabul' ? '#ffc93c' : a.cevrimici ? '#7ef0a0' : C.muted, fontSize: 2 * u, fontWeight: '800' }}>{a.durum !== 'kabul' ? (a.gelen ? 'Sana arkadaşlık isteği gönderdi' : 'İstek gönderildi') : a.cevrimici ? '● Çevrimiçi' : 'Çevrimdışı'}</Text>
-              </View>
-              </Pressable>
-              {a.durum !== 'kabul' && a.gelen ? <>
-                <Btn u={u} pri sm label="Kabul" onPress={async () => { await N.arkadasCevap(a.id, true); arkYukle(); }} />
-                <Btn u={u} sm label="Reddet" onPress={async () => { await N.arkadasCevap(a.id, false); arkYukle(); }} />
-              </> : null}
-              {a.durum === 'kabul' && typeof ark === 'number' ? <Btn u={u} pri sm label="Davet Et" onPress={async () => { const r = await N.davetGonder(a.oyuncu, ark); say((r && r.msg) || 'Bağlantı sorunu.', !(r && r.ok)); }} /> : null}
-              {typeof ark !== 'number' && (a.durum === 'kabul' || !a.gelen) ? <Btn u={u} sm label="Sil" onPress={async () => { await N.arkadasSil(a.id); arkYukle(); }} /> : null}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1.2 * u, height: 6.4 * u }}>
+            <View style={{ flex: 1, height: 6.4 * u, justifyContent: 'center', paddingLeft: 6.6 * u, paddingRight: 2 * u }}>
+              <Skin src={DOKU.ark.ara} cr={1.0} />
+              <TextInput value={arkAd} onChangeText={setArkAd} maxLength={14} autoCapitalize="none" autoCorrect={false} placeholder="Kullanıcı adıyla arkadaş ekle" placeholderTextColor="#9c8568" returnKeyType="send"
+                onSubmitEditing={async () => { if (!arkAd.trim()) return; const r = await N.arkadasEkle(arkAd.trim()); say((r && r.msg) || 'Bağlantı sorunu.', !(r && r.ok)); if (r && r.ok) { setArkAd(''); arkYukle(); } }}
+                style={{ fontSize: 2.7 * u, fontWeight: '800', color: '#fff3dc', paddingVertical: 0 }} />
             </View>
-          ))}
-        </ScrollView>
+            <ArkBtn u={u} tur={1} label="Ekle" w={14 * u} onPress={async () => { if (!arkAd.trim()) return; const r = await N.arkadasEkle(arkAd.trim()); say((r && r.msg) || 'Bağlantı sorunu.', !(r && r.ok)); if (r && r.ok) { setArkAd(''); arkYukle(); } }} />
+          </View>
+          <ScrollView style={{ flex: 1, marginTop: 1 * u }} contentContainerStyle={{ gap: 0.8 * u, paddingBottom: 0.6 * u }}>
+            {arkList === null ? <Sub u={u}>Yükleniyor…</Sub> : !arkList.length ? <Sub u={u} style={{ fontSize: 2.6 * u, marginTop: 4 * u }}>Henüz arkadaşın yok. Arkadaşının kullanıcı adını yazıp ekle.</Sub> : arkList.map(a => (
+              <Pressable key={a.id} onPress={() => setArkProf(a)} style={({ pressed }) => ({ height: 8.4 * u, flexDirection: 'row', alignItems: 'center', paddingRight: 1.4 * u, opacity: pressed ? 0.85 : 1 })}>
+                <Skin src={DOKU.ark.satir} cr={1.2} />
+                <View style={{ width: 10.1 * u, paddingLeft: 2.2 * u, alignItems: 'center', justifyContent: 'center' }}>
+                  <Av u={u} name={a.ad} foto={a.foto} size={6.2} sm />
+                  {a.cevrimici && a.durum === 'kabul' ? <Image source={DOKU.ark.nokta} style={{ position: 'absolute', right: 1.2 * u, bottom: 0.4 * u, width: 2.6 * u, height: 2.6 * u }} /> : null}
+                </View>
+                <View style={{ flex: 1, paddingLeft: 1 * u }}>
+                  <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: '#fff3dc', fontWeight: '900', fontSize: 3 * u, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 2 }}>{a.ad}</Text>
+                  <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: a.durum !== 'kabul' ? '#ffc93c' : a.cevrimici ? '#7ef0a0' : '#e0c9a6', fontSize: 2.1 * u, fontWeight: '800' }}>{a.durum !== 'kabul' ? (a.gelen ? 'Sana arkadaşlık isteği gönderdi' : 'İstek gönderildi') : a.cevrimici ? 'Çevrimiçi' : 'Çevrimdışı'}</Text>
+                </View>
+                {a.durum !== 'kabul' && a.gelen ? <View style={{ flexDirection: 'row', gap: 0.8 * u }}>
+                  <ArkBtn u={u} tur={1} sm label="Kabul" onPress={async () => { await N.arkadasCevap(a.id, true); arkYukle(); }} />
+                  <ArkBtn u={u} tur={3} sm label="Reddet" onPress={async () => { await N.arkadasCevap(a.id, false); arkYukle(); }} />
+                </View> : null}
+                {a.durum === 'kabul' && typeof ark === 'number' ? <ArkBtn u={u} tur={1} sm label="Davet Et" onPress={async () => { const r = await N.davetGonder(a.oyuncu, ark); say((r && r.msg) || 'Bağlantı sorunu.', !(r && r.ok)); }} /> : null}
+                {typeof ark !== 'number' && (a.durum === 'kabul' || !a.gelen) ? <ArkBtn u={u} tur={2} sm label="Profil" onPress={() => setArkProf(a)} /> : null}
+              </Pressable>
+            ))}
+          </ScrollView>
         </>}
-      </Dlg>
+      </ArkPencere>
 
       {/* gelen kahvehane daveti */}
       {davet.length && !wait ? (
