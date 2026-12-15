@@ -204,6 +204,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   const [benId, setBenId] = useState(null);
   const [ark, setArk] = useState(false);              // arkadaşlar penceresi (davet modunda masa numarası)
   const [arkList, setArkList] = useState(null);
+  const [arkProf, setArkProf] = useState(null);     // dokunulan arkadaşın profili
   const [arkAd, setArkAd] = useState('');
   const [davet, setDavet] = useState([]);             // bana gelen kahvehane davetleri
   const arkYukle = useCallback(async () => { const r = await N.arkadaslar(); setArkList(Array.isArray(r) ? r : []); }, []);
@@ -1165,7 +1166,39 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       </Dlg>
 
       {/* arkadaşlar (davet modunda: ark = masa numarası) */}
-      <Dlg u={u} klavye wide visible={!!ark} onClose={() => { setArk(false); setArkAd(''); }}>
+      <Dlg u={u} klavye wide visible={!!ark} onClose={() => { if (arkProf) { setArkProf(null); return; } setArk(false); setArkAd(''); }}>
+        {arkProf ? (() => {
+          const a = arkProf, lv = L.levelInfo(a.xp || 0).lv, oy = a.oyun || 0, gal = a.galibiyet || 0;
+          const kutu = (k, v) => (
+            <View key={k} style={{ flex: 1, minWidth: 16 * u, alignItems: 'center', paddingVertical: 0.9 * u, borderRadius: 1.4 * u, backgroundColor: 'rgba(0,0,0,0.35)', borderWidth: 0.15 * u, borderColor: 'rgba(255,215,122,0.35)' }}>
+              <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: '#ffe39a', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 3.4 * u }}>{v}</Text>
+              <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: C.muted, fontSize: 2 * u, fontWeight: '700' }}>{k}</Text>
+            </View>
+          );
+          const ne = t => { if (!t) return '—'; const dk = Math.floor((Date.now() - new Date(t).getTime()) / 60000); return dk < 3 ? 'Çevrimiçi' : dk < 60 ? dk + ' dk önce' : dk < 1440 ? Math.floor(dk / 60) + ' saat önce' : Math.floor(dk / 1440) + ' gün önce'; };
+          const uye = a.uye ? new Date(a.uye) : null;
+          return (
+            <View style={{ alignItems: 'center', gap: 1.2 * u, alignSelf: 'stretch' }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 * u, alignSelf: 'stretch' }}>
+                <Av u={u} name={a.ad} foto={a.foto} size={11} />
+                <View style={{ flex: 1 }}>
+                  <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: C.ink, fontWeight: '900', fontSize: 4.4 * u }}>{a.ad}</Text>
+                  <Text allowFontScaling={false} style={{ color: GOLD, fontWeight: '800', fontSize: 2.6 * u }}>Seviye {lv}</Text>
+                  <Text allowFontScaling={false} style={{ color: a.cevrimici ? '#7ef0a0' : C.muted, fontWeight: '800', fontSize: 2.3 * u }}>{a.durum !== 'kabul' ? (a.gelen ? 'Sana arkadaşlık isteği gönderdi' : 'Arkadaşlık isteği gönderildi') : a.cevrimici ? '● Çevrimiçi' : 'Son görülme: ' + ne(a.son)}</Text>
+                </View>
+              </View>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: u, alignSelf: 'stretch' }}>
+                {kutu('Çip', L.chipFmt(a.cip || 0))}{kutu('Oyun', L.chipFmt(oy))}{kutu('Galibiyet', L.chipFmt(gal))}{kutu('Kazanma', '%' + (oy ? Math.round(100 * gal / oy) : 0))}
+              </View>
+              {uye ? <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.2 * u, fontWeight: '700' }}>Üyelik: {uye.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })}</Text> : null}
+              <View style={{ flexDirection: 'row', gap: 1.2 * u, marginTop: 0.4 * u }}>
+                {a.durum === 'kabul' && typeof ark === 'number' ? <Btn u={u} pri label="Davet Et" onPress={async () => { const r = await N.davetGonder(a.oyuncu, ark); say((r && r.msg) || 'Bağlantı sorunu.', !(r && r.ok)); }} /> : null}
+                <Btn u={u} label={a.durum === 'kabul' ? 'Arkadaşlıktan Çıkar' : 'İsteği Sil'} onPress={async () => { await N.arkadasSil(a.id); setArkProf(null); arkYukle(); }} />
+                <Btn u={u} pri label="‹ Geri" onPress={() => setArkProf(null)} />
+              </View>
+            </View>
+          );
+        })() : <>
         <H2 u={u}>{typeof ark === 'number' ? 'Arkadaşını Davet Et' : 'Arkadaşlar'}</H2>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1.2 * u, marginTop: u, justifyContent: 'center' }}>
           <TextInput value={arkAd} onChangeText={setArkAd} maxLength={14} autoCapitalize="none" autoCorrect={false} placeholder="Kullanıcı adıyla ekle" placeholderTextColor="#8a7a66" returnKeyType="send"
@@ -1176,11 +1209,13 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         <ScrollView style={{ maxHeight: 40 * u, alignSelf: 'stretch', marginTop: 1.2 * u }}>
           {arkList === null ? <Sub u={u}>Yükleniyor…</Sub> : !arkList.length ? <Sub u={u}>Henüz arkadaşın yok. Arkadaşının kullanıcı adını yazıp ekle.</Sub> : arkList.map(a => (
             <View key={a.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 1.2 * u, paddingVertical: 0.7 * u, borderBottomWidth: 0.15 * u, borderColor: 'rgba(255,255,255,0.12)' }}>
+              <Pressable onPress={() => setArkProf(a)} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 1.2 * u }}>
               <Av u={u} name={a.ad} foto={a.foto} size={4.4} sm />
               <View style={{ flex: 1 }}>
                 <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: C.ink, fontWeight: '900', fontSize: 2.8 * u }}>{a.ad}</Text>
                 <Text allowFontScaling={false} style={{ color: a.durum !== 'kabul' ? '#ffc93c' : a.cevrimici ? '#7ef0a0' : C.muted, fontSize: 2 * u, fontWeight: '800' }}>{a.durum !== 'kabul' ? (a.gelen ? 'Sana arkadaşlık isteği gönderdi' : 'İstek gönderildi') : a.cevrimici ? '● Çevrimiçi' : 'Çevrimdışı'}</Text>
               </View>
+              </Pressable>
               {a.durum !== 'kabul' && a.gelen ? <>
                 <Btn u={u} pri sm label="Kabul" onPress={async () => { await N.arkadasCevap(a.id, true); arkYukle(); }} />
                 <Btn u={u} sm label="Reddet" onPress={async () => { await N.arkadasCevap(a.id, false); arkYukle(); }} />
@@ -1190,6 +1225,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
             </View>
           ))}
         </ScrollView>
+        </>}
       </Dlg>
 
       {/* gelen kahvehane daveti */}
