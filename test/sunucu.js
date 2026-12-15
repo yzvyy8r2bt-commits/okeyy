@@ -1,3 +1,4 @@
+globalThis.BOT_ENV = { ILERI_SEYREK: 1 };   // ileri bakış her 8 turda bir (test hızı)
 // Test robotu 3 (sunucu provası): 4 koltukta da "insan" var. Her hamleden önce oyun durumu JSON'a çevrilip
 // geri yüklenir (sunucuda her istek böyle olacak). Taş kaybı, takılma, hata arar.
 const E = require('../mobil/src/engine');

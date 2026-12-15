@@ -1292,7 +1292,7 @@ function botPickDiscard(P) {
   if (!cands.length) cands = hand.filter(t => !yanEsiYasak(P, t));
   if (!cands.length) cands = hand.slice();
   cands.sort(sorter);
-  const D = !(G.cfg._ileriYok && G.cfg._ileriYok[P.i]);
+  const D = !(G.cfg._ileriYok && G.cfg._ileriYok[P.i]) && !(ENV.ILERI_SEYREK && G.turnNo % 8);   // testler hızlı koşsun diye seyrek
   if (D && P.opened && P.openKind === 'seri' && F.includes('acik') && cands.length > 1) {
     // AÇTIKTAN SONRA İLERİ BAKIŞ: hangi taşı atarsam önümüzdeki çekişlerle elde en az taş/sayı kalır (bitirmeye yaklaşma)
     const sec = cands.filter(t => !t.wild && !isWrongDiscard(t, G.table)).slice(0, DENEY.aday);

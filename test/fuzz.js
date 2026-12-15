@@ -1,3 +1,4 @@
+globalThis.BOT_ENV = { ILERI_SEYREK: 1 };   // ileri bakış her 8 turda bir (test hızı)
 // Test robotu 2: 0 numaralı koltukta "insan" var; ekrandaki düğmelerin yaptığı her şeyi rastgele dener.
 // Hata fırlatma, taş kaybolması, sıranın takılması gibi sorunları arar.
 const E = require('../mobil/src/engine');

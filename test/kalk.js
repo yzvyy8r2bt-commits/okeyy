@@ -1,3 +1,4 @@
+globalThis.BOT_ENV = { ILERI_SEYREK: 1 };   // ileri bakış her 8 turda bir (test hızı)
 // Test: oyun sürerken masadan kalkan oyuncunun yerine bot geçer (sunucudaki kalk işleminin aynısı).
 // Her hamleden önce durum JSON'a çevrilip geri yüklenir. Takılma, taş kaybı, hata arar.
 const E = require('../mobil/src/engine');

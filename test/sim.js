@@ -1,3 +1,4 @@
+globalThis.BOT_ENV = { ILERI_SEYREK: 1 };   // ileri bakış her 8 turda bir (test hızı)
 // Test robotu 1: dört bot binlerce el oynar, her hamleden sonra kurallar kontrol edilir.
 // Kullanım: node test/sim.js [oyunSayısı] [tohum]
 const E = require('../mobil/src/engine');

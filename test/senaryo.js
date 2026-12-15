@@ -1,3 +1,4 @@
+globalThis.BOT_ENV = { ILERI_SEYREK: 1 };   // ileri bakış her 8 turda bir (test hızı)
 // Ceza eğitimi senaryoları gerçek oyun motoruyla baştan sona oynanır
 const E = require('../mobil/src/engine');
 const GM = require('../mobil/src/game');
