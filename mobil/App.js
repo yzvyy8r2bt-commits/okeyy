@@ -1552,9 +1552,10 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
   const nhDone = useRef(null);   // aynı el sonu için iki kez basılmasın (geri sayım + dokunuş aynı anda)
   // ---- RAKİP TAŞ HAREKETİ: atılan taş oyuncudan köşesine, desteden çekilen taş oyuncuya, yandan alınan taş köşeden oyuncuya süzülür ----
   const plateRefs = useRef([null, null, null, null]);
-  const c1Ref = useRef(null), c2Ref = useRef(null);
+  const c1Ref = useRef(null), c2Ref = useRef(null), col1Ref = useRef(null), col3Ref = useRef(null);
   const rects = useRef({});
-  const [ucan, setUcan] = useState(null);            // { tile, back, i(hedef köşe sahibi) }
+  const [ucan, setUcan] = useState(null);
+  const [, setUcanBit] = useState(0);            // { tile, back, i(hedef köşe sahibi) }
   const ucanPos = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
   const ucanA = useRef(new Animated.Value(1)).current;
   const kuyruk = useRef([]), ucuyor = useRef(false);
@@ -1562,13 +1563,15 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
   const olc = (ref) => new Promise(res => { if (!ref || !ref.current) return res(null); ref.current.measureInWindow((x, y, w, h) => res(w ? { x, y, w, h } : null)); });
   const yerleriOlc = async () => {
     const pairs = [['p1', { current: plateRefs.current[1] }], ['p2', { current: plateRefs.current[2] }], ['p3', { current: plateRefs.current[3] }],
-      ['c0', atRef], ['c1', c1Ref], ['c2', c2Ref], ['c3', yanRef], ['d', deckRef]];
+      ['c0', atRef], ['c1', c1Ref], ['c2', c2Ref], ['c3', yanRef], ['d', deckRef], ['k1', col1Ref], ['k3', col3Ref]];
     const r = await Promise.all(pairs.map(([, ref]) => olc(ref)));
     pairs.forEach(([k], j) => { if (r[j]) rects.current[k] = r[j]; });
+    // sıra bendeyken sağdakinin kutusu yerine düğmeler durur: kutu yoksa sütunun alt kısmı kullanılır
+    for (const i of [1, 3]) { const kk = rects.current['k' + i]; if (!r[i - 1 === 0 ? 0 : 2] && kk) rects.current['p' + i] = rects.current['p' + i] || { x: kk.x, y: kk.y + kk.h * 0.3, w: kk.w, h: kk.h * 0.6 }; }
   };
   const sonrakiUcus = useCallback(() => {
     const e = kuyruk.current.shift();
-    if (!e) { ucuyor.current = false; setUcan(null); return; }
+    if (!e) { ucuyor.current = false; setUcan(null); setUcanBit(b => b + 1); return; }
     ucuyor.current = true;
     const R0 = rects.current[e.from], R1 = rects.current[e.to];
     if (!R0 || !R1) { sonrakiUcus(); return; }
@@ -1756,7 +1759,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
 
       {/* ---- masa ---- */}
       <View style={[styles.board, { gap: u, marginTop: 0.8 * u }]}>
-        <View style={[styles.col, { width: 17.5 * u, gap: 0.8 * u, paddingBottom: 6.5 * u }]}>
+        <View ref={col3Ref} collapsable={false} style={[styles.col, { width: 17.5 * u, gap: 0.8 * u, paddingBottom: 6.5 * u }]}>
           <Corner u={u} cref={c2Ref} tile={varmadi(2) ? prevOf(2) : lastOf(2)} />
           <View ref={r => { plateRefs.current[3] = r; }} collapsable={false} style={{ flex: 1 }}><SidePlate u={u} i={3} g={g} bet={betFx} cur={giftOf(3)} onGift={() => setGiftFor(3)} onInfo={() => setInfoFor(3)} /></View>
         </View>
@@ -1803,7 +1806,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
             })}
           </View>
         </Mat>
-        <View style={[styles.col, { width: 17.5 * u, gap: 0.8 * u, paddingBottom: 6.5 * u }]}>
+        <View ref={col1Ref} collapsable={false} style={[styles.col, { width: 17.5 * u, gap: 0.8 * u, paddingBottom: 6.5 * u }]}>
           <Corner u={u} cref={c1Ref} tile={varmadi(1) ? prevOf(1) : lastOf(1)} />
           {g.turn === 0 && g.phase !== 'over' ? (
             // sıra bende: sağdaki oyuncunun kutusu yerine açma düğmeleri
@@ -1965,8 +1968,9 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
                 {po.map((i, k) => (
                   <SonSatir key={i} u={u} ben={i === 0} kupa={k === 0 && settle.r.pay[i] > 0}>
                     <Text allowFontScaling={false} style={{ flex: 1, color: i === 0 ? '#3a1d00' : '#fff3dc', fontWeight: '900', fontSize: 3.2 * u }}>{i === 0 ? L.wallet().name : g.players[i].name}</Text>
-                    <Text allowFontScaling={false} style={{ color: i === 0 ? '#5a3300' : '#e8cfa0', fontSize: 2.5 * u, fontWeight: '700', marginRight: 2 * u }}>{settle.r.fee[i] ? 'masa ücreti −' + L.chipFmt(settle.r.fee[i]) : settle.r.pay[i] && settle.r.pay[i] <= table.bet ? 'bahis iadesi' : ''}</Text>
-                    <Text allowFontScaling={false} style={{ color: i === 0 ? (settle.r.pay[i] > 0 ? '#1b5e20' : '#3a1d00') : settle.r.pay[i] ? '#7ef0a0' : '#e8cfa0', fontWeight: '900', fontSize: 3.2 * u, width: 18 * u, textAlign: 'right' }}>{settle.r.pay[i] ? '+' + L.chipFmt(settle.r.pay[i]) : '0'}</Text>
+                    <Text allowFontScaling={false} numberOfLines={1} style={{ color: i === 0 ? '#3a1d00' : '#ffd77a', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 3 * u, marginRight: 3 * u }}>{tot[i]} puan</Text>
+                    <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: i === 0 ? '#5a3300' : '#e8cfa0', fontSize: 2.5 * u, fontWeight: '700', marginRight: 2 * u, flexShrink: 1 }}>{settle.r.fee[i] ? 'masa ücreti −' + L.chipFmt(settle.r.fee[i]) : settle.r.pay[i] && settle.r.pay[i] <= table.bet ? 'bahis iadesi' : ''}</Text>
+                    <Text allowFontScaling={false} style={{ color: i === 0 ? (settle.r.pay[i] > 0 ? '#1b5e20' : '#3a1d00') : settle.r.pay[i] ? '#7ef0a0' : '#e8cfa0', fontWeight: '900', fontSize: 3.2 * u, width: 21 * u, textAlign: 'right' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>{settle.r.pay[i] ? '+' + L.chipFmt(settle.r.pay[i]) : '0'}</Text>
                   </SonSatir>
                 ))}
                 {settle.up ? <Text allowFontScaling={false} style={{ color: C.amber, textAlign: 'center', fontSize: 3.2 * u, fontWeight: '800', marginTop: u }}>SEVİYE {settle.up.lv} · Seviye ödülü: +{L.chipFmt(settle.up.reward)} çip</Text> : null}

@@ -67,9 +67,9 @@ const STEP = (seed) => {
     rap.push('1. ders açıldı: ' + (await var_('desteye dokunup')));
     await ev(new Function(R + `GM.hDraw('deck'); GM.H.render();`)); await page.waitForTimeout(1200); await shot('ders1_cekti');
     // rakip taş hareketi: sağdaki taş atar (süzülür), karşıdaki desteden çeker
-    await ev(new Function(R + `const Q = g.players[1]; const t = Q.hand[0]; Q.hand.splice(0, 1); Q.discards.push(t); GM.H.render();`)); await page.waitForTimeout(140); await shot('ucan_atis'); fs.writeFileSync(OUT + '/ucan_dbg.txt', String(await page.evaluate(() => window.__ucanDbg && window.__ucanDbg())));
+    await ev(new Function(R + `const Q = g.players[1]; const t = Q.hand[0]; Q.hand.splice(0, 1); Q.discards.push(t); GM.H.render();`)); await page.waitForTimeout(120); await page.screenshot({ path: `${OUT}/${String(++n).padStart(3, '0')}_ucan_atis.png` }); fs.writeFileSync(OUT + '/ucan_dbg.txt', String(await page.evaluate(() => window.__ucanDbg && window.__ucanDbg())));
     await page.waitForTimeout(900); await shot('ucan_atis_bitti');
-    await ev(new Function(R + `const Q = g.players[2]; Q.hand.push(g.deck.pop()); g.turn = 2; g.phase = 'discard'; GM.H.render();`)); await page.waitForTimeout(150); await shot('ucan_cekis'); fs.appendFileSync(OUT + '/ucan_dbg.txt', '\n' + String(await page.evaluate(() => window.__ucanDbg && window.__ucanDbg())));
+    await ev(new Function(R + `const Q = g.players[2]; Q.hand.push(g.deck.pop()); g.turn = 2; g.phase = 'discard'; GM.H.render();`)); await page.waitForTimeout(120); await page.screenshot({ path: `${OUT}/${String(++n).padStart(3, '0')}_ucan_cekis.png` }); fs.appendFileSync(OUT + '/ucan_dbg.txt', '\n' + String(await page.evaluate(() => window.__ucanDbg && window.__ucanDbg())));
     await ev(new Function(R + `g.turn = 0; g.phase = 'discard'; GM.H.render();`)); await page.waitForTimeout(600);
     await ev(new Function(R + `GM.hMove(find(3, 6), 20); GM.H.render();`)); await page.waitForTimeout(1200);
     await ev(new Function(R + `GM.hOpen('seri', true); GM.H.render();`)); await page.waitForTimeout(1800); await shot('ders1_son');
