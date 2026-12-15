@@ -1312,7 +1312,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
             </ScrollView>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1.2 * u, height: 6.4 * u }}>
               <View style={{ flex: 1, height: 6.4 * u, justifyContent: 'center', paddingHorizontal: 2.4 * u }}>
-                <Skin src={DOKU.ark.ara} cr={0.5} />
+                <Skin src={DOKU.ark.ara2} cr={1.0} />
                 {!msjYaz ? <Text pointerEvents="none" allowFontScaling={false} numberOfLines={1} style={{ position: 'absolute', left: 2.4 * u, right: 2 * u, color: '#a88f6c', fontSize: 2.6 * u, fontWeight: '800' }}>Mesajını yaz…</Text> : null}
                 <TextInput value={msjYaz} onChangeText={setMsjYaz} maxLength={300} returnKeyType="send" blurOnSubmit={false} onSubmitEditing={msjGonder}
                   style={{ width: '100%', height: 5 * u, fontSize: 2.6 * u, fontWeight: '700', color: '#fff3dc', paddingVertical: 0 }} />
