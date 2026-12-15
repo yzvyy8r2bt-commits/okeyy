@@ -142,13 +142,13 @@ function ArkBtn({ u, tur = 2, label, onPress, sm, w }) {
     </Pressable>
   );
 }
-function ArkPencere({ u, visible, onClose, baslik, children }) {
+function ArkPencere({ u, visible, onClose, baslik, children, girdiAltta }) {
   const win = useWindowDimensions(), ins = useSafeAreaInsets(), kh = useKlavye();
   const AR = 1087 / 591;
   const ph = Math.min(win.height * 0.92, (win.width - ins.left - ins.right - 4 * u) / AR), pw = ph * AR;
   // klavye açılınca pencere yukarı kayar ki yazı kutusu görünsün (içerik yeniden kurulmaz: odak kaçmaz)
   const ustNormal = (win.height - ph) / 2, aramaAlt = ph * 0.27 + 8 * u;
-  const ust = kh ? Math.min(ustNormal, win.height - kh - aramaAlt) : ustNormal;
+  const ust = kh ? Math.min(ustNormal, win.height - kh - (girdiAltta ? ph * 0.91 : aramaAlt)) : ustNormal;
   return (
     <Sheet visible={visible}>
       <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)' }} onPress={onClose}>
@@ -259,9 +259,37 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   const [ark, setArk] = useState(false);              // arkadaşlar penceresi (davet modunda masa numarası)
   const [arkList, setArkList] = useState(null);
   const [arkProf, setArkProf] = useState(null);     // dokunulan arkadaşın profili
+  const [arkMesaj, setArkMesaj] = useState(null);   // mesajlaşılan arkadaş
+  const [msjList, setMsjList] = useState(null);
+  const [msjYaz, setMsjYaz] = useState('');
+  const msjRef = useRef(null);
+  const [hediyeIcin, setHediyeIcin] = useState(null);   // çip mağazası hediye modunda: arkadaş ya da 'sec'
   const [arkAd, setArkAd] = useState('');
   const [davet, setDavet] = useState([]);             // bana gelen kahvehane davetleri
   const arkYukle = useCallback(async () => { const r = await N.arkadaslar(); setArkList(Array.isArray(r) ? r : []); }, []);
+  // hediye çip: topla (çevrimdışı cüzdan ya da online hesap), gönder (günde bir, ücretsiz 500)
+  const topla = async (kimden) => {
+    const yerel = !L.onlAcik();
+    const r = await N.cipTopla(kimden, yerel);
+    if (r && r.ok) { if (yerel) L.addChips(r.miktar); else if (r.cip !== null && r.cip !== undefined) L.ONL.cip = r.cip; re(); }
+    say((r && r.msg) || 'Bağlantı sorunu.', !(r && r.ok)); arkYukle();
+  };
+  const gonder = async (a) => { const r = a ? await N.cipGonder(a.oyuncu) : await N.cipGonderHepsi(); say((r && r.msg) || 'Bağlantı sorunu.', !(r && r.ok)); arkYukle(); };
+  const msjYukle = useCallback(async (kim) => { const r = await N.mesajlarAl(kim); if (Array.isArray(r)) setMsjList(r); }, []);
+  useEffect(() => {
+    if (!arkMesaj) return;
+    setMsjList(null); msjYukle(arkMesaj.oyuncu);
+    const t = setInterval(() => msjYukle(arkMesaj.oyuncu), 4000);
+    return () => clearInterval(t);
+  }, [arkMesaj && arkMesaj.oyuncu]);
+  const msjGonder = async () => {
+    const m = msjYaz.trim(); if (!m || !arkMesaj) return;
+    setMsjYaz('');
+    const r = await N.mesajGonder(arkMesaj.oyuncu, m);
+    if (!(r && r.ok)) { say((r && r.msg) || 'Bağlantı sorunu.', true); setMsjYaz(m); return; }
+    msjYukle(arkMesaj.oyuncu);
+  };
+  const hediyeAl = (a) => { if (!ST.magazaVar()) { say('Çip satın alma yeni sürümle gelecek.', true); return; } setArk(false); setArkProf(null); setArkMesaj(null); setHediyeIcin(a || 'sec'); setTimeout(() => setShop(true), 350); };
   // online deneme: salondaki gerçek masalar (sunucudaki hazır bot masaları dahil), 3 sn'de bir yenilenir
   const [onlTab, setOnlTab] = useState(null);
   const onlYukle = useCallback(async (si) => {
@@ -292,7 +320,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   useEffect(() => ST.sonucDinle(r => { setAlim(null); if (r && r.isim) w.isimHak = (w.isimHak || 0) + 1; if (r && r.kahve) setHak(h => (h || 0) + 3); re(); if (r && !r.iptal && r.msg) say(r.msg, !r.ok); }), []);
   useEffect(() => { ST.magazaBaslat().catch(() => {}); }, []);   // yarım kalmış satın almaları tamamla
   useEffect(() => { if (shop) ST.fiyatlariAl().then(f => setFiyat({ ...f })).catch(() => {}); }, [shop]);
-  const buy = async (pk) => { setAlim(pk.id); const r = await ST.satinAl(pk.id); if (!r.ok) { setAlim(null); say(r.msg, true); } };
+  const buy = async (pk) => { if (hediyeIcin === 'sec') { say('Önce hediye alacağın arkadaşını seç.', true); return; } setAlim(pk.id); const r = await ST.satinAl(pk.id, hediyeIcin && hediyeIcin.oyuncu && ST.PAKETLER.some(x => x.id === pk.id) ? { kime: hediyeIcin.oyuncu, ad: hediyeIcin.ad } : null); if (!r.ok) { setAlim(null); say(r.msg, true); } };
   const [adOpen, setAdOpen] = useState(false);
   const [adPlay, setAdPlay] = useState(null);   // deneme reklamı: kalan saniye
   const [prof, setProf] = useState(false);
@@ -595,7 +623,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         {/* arkadaşlar: gelen istek + davet sayısı rozetle */}
         <View>
           <Btn u={u} wood label="👥 Arkadaşlar" style={{ minHeight: 7.6 * u }} onPress={() => { if (L.MODE.offline) { say('Arkadaşlar için internetle (Misafir Girişi) oynamalısın.', true); return; } setArk(true); arkYukle(); }} />
-          {(() => { const n = (arkList || []).filter(a => a.durum !== 'kabul' && a.gelen).length + davet.length; return n ? (
+          {(() => { const n = (arkList || []).filter(a => a.durum !== 'kabul' && a.gelen).length + davet.length + (arkList || []).filter(a => a.bekleyen > 0).length + (arkList || []).reduce((t, a) => t + (a.okunmamis || 0), 0); return n ? (
             <View pointerEvents="none" style={{ position: 'absolute', top: -1 * u, right: -1 * u, minWidth: 3.6 * u, height: 3.6 * u, borderRadius: 1.8 * u, backgroundColor: '#d62d20', borderWidth: 0.3 * u, borderColor: '#fff', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 0.6 * u }}>
               <Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 2 * u }}>{n}</Text>
             </View>) : null; })()}
@@ -979,9 +1007,32 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       </Dlg>
 
       {/* çip mağazası */}
-      <Dlg u={u} visible={shop} wide onClose={() => setShop(false)}>
+      <Dlg u={u} visible={shop} wide onClose={() => { setShop(false); setHediyeIcin(null); }}>
         <Text allowFontScaling={false} style={{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 5 * u, letterSpacing: 0.2 * u, textAlign: 'center' }}>ÇİP MAĞAZASI</Text>
         <Text allowFontScaling={false} style={{ color: '#f3dcb0', fontSize: 2.2 * u, textAlign: 'center', marginTop: 0.2 * u }}>Çipin: <Text style={{ color: GOLD, fontWeight: '900' }}>{L.chipFmt(w.chips)}</Text>{ST.magazaVar() ? '' : '  ·  Çip satın alma yeni sürümle gelecek'}</Text>
+        {hediyeIcin ? (
+          <View style={{ alignItems: 'center', marginTop: 0.8 * u, gap: 0.6 * u }}>
+            {hediyeIcin === 'sec' ? <>
+              <Text allowFontScaling={false} style={{ color: '#ffd77a', fontWeight: '900', fontSize: 2.6 * u }}>🎁 Kime hediye çip alacaksın? Arkadaşını seç:</Text>
+              <ScrollView horizontal style={{ flexGrow: 0, maxWidth: '100%' }} contentContainerStyle={{ gap: 1 * u, paddingHorizontal: 0.4 * u }}>
+                {(arkList || []).filter(a => a.durum === 'kabul').map(a => (
+                  <Pressable key={a.id} onPress={() => setHediyeIcin(a)} style={{ alignItems: 'center', gap: 0.3 * u, width: 10 * u }}>
+                    <Av u={u} name={a.ad} foto={a.foto} size={6} sm />
+                    <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: '#fff3dc', fontWeight: '800', fontSize: 2 * u }}>{a.ad}</Text>
+                  </Pressable>
+                ))}
+                {!(arkList || []).some(a => a.durum === 'kabul') ? <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.2 * u }}>Önce arkadaş eklemelisin.</Text> : null}
+              </ScrollView>
+            </> : (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1 * u }}>
+                <Av u={u} name={hediyeIcin.ad} foto={hediyeIcin.foto} size={4.6} sm />
+                <Text allowFontScaling={false} style={{ color: '#ffd77a', fontWeight: '900', fontSize: 2.8 * u }}>🎁 {hediyeIcin.ad} için hediye çip</Text>
+                <Btn u={u} sm label="Değiştir" onPress={() => setHediyeIcin('sec')} />
+              </View>
+            )}
+            <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 1.9 * u, textAlign: 'center' }}>Aldığın paket arkadaşına hediye olarak gider; arkadaşın "Topla" deyince çipler hesabına geçer.</Text>
+          </View>
+        ) : null}
         <ScrollView style={{ marginTop: 1.4 * u, flexGrow: 0 }}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 1.4 * u, paddingTop: 1.4 * u }}>
             {ST.PAKETLER.map((pk, k) => (
@@ -997,8 +1048,8 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
                 </View>
               </Pressable>
             ))}
-            {/* isim değiştirme kartı */}
-            <Pressable disabled={!!alim} onPress={() => buy(ST.ISIM_KARTI)} style={({ pressed }) => [{ width: 24 * u, alignItems: 'center', paddingTop: 1.6 * u, paddingBottom: 1.4 * u }, pressed && { transform: [{ scale: 0.96 }] }, alim && alim !== ST.ISIM_KARTI.id && { opacity: 0.5 }]}>
+            {/* isim değiştirme kartı (hediye modunda gösterilmez) */}
+            {hediyeIcin ? null : <Pressable disabled={!!alim} onPress={() => buy(ST.ISIM_KARTI)} style={({ pressed }) => [{ width: 24 * u, alignItems: 'center', paddingTop: 1.6 * u, paddingBottom: 1.4 * u }, pressed && { transform: [{ scale: 0.96 }] }, alim && alim !== ST.ISIM_KARTI.id && { opacity: 0.5 }]}>
               <Frame9 src={DOKU.kart} k={2.6 * u} />
               <Text allowFontScaling={false} style={{ fontSize: 7 * u, marginTop: 0.6 * u }}>🪪</Text>
               <Text allowFontScaling={false} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: GOLD, fontFamily: NUM_FONT, fontWeight: '900', fontSize: 2.6 * u, marginTop: 0.4 * u, textAlign: 'center' }}>İsim Değiştirme{'\n'}Kartı</Text>
@@ -1007,11 +1058,11 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
                 <Skin src={DOKU.btn.tur} />
                 <Text allowFontScaling={false} style={{ color: '#3a1d00', fontWeight: '900', fontSize: 2.6 * u }}>{alim === ST.ISIM_KARTI.id ? 'Bekleniyor…' : (fiyat[ST.ISIM_KARTI.id] || ST.ISIM_KARTI.fiyat)}</Text>
               </View>
-            </Pressable>
+            </Pressable>}
           </View>
         </ScrollView>
         <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 1.7 * u, textAlign: 'center', marginTop: 1 * u }}>Çipler sadece oyun içinde kullanılır; gerçek paraya çevrilemez.</Text>
-        <Btn u={u} pri label="Kapat" style={{ marginTop: 1.2 * u, minHeight: 7 * u }} onPress={() => setShop(false)} />
+        <Btn u={u} pri label="Kapat" style={{ marginTop: 1.2 * u, minHeight: 7 * u }} onPress={() => { setShop(false); setHediyeIcin(null); }} />
       </Dlg>
 
       {/* oyun süresi ödülleri */}
@@ -1220,8 +1271,33 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       </Dlg>
 
       {/* arkadaşlar (davet modunda: ark = masa numarası): ChatGPT görselleriyle ahşap-altın pencere */}
-      <ArkPencere u={u} visible={!!ark} baslik={typeof ark === 'number' ? 'Arkadaşını Davet Et' : null} onClose={() => { if (arkProf) { setArkProf(null); return; } setArk(false); setArkAd(''); }}>
-        {arkProf ? (() => {
+      <ArkPencere u={u} visible={!!ark} girdiAltta={!!arkMesaj} baslik={typeof ark === 'number' ? 'Arkadaşını Davet Et' : null} onClose={() => { if (arkMesaj) { setArkMesaj(null); arkYukle(); return; } if (arkProf) { setArkProf(null); return; } setArk(false); setArkAd(''); }}>
+        {arkMesaj ? (
+          <View style={{ flex: 1 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1.2 * u }}>
+              <ArkBtn u={u} tur={2} sm label="‹ Geri" onPress={() => { setArkMesaj(null); arkYukle(); }} />
+              <Av u={u} name={arkMesaj.ad} foto={arkMesaj.foto} size={5} sm />
+              <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ flex: 1, color: '#fff3dc', fontWeight: '900', fontSize: 3 * u }}>{arkMesaj.ad}</Text>
+            </View>
+            <ScrollView ref={msjRef} onContentSizeChange={() => msjRef.current && msjRef.current.scrollToEnd({ animated: false })} keyboardShouldPersistTaps="handled" style={{ flex: 1, marginVertical: 0.8 * u, backgroundColor: 'rgba(0,0,0,0.28)', borderRadius: 1.4 * u }} contentContainerStyle={{ padding: 1 * u, gap: 0.6 * u }}>
+              {msjList === null ? <Sub u={u}>Yükleniyor…</Sub> : !msjList.length ? <Sub u={u} style={{ fontSize: 2.4 * u, marginTop: 3 * u }}>Henüz mesaj yok. İlk mesajı sen yaz!</Sub> : msjList.map(m => (
+                <View key={m.id} style={{ alignSelf: m.ben ? 'flex-end' : 'flex-start', maxWidth: '78%', backgroundColor: m.ben ? '#f3b33d' : 'rgba(255,240,215,0.14)', borderRadius: 1.6 * u, borderWidth: 0.15 * u, borderColor: m.ben ? '#ffe08a' : 'rgba(255,215,122,0.35)', paddingHorizontal: 1.4 * u, paddingVertical: 0.6 * u }}>
+                  <Text allowFontScaling={false} style={{ color: m.ben ? '#3a1d00' : '#fff3dc', fontWeight: '700', fontSize: 2.5 * u }}>{m.metin}</Text>
+                  <Text allowFontScaling={false} style={{ color: m.ben ? '#6b4300' : '#c9b089', fontSize: 1.6 * u, textAlign: 'right' }}>{new Date(m.zaman).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}</Text>
+                </View>
+              ))}
+            </ScrollView>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1.2 * u, height: 6.4 * u }}>
+              <View style={{ flex: 1, height: 6.4 * u, justifyContent: 'center', paddingHorizontal: 2.4 * u }}>
+                <Skin src={DOKU.ark.ara} cr={0.5} />
+                {!msjYaz ? <Text pointerEvents="none" allowFontScaling={false} numberOfLines={1} style={{ position: 'absolute', left: 2.4 * u, right: 2 * u, color: '#a88f6c', fontSize: 2.6 * u, fontWeight: '800' }}>Mesajını yaz…</Text> : null}
+                <TextInput value={msjYaz} onChangeText={setMsjYaz} maxLength={300} returnKeyType="send" blurOnSubmit={false} onSubmitEditing={msjGonder}
+                  style={{ width: '100%', height: 5 * u, fontSize: 2.6 * u, fontWeight: '700', color: '#fff3dc', paddingVertical: 0 }} />
+              </View>
+              <ArkBtn u={u} tur={1} label="Gönder" w={15 * u} onPress={msjGonder} />
+            </View>
+          </View>
+        ) : arkProf ? (() => {
           const a = arkProf, lv = L.levelInfo(a.xp || 0).lv, oy = a.oyun || 0, gal = a.galibiyet || 0;
           const ne = t => { if (!t) return '—'; const dk = Math.floor((Date.now() - new Date(t).getTime()) / 60000); return dk < 3 ? 'Çevrimiçi' : dk < 60 ? dk + ' dk önce' : dk < 1440 ? Math.floor(dk / 60) + ' saat önce' : Math.floor(dk / 1440) + ' gün önce'; };
           const uye = a.uye ? new Date(a.uye) : null;
@@ -1232,6 +1308,10 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
                 <Text allowFontScaling={false} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: a.cevrimici ? '#7ef0a0' : '#e8cfa0', fontWeight: '900', fontSize: 2.6 * u, textAlign: 'center' }}>{a.durum !== 'kabul' ? (a.gelen ? 'Sana arkadaşlık isteği gönderdi' : 'Arkadaşlık isteği gönderildi') : a.cevrimici ? '● Çevrimiçi' : 'Son görülme: ' + ne(a.son)}</Text>
                 {uye ? <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: '#c9b089', fontSize: 2.2 * u, fontWeight: '700', textAlign: 'center' }}>Üyelik: {uye.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })}</Text> : null}
                 {a.durum === 'kabul' && typeof ark === 'number' ? <ArkBtn u={u} tur={1} label="Davet Et" onPress={async () => { const r = await N.davetGonder(a.oyuncu, ark); say((r && r.msg) || 'Bağlantı sorunu.', !(r && r.ok)); }} /> : null}
+                {a.durum === 'kabul' ? <View style={{ flexDirection: 'row', gap: 1 * u }}>
+                  <View style={{ flex: 1 }}><ArkBtn u={u} tur={2} label="✉ Mesaj At" onPress={() => { setArkProf(null); setArkMesaj(a); }} /></View>
+                  <View style={{ flex: 1 }}><ArkBtn u={u} tur={1} label="🎁 Hediye Çip Al" onPress={() => hediyeAl(a)} /></View>
+                </View> : null}
                 {a.durum !== 'kabul' && a.gelen ? <ArkBtn u={u} tur={1} label="Kabul Et" onPress={async () => { await N.arkadasCevap(a.id, true); setArkProf(null); arkYukle(); }} /> : null}
                 <ArkBtn u={u} tur={3} label={a.durum === 'kabul' ? 'Arkadaşlıktan Çıkar' : a.gelen ? 'Reddet' : 'İsteği Sil'} onPress={async () => { if (a.durum !== 'kabul' && a.gelen) await N.arkadasCevap(a.id, false); else await N.arkadasSil(a.id); setArkProf(null); arkYukle(); }} />
                 <ArkBtn u={u} tur={2} label="‹ Geri" onPress={() => setArkProf(null)} />
@@ -1266,10 +1346,26 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
                   <ArkBtn u={u} tur={3} sm label="Reddet" onPress={async () => { await N.arkadasCevap(a.id, false); arkYukle(); }} />
                 </View> : null}
                 {a.durum === 'kabul' && typeof ark === 'number' ? <ArkBtn u={u} tur={1} sm label="Davet Et" onPress={async () => { const r = await N.davetGonder(a.oyuncu, ark); say((r && r.msg) || 'Bağlantı sorunu.', !(r && r.ok)); }} /> : null}
-                {typeof ark !== 'number' && (a.durum === 'kabul' || !a.gelen) ? <ArkBtn u={u} tur={2} sm label="Profil" onPress={() => setArkProf(a)} /> : null}
+                {typeof ark !== 'number' && a.durum === 'kabul' ? <View style={{ flexDirection: 'row', gap: 0.8 * u }}>
+                  {a.bekleyen > 0 ? <ArkBtn u={u} tur={1} sm w={15 * u} label={'Topla +' + L.chipShort(a.bekleyen)} onPress={() => topla(a.oyuncu)} />
+                    : a.gonderebilir ? <ArkBtn u={u} tur={1} sm w={15 * u} label="Çip Gönder" onPress={() => gonder(a)} />
+                    : <View style={{ opacity: 0.55 }}><ArkBtn u={u} tur={2} sm w={15 * u} label="Gönderildi ✓" onPress={() => say('Bu arkadaşına bugün çip gönderdin. 24 saat sonra tekrar gönderebilirsin.')} /></View>}
+                  <View>
+                    <ArkBtn u={u} tur={2} sm label="✉ Mesaj" onPress={() => setArkMesaj(a)} />
+                    {a.okunmamis ? <View pointerEvents="none" style={{ position: 'absolute', top: -0.8 * u, right: -0.6 * u, minWidth: 3 * u, height: 3 * u, borderRadius: 1.5 * u, backgroundColor: '#d62d20', borderWidth: 0.25 * u, borderColor: '#fff', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 0.4 * u }}><Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 1.7 * u }}>{a.okunmamis}</Text></View> : null}
+                  </View>
+                </View> : null}
+                {typeof ark !== 'number' && a.durum !== 'kabul' && !a.gelen ? <ArkBtn u={u} tur={2} sm label="Profil" onPress={() => setArkProf(a)} /> : null}
               </Pressable>
             ))}
           </ScrollView>
+          {typeof ark !== 'number' && (arkList || []).some(a => a.durum === 'kabul') ? (
+            <View style={{ flexDirection: 'row', gap: 1.2 * u, justifyContent: 'center', marginTop: 0.6 * u }}>
+              <ArkBtn u={u} tur={1} sm label="Hepsine Çip Gönder" onPress={() => gonder(null)} />
+              {(arkList || []).some(a => a.bekleyen > 0) ? <ArkBtn u={u} tur={1} sm label={'Hepsini Topla +' + L.chipShort((arkList || []).reduce((t, a) => t + (a.bekleyen || 0), 0))} onPress={() => topla(null)} /> : null}
+              <ArkBtn u={u} tur={3} sm label="🎁 Hediye Çip Satın Al" onPress={() => hediyeAl(null)} />
+            </View>
+          ) : null}
         </>}
       </ArkPencere>
 

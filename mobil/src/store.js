@@ -45,16 +45,23 @@ async function isle(p) {
     const body = Platform.OS === 'ios'
       ? { platform: 'ios', token: p.purchaseToken, cihaz: w.name }
       : { platform: 'android', data: p.dataAndroid, imza: p.signatureAndroid, cihaz: w.name };
+    const hed = w.hediyeHedef;   // arkadaşa hediye çip alınıyorsa (oyun kapanıp açılsa da hatırlanır)
+    if (hed && hed.kime) body.hediye_kime = hed.kime;
     const tok = await oturum();
     const r = await fetch(SB_URL + '/functions/v1/satin-al', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}) }, body: JSON.stringify(body) });
     const j = await r.json().catch(() => ({}));
-    if (j.ok && j.urun === 'kahvehane_3') {
+    if (j.ok && j.hediye) {
+      w.hediyeHedef = null; saveWallet();
+      await mod().finishTransaction({ purchase: p, isConsumable: true }).catch(() => {});
+      S.cb && S.cb({ ok: true, hediye: true, msg: j.tekrar ? 'Bu satın alma zaten eklenmiş' : (hed && hed.ad ? hed.ad : 'Arkadaşın') + ' için ' + chipFmt(j.cip) + ' hediye çip gönderildi! "Topla" deyince hesabına geçecek.' });
+    } else if (j.ok && j.urun === 'kahvehane_3') {
       await mod().finishTransaction({ purchase: p, isConsumable: true }).catch(() => {});
       S.cb && S.cb({ ok: true, kahve: true, msg: j.tekrar ? 'Bu satın alma zaten eklenmiş' : '3 masa kurma hakkı eklendi! Kendi Kahvehanen\'den masa kurabilirsin.' });
     } else if (j.ok && j.urun === 'isim_karti') {
       await mod().finishTransaction({ purchase: p, isConsumable: true }).catch(() => {});
       S.cb && S.cb({ ok: true, isim: true, msg: j.tekrar ? 'Bu satın alma zaten eklenmiş' : 'İsim değiştirme hakkın eklendi! Profilden ismini değiştirebilirsin.' });
     } else if (j.ok) {
+      if (w.hediyeHedef) { w.hediyeHedef = null; saveWallet(); }
       if (!w.iap) w.iap = [];
       let eklendi = 0;
       if (!w.iap.includes(j.id)) { w.iap.push(j.id); w.chips = Math.round(w.chips + j.cip); eklendi = j.cip; saveWallet(); }
@@ -101,8 +108,9 @@ export async function fiyatlariAl() {
 
 export function sonucDinle(cb) { S.cb = cb; return () => { if (S.cb === cb) S.cb = null; }; }
 
-export async function satinAl(id) {
+export async function satinAl(id, hediye) {   // hediye: { kime: arkadaşın hesap kimliği, ad } → çip arkadaşa gider
   const M = mod();
+  { const w = wallet(); w.hediyeHedef = hediye && hediye.kime ? { kime: hediye.kime, ad: hediye.ad || '' } : null; saveWallet(); }
   if (!M) return { ok: false, msg: 'Çip satın alma yeni sürümle gelecek. Mağazadan oyunu güncelle.' };
   if (!(await magazaBaslat())) return { ok: false, msg: 'Mağazaya bağlanılamadı.' };
   if (!S.fiyat[id]) await fiyatlariAl();
