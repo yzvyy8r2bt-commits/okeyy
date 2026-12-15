@@ -1242,7 +1242,8 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1.2 * u, height: 6.4 * u }}>
             <View style={{ flex: 1, height: 6.4 * u, justifyContent: 'center', paddingLeft: 6.6 * u, paddingRight: 2 * u }}>
               <Skin src={DOKU.ark.ara} cr={1.0} />
-              <TextInput value={arkAd} onChangeText={setArkAd} maxLength={14} autoCapitalize="none" autoCorrect={false} placeholder="Kullanıcı adıyla arkadaş ekle" placeholderTextColor="#9c8568" returnKeyType="send"
+              {!arkAd ? <Text pointerEvents="none" allowFontScaling={false} numberOfLines={1} style={{ position: 'absolute', left: 6.6 * u, right: 2 * u, color: '#a88f6c', fontSize: 2.6 * u, fontWeight: '800' }}>Kullanıcı adıyla arkadaş ekle</Text> : null}
+              <TextInput value={arkAd} onChangeText={setArkAd} maxLength={14} autoCapitalize="none" autoCorrect={false} returnKeyType="send"
                 onSubmitEditing={async () => { if (!arkAd.trim()) return; const r = await N.arkadasEkle(arkAd.trim()); say((r && r.msg) || 'Bağlantı sorunu.', !(r && r.ok)); if (r && r.ok) { setArkAd(''); arkYukle(); } }}
                 style={{ width: '100%', height: 5 * u, fontSize: 2.7 * u, fontWeight: '800', color: '#fff3dc', paddingVertical: 0 }} />
             </View>
