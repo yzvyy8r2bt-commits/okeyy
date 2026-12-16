@@ -2,7 +2,7 @@
 // Boş koltuklarda "DAVET ET", ortada masa bilgisi ve bekleme durumu, solda "MASADAN AYRIL".
 // "Davet Et"e basınca sağdan panel açılır: Arkadaşlarım / Lobidekiler.
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, Pressable, ScrollView, Image, Share } from 'react-native';
+import { View, Text, Pressable, ScrollView, Image, Share, Alert } from 'react-native';
 import { C, Btn, Coin, NUM_FONT, Frame9, KapatX, tone } from './ui';
 import * as L from './lobby';
 import * as N from './net';
@@ -139,6 +139,15 @@ export default function Bekleme({ u, ins, win, masa, t: t0, ben, onStart, onLeav
       {koltuk(1, { position: 'absolute', right: ins.right + 2 * u, top: H / 2 - SH / 2 })}
       {koltuk(0, { position: 'absolute', bottom: 1.5 * u + ins.bottom, alignSelf: 'center' })}
 
+      {/* oyun başlarken (geri sayım) masadan kalk: yerine bot geçer */}
+      {basla ? <Pressable onPress={() => {
+          const git = async () => { dead.current = true; await N.leave(masa).catch(() => null); onLeave(t.bet && !ozel ? 'Masadan kalktın. Yerine bot oynuyor, ortaya koyduğun ' + L.chipFmt(t.bet) + ' çip geri gelmez.' : 'Masadan kalktın. Yerine bot oynuyor.'); };
+          if (t.bet && !ozel) Alert.alert('Masadan kalk', 'Oyun başladı sayılır: yerine bot geçer, ortaya koyduğun ' + L.chipFmt(t.bet) + ' çip geri gelmez.', [{ text: 'Vazgeç', style: 'cancel' }, { text: 'Kalk', style: 'destructive', onPress: git }]);
+          else git();
+        }} style={({ pressed }) => ({ position: 'absolute', left: pX - BT - 1.5 * u, top: H / 2 - BT / 2, width: BT, height: BT, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.93 : 1 }], zIndex: 20 })}>
+        <Image source={DOKU.bekle.ayrilBos} resizeMode="contain" style={{ position: 'absolute', width: BT, height: BT }} />
+        <Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 2.9 * u, textAlign: 'center', lineHeight: 3.3 * u, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 3 }}>{'MASADAN\nKALK'}</Text>
+      </Pressable> : null}
       {/* masadan ayrıl / kahveyi kapat */}
       {basla ? null : <Pressable onPress={kalk} style={({ pressed }) => ({ position: 'absolute', left: pX - BT - 1.5 * u, top: H / 2 - BT / 2, width: BT, height: BT, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.93 : 1 }], zIndex: 20 })}>
         <Image source={kapat ? DOKU.bekle.ayrilBos : DOKU.bekle.ayril} resizeMode="contain" style={{ position: 'absolute', width: BT, height: BT }} />
