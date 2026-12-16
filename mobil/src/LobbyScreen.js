@@ -576,7 +576,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         </Pressable>
         {L.giftReady() ? (
           <Animated.View style={{ transform: [{ scale: hedPar.interpolate({ inputRange: [0, 1], outputRange: [1, 1.07] }) }], shadowColor: '#ffd23c', shadowOffset: { width: 0, height: 0 }, shadowRadius: 12, shadowOpacity: hedPar.interpolate({ inputRange: [0, 1], outputRange: [0.35, 1] }), borderRadius: 3 * u }}>
-            <Btn u={u} wood sm icon={DOKU.ik.hediye} pri label={'Günlük Hediyeni Al! · ' + L.nextGiftDay() + '. gün'} onPress={() => setGift(true)} />
+            <Btn u={u} wood sm icon={DOKU.ik.hediye} pri label="Hediye Al" onPress={() => setGift(true)} />
             <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, borderRadius: 3 * u, borderWidth: 0.4 * u, borderColor: '#fff3a8', opacity: hedPar }} />
           </Animated.View>
         ) : <Btn u={u} wood sm icon={DOKU.ik.hediye} label="Hediye Alındı" onPress={() => setGift(true)} />}
