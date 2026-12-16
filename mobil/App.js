@@ -1946,15 +1946,15 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
                     </View>
                   );
                 })() : null}
-                {L.MODE.offline && !table.net ? (
+                {(L.MODE.offline && !table.net) || !table.bet ? (
                   <View style={{ marginVertical: 1.4 * u }}>
                     {order.map((i, k) => (
-                      <SonSatir key={i} u={u} ben={i === 0} kupa={k === 0}>
+                      <SonSatir key={i} u={u} ben={i === 0} kupa={g.cfg.team ? ((i % 2 === 0) ? (tot[0] + tot[2]) < (tot[1] + tot[3]) : (tot[1] + tot[3]) < (tot[0] + tot[2])) : tot[i] === best}>
                         <Text allowFontScaling={false} style={{ flex: 1, color: i === 0 ? '#3a1d00' : '#fff3dc', fontWeight: '900', fontSize: 3.2 * u }}>{k + 1}. {i === 0 ? L.wallet().name : g.players[i].name}{i === 0 ? '  (sen)' : ''}</Text>
                         <Text allowFontScaling={false} style={{ color: i === 0 ? '#3a1d00' : '#ffd77a', fontWeight: '900', fontSize: 3.2 * u }}>{tot[i]} puan</Text>
                       </SonSatir>
                     ))}
-                    <Text allowFontScaling={false} style={{ color: C.muted, textAlign: 'center', fontSize: 2.8 * u, marginTop: u }}>Çevrimdışı oyun: çip kazanılmaz, kaybedilmez.</Text>
+                    <Text allowFontScaling={false} style={{ color: C.muted, textAlign: 'center', fontSize: 2.8 * u, marginTop: u }}>{table.net ? 'Kendi Kahvehanen: çipsiz oyun. Sıralama puana göre, en az puan birinci.' : 'Çevrimdışı oyun: çip kazanılmaz, kaybedilmez.'}</Text>
                   </View>
                 ) : <>
                 <View style={{ alignItems: 'center', marginVertical: 1.2 * u }}>
