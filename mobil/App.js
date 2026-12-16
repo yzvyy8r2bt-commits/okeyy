@@ -1950,7 +1950,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
                   <View style={{ marginVertical: 1.4 * u }}>
                     {order.map((i, k) => (
                       <SonSatir key={i} u={u} ben={i === 0} kupa={g.cfg.team ? ((i % 2 === 0) ? (tot[0] + tot[2]) < (tot[1] + tot[3]) : (tot[1] + tot[3]) < (tot[0] + tot[2])) : tot[i] === best}>
-                        <Text allowFontScaling={false} style={{ flex: 1, color: i === 0 ? '#3a1d00' : '#fff3dc', fontWeight: '900', fontSize: 3.2 * u }}>{k + 1}. {i === 0 ? L.wallet().name : g.players[i].name}{i === 0 ? '  (sen)' : ''}</Text>
+                        <Text allowFontScaling={false} style={{ flex: 1, color: i === 0 ? '#3a1d00' : '#fff3dc', fontWeight: '900', fontSize: 3.2 * u }}>{1 + order.filter(j => tot[j] < tot[i]).length}. {i === 0 ? L.wallet().name : g.players[i].name}{i === 0 ? '  (sen)' : ''}</Text>
                         <Text allowFontScaling={false} style={{ color: i === 0 ? '#3a1d00' : '#ffd77a', fontWeight: '900', fontSize: 3.2 * u }}>{tot[i]} puan</Text>
                       </SonSatir>
                     ))}
