@@ -484,8 +484,9 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
     setKodYaz(null); setKahveAc(false); netBekle(r.masa);
   };
   const davetKatil = async (d) => {
-    setDavet(x => x.filter(y => y.id !== d.id)); N.davetKapat(d.id);
+    setDavet(x => x.filter(y => y.id !== d.id));
     const r = d.kod ? await N.kodaKatil(d.kod) : await N.sit(d.masa);
+    N.davetKapat(d.id);   // önce otur (davetteki koltuk ayrılmış kalsın), sonra kapat
     if (!r || !r.ok) { say((r && r.msg) || 'Masaya girilemedi.', true); return; }
     netBekle(r.masa);
   };

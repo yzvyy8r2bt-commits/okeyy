@@ -249,7 +249,10 @@ async function otur(uid: string, masaId: number, istek?: number, kod?: string) {
   const bos = (k: number) => !m.koltuk[k] && !m.isim[k];
   // davetle gelen davet edenin seçtiği koltuğa oturur; başkasına ayrılmış koltuklara (açık davet) diğerleri oturamaz
   const ayr = await ayrilmis(m.id);
-  const benim = ayr.find(x => x.kime === uid && bos(x.koltuk));
+  // davet edilen: davet kapatılmış olsa bile (uygulama katılırken daveti kapatıyor) son 10 dakikadaki davetinin koltuğu
+  const { data: dv } = await db.from('davetler').select('koltuk').eq('masa', m.id).eq('kime', uid).not('koltuk', 'is', null)
+    .gt('zaman', new Date(Date.now() - 600000).toISOString()).order('zaman', { ascending: false }).limit(1);
+  const benim = dv && dv.length && bos(dv[0].koltuk) ? dv[0] : null;
   const yasak = new Set(ayr.filter(x => x.kime !== uid).map(x => x.koltuk));
   const uygun = (j: number) => bos(j) && !yasak.has(j);
   let k = benim ? benim.koltuk : Number.isInteger(istek) && uygun(istek as number) ? istek as number : [0, 1, 2, 3].find(uygun) ?? -1;
