@@ -490,16 +490,16 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
     netBekle(r.masa);
   };
   const kodPaylas = (kod) => Share.share({ message: 'Kahve Usulü 101 Okey\'de kahvehaneme gel! Oyunda "Kendi Kahvehanen" > "Koda Katıl" deyip şu kodu yaz: ' + kod }).catch(() => {});
-  const sitAt = async (t) => {
+  const sitAt = async (t, koltuk) => {   // koltuk: masa kartında dokunulan boş yer
     if (!L.canSit(t.bet)) { say('Bu masaya oturmak için en az ' + L.chipFmt(t.bet * L.ENTRY_MULT) + ' çip gerekir.', true); return; }
     if (L.onlAcik() && onOnline) {
       // online deneme: gerçek masaya otur (ya da yeni masa aç), bekleme online ekranda
-      const r = t.masa ? await N.sit(t.masa) : await N.createTable(t.salon, t.bet, { hands: t.hands, team: t.team, mode: t.mode, hard: t.hard, pen: t.pen });
+      const r = t.masa ? await N.sit(t.masa, koltuk) : await N.createTable(t.salon, t.bet, { hands: t.hands, team: t.team, mode: t.mode, hard: t.hard, pen: t.pen });
       if (!r || !r.ok) { say((r && r.msg) || 'Bağlantı sorunu, tekrar dene.', true); onlYukle(salon); return; }
       setCreate(null); netBekle(r.masa, t); return;
     }
     setCreate(null);
-    setWait({ t, cfg: L.tableCfg(t, 'Sen'), left: 10 });
+    setWait({ t, cfg: L.tableCfg(t, 'Sen', koltuk), left: 10 });
   };
   const start = () => {
     const x = wait; setWait(null); if (!x) return;
@@ -649,7 +649,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
     const ok = L.canSit(t.bet);
     const seat = (i, pos) => t.seats[i]
       ? <View key={i} style={[styles.seat, pos]}><Av u={u} name={t.seats[i]} size={4.4} sm /><Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={{ color: '#e7fffb', fontSize: 1.6 * u, maxWidth: 12 * u }}>{t.seats[i]}</Text></View>
-      : <Pressable key={i} disabled={!ok} onPress={() => sitAt(t)} style={[styles.seat, pos, styles.free, { width: 7.2 * u, height: 7.2 * u, borderRadius: 7.2 * u }, !ok && { backgroundColor: '#3b4a48' }]}>
+      : <Pressable key={i} disabled={!ok} onPress={() => sitAt(t, i)} style={[styles.seat, pos, styles.free, { width: 7.2 * u, height: 7.2 * u, borderRadius: 7.2 * u }, !ok && { backgroundColor: '#3b4a48' }]}>
           <Text allowFontScaling={false} style={{ fontWeight: '800', fontSize: 1.9 * u, color: ok ? '#052b1e' : '#9fb3ae' }}>Otur</Text>
         </Pressable>;
     return (
@@ -722,7 +722,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
             <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '800', fontSize: 2.4 * u, marginTop: -0.3 * u }}>Seviye {botLv(t.seats[i])}</Text>
           </View>
         </View>
-      : <Pressable key={i} disabled={!ok} onPress={() => sitAt(t)} style={[styles.seat, pos, { alignItems: 'center', justifyContent: 'center', width: 15 * u, height: 15 * u }, !ok && { opacity: 0.55 }]}>
+      : <Pressable key={i} disabled={!ok} onPress={() => sitAt(t, i)} style={[styles.seat, pos, { alignItems: 'center', justifyContent: 'center', width: 15 * u, height: 15 * u }, !ok && { opacity: 0.55 }]}>
           <Image pointerEvents="none" source={DOKU.btn.otur} resizeMode="contain" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} />
           <Text allowFontScaling={false} style={{ fontWeight: '900', fontSize: 3.4 * u, color: ok ? '#fff' : '#9fb3ae', textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 2, textShadowOffset: { width: 0, height: 1 } }}>OTUR</Text>
         </Pressable>;

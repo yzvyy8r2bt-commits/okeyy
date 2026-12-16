@@ -133,11 +133,14 @@ export function genTables(si) {
 export const tablesOf = si => TABLES[si] || genTables(si);
 
 // masaya oturunca oyun ayarı: boş yerlere bot gelir
-export function tableCfg(t, myName) {
-  const names = t.seats.filter(Boolean).slice();
-  const pool = BOT_NAMES.filter(n => !names.includes(n));
-  while (names.length < 3) { const n = rnd(pool); pool.splice(pool.indexOf(n), 1); names.push(n); }
-  return { mode: t.mode, hands: t.hands, team: t.team, speed: 'normal', hard: t.hard, pen: { ...t.pen }, names: [myName || 'Sen', names[0], names[1], names[2]] };
+// koltuk: masada oturulan yer (t.seats sırası). Masadakiler aynı yerlerinde kalır: sağın, karşın, solun değişmez
+export function tableCfg(t, myName, koltuk) {
+  const S = t.seats || [null, null, null, null];
+  const k = Number.isInteger(koltuk) && !S[koltuk] ? koltuk : Math.max(0, S.findIndex(x => !x));
+  const pool = BOT_NAMES.filter(n => !S.includes(n));
+  const names = [myName || 'Sen'];
+  for (let j = 1; j < 4; j++) { let n = S[(k + j) % 4]; if (!n) { n = rnd(pool); pool.splice(pool.indexOf(n), 1); } names.push(n); }
+  return { mode: t.mode, hands: t.hands, team: t.team, speed: 'normal', hard: t.hard, pen: { ...t.pen }, names };
 }
 export function modeList(pen) {
   const p = pen || {}, on = k => p[k] !== false || (k === 'yanAc' && p.herTas !== false);
