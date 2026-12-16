@@ -258,6 +258,15 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   const [benId, setBenId] = useState(null);
   const [ark, setArk] = useState(false);              // arkadaşlar penceresi (davet modunda masa numarası)
   const [arkList, setArkList] = useState(null);
+  // günlük hediye hazırken düğme parıldar (nabız gibi büyüyüp küçülür, altın ışık)
+  const hedPar = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const d = Animated.loop(Animated.sequence([
+      Animated.timing(hedPar, { toValue: 1, duration: 700, easing: Easing.inOut(Easing.quad), useNativeDriver: false }),
+      Animated.timing(hedPar, { toValue: 0, duration: 700, easing: Easing.inOut(Easing.quad), useNativeDriver: false }),
+    ]));
+    d.start(); return () => d.stop();
+  }, []);
   const [arkProf, setArkProf] = useState(null);     // dokunulan arkadaşın profili
   const [arkMesaj, setArkMesaj] = useState(null);   // mesajlaşılan arkadaş
   const [bildirKim, setBildirKim] = useState(null); // bildirilecek oyuncu
@@ -565,7 +574,12 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
           <Text allowFontScaling={false} style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3 * u, color: GOLD }}>{L.chipFmt(L.cips())}</Text>
           {ST.magazaVar() ? <View style={{ width: 3.6 * u, height: 3.6 * u, borderRadius: 2 * u, marginLeft: 0.6 * u, backgroundColor: '#2fa864', borderWidth: 0.3 * u, borderColor: '#bff5cf', alignItems: 'center', justifyContent: 'center' }}><Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 2.8 * u, lineHeight: 3.2 * u }}>+</Text></View> : null}
         </Pressable>
-        <Btn u={u} wood sm icon={DOKU.ik.hediye} pri={L.giftReady()} label={L.giftReady() ? 'Günlük Hediye · ' + L.nextGiftDay() + '. gün' : 'Hediye Alındı'} onPress={() => setGift(true)} />
+        {L.giftReady() ? (
+          <Animated.View style={{ transform: [{ scale: hedPar.interpolate({ inputRange: [0, 1], outputRange: [1, 1.07] }) }], shadowColor: '#ffd23c', shadowOffset: { width: 0, height: 0 }, shadowRadius: 12, shadowOpacity: hedPar.interpolate({ inputRange: [0, 1], outputRange: [0.35, 1] }), borderRadius: 3 * u }}>
+            <Btn u={u} wood sm icon={DOKU.ik.hediye} pri label={'Günlük Hediyeni Al! · ' + L.nextGiftDay() + '. gün'} onPress={() => setGift(true)} />
+            <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, borderRadius: 3 * u, borderWidth: 0.4 * u, borderColor: '#fff3a8', opacity: hedPar }} />
+          </Animated.View>
+        ) : <Btn u={u} wood sm icon={DOKU.ik.hediye} label="Hediye Alındı" onPress={() => setGift(true)} />}
         </>}
         <Btn u={u} wood sm icon={DOKU.ik.ayar} label="Ayarlar" onPress={openSettings} />
       </View>
