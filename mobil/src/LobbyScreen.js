@@ -582,7 +582,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
             if (s.ozel) return (
               <Pressable key={s.id} onPress={() => setKahveAc(true)} style={{ width: cw, height: chh }}>
                 <Image pointerEvents="none" source={DOKU.salon[i]} resizeMode="stretch" style={{ position: 'absolute', left: 0, top: 0, width: cw, height: chh }} />
-                <View pointerEvents="none" style={{ position: 'absolute', left: '8%', right: '8%', top: '72%', bottom: '6%', paddingHorizontal: chh * 0.03, justifyContent: 'center', alignItems: 'center' }}>
+                <View pointerEvents="none" style={{ position: 'absolute', left: '8%', right: '8%', top: '71%', bottom: '9%', paddingHorizontal: chh * 0.03, justifyContent: 'center', alignItems: 'center' }}>
                   <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={[{ textAlign: 'center', color: '#ffd77a', fontFamily: NUM_FONT, fontWeight: '900', fontSize: chh * 0.085 }, { textShadowColor: 'rgba(0,0,0,0.85)', textShadowRadius: 4 }]}>{s.name}</Text>
                   <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={{ fontSize: chh * 0.058, fontWeight: '800', color: '#ffe9b8', textShadowColor: 'rgba(0,0,0,0.85)', textShadowRadius: 4 }}>
                     Çipsiz · El 1–12 · Masa hakkın: <Text style={{ color: '#fff', fontWeight: '900' }}>{hak === null ? '–' : String(hak)}</Text>
