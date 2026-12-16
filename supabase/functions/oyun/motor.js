@@ -1635,12 +1635,23 @@ function forceTileIn(plan, tile) {
     if (x.t.wild && tile.wild) { swap(x); return; }
   }
 }
+// Rekorlu masada açabilecek durumdaki bot, rekora (151 / 161) en fazla 10 puan kaldıysa ve destede en az 8 taş varsa
+// açmayı bekleyip rekoru kovalar (başkası açsa bile). Eli bitirecekse beklemez.
+const REKOR_BOSLUK = 10, REKOR_DESTE = 8;
+function rekorBekle(P, v) {
+  if (!penOn('rekor')) return false;
+  const hedef = v < 151 ? 151 : v < 161 ? 161 : 0;
+  if (!hedef || hedef - v > REKOR_BOSLUK || G.deck.length < REKOR_DESTE) return false;
+  const cur = G.rec && G.rec.seri; if (cur && cur.val >= hedef) return false;   // o rekor zaten alınmış
+  return true;
+}
 function botTryOpen(P) {
   const side = P.sideTile && !P.sideUsed ? P.sideTile : null;
   const plan = bestSeries(P.hand, side || undefined);
   const laidB = plan.melds.reduce((a, m) => a + m.items.length, 0);
   const finishOpen = plan.melds.length > 0 && P.hand.length - laidB === 1;
   if (plan.melds.length && (plan.value >= seriesNeed(P.i) || finishOpen) && (!side || plan.usesMust) && !plan.melds.some(m => m.items.some(x => x.t.fromPair))) {
+    if (!finishOpen && !side && rekorBekle(P, plan.value)) return null;
     if (side) forceTileIn(plan, side);
     openSeries(P.i, plan.melds); return 'seri';
   }
