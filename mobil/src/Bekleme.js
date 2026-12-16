@@ -37,6 +37,8 @@ export default function Bekleme({ u, ins, win, masa, t: t0, ben, onStart, onLeav
   const [, tick] = useState(0);
   const [uid, setUid] = useState(ben || null);
   const dead = useRef(false);
+  const [basla, setBasla] = useState(null);   // masa doldu: { at: oyunun başlayacağı an (yerel saat) }
+  const baslaRef = useRef(null);
   const say = (m, bad) => { setMsg({ m, bad }); setTimeout(() => setMsg(x => (x && x.m === m ? null : x)), 2600); };
 
   useEffect(() => {
@@ -48,6 +50,14 @@ export default function Bekleme({ u, ins, win, masa, t: t0, ben, onStart, onLeav
       if (dead.current) return;
       if (!x || x.durum === 'bitti') { onLeave(x ? 'Masa kapandı.' : 'Masa kapandı.'); return; }
       if (x.durum === 'oynaniyor') {
+        // masa yeni dolduysa 7 sn geri sayım (masanın özellikleri ve oturanlar görünür), sonra oyun açılır
+        if (!baslaRef.current) {
+          const gecen = x.guncelleme ? Date.now() - Date.parse(x.guncelleme) : 99999;
+          const kalan = Math.min(7000, Math.max(0, 7000 - gecen));
+          baslaRef.current = { at: Date.now() + kalan }; setH(x); setPanel(null);
+          if (kalan > 300) { setBasla(baslaRef.current); return; }
+        }
+        if (Date.now() < baslaRef.current.at - 200) return;
         const v = await N.myView(masa);
         if (!dead.current && v) { dead.current = true; onStart({ masa: x.id, seat: v.koltuk, view: v.gorunum, surum: v.surum, head: x }); }
         return;
@@ -56,7 +66,7 @@ export default function Bekleme({ u, ins, win, masa, t: t0, ben, onStart, onLeav
       if (x.son_tarih && Date.now() > Date.parse(x.son_tarih) + 800) N.timeUp(masa);
     };
     bak();
-    const a = setInterval(bak, 1500), b = setInterval(() => tick(k => k + 1), 500), c = setInterval(() => N.buradayim(), 90000);
+    const a = setInterval(bak, 1000), b = setInterval(() => tick(k => k + 1), 500), c = setInterval(() => N.buradayim(), 90000);
     return () => { dead.current = true; clearInterval(a); clearInterval(b); clearInterval(c); };
   }, [masa]);
 
@@ -130,10 +140,10 @@ export default function Bekleme({ u, ins, win, masa, t: t0, ben, onStart, onLeav
       {koltuk(0, { position: 'absolute', bottom: 1.5 * u + ins.bottom, alignSelf: 'center' })}
 
       {/* masadan ayrıl / kahveyi kapat */}
-      <Pressable onPress={kalk} style={({ pressed }) => ({ position: 'absolute', left: pX - BT - 1.5 * u, top: H / 2 - BT / 2, width: BT, height: BT, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.93 : 1 }], zIndex: 20 })}>
+      {basla ? null : <Pressable onPress={kalk} style={({ pressed }) => ({ position: 'absolute', left: pX - BT - 1.5 * u, top: H / 2 - BT / 2, width: BT, height: BT, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.93 : 1 }], zIndex: 20 })}>
         <Image source={kapat ? DOKU.bekle.ayrilBos : DOKU.bekle.ayril} resizeMode="contain" style={{ position: 'absolute', width: BT, height: BT }} />
         {kapat ? <Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 2.9 * u, textAlign: 'center', lineHeight: 3.3 * u, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 3 }}>{'KAHVEYİ\nKAPAT'}</Text> : null}
-      </Pressable>
+      </Pressable>}
 
       {/* orta panel: masa bilgisi ve bekleme */}
       <View style={{ position: 'absolute', left: pX, width: pW, top: H / 2 - pH / 2, height: pH, paddingTop: pH * 0.15, paddingBottom: pH * 0.13, paddingHorizontal: pW * 0.06, alignItems: 'center', justifyContent: 'space-evenly' }}>
@@ -153,7 +163,7 @@ export default function Bekleme({ u, ins, win, masa, t: t0, ben, onStart, onLeav
             <Text key={n} allowFontScaling={false} style={{ fontSize: 2 * u, fontWeight: '800', color: '#fff', backgroundColor: on ? 'rgba(31,138,76,0.92)' : 'rgba(179,38,30,0.92)', borderRadius: 0.8 * u, paddingHorizontal: 1 * u, paddingVertical: 0.2 * u, overflow: 'hidden' }}>{(on ? '✓ ' : '✕ ') + n}</Text>
           ))}
         </View>
-        {ozel ? (
+        {basla ? null : ozel ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 * u }}>
             <View style={{ alignItems: 'center' }}>
               <Text allowFontScaling={false} style={{ color: '#e9c98a', fontSize: 1.9 * u, fontWeight: '800' }}>DAVET KODU</Text>
@@ -165,9 +175,14 @@ export default function Bekleme({ u, ins, win, masa, t: t0, ben, onStart, onLeav
             </View>
           </View>
         ) : <Text allowFontScaling={false} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: '#e9c98a', fontSize: 2.1 * u, fontWeight: '700', textAlign: 'center' }}>Masa ücreti, %7 oranında kazanan oyuncudan alınır. Bahis oyun başlayınca ortaya konur.</Text>}
-        <Text allowFontScaling={false} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: '#fff', fontWeight: '900', fontSize: 2.7 * u, textAlign: 'center', textShadowColor: '#000', textShadowRadius: 3 }}>
+        {basla ? (
+          <View style={{ alignItems: 'center' }}>
+            <Text allowFontScaling={false} style={{ color: '#7ef0a0', fontWeight: '900', fontSize: 3 * u, textShadowColor: '#000', textShadowRadius: 3 }}>Masa doldu! Oyun başlıyor</Text>
+            <Text allowFontScaling={false} style={{ color: GOLD, fontFamily: NUM_FONT, fontWeight: '900', fontSize: 9 * u, lineHeight: 10 * u, textShadowColor: '#000', textShadowRadius: 4 }}>{Math.max(1, Math.ceil((basla.at - Date.now()) / 1000))}</Text>
+          </View>
+        ) : <Text allowFontScaling={false} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: '#fff', fontWeight: '900', fontSize: 2.7 * u, textAlign: 'center', textShadowColor: '#000', textShadowRadius: 3 }}>
           {left !== null ? 'Diğer oyuncular bekleniyor… ' + left + ' sn içinde kimse gelmezse boş yerlere bot oturur.' : 'Diğer oyuncuların katılması bekleniyor…'}
-        </Text>
+        </Text>}
       </View>
 
       {/* davet paneli */}

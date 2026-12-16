@@ -146,7 +146,7 @@ export const timeUp = masa => call('sure', { masa }, 1);
 export const ready = masa => call('hazir', { masa }, 1);
 export const me = async () => { const r = await read('oyuncular?select=*'); return r && r[0]; };
 export const tablesIn = salon => read('masalar?select=id,salon,bahis,ayar,durum,isim,koltuk&durum=eq.bekliyor&ozel=eq.false&salon=eq.' + salon + '&order=bahis.asc&limit=40');
-export const tableHead = id => read('masalar?select=id,durum,surum,son_tarih,olay_no,isim,koltuk,bahis,ayar,salon,sonuc,ozel,kod,kurucu&id=eq.' + id).then(r => r && r[0]);
+export const tableHead = id => read('masalar?select=id,durum,surum,son_tarih,olay_no,isim,koltuk,bahis,ayar,salon,sonuc,ozel,kod,kurucu,guncelleme&id=eq.' + id).then(r => r && r[0]);
 export const tableEvents = id => read('masalar?select=olaylar,olay_no&id=eq.' + id).then(r => r && r[0]);
 export const myView = id => read('masa_gorunum?select=koltuk,gorunum,surum&masa=eq.' + id).then(r => r && r[0]);
 

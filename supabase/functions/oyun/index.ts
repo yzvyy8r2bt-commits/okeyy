@@ -67,7 +67,7 @@ async function masaOku(id: number) {
 // durumu kaydet: önce gizli durum (sürüm kilidi; tek yazış), cevap hemen döner.
 // 4 görünüm + masa başlığı arka planda tek çağrıyla yazılır (eski sürüm yenisinin üstüne yazamaz).
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
-async function kaydet(m: any, eskiSurum: number, state: any, G: any, ev: Olay[], extra: Record<string, unknown> = {}) {
+async function kaydet(m: any, eskiSurum: number, state: any, G: any, ev: Olay[], extra: Record<string, unknown> = {}, ekMs = 0) {
   const surum = eskiSurum + 1;
   const prevKey = state._prevKey; delete state._prevKey;
   let olaylar = (state._ev || []).slice(), no = state._evno || 0;
@@ -75,7 +75,8 @@ async function kaydet(m: any, eskiSurum: number, state: any, G: any, ev: Olay[],
   olaylar = olaylar.slice(-40);
   // süre sadece sıra değişince (ya da el açma/işleme ile turda bir kez) baştan başlar; taş çekmek süreyi sıfırlamaz
   const key = (x: any) => x ? [x.handNo, x.turnNo, x.clk || 0, x.phase === 'over' ? 1 : 0, x.finished ? 1 : 0].join(':') : '';
-  const dl = prevKey && state._dl && prevKey === key(G) ? state._dl : sonTarih(G);
+  let dl = prevKey && state._dl && prevKey === key(G) ? state._dl : sonTarih(G);
+  if (ekMs && dl) dl = new Date(Date.parse(dl) + ekMs).toISOString();
   const { data: up, error } = await db.from('masa_gizli').update({ durum: { ...state, _v: surum, _ev: olaylar, _evno: no, _dl: dl } }).eq('masa', m.id).eq('durum->>_v', String(eskiSurum)).select('masa');
   if (error || !up || !up.length) return false;   // başka bir istek önce davrandı
   const views = [0, 1, 2, 3].filter(k => m.koltuk[k] && !(G.players[k] && G.players[k].bot)).map(k => ({ koltuk: k, oyuncu: m.koltuk[k], gorunum: M.viewFor(G, k) }));
@@ -131,6 +132,7 @@ async function botlaDoldur(m: any) {
   return await baslat(up[0]);
 }
 
+const BASLA_MS = 7000;
 async function baslat(m: any) {
   const paid: string[] = [];
   try {
@@ -151,7 +153,8 @@ async function baslat(m: any) {
   const out = run(null, () => M.newGame(cfg));
   const v0 = m.surum || 0;
   await db.from('masa_gizli').upsert({ masa: m.id, durum: { ...out.state, _v: v0, _ev: [], _evno: m.olay_no || 0 } });
-  await kaydet(m, v0, { ...out.state, _ev: [], _evno: m.olay_no || 0 }, out.G, out.ev, { durum: 'oynaniyor' });
+  // masa dolunca 7 sn geri sayım (masanın özellikleri gösterilir): ilk hamlenin süresi 7 sn sonra başlar
+  await kaydet(m, v0, { ...out.state, _ev: [], _evno: m.olay_no || 0 }, out.G, out.ev, { durum: 'oynaniyor' }, BASLA_MS);
   return true;
 }
 
