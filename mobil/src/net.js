@@ -134,7 +134,7 @@ export const mesajlarAl = kim => rpc('mesajlar_al', { kim_: kim });
 export const bildir = (kim, sebep, aciklama) => rpc('oyuncu_bildir', { kim_: kim, sebep_: sebep, aciklama_: aciklama || null });
 export const bildirAd = (ad, sebep, aciklama) => rpc('oyuncu_bildir_ad', { ad_: ad, sebep_: sebep, aciklama_: aciklama || null });
 export const engelle = kim => rpc('oyuncu_engelle', { kim_: kim });
-export const davetGonder = (kime, masa) => rpc('davet_gonder', { kime_: kime, masa_: masa });
+export const davetGonder = (kime, masa, koltuk) => rpc('davet_gonder', Number.isInteger(koltuk) ? { kime_: kime, masa_: masa, koltuk_: koltuk } : { kime_: kime, masa_: masa });
 export const davetler = () => rpc('davetlerim', {});
 export const davetKapat = id => rpc('davet_kapat', { id_: id });
 export const buradayim = () => rpc('buradayim', {});

@@ -120,9 +120,18 @@ async function botSuresi(koltuk: (string | null)[]) {
   const { data } = await db.from('oyuncular').select('id').in('id', ids).eq('online_test', true).limit(1);
   return data && data.length ? new Date(Date.now() + BOT_BEKLE).toISOString() : null;
 }
+// açık davetlerle ayrılmış koltuklar (son 3 dakika)
+async function ayrilmis(masaId: number): Promise<{ kime: string, koltuk: number }[]> {
+  const { data } = await db.from('davetler').select('kime,koltuk').eq('masa', masaId).eq('kapali', false)
+    .not('koltuk', 'is', null).gt('zaman', new Date(Date.now() - 180000).toISOString());
+  return (data || []) as any;
+}
 async function botlaDoldur(m: any) {
   if (m.durum !== 'bekliyor' || !m.son_tarih || Date.now() < Date.parse(m.son_tarih) - 500) return false;
   if (!m.koltuk.some(Boolean)) return false;
+  // davet edilen arkadaş yoldaysa onun yerine bot oturmasın: süre 20 sn uzar
+  const ayr = (await ayrilmis(m.id)).filter(x => !m.koltuk[x.koltuk] && !m.isim[x.koltuk]);
+  if (ayr.length) { await db.from('masalar').update({ son_tarih: new Date(Date.now() + 20000).toISOString() }).eq('id', m.id).eq('surum', m.surum); return false; }
   const koltuk = m.koltuk.slice(), isim = m.isim.slice();
   const adlar = BOT_ADLARI.filter(a => !isim.includes(a)).sort(() => Math.random() - 0.5);
   for (let k = 0; k < 4; k++) if (!koltuk[k] && !isim[k]) isim[k] = adlar.pop() || ('Oyuncu ' + (k + 1));
@@ -238,8 +247,13 @@ async function otur(uid: string, masaId: number, istek?: number, kod?: string) {
   if (var_ && var_.length) return no('Zaten bir masadasın.');
   // boş koltuk: ne oyuncu ne bot oturuyor (hazır masalarda botların sadece adı yazılıdır)
   const bos = (k: number) => !m.koltuk[k] && !m.isim[k];
-  let k = Number.isInteger(istek) && bos(istek as number) ? istek as number : [0, 1, 2, 3].find(bos) ?? -1;
-  if (k < 0) return no('Masa dolu.');
+  // davetle gelen davet edenin seçtiği koltuğa oturur; başkasına ayrılmış koltuklara (açık davet) diğerleri oturamaz
+  const ayr = await ayrilmis(m.id);
+  const benim = ayr.find(x => x.kime === uid && bos(x.koltuk));
+  const yasak = new Set(ayr.filter(x => x.kime !== uid).map(x => x.koltuk));
+  const uygun = (j: number) => bos(j) && !yasak.has(j);
+  let k = benim ? benim.koltuk : Number.isInteger(istek) && uygun(istek as number) ? istek as number : [0, 1, 2, 3].find(uygun) ?? -1;
+  if (k < 0) return no([0, 1, 2, 3].some(bos) ? 'Boş yer davet edilen oyuncuya ayrıldı.' : 'Masa dolu.');
   const koltuk = m.koltuk.slice(), isim = m.isim.slice(); koltuk[k] = uid; isim[k] = p.ad;
   const { data: up } = await db.from('masalar').update({ koltuk, isim, surum: m.surum + 1, son_tarih: m.ozel ? null : await botSuresi(koltuk) }).eq('id', m.id).eq('surum', m.surum).select('*');
   if (!up || !up.length) return no('Koltuk az önce doldu, tekrar dene.');
@@ -313,9 +327,10 @@ Deno.serve(async (req) => {
         if (m.durum !== 'bekliyor') return no('Oyun başlamış.');
         const isim = m.isim.slice(), kac = Math.max(1, Math.min(3, +b.kac || 3));
         const adlar = BOT_ADLARI.filter(a => !isim.includes(a)).sort(() => Math.random() - 0.5);
+        const yasak = new Set((await ayrilmis(m.id)).map(x => x.koltuk));   // davet edilen arkadaşın yerine bot oturmaz
         let eklenen = 0;
-        for (let k = 0; k < 4 && eklenen < kac; k++) if (!m.koltuk[k] && !isim[k]) { isim[k] = adlar.pop() || ('Oyuncu ' + (k + 1)); eklenen++; }
-        if (!eklenen) return no('Boş koltuk yok.');
+        for (let k = 0; k < 4 && eklenen < kac; k++) if (!m.koltuk[k] && !isim[k] && !yasak.has(k)) { isim[k] = adlar.pop() || ('Oyuncu ' + (k + 1)); eklenen++; }
+        if (!eklenen) return no(yasak.size ? 'Boş yerler davet ettiğin arkadaşlara ayrıldı.' : 'Boş koltuk yok.');
         const { data: up } = await db.from('masalar').update({ isim, surum: m.surum + 1 }).eq('id', m.id).eq('surum', m.surum).select('*');
         if (!up || !up.length) return no('Masa az önce değişti, tekrar dene.');
         if (m.koltuk.every((x: string | null, j: number) => x || isim[j])) await baslat(up[0]);

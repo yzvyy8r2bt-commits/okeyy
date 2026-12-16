@@ -30,6 +30,7 @@ const once = (t) => {
 export default function Bekleme({ u, ins, win, masa, t: t0, ben, onStart, onLeave }) {
   const [h, setH] = useState(null);
   const [panel, setPanel] = useState(null);       // 'ark' | 'lobi' | null
+  const [hedefK, setHedefK] = useState(null);     // davet edilen kişinin oturacağı koltuk (dokunulan DAVET ET)
   const [list, setList] = useState(null);
   const [gonderildi, setGonderildi] = useState({});
   const [msg, setMsg] = useState(null);
@@ -84,7 +85,7 @@ export default function Bekleme({ u, ins, win, masa, t: t0, ben, onStart, onLeav
     onLeave(r && r.kapandi ? 'Kahvehaneni kapattın.' : 'Masadan kalktın, çipin gitmedi.');
   };
   const davetEt = async (kisi) => {
-    const r = await N.davetGonder(kisi.oyuncu, masa);
+    const r = await N.davetGonder(kisi.oyuncu, masa, hedefK);
     if (r && r.ok) setGonderildi(g => ({ ...g, [kisi.oyuncu]: true }));
     say((r && r.msg) || 'Bağlantı sorunu.', !(r && r.ok));
   };
@@ -105,7 +106,7 @@ export default function Bekleme({ u, ins, win, masa, t: t0, ben, onStart, onLeav
       </View>
     );
     return (
-      <Pressable onPress={() => setPanel(p => p || 'ark')} style={({ pressed }) => [{ width: SW, height: SH, transform: [{ scale: pressed ? 0.93 : 1 }] }, style]}>
+      <Pressable onPress={() => { setHedefK(koltukAt(rel)); setPanel(p => p || 'ark'); }} style={({ pressed }) => [{ width: SW, height: SH, transform: [{ scale: pressed ? 0.93 : 1 }] }, style]}>
         <Image source={DOKU.bekle.davet} resizeMode="contain" style={{ width: SW, height: SH }} />
       </Pressable>
     );
@@ -172,6 +173,9 @@ export default function Bekleme({ u, ins, win, masa, t: t0, ben, onStart, onLeav
       {/* davet paneli */}
       {panel ? (
         <View style={{ position: 'absolute', top: 0, bottom: 0, right: 0, width: Math.min(W * 0.58, 120 * u), backgroundColor: 'rgba(16,8,3,0.97)', borderLeftWidth: 0.5 * u, borderColor: GOLD, paddingTop: 1.4 * u + ins.top, paddingRight: ins.right + 1.6 * u, paddingLeft: 1.6 * u, zIndex: 50, elevation: 50 }}>
+          {hedefK !== null ? <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: GOLD, fontWeight: '900', fontSize: 2.4 * u, textAlign: 'center', marginBottom: 0.8 * u }}>
+            {'Davet ettiğin kişi ' + (['senin yerine', 'sağına', 'karşına', 'soluna'][(hedefK - Math.max(0, benK) + 4) % 4]) + ' oturacak'}
+          </Text> : null}
           <View style={{ flexDirection: 'row', gap: 1 * u, alignItems: 'center', marginBottom: 1 * u }}>
             {[['ark', 'Arkadaşlarım'], ['lobi', 'Lobidekiler']].map(([k, ad]) => (
               <Pressable key={k} onPress={() => setPanel(k)} style={{ flex: 1, alignItems: 'center', paddingVertical: 1.1 * u, borderRadius: 1.2 * u, backgroundColor: panel === k ? GOLD : 'rgba(255,255,255,0.08)', borderWidth: 0.25 * u, borderColor: GOLD }}>
