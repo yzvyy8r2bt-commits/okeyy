@@ -1,7 +1,8 @@
 // Lobi ekranı: salonlar, masalar, masa açma, bekleme, günlük hediye, profil (web sürümünün düzeni)
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { View, Text, Pressable, StyleSheet, ScrollView, Modal, TextInput, Image, useWindowDimensions, Animated, Easing, Keyboard, Platform, Share } from 'react-native';
+import { View, Pressable, StyleSheet, ScrollView, Modal, TextInput, Image, useWindowDimensions, Animated, Easing, Keyboard, Platform, Share } from 'react-native';
+import { Text } from './Yazi';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { C, Btn, Toggle, Coin, NUM_FONT, Sheet, tone, Skin, SlotBox, ArrowBtn, slotOf, Frame9, KapatX } from './ui';
 import * as L from './lobby';

@@ -1,7 +1,8 @@
 // Giriş ekranı: logo + Apple / Facebook / Email / Misafir düğmeleri.
 // Şimdilik yalnız "Misafir Girişi" çalışır; diğerleri online sürümde açılacak.
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, Animated, Easing } from 'react-native';
+import { View, Pressable, StyleSheet, Animated, Easing } from 'react-native';
+import { Text } from './Yazi';
 import { NUM_FONT } from './ui';
 import { tick, bump } from './feel';
 import { FEATURES } from './config';

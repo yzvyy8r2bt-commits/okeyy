@@ -2,7 +2,8 @@
 // Boş koltuklarda "DAVET ET", ortada masa bilgisi ve bekleme durumu, solda "MASADAN AYRIL".
 // "Davet Et"e basınca sağdan panel açılır: Arkadaşlarım / Lobidekiler.
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, Pressable, ScrollView, Image, Share, Alert } from 'react-native';
+import { View, Pressable, ScrollView, Image, Share, Alert } from 'react-native';
+import { Text } from './Yazi';
 import { C, Btn, Coin, NUM_FONT, Frame9, KapatX, tone } from './ui';
 import * as L from './lobby';
 import * as N from './net';

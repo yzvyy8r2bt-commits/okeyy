@@ -1,7 +1,8 @@
 // Ceza eğitimleri (lobideki düğmeyle açılır): kahvehane amcası 7 kuralı çok kısa, tek dokunuşluk hamlelerle anlatır.
 // Puan ve ceza tutarları oyunun kendi kural işlevlerinden gelir (engine.js / game.js).
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, Image, Pressable, Animated, Modal, useWindowDimensions } from 'react-native';
+import { View, Image, Pressable, Animated, Modal, useWindowDimensions } from 'react-native';
+import { Text } from './Yazi';
 import { Btn, NUM_FONT } from './ui';
 import TileFace, { TileBack } from './Tile';
 import { DOKU, AMCA } from './media';

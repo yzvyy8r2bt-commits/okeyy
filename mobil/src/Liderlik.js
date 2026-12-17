@@ -1,6 +1,7 @@
 // Liderlik tablosu (çevrimiçi): çipe ya da seviyeye göre ilk 5 + benim sıram; oyuncuya dokununca profili
 import React, { useEffect, useState } from 'react';
-import { View, Text, Pressable, ScrollView, Image, ActivityIndicator } from 'react-native';
+import { View, Pressable, ScrollView, Image, ActivityIndicator } from 'react-native';
+import { Text } from './Yazi';
 import { C, Coin, NUM_FONT, Sheet, Frame9, Skin, KapatX } from './ui';
 import * as L from './lobby';
 import * as N from './net';

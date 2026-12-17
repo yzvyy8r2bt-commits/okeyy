@@ -1,7 +1,8 @@
 // Çevrimiçi lobi (deneme): gerçek oyuncuların masaları sunucudan gelir.
 // Masa aç, boş koltuğa otur, 4 kişi olunca oyun başlar. Çipler sunucuda tutulur.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { View, Text, Pressable, ScrollView, StyleSheet, Image, useWindowDimensions } from 'react-native';
+import { View, Pressable, ScrollView, StyleSheet, Image, useWindowDimensions } from 'react-native';
+import { Text } from './Yazi';
 import { C, Btn, Toggle, Coin, NUM_FONT, Sheet, cyc, tone, KapatX } from './ui';
 import * as L from './lobby';
 import * as N from './net';

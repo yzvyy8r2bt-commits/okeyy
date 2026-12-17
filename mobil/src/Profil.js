@@ -1,6 +1,7 @@
 // Ortak profil parçaları: yuvarlak resim (Av), ahşap-altın düğme (ArkBtn), profil kartı (ArkKart)
 import React from 'react';
-import { View, Text, Pressable, Image } from 'react-native';
+import { View, Pressable, Image } from 'react-native';
+import { Text } from './Yazi';
 import { C, NUM_FONT, Skin } from './ui';
 import { DOKU } from './media';
 const GOLD = '#ffe39a';

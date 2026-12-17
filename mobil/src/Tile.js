@@ -1,6 +1,7 @@
 // Taş görünümü — web sürümündeki .tile ile aynı ölçü ve renkler
 import React from 'react';
-import { View, Text, StyleSheet, Platform } from 'react-native';
+import { View, StyleSheet, Platform } from 'react-native';
+import { Text } from './Yazi';
 
 export const TILE_COLORS = ['#d2232b', '#15151c', '#1b5ed8', '#e28900'];
 export const NUM_FONT = Platform.select({ ios: 'AvenirNextCondensed-Heavy', android: 'sans-serif-condensed', default: undefined });

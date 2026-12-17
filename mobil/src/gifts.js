@@ -1,6 +1,7 @@
 // Hediyeler: web sürümündeki kurallar (tek hediye; kalıcı > günlük > oyunluk; daha pahalısı gönderilebilir)
 import React from 'react';
-import { Image, Text } from 'react-native';
+import { Image } from 'react-native';
+import { Text } from './Yazi';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { GIFT_CATS } from './giftData';
 // Web'deki SVG hediye çizimleri birebir resme çevrildi (assets/gifts), uygulamanın içine gömülü

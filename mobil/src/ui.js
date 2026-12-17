@@ -1,6 +1,7 @@
 // Ortak arayüz parçaları (masa ve lobi)
 import React, { useEffect, useRef } from 'react';
-import { View, Text, Pressable, StyleSheet, Animated, Image, PixelRatio } from 'react-native';
+import { View, Pressable, StyleSheet, Animated, Image, PixelRatio } from 'react-native';
+import { Text } from './Yazi';
 import { NUM_FONT } from './Tile';
 import { DOKU } from './media';
 export { NUM_FONT };
