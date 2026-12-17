@@ -11,6 +11,7 @@ const SN = require('./senaryo');
 import * as ST from './store';
 import Liderlik from './Liderlik';
 import { Av, ArkBtn, ArkKart } from './Profil';
+import { botLv } from './gifts';   // oyun içindeki seviyeyle aynı
 import * as N from './net';
 import { fotoSec } from './foto';
 
@@ -669,7 +670,6 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   if (car.current.lk !== lk) { car.current.lk = lk; pos.setValue(pgi); }   // filtre/yenile: atlıkarınca yerine otursun
   car.current.go = k => { car.current.base = k; slide(k); setPg(k); };
   pgStep.current = d => car.current.go(Math.max(0, Math.min(list.length - 1, pgi + d)));
-  const botLv = n => { let h = 7; for (const ch of String(n)) h = (h * 31 + ch.charCodeAt(0)) % 9973; return 3 + h % 38; };
   const rim = (r, child, st) => (   // ahşap çerçeve + çuha + dikiş çizgisi (kahvehane masası)
     <View style={[{ backgroundColor: '#6b3a17', borderRadius: r, padding: 2 * u, overflow: 'hidden', borderWidth: 0.4 * u, borderColor: '#2a1206' }, st]}>
       <Image pointerEvents="none" source={DOKU.ahsap} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} />
@@ -1383,10 +1383,10 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
           const ne = t => { if (!t) return '—'; const dk = Math.floor((Date.now() - new Date(t).getTime()) / 60000); return dk < 3 ? 'Çevrimiçi' : dk < 60 ? dk + ' dk önce' : dk < 1440 ? Math.floor(dk / 60) + ' saat önce' : Math.floor(dk / 1440) + ' gün önce'; };
           return (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2.4 * u }}>
-              <ArkKart u={u} a={a} lv={lv} istat={gizli ? [['Çip', '—'], ['Oyun', '—'], ['Galibiyet', '—'], ['Kazanma', '—']] : [['Çip', L.chipFmt(a.cip || 0)], ['Oyun', L.chipFmt(oy)], ['Galibiyet', L.chipFmt(gal)], ['Kazanma', '%' + (oy ? Math.round(100 * gal / oy) : 0)]]} />
+              <ArkKart u={u} a={a} lv={lv} istat={a.yukleniyor ? [['Çip', '—'], ['Oyun', '—'], ['Galibiyet', '—'], ['Kazanma', '—']] : a.sadece ? (bs => [['Oyun', L.chipFmt(bs.games)], ['Kazanma', '%' + bs.winPct], ['El bitirme', L.chipFmt(bs.finish)], ['Okey atma', L.chipFmt(bs.okey)]])(L.botStats(a.ad)) : [['Çip', L.chipFmt(a.cip || 0)], ['Oyun', L.chipFmt(oy)], ['Galibiyet', L.chipFmt(gal)], ['Kazanma', '%' + (oy ? Math.round(100 * gal / oy) : 0)]]} />
               <View style={{ gap: 1.2 * u, alignItems: 'center', width: 28 * u }}>
                 {a.yukleniyor ? <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.4 * u }}>Yükleniyor…</Text>
-                  : gizli ? <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.2 * u, textAlign: 'center' }}>Bu oyuncunun istatistikleri gösterilmiyor.</Text>
+                  : gizli ? <Text allowFontScaling={false} style={{ color: '#e8cfa0', fontWeight: '800', fontSize: 2.4 * u, textAlign: 'center' }}>En yüksek açış: {L.botStats(a.ad).best}</Text>
                   : <>
                     <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: a.cevrimici ? '#7ef0a0' : '#e8cfa0', fontWeight: '800', fontSize: 2.4 * u }}>{a.cevrimici ? '● Çevrimiçi' : 'Son görülme: ' + ne(a.son)}</Text>
                     {a.uye ? <Text allowFontScaling={false} style={{ color: '#c9b089', fontSize: 2.2 * u, fontWeight: '700' }}>Üyelik: {new Date(a.uye).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })}</Text> : null}
