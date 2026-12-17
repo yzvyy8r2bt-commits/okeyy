@@ -237,6 +237,19 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
     const r = !L.MODE.offline ? await N.profil(ad).catch(() => null) : null;
     setMasaProf(r && r.ad ? r : { ad, sadece: true });
   };
+  // arkadaş ara: önce profili göster, eklemek isterse oradan ekler
+  const arkAra = async () => {
+    const ad = arkAd.trim(); if (!ad) return;
+    const var_ = (arkList || []).find(x => String(x.ad).toLocaleLowerCase('tr') === ad.toLocaleLowerCase('tr'));
+    if (var_) { setArkProf(var_); return; }
+    const r = await N.profil(ad).catch(() => null);
+    if (!r || !r.ad) { say('"' + ad + '" adında bir oyuncu bulunamadı.', true); return; }
+    setArkProf({ ...r, durum: 'yok' });
+  };
+  const arkEkle = async (ad) => {
+    if (!ad) return; const r = await N.arkadasEkle(ad); say((r && r.msg) || 'Bağlantı sorunu.', !(r && r.ok));
+    if (r && r.ok) { setArkAd(''); setArkProf(null); arkYukle(); }
+  };
   const [arkMesaj, setArkMesaj] = useState(null);   // mesajlaşılan arkadaş
   const [bildirKim, setBildirKim] = useState(null); // bildirilecek oyuncu
   const [bildirEngel, setBildirEngel] = useState(true);
@@ -1309,7 +1322,8 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
             <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 2 * u }}>
               <ArkKart u={u} a={a} lv={lv} istat={[['Çip', L.chipShort ? L.chipShort(a.cip || 0) : L.chipFmt(a.cip || 0)], ['Oyun', L.chipFmt(oy)], ['Galibiyet', L.chipFmt(gal)], ['Kazanma', '%' + (oy ? Math.round(100 * gal / oy) : 0)]]} />
               <View style={{ flex: 1, gap: 1.2 * u, alignItems: 'stretch' }}>
-                <Text allowFontScaling={false} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: a.cevrimici ? '#7ef0a0' : '#e8cfa0', fontWeight: '900', fontSize: 2.6 * u, textAlign: 'center' }}>{a.durum !== 'kabul' ? (a.gelen ? 'Sana arkadaşlık isteği gönderdi' : 'Arkadaşlık isteği gönderildi') : a.cevrimici ? '● Çevrimiçi' : 'Son görülme: ' + ne(a.son)}</Text>
+                <Text allowFontScaling={false} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: a.cevrimici ? '#7ef0a0' : '#e8cfa0', fontWeight: '900', fontSize: 2.6 * u, textAlign: 'center' }}>{a.durum === 'yok' ? (a.cevrimici ? '● Çevrimiçi' : 'Son görülme: ' + ne(a.son)) : a.durum !== 'kabul' ? (a.gelen ? 'Sana arkadaşlık isteği gönderdi' : 'Arkadaşlık isteği gönderildi') : a.cevrimici ? '● Çevrimiçi' : 'Son görülme: ' + ne(a.son)}</Text>
+                {a.durum === 'yok' ? <ArkBtn u={u} tur={1} label="+ Arkadaş Ekle" onPress={() => arkEkle(a.ad)} /> : null}
                 {uye ? <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: '#c9b089', fontSize: 2.2 * u, fontWeight: '700', textAlign: 'center' }}>Üyelik: {uye.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })}</Text> : null}
                 {a.durum === 'kabul' && typeof ark === 'number' ? <ArkBtn u={u} tur={1} label="Davet Et" onPress={async () => { const r = await N.davetGonder(a.oyuncu, ark); say((r && r.msg) || 'Bağlantı sorunu.', !(r && r.ok)); }} /> : null}
                 {a.durum === 'kabul' ? <View style={{ flexDirection: 'row', gap: 1 * u }}>
@@ -1317,7 +1331,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
                   <View style={{ flex: 1 }}><ArkBtn u={u} tur={1} label="🎁 Hediye Çip Al" onPress={() => hediyeAl(a)} /></View>
                 </View> : null}
                 {a.durum !== 'kabul' && a.gelen ? <ArkBtn u={u} tur={1} label="Kabul Et" onPress={async () => { await N.arkadasCevap(a.id, true); setArkProf(null); arkYukle(); }} /> : null}
-                <ArkBtn u={u} tur={3} label={a.durum === 'kabul' ? 'Arkadaşlıktan Çıkar' : a.gelen ? 'Reddet' : 'İsteği Sil'} onPress={async () => { if (a.durum !== 'kabul' && a.gelen) await N.arkadasCevap(a.id, false); else await N.arkadasSil(a.id); setArkProf(null); arkYukle(); }} />
+                {a.durum === 'yok' ? null : <ArkBtn u={u} tur={3} label={a.durum === 'kabul' ? 'Arkadaşlıktan Çıkar' : a.gelen ? 'Reddet' : 'İsteği Sil'} onPress={async () => { if (a.durum !== 'kabul' && a.gelen) await N.arkadasCevap(a.id, false); else await N.arkadasSil(a.id); setArkProf(null); arkYukle(); }} />}
                 <View style={{ flexDirection: 'row', gap: 1 * u }}>
                   <View style={{ flex: 1 }}><ArkBtn u={u} tur={2} label="‹ Geri" onPress={() => setArkProf(null)} /></View>
                   <View style={{ flex: 1 }}><ArkBtn u={u} tur={3} label="⚠ Bildir" onPress={() => { setBildirEngel(false); setBildirKim(a); }} /></View>
@@ -1330,11 +1344,12 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
             <View style={{ flex: 1, height: 6.4 * u, justifyContent: 'center', paddingLeft: 6.6 * u, paddingRight: 2 * u }}>
               <Skin src={DOKU.ark.ara} cr={1.0} />
               {!arkAd ? <Text pointerEvents="none" allowFontScaling={false} numberOfLines={1} style={{ position: 'absolute', left: 6.6 * u, right: 2 * u, color: '#a88f6c', fontSize: 2.6 * u, fontWeight: '800' }}>Kullanıcı adıyla arkadaş ekle</Text> : null}
-              <TextInput value={arkAd} onChangeText={setArkAd} maxLength={14} autoCapitalize="none" autoCorrect={false} returnKeyType="send"
-                onSubmitEditing={async () => { if (!arkAd.trim()) return; const r = await N.arkadasEkle(arkAd.trim()); say((r && r.msg) || 'Bağlantı sorunu.', !(r && r.ok)); if (r && r.ok) { setArkAd(''); arkYukle(); } }}
+              <TextInput value={arkAd} onChangeText={setArkAd} maxLength={14} autoCapitalize="none" autoCorrect={false} returnKeyType="search"
+                onSubmitEditing={arkAra}
                 style={{ width: '100%', height: 5 * u, fontSize: 2.7 * u, fontWeight: '800', color: '#fff3dc', paddingVertical: 0 }} />
             </View>
-            <ArkBtn u={u} tur={1} label="Ekle" w={14 * u} onPress={async () => { if (!arkAd.trim()) return; const r = await N.arkadasEkle(arkAd.trim()); say((r && r.msg) || 'Bağlantı sorunu.', !(r && r.ok)); if (r && r.ok) { setArkAd(''); arkYukle(); } }} />
+            <ArkBtn u={u} tur={2} label="Ara" w={12 * u} onPress={arkAra} />
+            <ArkBtn u={u} tur={1} label="Ekle" w={12 * u} onPress={() => arkEkle(arkAd.trim())} />
           </View>
           <ScrollView style={{ flex: 1, marginTop: 1 * u }} contentContainerStyle={{ gap: 0.8 * u, paddingBottom: 0.6 * u }}>
             {arkList === null ? <Sub u={u}>Yükleniyor…</Sub> : !arkList.length ? <Sub u={u} style={{ fontSize: 2.6 * u, marginTop: 4 * u }}>Henüz arkadaşın yok. Arkadaşının kullanıcı adını yazıp ekle.</Sub> : arkList.map(a => (
