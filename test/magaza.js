@@ -70,18 +70,16 @@ const STEP = (seed) => {
     await ev(new Function(R + `GM.hDraw('deck'); GM.H.render();`)); await page.waitForTimeout(1200); await shot('ders1_cekti');
     // büyük duyurular: her mod tek tek
     const DUYURULAR = [
-      ['ceza_sen', "'CEZA YEDİN', 'İşleği atma cezası · +40', 'bad', { i: 0 }"],
-      ['ceza_rakip', "g.players[2].name + ' CEZA YEDİ', 'Her taş ceza (9×10) · +90', 'bad', { i: 2 }"],
-      ['yanlisa', "'YANLIŞA TAŞ ATILDI', g.players[1].name + ' · +101 ceza', 'bad', { i: 1 }"],
-      ['okey_atildi', "'OKEY ATILDI', g.players[3].name + ' · +101 ceza', 'bad', { i: 3 }"],
-      ['yanlis_acma', "'YANLIŞ EL AÇMA', '+101 ceza', 'bad', { i: 0 }"],
-      ['rekor_sen', "'REKOR SENİN!', '161 puan · −202', 'rekor', { i: 0 }"],
-      ['rekor_rakip', "g.players[1].name + ' REKOR KIRDI!', '8 çift · −202', 'rekor', { i: 1 }"],
-      ['odul', "'ÖDÜL ALDIN', 'Gösterge ödülü · −70', 'gold', { i: 0 }"],
-      ['kafa', "'KAFA!', g.players[2].name + ' · puanlar ×2', 'gold', { i: 2 }"],
-      ['okey_kafa', "'OKEY KAFA!', g.players[0].name + ' · puanlar ×4', 'gold', { i: 0 }"],
-      ['okey_bitti', "'OKEY ATARAK BİTTİ!', g.players[3].name + ' · puanlar ×2', 'gold', { i: 3 }"],
-      ['cift_bitti', "'ÇİFTLE BİTTİ!', g.players[1].name + ' · rakiplerin puanı ×2', 'gold', { i: 1 }"],
+      ['ceza', "g.players[2].name + ' CEZA YEDİ', 'Her taş ceza (9×10) · +90', 'bad', { i: 2 }"],
+      ['islek', "g.players[1].name + ' İŞLEK TAŞ ATTI', '+101 ceza', 'bad', { i: 1 }"],
+      ['islek_okey', "g.players[3].name + ' İŞLEK TAŞ ATTI', 'Okey · +101 ceza', 'bad', { i: 3 }"],
+      ['yanlis_acma', "g.players[0].name + ' ELİNİ YANLIŞ AÇTI', '+101 ceza', 'bad', { i: 0 }"],
+      ['rekor', "g.players[1].name + ' REKOR KIRDI!', '161 puan · −202', 'rekor', { i: 1 }"],
+      ['odul', "g.players[0].name + ' ÖDÜL ALDI', 'Gösterge ödülü · −70', 'gold', { i: 0 }"],
+      ['elden', "g.players[2].name + ' ELDEN BİTTİ!', 'Puanlar ×2', 'gold', { i: 2 }"],
+      ['okey_elden', "g.players[0].name + ' OKEYLE ELDEN BİTTİ!', 'Puanlar ×4', 'gold', { i: 0 }"],
+      ['okey_bitti', "g.players[3].name + ' OKEY ATARAK BİTTİ!', 'Puanlar ×2', 'gold', { i: 3 }"],
+      ['cift_bitti', "g.players[1].name + ' ÇİFTLE BİTTİ!', 'Rakiplerin puanı ×2', 'gold', { i: 1 }"],
     ];
     for (const [ad, arg] of DUYURULAR) {
       await ev(new Function(R + `const e = g.cfg.egitim; g.cfg.egitim = false; GM.H.banner(${arg}); g.cfg.egitim = e;`));
