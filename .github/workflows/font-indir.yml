@@ -1,0 +1,16 @@
+name: font-indir
+on: workflow_dispatch
+jobs:
+  indir:
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - run: |
+          mkdir f && cd f
+          B=https://raw.githubusercontent.com/google/fonts/main
+          for p in ofl/lilitaone/LilitaOne-Regular.ttf ofl/titanone/TitanOne-Regular.ttf ofl/bungee/Bungee-Regular.ttf ofl/passionone/PassionOne-Bold.ttf ofl/russoone/RussoOne-Regular.ttf ofl/luckiestguy/LuckiestGuy-Regular.ttf ofl/bowlbyonesc/BowlbyOneSC-Regular.ttf ofl/changaone/ChangaOne-Regular.ttf ofl/blackopsone/BlackOpsOne-Regular.ttf ofl/rye/Rye-Regular.ttf ofl/alfaslabone/AlfaSlabOne-Regular.ttf ofl/cinzeldecorative/CinzelDecorative-Black.ttf ofl/bangers/Bangers-Regular.ttf ofl/lobster/Lobster-Regular.ttf ofl/carterone/CarterOne-Regular.ttf ofl/chewy/Chewy-Regular.ttf; do curl -sfLO "$B/$p" || echo "yok $p"; done
+          ls -la
+          npm view expo@58 dependencies --json | grep -i font || true
+      - run: |
+          cd f && git init -q && git checkout -q -b fontlar && git add . && git -c user.name=bot -c user.email=b@b commit -qm fontlar
+          git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} fontlar
