@@ -13,6 +13,8 @@ let G = null;
 let ME = 0;   // arayüzden (ya da sunucudan) hamle yapan koltuk; tek kişilik oyunda hep 0
 function setMe(i) { ME = i; }
 // Duyuru metni: tek kişilik oyunda "sen" ya da isim; sunucuda (4 insan) iki metin birden gider, telefon kendine göre seçer
+// duyuru başlığı: özne + yüklem; adı "Sen" olan oyuncuda yüklem 2. tekil şahıs (Sen CEZA YEDİN)
+function ozne(P, o3, o2) { return P.name === 'Sen' ? 'Sen ' + o2 : P.name + ' ' + o3; }
 function youTxt(P, mine, theirs) { return G.cfg.humans ? { s: P.i, a: mine, b: theirs } : (P.human ? mine : theirs); }
 
 /* ---------- Kurulum ---------- */
@@ -174,7 +176,7 @@ function awardRecord(P, kind, val) {
   addPenalty(P, 'record', label, -amt);
   G.rec[kind] = { by: P.i, val, entry: P.penLog[P.penLog.length - 1] };
   H.ev('record', { i: P.i, kind });
-  H.banner(P.name + ' REKOR KIRDI!', val + (kind === 'seri' ? ' puan' : ' çift') + ' · −' + amt, 'rekor', { i: P.i });
+  H.banner(ozne(P, 'REKOR KIRDI!', 'REKOR KIRDIN!'), val + (kind === 'seri' ? ' puan' : ' çift') + ' · −' + amt, 'rekor', { i: P.i });
   logEv(P.i, 'REKOR: ' + val + (kind === 'seri' ? ' puan' : ' çift') + ' (−' + amt + ')');
   { const rt = '' + val + (kind === 'seri' ? ' puan' : ' çift') + ' (−' + amt + ')' + (cur ? ' · ' + G.players[cur.by].name + ' ödülü kaybetti' : ''); H.toast(youTxt(P, 'Rekor ödülü senin: ' + rt, P.name + ' rekor ödülünü aldı: ' + rt), 'good'); }
   H.sfx('okey');
@@ -184,8 +186,8 @@ function addPenalty(P, kind, label, amt, tileId) {
   P.penalty += amt;
   if (amt > 0) H.ev('penalty', { i: P.i, amt });
   // büyük duyuru (yanlışa atma / okey atma / yanlış açma kendi duyurusunu zaten yapar)
-  if (amt > 0 && kind !== 'wrong' && kind !== 'badopen') H.banner(P.name + ' CEZA YEDİ', label + ' · +' + amt, 'bad', { i: P.i });
-  else if (amt < 0 && kind !== 'record') H.banner(P.name + ' ÖDÜL ALDI', label + ' · ' + amt, 'gold', { i: P.i });   // rekorun kendi duyurusu var
+  if (amt > 0 && kind !== 'wrong' && kind !== 'badopen') H.banner(ozne(P, 'CEZA YEDİ', 'CEZA YEDİN'), label + ' · +' + amt, 'bad', { i: P.i });
+  else if (amt < 0 && kind !== 'record') H.banner(ozne(P, 'ÖDÜL ALDI', 'ÖDÜL ALDIN'), label + ' · ' + amt, 'gold', { i: P.i });   // rekorun kendi duyurusu var
 }
 // Yandan alınan taş kullanıldı
 function noteUse(P, tile) {
@@ -418,7 +420,7 @@ function doDiscard(i, tile) {
     addPenalty(P, 'wrong', 'Yanlışa atma', 101, tile.id);
     const tail = ' ' + tileName(tile) + ' masadaki bir pere işleniyordu. +101 ceza';
     H.toast(youTxt(P, 'Yanlışa taş attın!' + tail, P.name + ' yanlışa taş attı!' + tail), 'bad');
-    H.banner(P.name + ' İŞLEK TAŞ ATTI', '+101 ceza', 'bad', { i: P.i });
+    H.banner(ozne(P, 'İŞLEK TAŞ ATTI', 'İŞLEK TAŞ ATTIN'), '+101 ceza', 'bad', { i: P.i });
     H.sfx('penalty');
     logEv(i, 'YANLIŞA ATTI: ' + tileName(tile) + ' (+101 ceza)');
   }
@@ -432,7 +434,7 @@ function doDiscard(i, tile) {
   if (okeyThrow) {
     addPenalty(P, 'wrong', 'Okey attı', 101, tile.id);
     H.toast(youTxt(P, 'Okey attın! +101 ceza', P.name + ' okey attı! +101 ceza'), 'bad');
-    H.banner(P.name + ' İŞLEK TAŞ ATTI', 'Okey · +101 ceza', 'bad', { i: P.i });
+    H.banner(ozne(P, 'İŞLEK TAŞ ATTI', 'İŞLEK TAŞ ATTIN'), 'Okey · +101 ceza', 'bad', { i: P.i });
     H.sfx('penalty');
     logEv(i, 'OKEY ATTI (+101 ceza)');
   }
@@ -473,10 +475,10 @@ function finishHand(winner, info) {
   };
   G.hands.push(rec);
   res.forEach((r, i) => { G.totals[i] += r.total; });
-  if (okey && elden) H.banner(W.name + ' OKEYLE ELDEN BİTTİ!', 'Puanlar ×4', 'gold', { i: W.i });
-  else if (okey) H.banner(W.name + ' OKEY ATARAK BİTTİ!', 'Puanlar ×2', 'gold', { i: W.i });
-  else if (elden) H.banner(W.name + ' ELDEN BİTTİ!', 'Puanlar ×2', 'gold', { i: W.i });
-  else if (cift) H.banner(W.name + ' ÇİFTLE BİTTİ!', 'Rakiplerin puanı ×2', 'gold', { i: W.i });
+  if (okey && elden) H.banner(ozne(W, 'OKEYLE ELDEN BİTTİ!', 'OKEYLE ELDEN BİTTİN!'), 'Puanlar ×4', 'gold', { i: W.i });
+  else if (okey) H.banner(ozne(W, 'OKEY ATARAK BİTTİ!', 'OKEY ATARAK BİTTİN!'), 'Puanlar ×2', 'gold', { i: W.i });
+  else if (elden) H.banner(ozne(W, 'ELDEN BİTTİ!', 'ELDEN BİTTİN!'), 'Puanlar ×2', 'gold', { i: W.i });
+  else if (cift) H.banner(ozne(W, 'ÇİFTLE BİTTİ!', 'ÇİFTLE BİTTİN!'), 'Rakiplerin puanı ×2', 'gold', { i: W.i });
   if (okey || elden || cift) H.sfx('okey'); else H.sfx('win');
   logEv(winner, 'ELİ BİTİRDİ' + (tags.length ? ' (' + tags.join(', ') + ')' : ''));
   H.render();
@@ -621,7 +623,7 @@ function hOpen(prefer, strict) {
         if (!penOn('yanlisAcma')) return '';
         addPenalty(P, 'badopen', 'Yanlış el açma', 101);
         H.toast('Yanlış el açma! +101 ceza', 'bad');
-        H.banner(G.players[ME].name + ' ELİNİ YANLIŞ AÇTI', '+101 ceza', 'bad', { i: ME }); H.sfx('penalty');
+        H.banner(ozne(G.players[ME], 'ELİNİ YANLIŞ AÇTI', 'ELİNİ YANLIŞ AÇTIN'), '+101 ceza', 'bad', { i: ME }); H.sfx('penalty');
         logEv(ME, 'yanlış el açtı (+101 ceza)');
         return ' Yanlış el açtığın için +101 ceza yedin.';
       }
@@ -630,7 +632,7 @@ function hOpen(prefer, strict) {
       if (!penOn('yanlisAcma')) return ' Yandan aldığın taş geri bırakıldı.';
       addPenalty(P, 'badopen', 'Yanlış el açma', 101);
       H.toast('Yanlış el açma! Yandan aldığın taş geri gitti, +101 ceza', 'bad');
-      H.banner(G.players[ME].name + ' ELİNİ YANLIŞ AÇTI', '+101 ceza', 'bad', { i: ME }); H.sfx('penalty');
+      H.banner(ozne(G.players[ME], 'ELİNİ YANLIŞ AÇTI', 'ELİNİ YANLIŞ AÇTIN'), '+101 ceza', 'bad', { i: ME }); H.sfx('penalty');
       logEv(ME, 'yanlış el açtı (+101 ceza), ' + nm + ' geri bırakıldı');
       return ' Yandan aldığın taşla yanlış el açtığın için +101 ceza yedin, taş geri bırakıldı.';
     };
@@ -857,7 +859,7 @@ function hDiscard(tileId) {
     const pd = P.pend; P.pend = null;
     restoreSnap(P, pd.snap);
     const pen = penOn('yanlisAcma');
-    if (pen) { addPenalty(P, 'badopen', 'Yanlış el açma', 101); H.banner(P.name + ' ELİNİ YANLIŞ AÇTI', '+101 ceza', 'bad', { i: P.i }); H.sfx('penalty'); }
+    if (pen) { addPenalty(P, 'badopen', 'Yanlış el açma', 101); H.banner(ozne(P, 'ELİNİ YANLIŞ AÇTI', 'ELİNİ YANLIŞ AÇTIN'), '+101 ceza', 'bad', { i: P.i }); H.sfx('penalty'); }
     logEv(ME, 'açılışı tamamlayamadı' + (pen ? ' (+101 ceza)' : ''));
     if (P.sideTile && !P.sideUsed) {
       returnSide(P); H.render();
