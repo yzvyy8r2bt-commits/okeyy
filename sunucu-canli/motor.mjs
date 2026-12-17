@@ -2087,6 +2087,7 @@ function viewFor(G, seat) {
     if (k === 0) { P.human = true; P.bot = false; P.hand = []; }
     else {
       const n = (P.slots || P.hand || []).filter(Boolean).length;
+      P.sunucuBot = !!P.bot;   // telefondaki saat: sadece sunucu botu için kısa süre yerine normal tur saati gösterilir
       P.human = false; P.bot = false; P.slots = null; P.hand = ph(n, 100 * k);
     }
     return P;

@@ -121,7 +121,7 @@ function clockState(who) {
   if (NET.on) {
     if (!NET.deadline || (who === 'me') !== (g.turn === 0)) return null;
     // sunucu botu birkaç saniyede oynar (kısa süre): saat 0:02'den başlamasın, normal tur süresi gibi görünsün
-    if (g.turn !== 0 && NET.deadline - now < 5000) {
+    if (g.turn !== 0 && NET.deadline - now < 5000 && g.players[g.turn] && g.players[g.turn].sunucuBot) {   // insanın son 5 saniyesi gerçek gösterilir
       const key = 'n' + g.handNo + ':' + g.turnNo;
       if (key !== CLK.bKey) { CLK.bKey = key; CLK.bEnd = now + TURN_SEC * 1000; }
       const bl = Math.max(0, CLK.bEnd - now);
@@ -1342,11 +1342,12 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
   useEffect(() => {
     const id = setInterval(() => {
       const now = Date.now(), dt = now - (CLK.last || now); CLK.last = now;
-      if (CLK.paused) { CLK.cEnd += dt; CLK.bEnd += dt; return; }
+      // online: pencere açık olsa bile süre dolunca sunucuya haber ver (süre sunucuda işler; yoksa bot sırası takılıyordu)
       if (NET.on) {   // süre dolduysa sunucuya haber ver (sırası gelen kim olursa olsun; sunucu kontrol eder)
         if (NET.deadline && now > NET.deadline + 1200 && now - NET.tAsk > 3000) { NET.tAsk = now; N.timeUp(NET.masa); }
         return;
       }
+      if (CLK.paused) { CLK.cEnd += dt; CLK.bEnd += dt; return; }
       const n = clockState('me');
       if (n && n.left <= 0 && !CLK.busy && !ghostRef.current) { autoPlay(toast); bumpRack(); }
     }, 250);
