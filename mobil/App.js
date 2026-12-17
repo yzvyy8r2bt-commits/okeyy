@@ -1648,7 +1648,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
     // el sonu hesabıyla aynı: kalan taşların toplamı, elde kalan her okey düz 101 (çift açtıysa hepsi 2 katı)
     const one = ts => ts.reduce((a, t) => a + (t.wild ? 101 : t.n), 0);
     const dbl = ts => 2 * one(ts);
-    if (P.opened) { const v = P.cift ? dbl(left) : one(left); return { v, bad: P.cift && v > 200 }; }
+    if (P.opened) { const ck = P.openKind === 'cift'; const v = ck ? dbl(left) : one(left); return { v, bad: ck && v > 200 }; }
     const pc = an.pairs.length + (pd && pd.kind === 'cift' ? pd.val : 0);
     if (pc >= GM.pairsNeed()) return { v: dbl(left.filter(t => !an.pairIds.has(t.id))), bad: false };
     return { v: an.points + (pd && pd.kind === 'seri' ? pd.val : 0), bad: false };
