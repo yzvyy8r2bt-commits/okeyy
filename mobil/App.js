@@ -716,9 +716,9 @@ function Duyuru({ u, d, g, onBitti }) {
         ) : null}
         <View style={{ width: W, height: RH, alignItems: 'center', justifyContent: 'center', paddingHorizontal: W * 0.2, paddingBottom: RH * 0.12 }}>
           <Image source={kotu ? DOKU.duyuru.kirmizi : DOKU.duyuru.altin} resizeMode="stretch" style={{ position: 'absolute', width: W, height: RH }} />
-          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={{ color: kotu ? '#fff' : '#ffe39a', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 6.6 * u, letterSpacing: 0.25 * u, textShadowColor: '#000', textShadowRadius: 5, textShadowOffset: { width: 0, height: 2 } }}>{d.t}</Text>
+          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={{ color: kotu ? '#fff' : '#ffe39a', fontFamily: NUM_FONT, fontWeight: '900', fontSize: Math.min(6.6 * u, W * 0.6 / (Math.max(1, String(d.t).length) * 0.68)), letterSpacing: 0.25 * u, textShadowColor: '#000', textShadowRadius: 5, textShadowOffset: { width: 0, height: 2 } }}>{d.t}</Text>
         </View>
-        {d.sub ? <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ maxWidth: W * 0.9, marginTop: 0.6 * u, color: '#fff3dc', fontWeight: '900', fontSize: 3.8 * u, textShadowColor: '#000', textShadowRadius: 5 }}>{d.sub}</Text> : null}
+        {d.sub ? <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ maxWidth: W * 0.9, marginTop: 0.6 * u, color: '#fff3dc', fontWeight: '900', fontSize: Math.min(3.8 * u, W * 0.9 / (Math.max(1, String(d.sub).length) * 0.6)), textShadowColor: '#000', textShadowRadius: 5 }}>{d.sub}</Text> : null}
       </Animated.View>
     </Animated.View>
   );
