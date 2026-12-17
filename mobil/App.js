@@ -681,6 +681,48 @@ function SiraIsik({ u, k = 5 }) {
     </Animated.View>
   );
 }
+// BÜYÜK OYUN DUYURUSU: el açma, ceza, rekor, bitirme… 2 saniye; arka plan kararır, süre durur
+const DUY = { aktif: false };
+function Duyuru({ u, d, g, onBitti }) {
+  const win = useWindowDimensions();
+  const a = useRef(new Animated.Value(0)).current, isik = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!d) return;
+    a.setValue(0); isik.setValue(0);
+    Animated.parallel([
+      Animated.sequence([Animated.spring(a, { toValue: 1, friction: 6, tension: 140, useNativeDriver: true }), Animated.delay(1450), Animated.timing(a, { toValue: 0, duration: 250, useNativeDriver: true })]),
+      Animated.timing(isik, { toValue: 1, duration: 2000, easing: Easing.linear, useNativeDriver: true }),
+    ]).start(() => onBitti());
+  }, [d && d.k]);
+  if (!d) return null;
+  const kotu = d.tone === 'bad', rekor = d.tone === 'rekor';
+  const W = Math.min(110 * u, win.width * 0.78), RH = W * 139 / 700;
+  const P = g && d.i !== undefined && d.i !== null ? g.players[d.i] : null;
+  const AV = 17 * u;
+  return (
+    <Animated.View pointerEvents="auto" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 3000, elevation: 300, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.6)', opacity: a.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 1, 1] }) }}>
+      {kotu ? null : <Animated.Image source={DOKU.duyuru.isik} resizeMode="contain" style={{ position: 'absolute', width: W * 1.25, height: W * 1.25 * 378 / 700, opacity: 0.9, transform: [{ scale: isik.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1.15] }) }, { rotate: isik.interpolate({ inputRange: [0, 1], outputRange: ['-4deg', '4deg'] }) }] }} />}
+      <Animated.View style={{ alignItems: 'center', transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }) }] }}>
+        {rekor ? (
+          <View style={{ width: 30 * u, height: 30 * u * 398 / 420, alignItems: 'center', justifyContent: 'center', marginBottom: -4 * u }}>
+            <Image source={DOKU.duyuru.rekor} resizeMode="contain" style={{ position: 'absolute', width: '100%', height: '100%' }} />
+            {P ? <View style={{ marginTop: 3.4 * u }}><Avatar u={u} i={d.i} name={P.name} size={11.5} /></View> : null}
+          </View>
+        ) : P ? (
+          <View style={{ width: AV * 1.12, height: AV * 1.12 * 374 / 420, alignItems: 'center', justifyContent: 'center', marginBottom: -2.2 * u, zIndex: 2 }}>
+            <Avatar u={u} i={d.i} name={P.name} size={AV / u * 0.72} />
+            <Image source={DOKU.duyuru.halka} resizeMode="contain" style={{ position: 'absolute', width: '100%', height: '100%' }} />
+          </View>
+        ) : null}
+        <View style={{ width: W, height: RH, alignItems: 'center', justifyContent: 'center', paddingHorizontal: W * 0.2, paddingBottom: RH * 0.12 }}>
+          <Image source={kotu ? DOKU.duyuru.kirmizi : DOKU.duyuru.altin} resizeMode="stretch" style={{ position: 'absolute', width: W, height: RH }} />
+          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={{ color: kotu ? '#fff' : '#ffe39a', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 6.6 * u, letterSpacing: 0.25 * u, textShadowColor: '#000', textShadowRadius: 5, textShadowOffset: { width: 0, height: 2 } }}>{d.t}</Text>
+        </View>
+        {d.sub ? <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ maxWidth: W * 0.9, marginTop: 0.6 * u, color: '#fff3dc', fontWeight: '900', fontSize: 3.8 * u, textShadowColor: '#000', textShadowRadius: 5 }}>{d.sub}</Text> : null}
+      </Animated.View>
+    </Animated.View>
+  );
+}
 // sıra sana gelince ortada beliren "SIRA SENDE" şeridi
 function SiraSende({ u, k }) {
   const win = useWindowDimensions();
@@ -1137,6 +1179,16 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
   const [statusKind, setStatusKind] = useState('bad');
   const [big, setBig0] = useState(null);   // masanın ortasındaki büyük duyuru
   const [siraK, setSiraK] = useState(0);   // "SIRA SENDE" şeridi
+  const [duy, setDuy] = useState(null);     // ekrandaki büyük duyuru
+  const duyQ = useRef([]);
+  const duyEkle = useCallback((t, sub, tone, o) => {
+    if (!t) return;
+    duyQ.current.push({ t, sub, tone, i: o && typeof o.i === 'number' ? o.i : null, k: Date.now() + Math.random() });
+    if (duyQ.current.length > 4) duyQ.current.splice(0, duyQ.current.length - 4);
+    DUY.aktif = true;
+    setDuy(d => d || duyQ.current.shift());
+  }, []);
+  const duyBitti = useCallback(() => { const n = duyQ.current.shift() || null; DUY.aktif = !!n; setDuy(n); }, []);
   const bigBusy = useRef(0);   // ekrandaki duyurunun bitiş zamanı: yenisi onu kapatmaz, sırasını bekler
   const setBig = (m) => {
     if (!m) return setBig0(null);
@@ -1240,9 +1292,9 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
     Object.assign(GM.H, {
       render: rerender,
       toast: (m, k) => toast(m, k),
-      banner: () => {},   // büyük duyurular kaldırıldı (cezalar oyuncu kutularında görünür)
+      banner: (t, sub, tone, o) => { const gg = G(); if (gg && gg.cfg.egitim) return; duyEkle(t, sub, tone, o); },   // büyük duyuru (2 sn, süre durur)
       sfx: (k) => { sfx(k); if (k === 'penalty') warn(); },
-      wait: (ms) => sleep(ms),
+      wait: async (ms) => { await sleep(ms); while (DUY.aktif) await sleep(120); },   // duyuru ekrandayken botlar da bekler
       ev: (name, d) => {
         if (NET.on) { /* çevrimiçi: bot tepkisi yok */ } else if (name === 'penalty' && d && d.amt >= 101) giftReact('penalty', d.i); else if (name === 'finish' && d) giftReact('win', d.i);
         if (!NET.on && name === 'finish' && d && Math.random() < 0.6) { const o = [1, 2, 3].filter(k => k !== d.i); botSay(o[Math.floor(Math.random() * o.length)], d.i === 0 ? 'Tebrikler!' : 'Tebrikler ' + G().players[d.i].name, 1200); }
@@ -1338,7 +1390,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
   }, []);
 
   // pencere açıkken süre durur; süre dolunca otomatik oyna
-  useEffect(() => { CLK.paused = !!(ptOpen || giftFor !== null || infoFor !== null || repFor !== null || settle || handEnd || scoreOpen || setOpen || rulesOpen || menuOpen); }, [ptOpen, giftFor, infoFor, repFor, settle, handEnd, scoreOpen, setOpen, rulesOpen, menuOpen]);
+  useEffect(() => { CLK.paused = !!(duy || ptOpen || giftFor !== null || infoFor !== null || repFor !== null || settle || handEnd || scoreOpen || setOpen || rulesOpen || menuOpen); }, [duy, ptOpen, giftFor, infoFor, repFor, settle, handEnd, scoreOpen, setOpen, rulesOpen, menuOpen]);
   useEffect(() => {
     const id = setInterval(() => {
       const now = Date.now(), dt = now - (CLK.last || now); CLK.last = now;
@@ -2202,6 +2254,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
       </Sheet>
       {g.cfg.egitim ? <Rehber u={u} ins={ins} g={g} onDers={onDers} onLeave={() => onLeave()} /> : null}
       <SiraSende u={u} k={siraK} />
+      <Duyuru u={u} d={duy} g={g} onBitti={duyBitti} />
     </View>
   );
 }

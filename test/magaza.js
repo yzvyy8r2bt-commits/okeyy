@@ -68,6 +68,12 @@ const STEP = (seed) => {
     await tik('Ceza Eğitimleri'); await page.waitForTimeout(800); await shot('ders1_bas');
     rap.push('1. ders açıldı: ' + (await var_('desteye dokunup')));
     await ev(new Function(R + `GM.hDraw('deck'); GM.H.render();`)); await page.waitForTimeout(1200); await shot('ders1_cekti');
+    // büyük duyurular
+    await ev(new Function(R + `const e = g.cfg.egitim; g.cfg.egitim = false; GM.H.banner(g.players[1].name + ' EL AÇTI', '132 puan', 'good', { i: 1 }); GM.H.banner('REKOR SENİN!', '161 puan · −202', 'rekor', { i: 0 }); GM.H.banner(g.players[2].name + ' CEZA YEDİ', 'Her taş ceza (9×10) · +90', 'bad', { i: 2 }); g.cfg.egitim = e;`));
+    await page.waitForTimeout(700); await page.screenshot({ path: `${OUT}/${String(++n).padStart(3, '0')}_duyuru_acti.png` });
+    await page.waitForTimeout(2000); await page.screenshot({ path: `${OUT}/${String(++n).padStart(3, '0')}_duyuru_rekor.png` });
+    await page.waitForTimeout(2000); await page.screenshot({ path: `${OUT}/${String(++n).padStart(3, '0')}_duyuru_ceza.png` });
+    await page.waitForTimeout(2500);
     // rakip taş hareketi: sağdaki taş atar (süzülür), karşıdaki desteden çeker
     await ev(new Function(R + `const Q = g.players[1]; const t = Q.hand[0]; Q.hand.splice(0, 1); Q.discards.push(t); GM.H.render();`)); await page.waitForTimeout(120); await page.screenshot({ path: `${OUT}/${String(++n).padStart(3, '0')}_ucan_atis.png` }); fs.writeFileSync(OUT + '/ucan_dbg.txt', String(await page.evaluate(() => window.__ucanDbg && window.__ucanDbg())));
     await page.waitForTimeout(900); await shot('ucan_atis_bitti');

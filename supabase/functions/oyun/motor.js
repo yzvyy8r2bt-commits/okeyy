@@ -706,6 +706,7 @@ function awardRecord(P, kind, val) {
   addPenalty(P, 'record', label, -amt);
   G.rec[kind] = { by: P.i, val, entry: P.penLog[P.penLog.length - 1] };
   H.ev('record', { i: P.i, kind });
+  H.banner(youTxt(P, 'REKOR SENİN!', P.name + ' REKOR KIRDI!'), val + (kind === 'seri' ? ' puan' : ' çift') + ' · −' + amt, 'rekor', { i: P.i });
   logEv(P.i, 'REKOR: ' + val + (kind === 'seri' ? ' puan' : ' çift') + ' (−' + amt + ')');
   { const rt = '' + val + (kind === 'seri' ? ' puan' : ' çift') + ' (−' + amt + ')' + (cur ? ' · ' + G.players[cur.by].name + ' ödülü kaybetti' : ''); H.toast(youTxt(P, 'Rekor ödülü senin: ' + rt, P.name + ' rekor ödülünü aldı: ' + rt), 'good'); }
   H.sfx('okey');
@@ -714,6 +715,8 @@ function addPenalty(P, kind, label, amt, tileId) {
   P.penLog.push({ eid: (G.eSeq = (G.eSeq || 0) + 1), k: kind, label, amt, tileId: tileId || 0 });
   P.penalty += amt;
   if (amt > 0) H.ev('penalty', { i: P.i, amt });
+  // büyük duyuru (yanlışa atma / okey atma / yanlış açma kendi duyurusunu zaten yapar)
+  if (amt > 0 && kind !== 'wrong' && kind !== 'badopen') H.banner(youTxt(P, 'CEZA YEDİN', P.name + ' CEZA YEDİ'), label + ' · +' + amt, 'bad', { i: P.i });
 }
 // Yandan alınan taş kullanıldı
 function noteUse(P, tile) {
@@ -946,7 +949,7 @@ function doDiscard(i, tile) {
     addPenalty(P, 'wrong', 'Yanlışa atma', 101, tile.id);
     const tail = ' ' + tileName(tile) + ' masadaki bir pere işleniyordu. +101 ceza';
     H.toast(youTxt(P, 'Yanlışa taş attın!' + tail, P.name + ' yanlışa taş attı!' + tail), 'bad');
-    H.banner('YANLIŞA TAŞ ATILDI', P.name + ' · +101 ceza', 'bad');
+    H.banner('YANLIŞA TAŞ ATILDI', P.name + ' · +101 ceza', 'bad', { i: P.i });
     H.sfx('penalty');
     logEv(i, 'YANLIŞA ATTI: ' + tileName(tile) + ' (+101 ceza)');
   }
@@ -960,7 +963,7 @@ function doDiscard(i, tile) {
   if (okeyThrow) {
     addPenalty(P, 'wrong', 'Okey attı', 101, tile.id);
     H.toast(youTxt(P, 'Okey attın! +101 ceza', P.name + ' okey attı! +101 ceza'), 'bad');
-    H.banner('OKEY ATILDI', P.name + ' · +101 ceza', 'bad');
+    H.banner('OKEY ATILDI', P.name + ' · +101 ceza', 'bad', { i: P.i });
     H.sfx('penalty');
     logEv(i, 'OKEY ATTI (+101 ceza)');
   }
@@ -1001,10 +1004,10 @@ function finishHand(winner, info) {
   };
   G.hands.push(rec);
   res.forEach((r, i) => { G.totals[i] += r.total; });
-  if (okey && elden) H.banner('OKEY KAFA!', W.name + ' · puanlar ×4', 'gold');
-  else if (okey) H.banner('OKEY ATARAK BİTTİ!', W.name + ' · puanlar ×2', 'gold');
-  else if (elden) H.banner('KAFA!', W.name + ' · puanlar ×2', 'gold');
-  else if (cift) H.banner('ÇİFTLE BİTTİ!', W.name + ' · rakiplerin puanı ×2', 'gold');
+  if (okey && elden) H.banner('OKEY KAFA!', W.name + ' · puanlar ×4', 'gold', { i: W.i });
+  else if (okey) H.banner('OKEY ATARAK BİTTİ!', W.name + ' · puanlar ×2', 'gold', { i: W.i });
+  else if (elden) H.banner('KAFA!', W.name + ' · puanlar ×2', 'gold', { i: W.i });
+  else if (cift) H.banner('ÇİFTLE BİTTİ!', W.name + ' · rakiplerin puanı ×2', 'gold', { i: W.i });
   if (okey || elden || cift) H.sfx('okey'); else H.sfx('win');
   logEv(winner, 'ELİ BİTİRDİ' + (tags.length ? ' (' + tags.join(', ') + ')' : ''));
   H.render();
@@ -1129,12 +1132,12 @@ function hOpen(prefer, strict) {
         openCharge(P, pd.tiles, 'seri');
         if (pd.val > G.maxSeries) { G.maxSeries = pd.val; G.maxSeriesBy = P.name; }
         awardRecord(P, 'seri', pd.val);
-        H.banner('EL AÇTIN', pd.val + ' puan', 'good');
+        H.banner(youTxt(P, 'EL AÇTIN', P.name + ' EL AÇTI'), pd.val + ' puan', 'good', { i: P.i });
       } else {
         openCharge(P, pd.tiles, 'cift', undefined, pd.pairs);
         if (pd.val > G.maxPairs) { G.maxPairs = pd.val; G.maxPairsBy = P.name; }
         awardRecord(P, 'cift', pd.val);
-        H.banner('ÇİFT AÇTIN', pd.val + ' çift', 'good');
+        H.banner(youTxt(P, 'ÇİFT AÇTIN', P.name + ' ÇİFT AÇTI'), pd.val + ' çift', 'good', { i: P.i });
       }
       pd.tiles.forEach(t => noteUse(P, t));
       logEv(ME, (want === 'seri' ? 'El açtı: ' + pd.val + ' puan' : 'Çift açtı: ' + pd.val + ' çift'));
@@ -1152,7 +1155,7 @@ function hOpen(prefer, strict) {
         if (!penOn('yanlisAcma')) return '';
         addPenalty(P, 'badopen', 'Yanlış el açma', 101);
         H.toast('Yanlış el açma! +101 ceza', 'bad');
-        H.banner('YANLIŞ EL AÇMA', '+101 ceza', 'bad'); H.sfx('penalty');
+        H.banner(youTxt(G.players[ME], 'YANLIŞ EL AÇMA', G.players[ME].name + ' YANLIŞ EL AÇTI'), '+101 ceza', 'bad', { i: ME }); H.sfx('penalty');
         logEv(ME, 'yanlış el açtı (+101 ceza)');
         return ' Yanlış el açtığın için +101 ceza yedin.';
       }
@@ -1161,7 +1164,7 @@ function hOpen(prefer, strict) {
       if (!penOn('yanlisAcma')) return ' Yandan aldığın taş geri bırakıldı.';
       addPenalty(P, 'badopen', 'Yanlış el açma', 101);
       H.toast('Yanlış el açma! Yandan aldığın taş geri gitti, +101 ceza', 'bad');
-      H.banner('YANLIŞ EL AÇMA', '+101 ceza', 'bad'); H.sfx('penalty');
+      H.banner(youTxt(G.players[ME], 'YANLIŞ EL AÇMA', G.players[ME].name + ' YANLIŞ EL AÇTI'), '+101 ceza', 'bad', { i: ME }); H.sfx('penalty');
       logEv(ME, 'yanlış el açtı (+101 ceza), ' + nm + ' geri bırakıldı');
       return ' Yandan aldığın taşla yanlış el açtığın için +101 ceza yedin, taş geri bırakıldı.';
     };
@@ -1182,11 +1185,11 @@ function hOpen(prefer, strict) {
   if (pl.kind === 'seri') {
     const pts = openSeries(ME, pl.an.melds);
     msg = 'Elini açtın: ' + pts + ' puan.';
-    H.banner('EL AÇTIN', pts + ' puan', 'good');
+    H.banner(youTxt(G.players[ME], 'EL AÇTIN', G.players[ME].name + ' EL AÇTI'), pts + ' puan', 'good', { i: ME });
   } else {
     const n = openPairs(ME, pl.an.pairs);
     msg = 'Çift açtın: ' + n + ' çift. Artık çift ve seri perlere işleyebilirsin (bir turda perin her ucuna en fazla 2 taş).';
-    H.banner('ÇİFT AÇTIN', n + ' çift', 'good');
+    H.banner(youTxt(G.players[ME], 'ÇİFT AÇTIN', G.players[ME].name + ' ÇİFT AÇTI'), n + ' çift', 'good', { i: ME });
   }
   H.sfx('open');
   if (handOf(P).length === 0) { restoreSnap(P, snap0); H.render(); return fail(LAST_MSG); }
@@ -1390,7 +1393,7 @@ function hDiscard(tileId) {
     const pd = P.pend; P.pend = null;
     restoreSnap(P, pd.snap);
     const pen = penOn('yanlisAcma');
-    if (pen) { addPenalty(P, 'badopen', 'Yanlış el açma', 101); H.banner('YANLIŞ EL AÇMA', '+101 ceza', 'bad'); H.sfx('penalty'); }
+    if (pen) { addPenalty(P, 'badopen', 'Yanlış el açma', 101); H.banner(youTxt(P, 'YANLIŞ EL AÇMA', P.name + ' YANLIŞ EL AÇTI'), '+101 ceza', 'bad', { i: P.i }); H.sfx('penalty'); }
     logEv(ME, 'açılışı tamamlayamadı' + (pen ? ' (+101 ceza)' : ''));
     if (P.sideTile && !P.sideUsed) {
       returnSide(P); H.render();
@@ -2050,7 +2053,7 @@ async function botTurn(i) {
     if (k) {
       extra += 1000;
       H.sfx('open');
-      H.banner(P.name + ' EL AÇTI', k === 'seri' ? P.openVal + ' puan' : P.openVal + ' çift', 'info');
+      H.banner(P.name + (k === 'seri' ? ' EL AÇTI' : ' ÇİFT AÇTI'), k === 'seri' ? P.openVal + ' puan' : P.openVal + ' çift', 'good', { i: P.i });
       H.render();
       await H.wait(botDelay()); if (!alive()) return;
     }

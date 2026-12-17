@@ -76,6 +76,9 @@ async function kaydet(m: any, eskiSurum: number, state: any, G: any, ev: Olay[],
   // süre sadece sıra değişince (ya da el açma/işleme ile turda bir kez) baştan başlar; taş çekmek süreyi sıfırlamaz
   const key = (x: any) => x ? [x.handNo, x.turnNo, x.clk || 0, x.phase === 'over' ? 1 : 0, x.finished ? 1 : 0].join(':') : '';
   let dl = prevKey && state._dl && prevKey === key(G) ? state._dl : sonTarih(G);
+  // telefonlarda büyük duyuru (2 sn) çıkarken süre durur: sıradakinin süresine her duyuru için 2 sn eklenir (en fazla 3)
+  const duyuru = Math.min(3, (ev || []).filter((e: Olay) => e.t === 'banner').length);
+  if (duyuru) ekMs += duyuru * 2000;
   if (ekMs && dl) dl = new Date(Date.parse(dl) + ekMs).toISOString();
   const { data: up, error } = await db.from('masa_gizli').update({ durum: { ...state, _v: surum, _ev: olaylar, _evno: no, _dl: dl } }).eq('masa', m.id).eq('durum->>_v', String(eskiSurum)).select('masa');
   if (error || !up || !up.length) return false;   // başka bir istek önce davrandı
