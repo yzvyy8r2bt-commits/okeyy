@@ -443,6 +443,17 @@ Deno.serve(async (req) => {
         await kaydet(m, v, { ...out.state, _prevKey: k0 }, out.G, out.ev);
         return ok({});
       }
+      case 'kurtar': {   // hesap kurtarma: tek kullanımlık kodla eski (misafir) hesaba şifre verilir, telefon o hesapla girer
+        const kod = String(b.kod || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (kod.length < 6) return no('Kod hatalı.');
+        const { data: r } = await db.from('hesap_kurtarma').select('*').eq('kod', kod).maybeSingle();
+        if (!r || r.kullanildi || Date.now() - Date.parse(r.olusma) > 3 * 86400000) return no('Kod geçersiz ya da süresi dolmuş.');
+        const email = r.uid + '@kurtarma.kahveokey.app', sifre = crypto.randomUUID() + crypto.randomUUID();
+        const { error } = await db.auth.admin.updateUserById(r.uid, { email, password: sifre, email_confirm: true });
+        if (error) return no('Hesap kurtarılamadı: ' + error.message);
+        await db.from('hesap_kurtarma').update({ kullanildi: new Date().toISOString() }).eq('kod', kod);
+        return ok({ email, sifre });
+      }
       case 'sure': { await sureIsle(+b.masa); return ok({}); }
       case 'hediye_gonder': {   // masadaki birine hediye: çip gönderenden düşer, hediye bu oyun boyunca görünür
         const it = (M.HEDIYELER as any)[b.ad]; if (!it) return no('Hediye bulunamadı.');

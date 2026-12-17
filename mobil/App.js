@@ -923,7 +923,16 @@ function SettingsModal({ u, visible, set, saveSet, onClose, onRules, onHowto, on
   const putQ = (k, v) => saveSet({ ...set, qp: { ...q, [k]: v } });
   const tri = [undefined, true, false];   // fark etmez → olsun → olmasın
   const [ask, setAsk] = useState(false);   // çıkış onayı
-  useEffect(() => { if (!visible) setAsk(false); }, [visible]);
+  const [krt, setKrt] = useState(null);    // hesap kurtarma: { kod, msg, bekle }
+  useEffect(() => { if (!visible) { setAsk(false); setKrt(null); } }, [visible]);
+  const kurtarGonder = async () => {
+    setKrt(k => ({ ...k, bekle: true, msg: '' }));
+    try {
+      await N.kurtar(krt.kod);
+      setKrt(k => ({ ...k, bekle: false, tamam: true, msg: 'Hesabın geri geldi! Oyun yeniden açılıyor…' }));
+      setTimeout(() => { if (Platform.OS === 'web') { try { window.location.reload(); } catch (e) {} } else restartNow(); }, 1500);
+    } catch (e) { setKrt(k => ({ ...k, bekle: false, msg: e.message || 'Olmadı, tekrar dene.' })); }
+  };
   return (
     <Sheet visible={visible}>
       <View style={styles.modalBg}>
@@ -936,6 +945,21 @@ function SettingsModal({ u, visible, set, saveSet, onClose, onRules, onHowto, on
               <View style={{ flexDirection: 'row', gap: 1.4 * u, marginTop: 2.2 * u }}>
                 <Btn u={u} pri label="Çıkış Yap" onPress={() => { setAsk(false); onLogout(); }} style={{ minWidth: 22 * u }} />
                 <Btn u={u} label="Vazgeç" onPress={() => setAsk(false)} style={{ minWidth: 22 * u }} />
+              </View>
+            </View>
+          </View>
+        ) : null}
+        {krt ? (
+          <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 20, elevation: 20, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'flex-start', paddingTop: 4 * u }}>
+            <View style={[styles.modal, { width: '60%', borderRadius: 2.4 * u, padding: 3 * u, alignItems: 'center' }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
+              <Text allowFontScaling={false} style={{ color: C.amber, fontSize: 4.6 * u, marginBottom: 1.2 * u }}>Hesap Kurtar</Text>
+              <Text allowFontScaling={false} style={{ color: '#f3e2c0', fontSize: 2.5 * u, textAlign: 'center' }}>Eski hesabına dönmek için sana verilen kurtarma kodunu yaz.</Text>
+              <TextInput value={krt.kod || ''} onChangeText={t => setKrt(k => ({ ...k, kod: t.toUpperCase() }))} autoCapitalize="characters" autoCorrect={false} placeholder="KOD" placeholderTextColor="#8a7458"
+                style={{ marginTop: 1.6 * u, width: '70%', height: 8 * u, borderRadius: 1.4 * u, borderWidth: 0.4 * u, borderColor: '#c99a3e', backgroundColor: '#1c0f07', color: '#ffe6a6', fontSize: 4 * u, textAlign: 'center', letterSpacing: 0.6 * u }} />
+              {krt.msg ? <Text allowFontScaling={false} style={{ color: krt.tamam ? '#8fe39a' : '#ff8f7a', fontSize: 2.5 * u, marginTop: u, textAlign: 'center' }}>{krt.msg}</Text> : null}
+              <View style={{ flexDirection: 'row', gap: 1.4 * u, marginTop: 2 * u }}>
+                <Btn u={u} pri label={krt.bekle ? 'Bekle…' : 'Kurtar'} onPress={() => { if (!krt.bekle && !krt.tamam && (krt.kod || '').length >= 6) kurtarGonder(); }} style={{ minWidth: 22 * u }} />
+                <Btn u={u} label="Vazgeç" onPress={() => setKrt(null)} style={{ minWidth: 22 * u }} />
               </View>
             </View>
           </View>
@@ -978,6 +1002,7 @@ function SettingsModal({ u, visible, set, saveSet, onClose, onRules, onHowto, on
             <Btn u={u} pri label="Tamam" onPress={onClose} style={{ flex: 1 }} />
             <Btn u={u} label="Kurallar" onPress={onRules} style={{ flex: 1 }} />
             <Btn u={u} label="Nasıl Oynanır?" onPress={onHowto} style={{ flex: 1.3 }} />
+            <Btn u={u} label="Hesap Kurtar" onPress={() => setKrt({ kod: '' })} style={{ flex: 1.2 }} />
             {onLogout ? <Btn u={u} label="Çıkış Yap" onPress={() => setAsk(true)} style={{ flex: 1, borderColor: 'rgba(255,107,94,0.6)' }} /> : null}
           </View>
         </View>

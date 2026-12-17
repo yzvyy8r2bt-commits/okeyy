@@ -10,17 +10,43 @@ const S = { tok: null, ref: null, exp: 0, uid: null };
 async function authPost(path, body) {
   const r = await fetch(SB_URL + '/auth/v1/' + path, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
   const j = await r.json().catch(() => ({}));
-  if (!j.access_token) throw new Error(j.msg || j.error_description || 'Giriş yapılamadı');
+  if (!j.access_token) { const e = new Error(j.msg || j.error_description || 'Giriş yapılamadı'); e.durum = r.status; e.kod = j.error_code || j.error; throw e; }
+  // önceki hesap başka bir hesapla değişiyorsa eskisinin anahtarı yedekte kalsın (hesap kaybolmasın)
+  if (S.uid && j.user && j.user.id && j.user.id !== S.uid && S.ref) {
+    try { const y = JSON.parse(await AsyncStorage.getItem(SKEY + '.yedek')) || []; y.push({ uid: S.uid, ref: S.ref, t: Date.now() }); await AsyncStorage.setItem(SKEY + '.yedek', JSON.stringify(y.slice(-5))); } catch { /* yedek yazılamadı */ }
+  }
   S.tok = j.access_token; S.ref = j.refresh_token; S.exp = Date.now() + (j.expires_in || 3600) * 1000 - 60000; S.uid = j.user && j.user.id;
-  AsyncStorage.setItem(SKEY, JSON.stringify(S)).catch(() => {});
+  await AsyncStorage.setItem(SKEY, JSON.stringify(S)).catch(() => {});
 }
-// geçerli bir oturum anahtarı ver (yoksa misafir hesap aç, süresi dolduysa yenile)
+// geçerli bir oturum anahtarı ver (yoksa misafir hesap aç, süresi dolduysa yenile).
+// ÖNEMLİ: yenileme internet yüzünden olmazsa YENİ HESAP AÇILMAZ (eskiden açılıyordu, oyuncu hesabını kaybediyordu).
+// Aynı anda gelen istekler tek bir yenilemeyi bekler (iki ayrı yenileme/kayıt yarışmasın).
+let tokSoz = null;
 async function token() {
-  if (!S.tok) { try { Object.assign(S, JSON.parse(await AsyncStorage.getItem(SKEY)) || {}); } catch { /* yok */ } }
   if (S.tok && Date.now() < S.exp) return S.tok;
-  if (S.ref) { try { await authPost('token?grant_type=refresh_token', { refresh_token: S.ref }); return S.tok; } catch { /* yenilenemedi */ } }
+  if (!tokSoz) tokSoz = tokenAl().finally(() => { tokSoz = null; });
+  return tokSoz;
+}
+async function tokenAl() {
+  if (!S.ref) { try { Object.assign(S, JSON.parse(await AsyncStorage.getItem(SKEY)) || {}); } catch { /* yok */ } }
+  if (S.tok && Date.now() < S.exp) return S.tok;
+  if (S.ref) {
+    let son = null;
+    for (let k = 0; k < 3; k++) {
+      try { await authPost('token?grant_type=refresh_token', { refresh_token: S.ref }); return S.tok; }
+      catch (e) { son = e; if (e.durum) break; await new Promise(r => setTimeout(r, 800 * (k + 1))); }   // internet hatası: tekrar dene
+    }
+    throw son || new Error('Sunucuya bağlanılamadı');   // hesap anahtarı reddedilse bile yeni hesap açma: Ayarlar > Hesap Kurtar
+  }
   await authPost('signup', {});
   return S.tok;
+}
+// hesap kurtarma kodu (destekten alınır): eski hesaba geri girer
+export async function kurtar(kod) {
+  const j = await call('kurtar', { kod }, 1);
+  if (!j || !j.ok) throw new Error((j && j.msg) || 'Kod kabul edilmedi.');
+  await authPost('token?grant_type=password', { email: j.email, password: j.sifre });
+  return true;
 }
 export const myId = () => S.uid;
 export async function hasSession() { try { const j = JSON.parse(await AsyncStorage.getItem(SKEY)); return !!(j && j.ref); } catch { return false; } }
