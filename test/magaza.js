@@ -82,7 +82,6 @@ const STEP = (seed) => {
       ['okey_kafa', "'OKEY KAFA!', g.players[0].name + ' · puanlar ×4', 'gold', { i: 0 }"],
       ['okey_bitti', "'OKEY ATARAK BİTTİ!', g.players[3].name + ' · puanlar ×2', 'gold', { i: 3 }"],
       ['cift_bitti', "'ÇİFTLE BİTTİ!', g.players[1].name + ' · rakiplerin puanı ×2', 'gold', { i: 1 }"],
-      ['el_sayilmadi', "'EL SAYILMADI', 'Herkes çift açtı · el yeniden dağıtılıyor', 'info'"],
     ];
     for (const [ad, arg] of DUYURULAR) {
       await ev(new Function(R + `const e = g.cfg.egitim; g.cfg.egitim = false; GM.H.banner(${arg}); g.cfg.egitim = e;`));

@@ -358,7 +358,7 @@ function openPairs(i, pairs) {
   if (pairs.length > G.maxPairs) { G.maxPairs = pairs.length; G.maxPairsBy = P.name; }
   awardRecord(P, 'cift', pairs.length);
   logEv(i, 'Çift açtı: ' + pairs.length + ' çift');
-  if (hepsiCift()) voidHand();
+  // herkes çift açsa da el sürer: deste bitince kalan puanlar yazılır (en az puanı kalan kazançlı)
   return pairs.length;
 }
 function addPairs(i, pairs) {
@@ -482,7 +482,7 @@ function finishHand(winner, info) {
   H.render();
   H.handEnd(rec, G.hands.length >= G.cfg.hands);
 }
-// Herkes çift açtıysa kimse bitemez (çift açan seriye işlemeden bitemez): el sayılmaz, yeniden dağıtılır
+// (eski kural, artık kullanılmıyor) herkes çift açınca el sayılmazdı
 function hepsiCift() { return G.players.every(p => p.opened && p.openKind === 'cift'); }
 function voidHand() {
   if (G.phase === 'over') return;
@@ -610,7 +610,6 @@ function hOpen(prefer, strict) {
       logEv(ME, (want === 'seri' ? 'El açtı: ' + pd.val + ' puan' : 'Çift açtı: ' + pd.val + ' çift'));
       P.openSnap = pd.snap; P.pend = null;
       H.sfx('open'); H.render();
-      if (want === 'cift' && hepsiCift()) voidHand();
       return { ok: true, msg: want === 'seri' ? 'Elini açtın: ' + P.openVal + ' puan.' : 'Çift açtın: ' + P.openVal + ' çift.', kind: want };
     }
     H.sfx('open'); H.render();

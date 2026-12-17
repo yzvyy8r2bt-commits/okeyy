@@ -49,7 +49,7 @@ export const RULES = [
    "Yanlışa taş atma: attığın taş masadaki bir pere işleniyorsa +101 ceza.",
    "El sonunda eli açmamış oyuncuya 202. Eli açan, kalan taşlarının toplamını yazar; elinde kalan okey 101 sayılır (okeyin yüz değeri eklenmez).",
    "Bitiren −101 alır. Kafa (kimse el açmamışken eli açıp aynı turda son taşı atarak bitirmek) ×2, okey atarak bitme ×2, ikisi birlikte (okey kafa) ×4 çarpan uygular. Başkası açtıktan sonra aynı turda açıp bitirmek normal bitiştir. Çift açıp bitiren −202 alır, rakiplerin kalan puanı ×2 olur. Eli ortada okey atmak 101 cezadır.",
-   "Dört oyuncu da çift açarsa kimse bitemez (çift açan seriye işlemeden bitemez): o el sayılmaz ve yeniden dağıtılır.",
+   "Dört oyuncu da çift açarsa kimse bitemez (çift açan seriye işlemeden bitemez): el deste bitene kadar oynanır, sonra herkesin elinde kalan puan yazılır; en az puanı kalan kazançlı çıkar.",
    "Deste biterse el berabere biter, herkes kalan taşına göre yazılır."
   ]
  },
