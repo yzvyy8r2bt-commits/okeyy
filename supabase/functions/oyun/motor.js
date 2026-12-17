@@ -1530,6 +1530,21 @@ function okeyleYanUygun(t) {
   return t.n >= 3 && ikizCikti(t);
 }
 function dogalEs(hand, t) { return hand.some(x => x !== t && !pj(x) && x.c === t.c && x.n === t.n); }
+// okeyle çift yapmaya değer yan taş: eşi çıkmış (çalınamaz) ve yüksek (8+) ya da elin bitmesine yarayacak
+function okeyCiftYan(P, t) { return !!t && !t.wild && !pj(t) && ikizCikti(t) && t.n >= 8; }
+// Seri açmış bot okeyi elde tutsun mu? Deste bitmiyorsa ve kimse bitmeye yakın değilse (elinde 4'ten az taş kalan yok)
+// okey elde kalınca 101 yeme riski düşük; okey elde esneklik sağlar (iki ayrı bekleyen per, soldan ceza yazdırma).
+function eskiOkey(P) { return !!(ENV.OKT && G.cfg._deney && !G.cfg._deney[P.i]); }   // test: karşılaştırma için eski davranış
+function okeyTut(P) {
+  if (eskiOkey(P)) return false;
+  if (P.openKind !== 'seri' || !P.hand.some(t => t.wild)) return false;
+  if (G.deck.length < 6) return false;
+  if (G.players.some(p => p !== P && p.opened && handOf(p).length <= 4)) return false;   // biri "taş 3/2/1" demek üzere
+  const kalan = P.hand.filter(t => !t.wild).length;
+  const bekle = kalan <= 4;                                                  // bitmeye yakın: okey bekleyen pere/bitişe saklanır
+  const ceza = penOn('herTas') && canPairLay(P);                             // soldan gelecek taşla okeyli çift → ceza
+  return bekle || ceza;
+}
 function botYanCiftOk(P, t) { return pj(t) || dogalEs(handOf(P), t) || okeyleYanUygun(t); }
 // Okeyi boşa harcama: doğal çiftler yetiyorsa okeyli çiftleri indirme (el bitiyorsa hepsini indir)
 function azOkey(pairs, need, handLen) {
@@ -1617,6 +1632,9 @@ function botChooseDraw(P) {
     const es = dogalEs(P.hand, side) || (P.hand.some(pj) && okeyleYanUygun(side));
     if (es && nat + 1 >= pairsNeed(P.i)) return 'side';
   }
+  // seri açmış, okeyi elde, masada çift açık ve her taş cezalı: soldan gelen eşi çıkmış yüksek taşı okeyle çift indirir
+  // (okey çalınamaz yere gider, solundakine ceza yazılır)
+  if (!eskiOkey(P) && P.openKind === 'seri' && penOn('herTas') && canPairLay(P) && P.hand.some(t => t.wild) && okeyCiftYan(P, side)) { P._okeyCift = side.id; return 'side'; }
   // çift açtıysa: eşi elindeyse ya da (her taş cezalıda) okeyle ceza yazdırmaya değerse al
   if (P.openKind === 'cift' && pairsWith(P.hand.concat([side]), side)) {
     if (dogalEs(P.hand, side)) return 'side';
@@ -1702,6 +1720,12 @@ function botProcess(P, keep, noPair) {
       if (sec.length) { addPairs(P.i, sec); count = sec.length; }
     }
   }
+  // yandan okeyli çift için alındıysa: taş + okey çift indir (solundakine ceza)
+  if (P.sideTile && !P.sideUsed && P._okeyCift === P.sideTile.id) {
+    const ok = P.hand.find(t => t.wild);
+    P._okeyCift = null;
+    if (ok && !yasakGrup(P, [P.sideTile, ok]) && !gostYan(P, [P.sideTile, ok])) { addPairs(P.i, [[P.sideTile, ok]]); if (P.sideUsed) count++; }
+  }
   // Yandan alınan taş doğrudan işlenemiyorsa, diğer taşlar seçenekleri tüketmeden yeni per indir
   if (P.sideTile && !P.sideUsed) {
     const t = P.sideTile;
@@ -1743,6 +1767,15 @@ function botProcess(P, keep, noPair) {
     }
     }
     if (changed) continue;
+    // 3-) okeyi elde tutmaya değerse (ve okeyle el şimdi bitmiyorsa) okeye dokunma
+    if (!noPair && okeyTut(P)) {
+      const sn = takeSnap(P), logN = G.log.length, eseq = G.eSeq, ms = G.meldSeq, sus = {}; for (const k of ['render', 'log', 'toast', 'banner', 'sfx', 'ev']) { sus[k] = H[k]; H[k] = () => {}; }
+      let biter = false;
+      try { botProcess(P, keep, true); biter = P.hand.length <= 1; } catch (e) { biter = false; }
+      for (const k in sus) H[k] = sus[k];
+      restoreSnap(P, sn); G.log.length = Math.min(G.log.length, logN); G.eSeq = eseq; G.meldSeq = ms;
+      if (!biter) break;
+    }
     // 3a) seri açmış ve masada çift açılmışsa: okeyi rastgele bir pere işlemek yerine EŞİ ÇIKMIŞ bir taşla çift indir
     //     (o çiftteki okey çalınamaz). Okeyle eli bitirebiliyorsa onu yapar; eşi çıkmış taş yoksa normal işler.
     if (!noPair && P.openKind === 'seri' && canPairLay(P) && !(keep && P.hand.length <= 2)) {
