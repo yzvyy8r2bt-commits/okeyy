@@ -1608,12 +1608,7 @@ function botChooseDraw(P) {
   const side = prev.discards[prev.discards.length - 1];
   if (!side) return 'deck';
   if (!canUseSide(P, side)) return 'deck';
-  // İŞLEK: eli açık bot işlek taşı alıp işleyebilir (atanın 101'i durur). Bitiremeyecekse sadece her taş cezalıda ve 8+ taşı alır
-  // Bitirecekse her taşı alır.
-  if (P.opened && islekYan(prev, side)) {
-    if (yanlaBiter(P)) return 'side';
-    if (!(penOn('herTas') && !side.wild && side.n >= 8)) return 'deck';
-  }
+  // İŞLEK: atanın 101'i silinmediği için eli açık bot işlek taşı da normal kurallarla alıp işleyebilir
   if (side.wild) return 'side';
   const ciftOk = botYanCiftOk(P, side);
   if (!ciftOk && !yanSeriIle(P, side)) return 'deck';   // sadece okeyle çift yapıp ceza yazdırmak için almaz
