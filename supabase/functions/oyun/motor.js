@@ -1688,7 +1688,7 @@ function botProcessLimited(P) {
   if (P.hand.length === 0) { restoreSnap(P, s); return 0; }
   return n;
 }
-function botProcess(P, keep) {
+function botProcess(P, keep, noPair) {
   let count = 0;
   if (P.openKind === 'cift') {
     const sd = P.sideTile && !P.sideUsed ? P.sideTile : null;
@@ -1743,20 +1743,25 @@ function botProcess(P, keep) {
     }
     }
     if (changed) continue;
-    // 3a) seri açmış ve masada çift açılmışsa: okeyi perlere işlemek yerine elindeki bir taşla ÇİFT indir
-    //     (pere işlenen okeyi başkası çalabilir; eşi çıkmış bir taşla yapılan çiftteki okey çalınamaz)
-    if (P.openKind === 'seri' && canPairLay(P) && !(keep && P.hand.length <= 2)) {
+    // 3a) seri açmış ve masada çift açılmışsa: okeyi rastgele bir pere işlemek yerine EŞİ ÇIKMIŞ bir taşla çift indir
+    //     (o çiftteki okey çalınamaz). Okeyle eli bitirebiliyorsa onu yapar; eşi çıkmış taş yoksa normal işler.
+    if (!noPair && P.openKind === 'seri' && canPairLay(P) && !(keep && P.hand.length <= 2)) {
       const ok = P.hand.find(t => t.wild);
       if (ok) {
         const geri = P.hand.filter(t => t !== ok);
         const perde = new Set(); for (const m of bestSeries(geri).melds) for (const x of m.items) perde.add(x.t);
-        let ad = geri.filter(t => !t.wild && !perde.has(t));
-        if (!ad.length) ad = geri.filter(t => !t.wild);
-        ad.sort((x, y) => ((ikizCikti(x) ? 0 : 100) - x.n) - ((ikizCikti(y) ? 0 : 100) - y.n));
-        const es = ad.find(t => !yasakGrup(P, [t, ok]) && !gostYan(P, [t, ok]));
-        if (es) {
+        const ad = geri.filter(t => !t.wild && ikizCikti(t) && !yasakGrup(P, [t, ok]) && !gostYan(P, [t, ok]))
+          .sort((x, y) => ((perde.has(x) ? 100 : 0) - x.n) - ((perde.has(y) ? 100 : 0) - y.n));
+        let biter = false;
+        if (ad.length) {   // okeyi normal işleyince el bitiyor mu? (deneme, geri alınır)
+          const sn = takeSnap(P), logN = G.log.length, eseq = G.eSeq, ms = G.meldSeq, sus = {}; for (const k of ['render', 'log', 'toast', 'banner', 'sfx', 'ev']) { sus[k] = H[k]; H[k] = () => {}; }
+          try { botProcess(P, keep, true); biter = P.hand.length <= 1; } catch (e) { biter = false; }
+          for (const k in sus) H[k] = sus[k];
+          restoreSnap(P, sn); G.log.length = Math.min(G.log.length, logN); G.eSeq = eseq; G.meldSeq = ms;
+        }
+        if (ad.length && !biter) {
           const once = P.hand.length;
-          addPairs(P.i, [[es, ok]]);
+          addPairs(P.i, [[ad[0], ok]]);
           if (P.hand.length < once) { count++; changed = true; continue; }
         }
       }
