@@ -477,7 +477,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       setCreate(null); netBekle(r.masa, t); return;
     }
     setCreate(null);
-    setWait({ t, cfg: L.tableCfg(t, 'Sen', koltuk), left: 7 });
+    setWait({ t, cfg: L.tableCfg(t, w.name, koltuk), left: 7 });
   };
   const start = () => {
     const x = wait; setWait(null); if (!x) return;

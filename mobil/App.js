@@ -2313,7 +2313,12 @@ function Root() {
   useEffect(() => { const sub = AppState.addEventListener('change', st => musicActive(st === 'active')); return () => sub.remove(); }, []);   // arka planda müzik susar
   useEffect(() => { musicInGame(screen === 'game'); }, [screen]);   // masada oyun oynarken müzik susar
   const saveSet = (st) => { setSet(st); FEEL.vibrate = st.vibrate !== false; SOUND.on = st.sound !== false; setMusic(st.music); AsyncStorage.setItem(SET_KEY, JSON.stringify(st)).catch(() => {}); };
-  const start = (t, cfg) => { CLK.tOut = 0; CLK.cKey = null; setTable(t); GM.newGame(cfg); setScreen('game'); };
+  const start = (t, cfg) => {
+    // bilgisayara karşı oyunda da oyuncu kendi adıyla görünür ("Sen" yerine ismail, Osman…)
+    const ad = (L.wallet() || {}).name;
+    if (ad && cfg) cfg = { ...cfg, names: (cfg.names || ['Sen', 'Ahmet', 'Mehmet', 'Ayşe']).map((n, j) => j === 0 && n === 'Sen' ? ad : n) };
+    CLK.tOut = 0; CLK.cKey = null; setTable(t); GM.newGame(cfg); setScreen('game');
+  };
   // ekran testi robotu (yalnız web'de, telefonda hiç çalışmaz)
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
@@ -2423,7 +2428,7 @@ function Root() {
         const s = L.salonOf(table.salon) || L.SALONS[0];
         if (!L.canEnter(s)) { setScreen('lobby'); setFlash({ m: L.enterMsg(s), bad: true, at: Date.now() }); return; }
         if (!L.canSit(table.bet)) { setScreen('lobby'); setFlash({ m: 'Aynı masa için yeterli çipin kalmadı.', bad: true, at: Date.now() }); return; }
-        L.addChips(-table.bet); start(table, L.tableCfg(table, 'Sen'));
+        L.addChips(-table.bet); start(table, L.tableCfg(table, L.wallet().name));
       }} />;
   }
   return (
