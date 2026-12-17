@@ -696,29 +696,29 @@ function Duyuru({ u, d, g, onBitti }) {
   }, [d && d.k]);
   if (!d) return null;
   const kotu = d.tone === 'bad', rekor = d.tone === 'rekor';
-  const W = Math.min(110 * u, win.width * 0.78), RH = W * 139 / 700;
+  // kahvehane tabelası: ceza kırmızı eski ahşap, ödül/bitiş cilalı ceviz + altın
+  const W = Math.min(118 * u, win.width * 0.8), TH = W * 197 / 700;
   const P = g && d.i !== undefined && d.i !== null ? g.players[d.i] : null;
-  const AV = 17 * u;
+  const HW = 21 * u;                                     // avatar çerçevesi
+  const yazi = kotu ? '#fff1e0' : '#ffe6a6';
   return (
     <Animated.View pointerEvents="auto" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 3000, elevation: 300, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.6)', opacity: a.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 1, 1] }) }}>
-      {kotu ? null : <Animated.Image source={DOKU.duyuru.isik} resizeMode="contain" style={{ position: 'absolute', width: W * 1.25, height: W * 1.25 * 378 / 700, opacity: 0.9, transform: [{ scale: isik.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1.15] }) }, { rotate: isik.interpolate({ inputRange: [0, 1], outputRange: ['-4deg', '4deg'] }) }] }} />}
       <Animated.View style={{ alignItems: 'center', transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }) }] }}>
-        {rekor ? (
-          <View style={{ width: 30 * u, height: 30 * u * 398 / 420, alignItems: 'center', justifyContent: 'center', marginBottom: -4 * u }}>
-            <Image source={DOKU.duyuru.rekor} resizeMode="contain" style={{ position: 'absolute', width: '100%', height: '100%' }} />
-            {P ? <View style={{ marginTop: 3.4 * u }}><Avatar u={u} i={d.i} name={P.name} size={11.5} /></View> : null}
-          </View>
-        ) : P ? (
-          <View style={{ width: AV * 1.12, height: AV * 1.12 * 374 / 420, alignItems: 'center', justifyContent: 'center', marginBottom: -2.2 * u, zIndex: 2 }}>
-            <Avatar u={u} i={d.i} name={P.name} size={AV / u * 0.72} />
-            <Image source={DOKU.duyuru.halka} resizeMode="contain" style={{ position: 'absolute', width: '100%', height: '100%' }} />
+        {rekor ? <Image source={DOKU.duyuru.tac} resizeMode="contain" style={{ width: 17 * u, height: 17 * u * 229 / 400, marginBottom: -2.6 * u, zIndex: 3 }} /> : null}
+        {P ? (
+          <View style={{ width: HW, height: HW, alignItems: 'center', justifyContent: 'center', marginBottom: -3.2 * u, zIndex: 2 }}>
+            <Avatar u={u} i={d.i} name={P.name} size={HW / u * 0.66} />
+            <Image source={kotu ? DOKU.duyuru.muhur : DOKU.duyuru.halka} resizeMode="contain" style={{ position: 'absolute', width: '100%', height: '100%' }} />
           </View>
         ) : null}
-        <View style={{ width: W, height: RH, alignItems: 'center', justifyContent: 'center', paddingHorizontal: W * 0.2, paddingBottom: RH * 0.12 }}>
-          <Image source={kotu ? DOKU.duyuru.kirmizi : DOKU.duyuru.altin} resizeMode="stretch" style={{ position: 'absolute', width: W, height: RH }} />
-          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={{ color: kotu ? '#fff' : '#ffe39a', fontFamily: NUM_FONT, fontWeight: '900', fontSize: Math.min(6.6 * u, W * 0.6 / (Math.max(1, String(d.t).length) * 0.68)), letterSpacing: 0.25 * u, textShadowColor: '#000', textShadowRadius: 5, textShadowOffset: { width: 0, height: 2 } }}>{d.t}</Text>
+        <View style={{ width: W, height: TH, alignItems: 'center', justifyContent: 'center' }}>
+          {kotu ? null : <Animated.Image source={DOKU.duyuru.isik} resizeMode="stretch" style={{ position: 'absolute', width: W * 1.3, height: TH * 0.9, bottom: -TH * 0.22, opacity: isik.interpolate({ inputRange: [0, 0.2, 0.8, 1], outputRange: [0, 1, 0.9, 0.6] }), transform: [{ scaleX: isik.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1.1] }) }] }} />}
+          <Image source={kotu ? DOKU.duyuru.kirmizi : DOKU.duyuru.altin} resizeMode="stretch" style={{ position: 'absolute', width: W, height: TH }} />
+          <View style={{ width: W * 0.84, alignItems: 'center', paddingTop: TH * 0.04 }}>
+            <Text allowFontScaling={false} numberOfLines={1} style={{ color: yazi, fontFamily: NUM_FONT, fontWeight: '900', fontSize: Math.min(6.4 * u, W * 0.8 / (Math.max(1, String(d.t).length) * 0.66)), letterSpacing: 0.25 * u, textShadowColor: '#000', textShadowRadius: 4, textShadowOffset: { width: 0, height: 2 } }}>{d.t}</Text>
+            {d.sub ? <Text allowFontScaling={false} numberOfLines={1} style={{ marginTop: 0.3 * u, color: kotu ? '#ffd2b8' : '#f3dcb0', fontWeight: '900', fontSize: Math.min(3.6 * u, W * 0.78 / (Math.max(1, String(d.sub).length) * 0.58)), textShadowColor: '#000', textShadowRadius: 4 }}>{d.sub}</Text> : null}
+          </View>
         </View>
-        {d.sub ? <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ maxWidth: W * 0.9, marginTop: 0.6 * u, color: '#fff3dc', fontWeight: '900', fontSize: Math.min(3.8 * u, W * 0.9 / (Math.max(1, String(d.sub).length) * 0.6)), textShadowColor: '#000', textShadowRadius: 5 }}>{d.sub}</Text> : null}
       </Animated.View>
     </Animated.View>
   );
