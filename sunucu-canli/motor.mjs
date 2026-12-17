@@ -931,8 +931,8 @@ function processTile(i, t, m, opt) {
     if (!m.lim || m.lim.turn !== G.turnNo || m.lim.by !== i) m.lim = { turn: G.turnNo, by: i, lo: 0, hi: 0 };
     m.lim[opt.side]++;
   }
-  // işlek taşı yandan alıp sadece masadaki pere işlerse: atanın 101 cezası silinir
-  if (P.sideRef && P.sideRef.entry && P.sideTile === t) islekSil(P);
+  // işlek taşı yandan alıp masadaki pere işlerse: atanın 101 cezası durur (artık silinmez), başka ceza da yazılmaz
+  if (P.sideRef && P.sideRef.entry && P.sideTile === t) logEv(i, 'işlek taşı pere işledi (atanın 101 cezası duruyor)');
   else openCharge(P, [t], 'seri', 'herTas');
   noteUse(P, t);
 }
@@ -1608,8 +1608,8 @@ function botChooseDraw(P) {
   const side = prev.discards[prev.discards.length - 1];
   if (!side) return 'deck';
   if (!canUseSide(P, side)) return 'deck';
-  // İŞLEK: eli açık bot işlek taşı alıp işlerse atanın 101'i silinir. Bitiremeyecekse sadece her taş cezalıda ve 8+ taşı alır
-  // (yoksa atan 101'den ucuza kurtulur). Bitirecekse her taşı alır.
+  // İŞLEK: eli açık bot işlek taşı alıp işleyebilir (atanın 101'i durur). Bitiremeyecekse sadece her taş cezalıda ve 8+ taşı alır
+  // Bitirecekse her taşı alır.
   if (P.opened && islekYan(prev, side)) {
     if (yanlaBiter(P)) return 'side';
     if (!(penOn('herTas') && !side.wild && side.n >= 8)) return 'deck';
