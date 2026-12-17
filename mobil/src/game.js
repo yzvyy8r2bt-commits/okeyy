@@ -1211,6 +1211,24 @@ function botProcess(P, keep) {
     }
     }
     if (changed) continue;
+    // 3a) seri açmış ve masada çift açılmışsa: okeyi perlere işlemek yerine elindeki bir taşla ÇİFT indir
+    //     (pere işlenen okeyi başkası çalabilir; eşi çıkmış bir taşla yapılan çiftteki okey çalınamaz)
+    if (P.openKind === 'seri' && canPairLay(P) && !(keep && P.hand.length <= 2)) {
+      const ok = P.hand.find(t => t.wild);
+      if (ok) {
+        const geri = P.hand.filter(t => t !== ok);
+        const perde = new Set(); for (const m of bestSeries(geri).melds) for (const x of m.items) perde.add(x.t);
+        let ad = geri.filter(t => !t.wild && !perde.has(t));
+        if (!ad.length) ad = geri.filter(t => !t.wild);
+        ad.sort((x, y) => ((ikizCikti(x) ? 0 : 100) - x.n) - ((ikizCikti(y) ? 0 : 100) - y.n));
+        const es = ad.find(t => !yasakGrup(P, [t, ok]) && !gostYan(P, [t, ok]));
+        if (es) {
+          const once = P.hand.length;
+          addPairs(P.i, [[es, ok]]);
+          if (P.hand.length < once) { count++; changed = true; continue; }
+        }
+      }
+    }
     // 3) elindeki okeyi işle
     for (const t of P.hand.slice()) {
       if (!t.wild) continue;
