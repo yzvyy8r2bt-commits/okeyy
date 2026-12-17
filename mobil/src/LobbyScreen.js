@@ -10,6 +10,7 @@ import { DOKU, GOREV, AMCA } from './media';
 const SN = require('./senaryo');
 import * as ST from './store';
 import Liderlik from './Liderlik';
+import { Av, ArkBtn, ArkKart } from './Profil';
 import * as N from './net';
 import { fotoSec } from './foto';
 
@@ -17,15 +18,6 @@ const GOLD = '#ffe39a';
 const pfB = u => ({ color: C.ink, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2.8 * u });
 const cLbl = u => ({ color: C.muted, fontWeight: '800', fontSize: 2.2 * u, letterSpacing: 0.15 * u, marginBottom: 0.6 * u });
 
-function Av({ u, name, size, sm, foto }) {
-  const s = size * u;
-  return (
-    <View style={{ width: s, height: s, borderRadius: s, backgroundColor: sm ? '#e0a03a' : '#f7a624', alignItems: 'center', justifyContent: 'center', borderWidth: 0.4 * u, borderColor: 'rgba(255,255,255,0.12)', overflow: 'hidden' }}>
-      {foto ? <Image source={{ uri: foto }} style={{ width: s, height: s }} />
-        : <Text allowFontScaling={false} style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: s * 0.5, color: C.amberInk }}>{(name || '?')[0].toLocaleUpperCase('tr-TR')}</Text>}
-    </View>
-  );
-}
 function Seg({ u, opts, val, onPick }) {
   return (
     <View style={[styles.seg, { borderRadius: 1.2 * u, padding: 0.3 * u }]}>
@@ -133,15 +125,6 @@ function SonBtn({ u, pri, label, onPress }) {
   );
 }
 // ---- Arkadaşlar penceresi (ahşap-altın görseller) ----
-function ArkBtn({ u, tur = 2, label, onPress, sm, w }) {
-  const h = (sm ? 5.4 : 6.4) * u;
-  return (
-    <Pressable onPress={onPress} hitSlop={6} style={({ pressed }) => ({ height: h, minWidth: w || (sm ? 13 * u : 20 * u), paddingHorizontal: 2.4 * u, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.85 : 1, transform: [{ translateY: pressed ? 1 : 0 }] })}>
-      <Skin src={tur === 1 ? DOKU.ark.btn1 : tur === 3 ? DOKU.ark.btn3 : DOKU.ark.btn2} cr={0.53} />
-      <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: tur === 1 ? '#3a1d00' : '#fff3dc', fontWeight: '900', fontSize: (sm ? 2.4 : 2.8) * u, textShadowColor: tur === 1 ? 'transparent' : 'rgba(0,0,0,0.5)', textShadowRadius: 2 }}>{label}</Text>
-    </Pressable>
-  );
-}
 function ArkPencere({ u, visible, onClose, baslik, children, girdiAltta }) {
   const win = useWindowDimensions(), ins = useSafeAreaInsets(), kh = useKlavye();
   const AR = 1087 / 591;
@@ -163,28 +146,6 @@ function ArkPencere({ u, visible, onClose, baslik, children, girdiAltta }) {
   );
 }
 // profil kartı görseli: yuvarlak resim yuvası ve dört istatistik kutusu (oranlar görselden ölçüldü)
-function ArkKart({ u, a, lv, istat }) {
-  const kh = 40 * u, kw = kh * 605 / 366;
-  const kutular = [[0.079, 0.182], [0.299, 0.18], [0.519, 0.18], [0.737, 0.183]];
-  return (
-    <View style={{ width: kw, height: kh }}>
-      <Image source={DOKU.ark.kart} resizeMode="stretch" style={{ position: 'absolute', width: kw, height: kh }} />
-      <View style={{ position: 'absolute', left: kw * 0.089, top: kh * 0.194, width: kw * 0.225, height: kh * 0.366, alignItems: 'center', justifyContent: 'center' }}>
-        <Av u={u} name={a.ad} foto={a.foto} size={kh * 0.31 / u} />
-      </View>
-      <View style={{ position: 'absolute', left: kw * 0.35, right: kw * 0.05, top: kh * 0.2, height: kh * 0.36, justifyContent: 'center' }}>
-        <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={{ color: '#fff3dc', fontWeight: '900', fontSize: 4.6 * u, textShadowColor: '#000', textShadowRadius: 3 }}>{a.ad}</Text>
-        <Text allowFontScaling={false} style={{ color: GOLD, fontWeight: '900', fontSize: 2.8 * u }}>Seviye {lv}</Text>
-      </View>
-      {istat.map(([k, v], j) => (
-        <View key={k} style={{ position: 'absolute', left: kw * kutular[j][0], width: kw * kutular[j][1], top: kh * 0.691, height: kh * 0.167, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 0.4 * u }}>
-          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={{ color: '#ffe39a', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 2.7 * u }}>{v}</Text>
-          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: '#d9c19a', fontWeight: '700', fontSize: 1.7 * u }}>{k}</Text>
-        </View>
-      ))}
-    </View>
-  );
-}
 const H2 = ({ u, children }) => <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '900', fontSize: 4 * u, textAlign: 'center' }}>{children}</Text>;
 const Sub = ({ u, children, style }) => <Text allowFontScaling={false} style={[{ color: C.muted, fontSize: 2.1 * u, textAlign: 'center', marginTop: 0.6 * u }, style]}>{children}</Text>;
 
@@ -268,6 +229,12 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
     d.start(); return () => d.stop();
   }, []);
   const [arkProf, setArkProf] = useState(null);     // dokunulan arkadaşın profili
+  const [masaProf, setMasaProf] = useState(null);   // masada oturana dokununca profil
+  const masaProfil = async (ad) => {
+    setMasaProf({ ad, yukleniyor: true });
+    const r = !L.MODE.offline ? await N.profil(ad).catch(() => null) : null;
+    setMasaProf(r && r.ad ? r : { ad, sadece: true });
+  };
   const [arkMesaj, setArkMesaj] = useState(null);   // mesajlaşılan arkadaş
   const [bildirKim, setBildirKim] = useState(null); // bildirilecek oyuncu
   const [bildirEngel, setBildirEngel] = useState(true);
@@ -727,14 +694,14 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
     const ok = L.canSit(t.bet);
     // yan koltuklar dikey (avatar üstte, isim altta), üst/alt koltuklar yatay: süslerle çakışmasın
     const seat = (i, pos, row) => t.seats[i]
-      ? <View key={i} pointerEvents="box-none" style={[styles.seat, pos, row && { flexDirection: 'row' }]}>
+      ? <Pressable key={i} onPress={() => masaProfil(t.seats[i])} style={[styles.seat, pos, row && { flexDirection: 'row' }]}>
           <Av u={u} name={t.seats[i]} size={12} />
           <View style={{ paddingHorizontal: 2.6 * u, paddingVertical: 0.7 * u, alignItems: 'center', ...(row ? { marginLeft: -1.6 * u } : { marginTop: -1.6 * u }) }}>
             <Skin src={DOKU.btn.etiket} />
             <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={{ color: '#fff', fontWeight: '900', fontSize: 3.4 * u, maxWidth: 22 * u }}>{t.seats[i]}</Text>
             <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '800', fontSize: 2.4 * u, marginTop: -0.3 * u }}>Seviye {botLv(t.seats[i])}</Text>
           </View>
-        </View>
+        </Pressable>
       : <Pressable key={i} disabled={!ok} onPress={() => sitAt(t, i)} style={[styles.seat, pos, { alignItems: 'center', justifyContent: 'center', width: 15 * u, height: 15 * u }, !ok && { opacity: 0.55 }]}>
           <Image pointerEvents="none" source={DOKU.btn.otur} resizeMode="contain" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} />
           <Text allowFontScaling={false} style={{ fontWeight: '900', fontSize: 3.4 * u, color: ok ? '#fff' : '#9fb3ae', textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 2, textShadowOffset: { width: 0, height: 1 } }}>OTUR</Text>
@@ -1407,6 +1374,29 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
           ) : null}
         </>}
       </ArkPencere>
+
+      {/* masada oturanın profili */}
+      <Dlg u={u} visible={!!masaProf} onClose={() => setMasaProf(null)}>
+        {masaProf ? (() => {
+          const a = masaProf, oy = a.oyun || 0, gal = a.galibiyet || 0, gizli = a.sadece || a.yukleniyor;
+          const lv = gizli ? botLv(a.ad) : L.levelInfo(a.xp || 0).lv;
+          const ne = t => { if (!t) return '—'; const dk = Math.floor((Date.now() - new Date(t).getTime()) / 60000); return dk < 3 ? 'Çevrimiçi' : dk < 60 ? dk + ' dk önce' : dk < 1440 ? Math.floor(dk / 60) + ' saat önce' : Math.floor(dk / 1440) + ' gün önce'; };
+          return (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2.4 * u }}>
+              <ArkKart u={u} a={a} lv={lv} istat={gizli ? [['Çip', '—'], ['Oyun', '—'], ['Galibiyet', '—'], ['Kazanma', '—']] : [['Çip', L.chipFmt(a.cip || 0)], ['Oyun', L.chipFmt(oy)], ['Galibiyet', L.chipFmt(gal)], ['Kazanma', '%' + (oy ? Math.round(100 * gal / oy) : 0)]]} />
+              <View style={{ gap: 1.2 * u, alignItems: 'center', width: 28 * u }}>
+                {a.yukleniyor ? <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.4 * u }}>Yükleniyor…</Text>
+                  : gizli ? <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.2 * u, textAlign: 'center' }}>Bu oyuncunun istatistikleri gösterilmiyor.</Text>
+                  : <>
+                    <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: a.cevrimici ? '#7ef0a0' : '#e8cfa0', fontWeight: '800', fontSize: 2.4 * u }}>{a.cevrimici ? '● Çevrimiçi' : 'Son görülme: ' + ne(a.son)}</Text>
+                    {a.uye ? <Text allowFontScaling={false} style={{ color: '#c9b089', fontSize: 2.2 * u, fontWeight: '700' }}>Üyelik: {new Date(a.uye).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })}</Text> : null}
+                  </>}
+                <ArkBtn u={u} tur={2} label="Kapat" onPress={() => setMasaProf(null)} />
+              </View>
+            </View>
+          );
+        })() : null}
+      </Dlg>
 
       {/* gelen kahvehane daveti */}
       {davet.length && !wait ? (

@@ -1,0 +1,46 @@
+// Ortak profil parçaları: yuvarlak resim (Av), ahşap-altın düğme (ArkBtn), profil kartı (ArkKart)
+import React from 'react';
+import { View, Text, Pressable, Image } from 'react-native';
+import { C, NUM_FONT, Skin } from './ui';
+import { DOKU } from './media';
+const GOLD = '#ffe39a';
+export function Av({ u, name, size, sm, foto }) {
+  const s = size * u;
+  return (
+    <View style={{ width: s, height: s, borderRadius: s, backgroundColor: sm ? '#e0a03a' : '#f7a624', alignItems: 'center', justifyContent: 'center', borderWidth: 0.4 * u, borderColor: 'rgba(255,255,255,0.12)', overflow: 'hidden' }}>
+      {foto ? <Image source={{ uri: foto }} style={{ width: s, height: s }} />
+        : <Text allowFontScaling={false} style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: s * 0.5, color: C.amberInk }}>{(name || '?')[0].toLocaleUpperCase('tr-TR')}</Text>}
+    </View>
+  );
+}
+export function ArkBtn({ u, tur = 2, label, onPress, sm, w }) {
+  const h = (sm ? 5.4 : 6.4) * u;
+  return (
+    <Pressable onPress={onPress} hitSlop={6} style={({ pressed }) => ({ height: h, minWidth: w || (sm ? 13 * u : 20 * u), paddingHorizontal: 2.4 * u, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.85 : 1, transform: [{ translateY: pressed ? 1 : 0 }] })}>
+      <Skin src={tur === 1 ? DOKU.ark.btn1 : tur === 3 ? DOKU.ark.btn3 : DOKU.ark.btn2} cr={0.53} />
+      <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: tur === 1 ? '#3a1d00' : '#fff3dc', fontWeight: '900', fontSize: (sm ? 2.4 : 2.8) * u, textShadowColor: tur === 1 ? 'transparent' : 'rgba(0,0,0,0.5)', textShadowRadius: 2 }}>{label}</Text>
+    </Pressable>
+  );
+}
+export function ArkKart({ u, a, lv, istat }) {
+  const kh = 40 * u, kw = kh * 605 / 366;
+  const kutular = [[0.079, 0.182], [0.299, 0.18], [0.519, 0.18], [0.737, 0.183]];
+  return (
+    <View style={{ width: kw, height: kh }}>
+      <Image source={DOKU.ark.kart} resizeMode="stretch" style={{ position: 'absolute', width: kw, height: kh }} />
+      <View style={{ position: 'absolute', left: kw * 0.089, top: kh * 0.194, width: kw * 0.225, height: kh * 0.366, alignItems: 'center', justifyContent: 'center' }}>
+        <Av u={u} name={a.ad} foto={a.foto} size={kh * 0.31 / u} />
+      </View>
+      <View style={{ position: 'absolute', left: kw * 0.35, right: kw * 0.05, top: kh * 0.2, height: kh * 0.36, justifyContent: 'center' }}>
+        <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={{ color: '#fff3dc', fontWeight: '900', fontSize: 4.6 * u, textShadowColor: '#000', textShadowRadius: 3 }}>{a.ad}</Text>
+        <Text allowFontScaling={false} style={{ color: GOLD, fontWeight: '900', fontSize: 2.8 * u }}>Seviye {lv}</Text>
+      </View>
+      {istat.map(([k, v], j) => (
+        <View key={k} style={{ position: 'absolute', left: kw * kutular[j][0], width: kw * kutular[j][1], top: kh * 0.691, height: kh * 0.167, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 0.4 * u }}>
+          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={{ color: '#ffe39a', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 2.7 * u }}>{v}</Text>
+          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: '#d9c19a', fontWeight: '700', fontSize: 1.7 * u }}>{k}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}

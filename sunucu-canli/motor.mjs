@@ -1706,8 +1706,26 @@ function botProcessLimited(P) {
   if (P.hand.length === 0) { restoreSnap(P, s); return 0; }
   return n;
 }
-function botProcess(P, keep, noPair) {
-  let count = 0;
+// Kendi okeyini "satmak": okeyli 3'lü grubuna (ör. 2-2-okey) 4. rengi işleyince okeyin yerini belli eder ve çalınabilir olur
+function okeySatar(P, m, t) {
+  if (m.owner !== P.i || m.kind === 'pair' || t.wild) return false;
+  const nat = m.items.filter(x => !x.t.wild), w = m.items.filter(x => x.t.wild);
+  if (!w.length || !nat.length || !nat.every(x => x.t.n === nat[0].t.n)) return false;   // sadece okeyli gruplar
+  return m.items.length + 1 >= 4;
+}
+function botProcess(P, keep, noPair, satabilir) {
+  let count = 0, satis = satabilir ? true : null;   // null: henüz bakılmadı
+  // okeyi satmak ancak eli bitirecekse ya da deste bittiyse (sıra kimseye geçmeyecekse) serbest
+  const satisSerbest = () => {
+    if (satis !== null) return satis;
+    if (G.deck.length === 0) return (satis = true);
+    const sn = takeSnap(P), logN = G.log.length, eseq = G.eSeq, ms = G.meldSeq, sus = {}; for (const k of ['render', 'log', 'toast', 'banner', 'sfx', 'ev']) { sus[k] = H[k]; H[k] = () => {}; }
+    let biter = false;
+    try { botProcess(P, keep, noPair, true); biter = P.hand.length <= 1; } catch (e) { biter = false; }
+    for (const k in sus) H[k] = sus[k];
+    restoreSnap(P, sn); G.log.length = Math.min(G.log.length, logN); G.eSeq = eseq; G.meldSeq = ms;
+    return (satis = biter);
+  };
   if (P.openKind === 'cift') {
     const sd = P.sideTile && !P.sideUsed ? P.sideTile : null;
     const direct = sd && G.table.some(m => m.kind === 'series' && extOpts(P, m, sd));
@@ -1737,12 +1755,15 @@ function botProcess(P, keep, noPair) {
     if (keep && P.hand.length <= 1) break;
     changed = false;
     // 1) doğal taşları işle
+    // (okey satma denemesi masayı yeniden kurar: döngüye girmeden önce yapılır, eski masa nesneleriyle işlem yapılmasın)
+    if (satis === null && P.hand.some(t => !t.wild && G.table.some(m => okeySatar(P, m, t) && extOpts(P, m, t)))) satisSerbest();
     const hs = P.hand.slice();
     if (P.sideTile && !P.sideUsed) { const k = hs.indexOf(P.sideTile); if (k > 0) { hs.splice(k, 1); hs.unshift(P.sideTile); } }
     for (const t of hs) {
       if (t.wild && t !== P.sideTile) continue;
       for (const m of G.table) {
         const o = extOpts(P, m, t);
+        if (o && okeySatar(P, m, t) && !satis) continue;   // kendi okeyini satma (bitirmiyorsa)
         if (o) { processTile(P.i, t, m, o[0]); count++; changed = true; break; }
       }
       if (changed) break;
@@ -1771,7 +1792,7 @@ function botProcess(P, keep, noPair) {
     if (!noPair && okeyTut(P)) {
       const sn = takeSnap(P), logN = G.log.length, eseq = G.eSeq, ms = G.meldSeq, sus = {}; for (const k of ['render', 'log', 'toast', 'banner', 'sfx', 'ev']) { sus[k] = H[k]; H[k] = () => {}; }
       let biter = false;
-      try { botProcess(P, keep, true); biter = P.hand.length <= 1; } catch (e) { biter = false; }
+      try { botProcess(P, keep, true, true); biter = P.hand.length <= 1; } catch (e) { biter = false; }
       for (const k in sus) H[k] = sus[k];
       restoreSnap(P, sn); G.log.length = Math.min(G.log.length, logN); G.eSeq = eseq; G.meldSeq = ms;
       if (!biter) break;
@@ -1788,7 +1809,7 @@ function botProcess(P, keep, noPair) {
         let biter = false;
         if (ad.length) {   // okeyi normal işleyince el bitiyor mu? (deneme, geri alınır)
           const sn = takeSnap(P), logN = G.log.length, eseq = G.eSeq, ms = G.meldSeq, sus = {}; for (const k of ['render', 'log', 'toast', 'banner', 'sfx', 'ev']) { sus[k] = H[k]; H[k] = () => {}; }
-          try { botProcess(P, keep, true); biter = P.hand.length <= 1; } catch (e) { biter = false; }
+          try { botProcess(P, keep, true, true); biter = P.hand.length <= 1; } catch (e) { biter = false; }
           for (const k in sus) H[k] = sus[k];
           restoreSnap(P, sn); G.log.length = Math.min(G.log.length, logN); G.eSeq = eseq; G.meldSeq = ms;
         }

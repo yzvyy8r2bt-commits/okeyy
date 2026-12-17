@@ -373,7 +373,8 @@ export function botStats(name) {
   let h = 7; for (const c of name) h = (h * 131 + c.charCodeAt(0)) % 1000003;
   const r = k => ((h * (k * 2654435761 % 1000)) % 1000) / 1000;
   const games = 150 + Math.floor(r(1) * 4800);
-  return { games, winPct: 18 + Math.floor(r(2) * 22), finish: Math.floor(games * (0.18 + r(3) * 0.2)), okey: Math.floor(games * (0.02 + r(4) * 0.05)), best: 151 + Math.floor(r(5) * 120) };
+  return { games, winPct: 18 + Math.floor(r(2) * 22), finish: Math.round(games / (6 + r(3) * 3)), okey: Math.round(games / (150 + r(4) * 50)),   // el bitirme 6-9 oyunda bir, okey atma 150-200 oyunda bir
+    best: 151 + Math.floor(r(5) * 120) };
 }
 // bildirimler şimdilik cihazda saklanır; online sürümde sunucuya gönderilecek
 export function addReport(name, why) {
