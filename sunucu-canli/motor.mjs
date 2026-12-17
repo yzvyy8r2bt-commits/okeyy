@@ -717,6 +717,7 @@ function addPenalty(P, kind, label, amt, tileId) {
   if (amt > 0) H.ev('penalty', { i: P.i, amt });
   // büyük duyuru (yanlışa atma / okey atma / yanlış açma kendi duyurusunu zaten yapar)
   if (amt > 0 && kind !== 'wrong' && kind !== 'badopen') H.banner(youTxt(P, 'CEZA YEDİN', P.name + ' CEZA YEDİ'), label + ' · +' + amt, 'bad', { i: P.i });
+  else if (amt < 0 && kind !== 'record') H.banner(youTxt(P, 'ÖDÜL ALDIN', P.name + ' ÖDÜL ALDI'), label + ' · ' + amt, 'gold', { i: P.i });   // rekorun kendi duyurusu var
 }
 // Yandan alınan taş kullanıldı
 function noteUse(P, tile) {
@@ -1132,12 +1133,10 @@ function hOpen(prefer, strict) {
         openCharge(P, pd.tiles, 'seri');
         if (pd.val > G.maxSeries) { G.maxSeries = pd.val; G.maxSeriesBy = P.name; }
         awardRecord(P, 'seri', pd.val);
-        H.banner(youTxt(P, 'EL AÇTIN', P.name + ' EL AÇTI'), pd.val + ' puan', 'good', { i: P.i });
       } else {
         openCharge(P, pd.tiles, 'cift', undefined, pd.pairs);
         if (pd.val > G.maxPairs) { G.maxPairs = pd.val; G.maxPairsBy = P.name; }
         awardRecord(P, 'cift', pd.val);
-        H.banner(youTxt(P, 'ÇİFT AÇTIN', P.name + ' ÇİFT AÇTI'), pd.val + ' çift', 'good', { i: P.i });
       }
       pd.tiles.forEach(t => noteUse(P, t));
       logEv(ME, (want === 'seri' ? 'El açtı: ' + pd.val + ' puan' : 'Çift açtı: ' + pd.val + ' çift'));
@@ -1185,11 +1184,9 @@ function hOpen(prefer, strict) {
   if (pl.kind === 'seri') {
     const pts = openSeries(ME, pl.an.melds);
     msg = 'Elini açtın: ' + pts + ' puan.';
-    H.banner(youTxt(G.players[ME], 'EL AÇTIN', G.players[ME].name + ' EL AÇTI'), pts + ' puan', 'good', { i: ME });
   } else {
     const n = openPairs(ME, pl.an.pairs);
     msg = 'Çift açtın: ' + n + ' çift. Artık çift ve seri perlere işleyebilirsin (bir turda perin her ucuna en fazla 2 taş).';
-    H.banner(youTxt(G.players[ME], 'ÇİFT AÇTIN', G.players[ME].name + ' ÇİFT AÇTI'), n + ' çift', 'good', { i: ME });
   }
   H.sfx('open');
   if (handOf(P).length === 0) { restoreSnap(P, snap0); H.render(); return fail(LAST_MSG); }
@@ -2053,7 +2050,6 @@ async function botTurn(i) {
     if (k) {
       extra += 1000;
       H.sfx('open');
-      H.banner(P.name + (k === 'seri' ? ' EL AÇTI' : ' ÇİFT AÇTI'), k === 'seri' ? P.openVal + ' puan' : P.openVal + ' çift', 'good', { i: P.i });
       H.render();
       await H.wait(botDelay()); if (!alive()) return;
     }
