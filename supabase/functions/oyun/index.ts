@@ -39,6 +39,8 @@ function run(state: unknown, fn: () => unknown) {
 }
 
 // Masadan kalkan oyuncunun yerine geçen botun bir turu (bekleme yok; araya başka istek giremez: sadece mikro görevler)
+// sunucu botu: ileri bakış (taş seçme hesabı) en fazla ~250 ms; uzun sürerse edge CPU sınırı (546) aşılıp bot takılıyordu
+(globalThis as any).BOT_BUTCE = 150;
 async function botOyna(state: unknown) {
   const ev: Olay[] = [];
   const H = M.H as Record<string, unknown>;

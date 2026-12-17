@@ -1397,7 +1397,10 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
       const now = Date.now(), dt = now - (CLK.last || now); CLK.last = now;
       // online: pencere açık olsa bile süre dolunca sunucuya haber ver (süre sunucuda işler; yoksa bot sırası takılıyordu)
       if (NET.on) {   // süre dolduysa sunucuya haber ver (sırası gelen kim olursa olsun; sunucu kontrol eder)
-        if (NET.deadline && now > NET.deadline + 1200 && now - NET.tAsk > 3000) { NET.tAsk = now; N.timeUp(NET.masa); }
+        // aynı anda herkes sorarsa sunucu (bot hesabı) CPU sınırına takılıyordu: sırası gelene en yakın oyuncu önce sorar, diğerleri 2'şer sn sonra
+        const gg = G(); let sira = 0;
+        if (gg && gg.players) for (let d = 0; d < 4; d++) { const k = (gg.turn + d) % 4; if (k === 0) break; if (gg.players[k] && !gg.players[k].sunucuBot && !gg.players[k].bot) sira++; }
+        if (NET.deadline && now > NET.deadline + 1200 + sira * 2000 && now - NET.tAsk > 4000) { NET.tAsk = now; N.timeUp(NET.masa); }
         return;
       }
       if (CLK.paused) { CLK.cEnd += dt; CLK.bEnd += dt; return; }

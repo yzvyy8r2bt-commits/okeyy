@@ -1438,11 +1438,11 @@ function acmaIleri(P, hand, sec) {
     let r = (G.turnNo * 2654435761 + P.i * 97) >>> 0; const rnd = () => ((r = (r * 1664525 + 1013904223) >>> 0) / 4294967296);
     const kalanCek = Math.max(1, Math.min(DENEY.cekis, Math.ceil(G.deck.length / 4)));
     const ornek = []; for (let q = 0; q < DENEY.ornek; q++) { const o = []; for (let z = 0; z < kalanCek && torba.length; z++) o.push(torba[Math.floor(rnd() * torba.length)]); ornek.push(o); }
-    for (const t of sec) {
-      const h = hand.filter(x => x !== t);
-      let e = 0; for (const o of ornek) e += ilerleme(P, h.concat(o));
-      out.set(t, (0.3 * ilerleme(P, h) + 0.7 * e / ornek.length) * sn);
-    }
+    // örnekler adaylara sırayla uygulanır; süre bütçesi biterse (sunucuda CPU sınırı) eldeki örneklerle karar verilir
+    const hs = sec.map(t => hand.filter(x => x !== t)), es = sec.map(() => 0), bit = Date.now() + ileriButce();
+    let say = 0;
+    for (const o of ornek) { for (let j = 0; j < sec.length; j++) es[j] += ilerleme(P, hs[j].concat(o)); say++; if (say >= 3 && Date.now() > bit) break; }
+    sec.forEach((t, j) => out.set(t, (0.3 * ilerleme(P, hs[j]) + 0.7 * es[j] / say) * sn));
     return out;
   }
   for (const t of sec) {
@@ -1462,6 +1462,8 @@ function acmaIleri(P, hand, sec) {
   return out;
 }
 // Açık (seri) elde kalan yük: per olamayan ve masaya işlenemeyen taşların sayısı + adet cezası (bitirmek için hepsi gitmeli)
+// ileri bakış süre bütçesi (ms): sunucu botu CPU sınırına takılmasın diye kısa tutar (globalThis.BOT_BUTCE)
+function ileriButce() { return +(globalThis.BOT_BUTCE || 1500); }
 function acikYuk(P, h) {
   const bs = bestSeries(h), yer = new Set();
   for (const m of bs.melds) for (const x of m.items) yer.add(x.t);
@@ -1484,11 +1486,10 @@ function acikIleri(P, hand, sec) {
   const cek = Math.max(1, Math.min(DENEY.cekis, Math.ceil(G.deck.length / 4)));
   const ornek = []; for (let q = 0; q < DENEY.ornek; q++) { const o = []; for (let z = 0; z < cek && torba.length; z++) o.push(torba[Math.floor(rnd() * torba.length)]); ornek.push(o); }
   const out = new Map();
-  for (const t of sec) {
-    const h = hand.filter(x => x !== t);
-    let e = 0; for (const o of ornek) e += acikYuk(P, h.concat(o));
-    out.set(t, 0.4 * acikYuk(P, h) + 0.6 * e / ornek.length);
-  }
+  const hs = sec.map(t => hand.filter(x => x !== t)), es = sec.map(() => 0), bit = Date.now() + ileriButce();
+  let say = 0;
+  for (const o of ornek) { for (let j = 0; j < sec.length; j++) es[j] += acikYuk(P, hs[j].concat(o)); say++; if (say >= 3 && Date.now() > bit) break; }
+  sec.forEach((t, j) => out.set(t, 0.4 * acikYuk(P, hs[j]) + 0.6 * es[j] / say));
   return out;
 }
 async function botTurn(i) {
