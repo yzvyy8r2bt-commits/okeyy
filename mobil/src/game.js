@@ -1115,6 +1115,13 @@ function botChooseDraw(P) {
   if (!canUseSide(P, side)) return 'deck';
   // İŞLEK: atanın 101'i silinmediği için eli açık bot işlek taşı da normal kurallarla alıp işleyebilir
   if (side.wild) return 'side';
+  // REKOR: yandan taşla açılacak el rekora 10 puan yakınsa ve destede en az 8 taş varsa yandan alıp açmaz, desteden çekip rekoru kovalar
+  // (bitirecekse açar)
+  if (!P.opened && penOn('rekor')) {
+    const pl = bestSeries(P.hand, side);
+    const kalan = P.hand.length + 1 - pl.melds.reduce((a, m) => a + m.items.length, 0);
+    if (pl.usesMust && pl.value >= seriesNeed(P.i) && kalan > 1 && rekorBekle(P, pl.value)) return 'deck';
+  }
   if (cz(P)) {
     // (6) okey avcılığı: yandaki taş masadaki bir rakip okeyinin yerini tutuyorsa al, okeyi çal (sahibine 101)
     if (P.opened && P.openKind === 'seri' && okeyCalar(P, side)) { czSay('avci'); return 'side'; }
@@ -1215,6 +1222,7 @@ function botTryOpen(P) {
       if (plan0.melds.length && plan0.value >= seriesNeed(P.i) && !plan0.melds.some(m => m.items.some(x => x.t.fromPair))) { openSeries(P.i, plan0.melds); return 'seri'; }
       if (okeyBekleyebilir(P)) return null;
     }
+    if (side && !finishOpen && rekorBekle(P, plan.value)) return null;   // yandan alınmış olsa da rekoru bekle (taş geri bırakılır)
     if (side) forceTileIn(plan, side);
     openSeries(P.i, plan.melds); return 'seri';
   }
