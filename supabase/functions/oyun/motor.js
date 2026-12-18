@@ -1659,6 +1659,23 @@ function rekorBekle(P, v) {
   const cur = G.rec && G.rec.seri; if (cur && cur.val >= hedef) return false;   // o rekor zaten alınmış
   return true;
 }
+// açılış planında okey çalınabilir yerde mi: seride ya da 4'lü grupta okeyin tuttuğu taş tek bir taştır;
+// o taşın iki kopyası da görünmüyorsa (masada/yerde/kendi elinde) biri koyup okeyi alabilir. 3'lü grupta iki renk birden gerekir: güvenli sayılır.
+function okeyRiskli(P, plan) {
+  if (eskiOkey(P)) return false;
+  for (const m of plan.melds) for (const x of m.items) {
+    if (!x.t.wild) continue;
+    if (m.type === 'set' && m.items.length <= 3) continue;
+    const elde = P.hand.filter(t => !t.wild && t.c === x.c && t.n === x.n && !plan.melds.some(mm => mm.items.some(y => y.t === t))).length;
+    if (gorunenSay(x.c, x.n) + elde < 2) return true;
+  }
+  return false;
+}
+// okeyi korumak için açmayı ertelemek güvenli mi: deste uzun, kimse bitmeye yakın değil
+function okeyBekleyebilir(P) {
+  if (G.deck.length < 12) return false;
+  return !G.players.some(o => o !== P && o.opened && handOf(o).length <= 6);
+}
 function botTryOpen(P) {
   const side = P.sideTile && !P.sideUsed ? P.sideTile : null;
   const plan = bestSeries(P.hand, side || undefined);
@@ -1666,6 +1683,14 @@ function botTryOpen(P) {
   const finishOpen = plan.melds.length > 0 && P.hand.length - laidB === 1;
   if (plan.melds.length && (plan.value >= seriesNeed(P.i) || finishOpen) && (!side || plan.usesMust) && !plan.melds.some(m => m.items.some(x => x.t.fromPair))) {
     if (!finishOpen && !side && rekorBekle(P, plan.value)) return null;
+    // OKEY KORUMA: okeyi çalınabilecek bir yere (seride ya da 4'lü grupta tek eksik taşın yerine) koyarak açma.
+    // Okeysiz de açabiliyorsa okeyi elde tutar (sonra güvenli yere işler); açamıyorsa ve deste daha uzunsa bekler.
+    if (!finishOpen && !side && okeyRiskli(P, plan)) {
+      const yalin = P.hand.filter(t => !t.wild);
+      const plan0 = bestSeries(yalin);
+      if (plan0.melds.length && plan0.value >= seriesNeed(P.i) && !plan0.melds.some(m => m.items.some(x => x.t.fromPair))) { openSeries(P.i, plan0.melds); return 'seri'; }
+      if (okeyBekleyebilir(P)) return null;
+    }
     if (side) forceTileIn(plan, side);
     openSeries(P.i, plan.melds); return 'seri';
   }
