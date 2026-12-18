@@ -613,7 +613,7 @@ function stateChips(u, P) {
   return (
     <>
       {P.opened ? (   // elini açan oyuncu: dolu renkli, büyük rozet (kapalıyken hiçbir şey yazmaz)
-        <Text allowFontScaling={false} style={{ fontSize: 2.6 * u, fontFamily: NUM_FONT, fontWeight: '900', color: P.openKind === 'seri' ? '#fff' : '#2a1600', backgroundColor: P.openKind === 'seri' ? '#1fa463' : '#ffc23d', borderWidth: 0.25 * u, borderColor: P.openKind === 'seri' ? '#8ff5c4' : '#fff1b8', borderRadius: 99, overflow: 'hidden', paddingHorizontal: 1.3 * u, paddingVertical: 0.25 * u }}>{(P.openKind === 'seri' ? 'SERİ ' : 'ÇİFT ') + P.openVal}</Text>
+        <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ maxWidth: '100%', textAlign: 'center', fontSize: (String(P.openVal).length > 2 ? 2.2 : 2.4) * u, fontFamily: NUM_FONT, fontWeight: '900', color: P.openKind === 'seri' ? '#fff' : '#2a1600', backgroundColor: P.openKind === 'seri' ? '#1fa463' : '#ffc23d', borderWidth: 0.25 * u, borderColor: P.openKind === 'seri' ? '#8ff5c4' : '#fff1b8', borderRadius: 99, overflow: 'hidden', paddingHorizontal: 1 * u, paddingVertical: 0.25 * u }}>{(P.openKind === 'seri' ? 'SERİ ' : 'ÇİFT ') + P.openVal}</Text>
       ) : null}
       {net ? <Chip u={u} kind={net > 0 ? 'bad' : 'gold'}>{net > 0 ? '+' + net : '−' + (-net)}</Chip> : null}
       {P.gostSaid ? <Chip u={u} kind="gold">Gösterge</Chip> : null}
