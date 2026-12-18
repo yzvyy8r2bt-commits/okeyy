@@ -10,6 +10,7 @@ export const SFX = {
   okey: require('../assets/sfx/okey.wav'),
   turn: require('../assets/sfx/turn.wav'),
   sure: require('../assets/sfx/sure.wav'),
+  mesaj: require('../assets/sfx/mesaj.wav'),   // gelen mesaj bildirimi (iki tonlu çan)
 };
 export const MUSIC = require('../assets/sfx/music.wav');
 export const GIFT_IMG = {

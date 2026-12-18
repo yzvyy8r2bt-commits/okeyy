@@ -1,5 +1,6 @@
 // Lobi ekranı: salonlar, masalar, masa açma, bekleme, günlük hediye, profil (web sürümünün düzeni)
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { sfx } from './sound';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { View, Pressable, StyleSheet, ScrollView, Modal, TextInput, Image, useWindowDimensions, Animated, Easing, Keyboard, Platform, Share } from 'react-native';
 import { Text } from './Yazi';
@@ -268,7 +269,16 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
     say((r && r.msg) || 'Bağlantı sorunu.', !(r && r.ok)); arkYukle();
   };
   const gonder = async (a) => { const r = a ? await N.cipGonder(a.oyuncu) : await N.cipGonderHepsi(); say((r && r.msg) || 'Bağlantı sorunu.', !(r && r.ok)); arkYukle(); };
-  const msjYukle = useCallback(async (kim) => { const r = await N.mesajlarAl(kim); if (Array.isArray(r)) setMsjList(r); }, []);
+  const okunmamisRef = useRef(null), sonMsjRef = useRef(null);
+  const msjYukle = useCallback(async (kim) => {
+    const r = await N.mesajlarAl(kim);
+    if (!Array.isArray(r)) return;
+    // açık sohbette karşıdan yeni mesaj gelince ses
+    const son = r.filter(m => !m.ben).reduce((a, m) => Math.max(a, m.id), 0);
+    if (sonMsjRef.current && sonMsjRef.current.kim === kim && son > sonMsjRef.current.id) sfx('mesaj');
+    sonMsjRef.current = { kim, id: son };
+    setMsjList(r);
+  }, []);
   useEffect(() => {
     if (!arkMesaj) return;
     setMsjList(null); msjYukle(arkMesaj.oyuncu);
@@ -411,7 +421,13 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       const [r, a] = await Promise.all([N.davetler(), N.arkadaslar()]);
       if (dead) return;
       if (Array.isArray(r)) setDavet(r);
-      if (Array.isArray(a)) setArkList(a);
+      if (Array.isArray(a)) {
+        setArkList(a);
+        // yeni mesaj geldiyse sesli bildir (ilk yüklemede çalmaz)
+        const n = a.reduce((t, x) => t + (x.okunmamis || 0), 0);
+        if (okunmamisRef.current !== null && n > okunmamisRef.current) sfx('mesaj');
+        okunmamisRef.current = n;
+      }
     };
     N.buradayim(); yokla();
     const a = setInterval(yokla, 12000), b = setInterval(() => N.buradayim(), 120000);

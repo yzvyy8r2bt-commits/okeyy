@@ -1234,6 +1234,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
     if (i !== 0) { const gg = G(); if (gg && gg.players[i] && L.social().blocked.includes(gg.players[i].name)) return; }   // engellenen oyuncunun mesajı görünmez
     setChat(c => c.concat({ i, t }).slice(-60));
     if (i !== 0 && !chatOpenRef.current) setUnread(n => n + 1);
+    if (i !== 0) sfx('mesaj');   // masada biri yazınca sesli bildirim
     setBubbles(b => ({ ...b, [i]: t }));
     clearTimeout(bubT.current[i]);
     bubT.current[i] = setTimeout(() => setBubbles(b => ({ ...b, [i]: null })), 3500);
@@ -1288,6 +1289,24 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
     if (kind !== 'bad' && kind !== 'task' && kind !== 'alert') return;
     clearTimeout(stT.current); setStatusMsg(msg); setStatusKind(kind);
     stT.current = setTimeout(() => setStatusMsg(null), 4500);
+  }, []);
+  // oyundayken de arkadaş mesajı gelirse sesli bildir (kim yazdıysa durum satırında görünür)
+  useEffect(() => {
+    if (L.MODE.offline) return;
+    let dead = false, onceki = null;
+    const bak = async () => {
+      const a = await N.arkadaslar().catch(() => null);
+      if (dead || !Array.isArray(a)) return;
+      const n = a.reduce((t, x) => t + (x.okunmamis || 0), 0);
+      if (onceki !== null && n > onceki) {
+        sfx('mesaj');
+        const kim = a.find(x => x.okunmamis > 0);
+        toast((kim ? kim.ad : 'Bir arkadaşın') + ' sana mesaj gönderdi', 'alert');
+      }
+      onceki = n;
+    };
+    bak(); const id = setInterval(bak, 15000);
+    return () => { dead = true; clearInterval(id); };
   }, []);
   // oyun süresi ödülleri: sadece masada, oyun sürerken, uygulama öndeyken ve oyuncu kendisi oynarken işler
   useEffect(() => {
