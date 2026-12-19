@@ -56,7 +56,7 @@ export async function loadWallet() {
   if (w.egitim === undefined) w.egitim = (w.st.games || 0) > 0;
   // misafir adı değiştirilemez ve herkese ayrı verilir (ör. C37274815)
   if (w.name === 'C323107') w.name = 'C03031903';
-  if (!/^C\d{8}$/.test(w.name || '')) w.name = guestName();
+  if (!/^C\d{8}$/.test(w.name || '') && !(w.onl && w.onl.ad && w.onl.ad === w.name)) w.name = guestName();   // online hesabın adı korunur
   if (DEV_NAME) w.name = DEV_NAME;   // yalnız Expo Go denemesinde
   W.w = w;
   saveWalletNow(w);

@@ -346,6 +346,8 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   // tek isim: online hesabın adı ve fotoğrafı her yerde kullanılır
   useEffect(() => {
     if (L.MODE.offline) { L.ONL.on = false; return; }
+    // açılışta önce kayıtlı online hesap bilgisi (ad, çip) gösterilir: misafir hesabı bir an bile görünmez
+    if (w.onl) { if (w.onl.test) { L.ONL.on = true; L.ONL.cip = w.onl.cip || 0; } if (w.onl.yon) L.yoneticiAyarla(true); if (w.onl.ad) w.name = w.onl.ad; re(); }
     N.login().then(r => {
       const p = r && r.ok !== false && r.oyuncu; if (!p) return;
       let degisti = false;
@@ -354,9 +356,10 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       if (p.isim_hakki !== undefined && p.isim_hakki !== w.isimHak) { w.isimHak = p.isim_hakki; degisti = true; }
       if (p.kahvehane_hakki !== undefined) setHak(p.kahvehane_hakki);
       if (p.id) setBenId(p.id);
-      if (p.online_test) { L.ONL.on = true; L.ONL.cip = p.cip; degisti = true; }
-      if (p.yonetici) { L.yoneticiAyarla(true); degisti = true; }
+      if (p.online_test) { L.ONL.on = true; L.ONL.cip = p.cip; degisti = true; } else if (L.ONL.on) { L.ONL.on = false; degisti = true; }
+      L.yoneticiAyarla(!!p.yonetici);
       if ((p.oyun || 0) > 0 && !w.egitim) { w.egitim = true; degisti = true; }   // daha önce online oynamış (yeniden yükleyen) oyuncu eğitimden muaf   // yönetici: bütün salonlara girer
+      w.onl = { ad: p.ad || w.name, test: !!p.online_test, cip: p.cip || 0, yon: !!p.yonetici }; degisti = true;
       if (r.masa) netBekle(r.masa);   // oturduğu online masa varsa: masaya dön   // online deneme hesabı (oturduğu masa varsa bekleme penceresi)
       if (degisti) { L.saveWallet(); re(); }
     }).catch(() => {});
