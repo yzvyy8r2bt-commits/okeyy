@@ -871,7 +871,15 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
               })}
             </View>
             <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 1.6 * u }}>
-              {ready ? <SonBtn u={u} pri label={'+' + L.chipFmt(L.DAILY_STREAK[day - 1]) + ' çip al'} onPress={() => { const r = L.takeGift(); setGift(false); if (r) say('Günlük hediye (' + r.day + '. gün): +' + L.chipFmt(r.amt) + ' çip' + (r.msgs && r.msgs.length ? ' · ' + r.msgs[0] : '')); }} />
+              {ready ? <SonBtn u={u} pri label={'+' + L.chipFmt(L.DAILY_STREAK[day - 1]) + ' çip al'} onPress={async () => {
+                if (L.onlAcik()) {   // online hesap: hediye sunucudaki çipe yazılır
+                  setGift(false);
+                  const s = await N.takeGift().catch(() => null);
+                  if (s && s.ok) { L.ONL.cip = s.cip; const w = L.wallet(); w.gs = s.gun; w.gift = L.today(); L.saveWallet(); re(); say('Günlük hediye (' + s.gun + '. gün): +' + L.chipFmt(s.amt) + ' çip'); }
+                  else say((s && s.msg) || 'Bağlantı sorunu, tekrar dene.', true);
+                  return;
+                }
+                const r = L.takeGift(); setGift(false); if (r) say('Günlük hediye (' + r.day + '. gün): +' + L.chipFmt(r.amt) + ' çip' + (r.msgs && r.msgs.length ? ' · ' + r.msgs[0] : '')); }} />
                 : <SonBtn u={u} label="Yarın yine gel" />}
               <SonBtn u={u} label="Kapat" onPress={() => setGift(false)} />
             </View>
