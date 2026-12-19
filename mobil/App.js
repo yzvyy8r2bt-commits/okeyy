@@ -704,8 +704,8 @@ function Duyuru({ u, d, g, onBitti }) {
   const HW = 21 * u;                                     // avatar çerçevesi
   const yazi = kotu ? '#fff1e0' : '#ffe6a6';
   return (
-    <Animated.View pointerEvents="auto" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 3000, elevation: 300, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.6)', opacity: a.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 1, 1] }) }}>
-      <Animated.View style={{ alignItems: 'center', transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }) }] }}>
+    <Animated.View pointerEvents="auto" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 3000, elevation: 300, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.4)', opacity: a.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 1, 1] }) }}>
+      <Animated.View style={{ alignItems: 'center', transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.35, 0.68] }) }] }}>   {/* daha küçük tabela (oyuncu yorumu) */}
         {rekor ? <Image source={DOKU.duyuru.tac} resizeMode="contain" style={{ width: 17 * u, height: 17 * u * 229 / 400, marginBottom: -2.6 * u, zIndex: 3 }} /> : null}
         {P ? (
           <View style={{ width: HW, height: HW, alignItems: 'center', justifyContent: 'center', marginBottom: -3.2 * u, zIndex: 2 }}>
