@@ -1007,6 +1007,18 @@ function SettingsModal({ u, visible, set, saveSet, onClose, onRules, onHowto, on
                   <Btn u={u} pri={!hk.apple || hk.durum.apple} label={hk.bekle ? 'Bekle…' : (hk.durum.eposta ? 'E-postayı / Şifreyi Değiştir' : 'E-posta Bağla')} onPress={() => { if (!hk.bekle) hkEposta(); }} style={{ minWidth: 28 * u }} />
                   <Btn u={u} label="Kapat" onPress={() => setHk(null)} style={{ minWidth: 18 * u }} />
                 </View>
+                <Pressable onPress={() => setHk(k => ({ ...k, silSor: true }))} style={{ marginTop: 1.2 * u }}>
+                  <Text allowFontScaling={false} style={{ color: '#ff8f7a', fontSize: 2.2 * u, textDecorationLine: 'underline' }}>Hesabımı kalıcı olarak sil</Text>
+                </Pressable>
+                {hk.silSor ? (
+                  <View style={{ marginTop: u, alignItems: 'center' }}>
+                    <Text allowFontScaling={false} style={{ color: '#ffcf7a', fontSize: 2.3 * u, textAlign: 'center' }}>Çiplerin, seviyen, arkadaşların ve mesajların tamamen silinir, geri alınamaz. Emin misin?</Text>
+                    <View style={{ flexDirection: 'row', gap: 1.4 * u, marginTop: 0.8 * u }}>
+                      <Btn u={u} label="Evet, hesabımı sil" onPress={async () => { try { await N.hesapSil(); try { await AsyncStorage.clear(); } catch (e) {} setHk(k => ({ ...k, silSor: false, tamam: true, msg: 'Hesabın silindi. Oyun yeniden açılıyor…' })); setTimeout(() => { if (Platform.OS === 'web') { try { window.location.reload(); } catch (e) {} } else restartNow(); }, 1500); } catch (e) { setHk(k => ({ ...k, msg: e.message })); } }} style={{ borderColor: 'rgba(255,107,94,0.8)' }} />
+                      <Btn u={u} label="Vazgeç" onPress={() => setHk(k => ({ ...k, silSor: false }))} />
+                    </View>
+                  </View>
+                ) : null}
               </>}
             </View>
           </View>

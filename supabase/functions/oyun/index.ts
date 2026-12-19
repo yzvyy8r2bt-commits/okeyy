@@ -484,6 +484,12 @@ Deno.serve(async (req) => {
         if (error) return no(/already|registered|exists/i.test(error.message) ? 'Bu e-posta başka bir hesaba bağlı.' : 'Bağlanamadı: ' + error.message);
         return ok({ msg: 'Hesabın bu e-postaya bağlandı. Başka telefondan da bu e-posta ve şifreyle girebilirsin.' });
       }
+      case 'hesap_sil': {   // oyuncu hesabını ve bütün verisini kalıcı siler (App Store kuralı: uygulama içinden silinebilmeli)
+        if (b.onay !== 'SİL') return no('Onay yazısı hatalı.');
+        const { error } = await db.auth.admin.deleteUser(uid);
+        if (error) return no('Hesap silinemedi: ' + error.message);
+        return ok({ msg: 'Hesabın silindi.' });
+      }
       case 'apple_bagla':      // Apple hesabını şu anki oyuncuya bağla
       case 'apple_giris': {    // Apple ile gir: bağlı oyuncu varsa onun hesabına, yoksa şu anki hesaba bağlanır
         const sub = await appleDogrula(String(b.token || ''));

@@ -12,5 +12,10 @@ const post = async (p, b, tok) => { const r = await fetch(URL + p, { method: 'PO
   console.log('durum', JSON.stringify(d));
   const [st3, a] = await post('/functions/v1/oyun', { a: 'apple_bagla', token: 'x.y.z' }, g.access_token);
   console.log('apple sahte', st3, a.ok, a.msg);
+  const [st4, sil] = await post('/functions/v1/oyun', { a: 'hesap_sil', onay: 'SİL' }, g.access_token);
+  console.log('sil', st4, sil.ok, sil.msg);
+  const [st5] = await post('/auth/v1/token?grant_type=password', { email, password: 'gizli123' });
+  console.log('silindikten sonra giriş', st5);
+  if (!sil.ok || st5 === 200) process.exit(1);
   if (!(j.ok && g.user && g.user.id === s.user.id && d && d.eposta === email && !a.ok)) process.exit(1);
 })();

@@ -60,6 +60,13 @@ export async function appleIle(jeton, sadeceBagla) {
   return false;
 }
 export const hesapDurumu = () => rpc('hesap_durumu', {});
+export async function hesapSil() {
+  const j = await call('hesap_sil', { onay: 'SİL' }, 1);
+  if (!j || !j.ok) throw new Error((j && j.msg) || 'Hesap silinemedi.');
+  S.tok = null; S.ref = null; S.exp = 0; S.uid = null;
+  await AsyncStorage.removeItem(SKEY).catch(() => {});
+  return true;
+}
 // hesap kurtarma kodu (destekten alınır): eski hesaba geri girer
 export async function kurtar(kod) {
   const j = await call('kurtar', { kod }, 1);
