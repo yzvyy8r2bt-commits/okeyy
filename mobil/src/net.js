@@ -85,7 +85,7 @@ const CANLI_ISLER = { hamle: 'hamle', hazir: 'hazir', kalk: 'kalk', sure: 'sure'
 async function canliUrl() {
   if (CANLI.url !== undefined && Date.now() < CANLI.urlT) return CANLI.url;
   const r = await read('ayarlar?select=deger&ad=eq.ws_url');
-  CANLI.url = (r && r[0] && r[0].deger) || null; CANLI.urlT = Date.now() + 5 * 60e3;
+  CANLI.url = (r && r[0] && r[0].deger) || null; CANLI.urlT = Date.now() + (CANLI.url ? 5 * 60e3 : 30e3);   // adres yoksa 30 sn sonra yine bak
   return CANLI.url;
 }
 function canliGonder(o) { try { if (CANLI.ws && CANLI.ws.readyState === 1) { CANLI.ws.send(JSON.stringify(o)); return true; } } catch { /* kapandı */ } return false; }
@@ -100,7 +100,8 @@ function canliIste(o, ms = 5000) {
 async function canliAc() {
   if (CANLI.ws || !CANLI.masa) return;
   const url = await canliUrl().catch(() => null);
-  if (!url || !CANLI.masa || CANLI.ws) return;
+  if (!url) { clearTimeout(CANLI.retry); if (CANLI.masa) CANLI.retry = setTimeout(canliAc, 31000); return; }   // oyun sürerken canlı sunucu açılırsa ona geçilsin
+  if (!CANLI.masa || CANLI.ws) return;
   let ws; try { ws = new WebSocket(url); } catch { return; }
   CANLI.ws = ws; CANLI.girdi = false;
   ws.onopen = async () => {
