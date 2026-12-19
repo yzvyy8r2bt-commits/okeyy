@@ -1559,9 +1559,14 @@ function durum(P) {
   const tt = i => G.cfg.team ? G.totals[i] + G.totals[(i + 2) % 4] : G.totals[i];
   const ben = tt(P.i), rakip = [0, 1, 2, 3].filter(i => i !== P.i && !(G.cfg.team && i === (P.i + 2) % 4)).map(tt).sort((a, b) => a - b);
   const esik = 250 * kalanEl;
-  if (ben + esik < rakip[0]) return 'koru';                           // en yakın rakipten bile çok iyi (puan az olan önde)
-  if (ben > rakip[0] + esik) return 'atak';
-  return null;
+  // koru: en yakın rakipten bile çok önde (puanı az olan önde). atak: birincinin çok gerisinde; ama 2.'liği (bahsin geri dönmesi)
+  // tehlikeye girecekse kumar oynamaz.
+  const sira = rakip.filter(v => v < ben).length;
+  let r = null;
+  if (sira === 0 && ben + esik < rakip[0]) r = 'koru';
+  else if (sira >= 1 && ben > rakip[0] + esik) r = (G.cfg.team || sira >= 2 || rakip[1] - ben > esik) ? 'atak' : null;
+  if (r && CZS) czSay('durum_' + r);
+  return r;
 }
 function katBekleme(P) { return (G.cfg.mode === 'katlamali' && oz(P, 'katAcele')) || durum(P) === 'koru'; }
 function E_rand() { return (typeof rand === 'function') ? rand() : Math.random(); }
@@ -2214,7 +2219,7 @@ if (ENV.CIFTW) DENEY.ciftW = +ENV.CIFTW;
 function ilerleme(P, h) {
   const sv = bestSeries(h).value, sn = seriesNeed(P.i);
   const pc = bestPairs(h).pairs.length, pn = pairsNeed(P.i);
-  const cw = (G.cfg._deney && G.cfg._deney[P.i] && DENEY.feat.includes('cift') && ENV.CIFTW2) ? +ENV.CIFTW2 : DENEY.ciftW;
+  const cw = (G.cfg._deney && G.cfg._deney[P.i] && ENV.CW) ? +ENV.CW : (G.cfg._deney && G.cfg._deney[P.i] && DENEY.feat.includes('cift') && ENV.CIFTW2) ? +ENV.CIFTW2 : DENEY.ciftW;
   if (oz(P, 'doymaYok')) {   // gerekeni aşan çift/seri de biraz değerli: fazla çifti bozmasın (rekor, el bitirme)
     const s = sv >= sn ? 1 + 0.002 * (sv - sn) : sv / sn, c = pc >= pn ? 1 + 0.04 * (pc - pn) : pc / pn;
     return Math.max(s, c * cw);
