@@ -355,7 +355,8 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       if (p.kahvehane_hakki !== undefined) setHak(p.kahvehane_hakki);
       if (p.id) setBenId(p.id);
       if (p.online_test) { L.ONL.on = true; L.ONL.cip = p.cip; degisti = true; }
-      if (p.yonetici) { L.yoneticiAyarla(true); degisti = true; }   // yönetici: bütün salonlara girer
+      if (p.yonetici) { L.yoneticiAyarla(true); degisti = true; }
+      if ((p.oyun || 0) > 0 && !w.egitim) { w.egitim = true; degisti = true; }   // daha önce online oynamış (yeniden yükleyen) oyuncu eğitimden muaf   // yönetici: bütün salonlara girer
       if (r.masa) netBekle(r.masa);   // oturduğu online masa varsa: masaya dön   // online deneme hesabı (oturduğu masa varsa bekleme penceresi)
       if (degisti) { L.saveWallet(); re(); }
     }).catch(() => {});

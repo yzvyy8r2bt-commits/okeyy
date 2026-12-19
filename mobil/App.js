@@ -1295,9 +1295,29 @@ function Rehber({ u, ins, g, onDers, onLeave }) {
     if (kt) { g.dur = true; setTekrar(kt); return; }
     if (a.bitti && a.bitti(g)) { const t = setTimeout(() => setK(x => x + 1), 700); return () => clearTimeout(t); }
   });
+  const [final, setFinal] = useState(false);
   if (!eg || !a) return null;
   const son = eg.k + 1 >= SN.DERS_SAYISI;
+  const zorunlu = !L.wallet().egitim;   // yeni oyuncu: eğitim bitmeden çıkılmaz
   const poz = tekrar ? 'yardim' : a.poz;
+  const bitir = () => { const w = L.wallet(); w.egitim = true; w.egitimDers = 0; L.saveWallet(); onLeave(); };
+  if (final) return (
+    <View style={{ position: 'absolute', zIndex: 900, elevation: 90, top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.78)', alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: 128 * u, maxWidth: '92%', backgroundColor: '#fffaf0', borderRadius: 2.6 * u, borderWidth: 0.5 * u, borderColor: '#e2b55a', paddingVertical: 2.4 * u, paddingHorizontal: 3.4 * u, flexDirection: 'row', gap: 2 * u, alignItems: 'center' }}>
+        <Image source={AMCA.selam} resizeMode="contain" style={{ width: 24 * u, height: 33 * u }} />
+        <View style={{ flex: 1 }}>
+          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: '#7a2e0e', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 4.4 * u }}>Tebrikler, artık hazırsın!</Text>
+          <Text allowFontScaling={false} style={{ color: '#2b1a10', fontWeight: '800', fontSize: 2.5 * u, lineHeight: 3.4 * u, marginTop: 0.8 * u }}>
+            {'Lobide her masanın üstünde kuralları yazar: Katlamalı ya da Katlamasız, Tek ya da Eşli, kaç el olduğu, Yandan açma cezalı, Her taş cezalı, Okey çalma cezası, Rekorlu, Gösterge.\n\n'}
+            {'• Hangi kurallarla oynamak istiyorsan o masaya OTUR.\n• Masa Filtrele ile sadece istediğin kurallardaki masaları gör.\n• Masa Aç ile kurallarını kendin seç.\n• Ceza Bilgisi ve Kurallar her zaman lobide.'}
+          </Text>
+          <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: 1.4 * u }}>
+            <Btn u={u} pri label="Oynamaya Başla" onPress={bitir} />
+          </View>
+        </View>
+      </View>
+    </View>
+  );
   return (
     <>
       <Image pointerEvents="none" source={AMCA[poz]} resizeMode="contain" style={{ position: 'absolute', zIndex: 500, elevation: 50, left: ins.left + 0.6 * u, top: 17 * u, width: 26 * u, height: 36 * u }} />
@@ -1308,12 +1328,12 @@ function Rehber({ u, ins, g, onDers, onLeave }) {
               <Text allowFontScaling={false} style={{ color: '#a0522d', fontWeight: '900', fontSize: 1.7 * u }}>CEZA EĞİTİMİ {eg.k + 1}/{SN.DERS_SAYISI}</Text>
               <Text allowFontScaling={false} style={{ color: '#7a2e0e', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 3.6 * u, marginTop: -0.2 * u }}>{eg.ad}</Text>
             </View>
-            <Pressable onPress={onLeave} hitSlop={10}><Text allowFontScaling={false} style={{ color: '#a0522d', fontWeight: '900', fontSize: 2.2 * u }}>Çık ✕</Text></Pressable>
+            {zorunlu ? null : <Pressable onPress={onLeave} hitSlop={10}><Text allowFontScaling={false} style={{ color: '#a0522d', fontWeight: '900', fontSize: 2.2 * u }}>Çık ✕</Text></Pressable>}
           </View>
           <Text allowFontScaling={false} style={{ color: '#2b1a10', fontWeight: '800', fontSize: 2.5 * u, lineHeight: 3.3 * u, marginTop: 0.3 * u }}>{tekrar || a.metin}</Text>
           <View style={{ flexDirection: 'row', gap: 1.2 * u, marginTop: (tekrar || a.son) ? 0.8 * u : 0, justifyContent: 'flex-end' }}>
             {tekrar ? <Btn u={u} sm pri label="Baştan dene" onPress={() => onDers(eg.k)} /> : null}
-            {a.son ? <Btn u={u} sm pri label={son ? 'Eğitimi bitir' : 'Sonraki ders ›'} onPress={() => (son ? onLeave() : onDers(eg.k + 1))} /> : null}
+            {a.son ? <Btn u={u} sm pri label={son ? 'Eğitimi bitir' : 'Sonraki ders ›'} onPress={() => (son ? setFinal(true) : onDers(eg.k + 1))} /> : null}
           </View>
         </View>
         {/* balonun amcaya bakan ucu */}
@@ -2432,7 +2452,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
                 <Btn u={u} pri label="Oyuna Dön" onPress={() => setMenuOpen(false)} />
                 <Btn u={u} label="Ayarlar" onPress={() => { setMenuOpen(false); setSetOpen(true); }} />
                 <Btn u={u} label="Kurallar" onPress={() => { setMenuOpen(false); setRulesOpen('rules'); }} />
-                <Btn u={u} label="Masadan Kalk" style={{ backgroundColor: 'rgba(255,107,94,0.25)', borderColor: 'rgba(255,107,94,0.6)' }} onPress={() => { setMenuOpen(false); if (NET.on) { const ms = NET.masa; N.leave(ms).catch(() => null).then(() => leave({ m: table.bet ? 'Masadan kalktın. Yerine bot oynuyor, ortaya koyduğun ' + L.chipFmt(table.bet) + ' çip geri gelmez.' : 'Masadan kalktın. Yerine bot oynuyor.', bad: !!table.bet })); return; } if (table.egitim) { leave(); return; } L.recordGame(false, 0); leave(L.MODE.offline ? { m: 'Masadan kalktın' } : { m: 'Masadan kalktın: ' + L.chipFmt(table.bet) + ' çip gitti', bad: true }); }} />
+                {table.egitim && !L.wallet().egitim ? null : <Btn u={u} label="Masadan Kalk" style={{ backgroundColor: 'rgba(255,107,94,0.25)', borderColor: 'rgba(255,107,94,0.6)' }} onPress={() => { setMenuOpen(false); if (NET.on) { const ms = NET.masa; N.leave(ms).catch(() => null).then(() => leave({ m: table.bet ? 'Masadan kalktın. Yerine bot oynuyor, ortaya koyduğun ' + L.chipFmt(table.bet) + ' çip geri gelmez.' : 'Masadan kalktın. Yerine bot oynuyor.', bad: !!table.bet })); return; } if (table.egitim) { leave(); return; } L.recordGame(false, 0); leave(L.MODE.offline ? { m: 'Masadan kalktın' } : { m: 'Masadan kalktın: ' + L.chipFmt(table.bet) + ' çip gitti', bad: true }); }} />}
               </View>
             </View>
           ) : null}
@@ -2493,6 +2513,15 @@ function Root() {
   }, [screen]);
   const [table, setTable] = useState(null);
   const [flash, setFlash] = useState(null);
+  // YENİ OYUNCU: ceza eğitimleri zorunlu. Lobiye gelince kaldığı dersten başlar (bitirene kadar çıkış yok)
+  useEffect(() => {
+    if (screen !== 'lobby') return;
+    const t = setTimeout(() => {
+      const w = L.wallet(); if (!w || w.egitim) return;
+      const d = SN.dersKur(Math.min(w.egitimDers || 0, SN.DERS_SAYISI - 1)); start(d.table, d.cfg);
+    }, 1500);
+    return () => clearTimeout(t);
+  }, [screen]);
   const [bekle, setBekle] = useState(null);   // online masa bekleme: { masa, t }
   const [setOpen, setSetOpen] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
@@ -2619,7 +2648,7 @@ function Root() {
   }
   if (screen === 'game' && table) {
     return <Game key={table.id + ':' + GM.getG().epoch} set={set} saveSet={saveSet} table={table}
-      onDers={(k) => { const d = SN.dersKur(k); start(d.table, d.cfg); }}
+      onDers={(k) => { const w = L.wallet(); if (!w.egitim) { w.egitimDers = k; L.saveWallet(); } const d = SN.dersKur(k); start(d.table, d.cfg); }}
       onLeave={(f) => { setScreen('lobby'); setFlash(f ? { ...f, at: Date.now() } : null); }}
       onAgain={() => {
         const s = L.salonOf(table.salon) || L.SALONS[0];
