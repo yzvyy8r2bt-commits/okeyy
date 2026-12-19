@@ -13,7 +13,7 @@ jobs:
           UYG: ${{ inputs.uygula }}
         run: |
           U=https://api.supabase.com/v1/projects/auldmowasprpkdlbnhnj/config/auth
-          goster() { curl -sf -H "Authorization: Bearer $TOK" $U | jq '{external_email_enabled, mailer_autoconfirm, external_anonymous_users_enabled, security_manual_linking_enabled, external_apple_enabled, external_apple_client_id, external_google_enabled, external_facebook_enabled, site_url, uri_allow_list, password_min_length}'; }
+          goster() { curl -s -w "\nHTTP %{http_code}\n" -H "Authorization: Bearer $TOK" $U | tee /tmp/a.txt | head -c 0; tail -1 /tmp/a.txt; head -n -1 /tmp/a.txt | jq '{external_email_enabled, mailer_autoconfirm, external_anonymous_users_enabled, security_manual_linking_enabled, external_apple_enabled, external_apple_client_id, external_google_enabled, external_facebook_enabled, site_url, uri_allow_list, password_min_length}'; }
           goster
           if [ "$UYG" = "evet" ]; then
             curl -sf -X PATCH -H "Authorization: Bearer $TOK" -H "Content-Type: application/json" $U \
