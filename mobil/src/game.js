@@ -1041,8 +1041,26 @@ function kafaPusu(P, plan) {
   const kalan = P.hand.length - laid;
   return kalan >= 2 && kalan <= 4;
 }
+// Bu tur botun son sırası mı: bu turdan sonra destede 3 ya da daha az taş kalırsa sıra ona bir daha gelmez
+function sonSira() { return G.deck.length <= 3; }
+// ÇİFT açmış bot okeyi CEZA için saklar (her taş cezalı): soldan 5+ taş ya da elindeki taşın eşi gelince çift indirip ceza yazdırır.
+// Son sırasında ya da biri bitmek üzereyken (elinde 2 taş kalan) saklamayı bırakır.
+function ciftOkeyTut(P) {
+  if (eskiOkey(P) || P.openKind !== 'cift' || !penOn('herTas') || !P.hand.some(t => t.wild)) return false;
+  if (sonSira() || P.hand.length <= 3) return false;                  // son sıra ya da okeyle el bitiyor
+  if (G.players.some(p => p !== P && p.opened && handOf(p).length <= 2)) return false;
+  return true;
+}
+// Okeyi bırakma zamanı geldiyse en kötü ihtimal: eşi çıkmış (en yüksek) taşla okeyi çift indir; yoksa en yüksek taşla
+function okeyEsSec(P) {
+  const ok = P.hand.find(t => t.wild); if (!ok) return null;
+  const ad = P.hand.filter(t => !t.wild && !pj(t) && !yasakGrup(P, [t, ok]) && !gostYan(P, [t, ok]))
+    .sort((x, y) => ((ikizCikti(y) ? 100 : 0) + y.n) - ((ikizCikti(x) ? 100 : 0) + x.n));
+  return ad.length ? [ad[0], ok] : null;
+}
 function okeyTut(P) {
   if (eskiOkey(P)) return false;
+  if (P.openKind === 'cift') return ciftOkeyTut(P);
   if (P.openKind !== 'seri' || !P.hand.some(t => t.wild)) return false;
   if (G.deck.length < 6) return false;
   if (G.players.some(p => p !== P && p.opened && handOf(p).length <= 4)) return false;   // biri "taş 3/2/1" demek üzere
@@ -1286,7 +1304,7 @@ function botProcess(P, keep, noPair, satabilir, okeySakla) {
       const pw = sd && botYanCiftOk(P, sd) ? pairsWith(P.hand, sd) : null;
       const all = pw || bestPairs(P.hand).pairs;
       // okeyi elde tut: sadece doğal çiftleri indir (yandan alınan taşın çifti hariç); el bitiyorsa hepsi
-      const sona = G.deck.length <= 10;   // deste bitmek üzere: okeyi elde bırakma
+      const sona = penOn('herTas') && P.hand.some(t => t.wild) ? false : G.deck.length <= 10;   // her taş cezalıda okey cezaya saklanır (bırakma aşağıda)
       const sec = (sona || all.length * 2 >= P.hand.length - 1) ? all : (pw ? [pw[0]].concat(azOkey(pw.slice(1), 0)) : azOkey(all, 0));
       if (sec.length) { addPairs(P.i, sec); count = sec.length; }
     }
@@ -1361,6 +1379,13 @@ function botProcess(P, keep, noPair, satabilir, okeySakla) {
       for (const k in sus) H[k] = sus[k];
       restoreSnap(P, sn); G.log.length = Math.min(G.log.length, logN); G.eSeq = eseq; G.meldSeq = ms;
       if (!biter) break;
+    }
+    // 3c) çift açmış, her taş cezalı: okeyi asla pere işleme; bırakma zamanı geldiyse eşi çıkmış taşla çift indir
+    if (P.openKind === 'cift' && penOn('herTas') && !eskiOkey(P) && P.hand.some(t => t.wild)) {
+      if (noPair || (keep && P.hand.length <= 2)) break;
+      const pr = okeyEsSec(P);
+      if (pr) { const once = P.hand.length; addPairs(P.i, [pr]); if (P.hand.length < once) { count++; changed = true; continue; } }
+      break;
     }
     // 3a) seri açmış ve masada çift açılmışsa: okeyi rastgele bir pere işlemek yerine EŞİ ÇIKMIŞ bir taşla çift indir
     //     (o çiftteki okey çalınamaz). Okeyle eli bitirebiliyorsa onu yapar; eşi çıkmış taş yoksa normal işler.
