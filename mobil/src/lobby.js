@@ -95,8 +95,11 @@ export const MODE = { offline: false };
 export const ONL = { on: false, cip: 0 };
 export const onlAcik = () => ONL.on && !MODE.offline;   // çevrimdışı oynarken online deneme kapalı
 export const cips = () => (onlAcik() ? ONL.cip : wallet().chips);
-export const tooRich = s => !MODE.offline && !!s.maxIn && cips() > s.maxIn;
-export const canEnter = s => MODE.offline || (cips() >= salonEntry(s) && !tooRich(s));
+// Yönetici hesabı (sadece ismail) kontrol için bütün salonlara girebilir
+let YONETICI = false;
+export const yoneticiAyarla = v => { YONETICI = !!v; };
+export const tooRich = s => !MODE.offline && !YONETICI && !!s.maxIn && cips() > s.maxIn;
+export const canEnter = s => MODE.offline || YONETICI || (cips() >= salonEntry(s) && !tooRich(s));
 export const enterMsg = s => (tooRich(s) ? s.name + ' salonuna en fazla ' + chipFmt(s.maxIn) + ' çiple girilebilir. Daha üst bir salonda oyna.' : s.name + ' salonuna girmek için en az ' + chipFmt(salonEntry(s)) + ' çip gerekir.');
 export const canSit = bet => MODE.offline || cips() >= bet * ENTRY_MULT;
 
