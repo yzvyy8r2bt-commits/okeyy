@@ -970,9 +970,11 @@ function SettingsModal({ u, visible, set, saveSet, onClose, onRules, onHowto, on
                 <Btn u={u} pri={gb.tur === 'hata'} label="🐞 Hata" onPress={() => setGb(k => ({ ...k, tur: 'hata' }))} style={{ minWidth: 20 * u }} />
                 <Btn u={u} pri={gb.tur === 'oneri'} label="💡 Öneri" onPress={() => setGb(k => ({ ...k, tur: 'oneri' }))} style={{ minWidth: 20 * u }} />
               </View>
+              <View style={{ marginTop: 1.4 * u, alignSelf: 'stretch', height: 16 * u, borderRadius: 1.4 * u, borderWidth: Math.max(2, 0.4 * u), borderColor: '#e0b45a', backgroundColor: '#140a04' }}>
               <TextInput value={gb.metin || ''} onChangeText={t => setGb(k => ({ ...k, metin: t.slice(0, 1500) }))} multiline maxLength={1500}
                 placeholder={gb.tur === 'hata' ? 'Ne oldu? Hangi ekranda, ne yaparken?' : 'Neyin nasıl olmasını istersin?'} placeholderTextColor="#8a7458"
-                style={{ marginTop: 1.4 * u, width: '100%', height: 16 * u, borderRadius: 1.4 * u, borderWidth: 0.4 * u, borderColor: '#c99a3e', backgroundColor: '#1c0f07', color: '#ffe6a6', fontSize: 2.8 * u, padding: 1.2 * u, textAlignVertical: 'top' }} />
+                style={{ flex: 1, color: '#ffe6a6', fontSize: 2.8 * u, padding: 1.2 * u, textAlignVertical: 'top', outlineStyle: 'none' }} />
+              </View>
               {gb.msg ? <Text allowFontScaling={false} style={{ color: gb.tamam ? '#8fe39a' : '#ff8f7a', fontSize: 2.5 * u, marginTop: u, textAlign: 'center' }}>{gb.msg}</Text> : null}
               <View style={{ flexDirection: 'row', gap: 1.4 * u, marginTop: 1.6 * u }}>
                 {gb.tamam ? null : <Btn u={u} pri label={gb.bekle ? 'Gönderiliyor…' : 'Gönder'} onPress={() => { if (!gb.bekle) gbGonder(); }} style={{ minWidth: 22 * u }} />}
