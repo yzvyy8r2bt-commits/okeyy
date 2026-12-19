@@ -1,0 +1,22 @@
+name: auth-ayar
+# Supabase giriş ayarları (Yönetim API). Sadece gizli olmayan alanlar yazdırılır.
+on:
+  workflow_dispatch:
+    inputs:
+      uygula: { description: 'ayarları uygula (evet/hayır)', required: false, default: 'hayır' }
+jobs:
+  ayar:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          TOK: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          UYG: ${{ inputs.uygula }}
+        run: |
+          U=https://api.supabase.com/v1/projects/auldmowasprpkdlbnhnj/config/auth
+          goster() { curl -sf -H "Authorization: Bearer $TOK" $U | jq '{external_email_enabled, mailer_autoconfirm, external_anonymous_users_enabled, security_manual_linking_enabled, external_apple_enabled, external_apple_client_id, external_google_enabled, external_facebook_enabled, site_url, uri_allow_list, password_min_length}'; }
+          goster
+          if [ "$UYG" = "evet" ]; then
+            curl -sf -X PATCH -H "Authorization: Bearer $TOK" -H "Content-Type: application/json" $U \
+              -d '{"external_email_enabled":true,"mailer_autoconfirm":true,"security_manual_linking_enabled":true,"external_apple_enabled":true,"external_apple_client_id":"com.kahveusulu.okey101,host.exp.Exponent","password_min_length":6}' > /dev/null
+            echo "--- uygulandı ---"; goster
+          fi
