@@ -11,6 +11,7 @@ import { FEEL, tick, bump, warn, err, buzz } from './src/feel';
 import { SOUND, sfx, setMusic, musicActive, musicInGame } from './src/sound';
 import { HOWTO, RULES, TIPS } from './src/content';
 import { checkUpdate, downloadUpdate, restartNow, fmtMB } from './src/updater';
+import { appleVar, appleJeton } from './src/apple';
 import * as L from './src/lobby';
 import LobbyScreen from './src/LobbyScreen';
 import LoginScreen from './src/LoginScreen';
@@ -924,6 +925,27 @@ function SettingsModal({ u, visible, set, saveSet, onClose, onRules, onHowto, on
   const tri = [undefined, true, false];   // fark etmez → olsun → olmasın
   const [ask, setAsk] = useState(false);   // çıkış onayı
   const [krt, setKrt] = useState(null);    // hesap kurtarma: { kod, msg, bekle }
+  const [hk, setHk] = useState(null);      // hesabını koru: { durum, apple, email, sifre, sifre2, msg, bekle }
+  const hkAc = async () => {
+    setHk({ yukleniyor: true });
+    const [d, a] = await Promise.all([N.hesapDurumu().catch(() => null), appleVar()]);
+    setHk({ durum: d || {}, apple: a, email: '', sifre: '', sifre2: '' });
+  };
+  const hkEposta = async () => {
+    if (!hk.email || (hk.sifre || '').length < 6) { setHk(k => ({ ...k, msg: 'E-posta yaz ve en az 6 karakterli bir şifre seç.' })); return; }
+    if (hk.sifre !== hk.sifre2) { setHk(k => ({ ...k, msg: 'Şifreler aynı değil.' })); return; }
+    setHk(k => ({ ...k, bekle: true, msg: '' }));
+    try { const m = await N.epostaBagla(hk.email, hk.sifre); setHk(k => ({ ...k, bekle: false, tamam: true, msg: m, durum: { ...k.durum, eposta: k.email.trim().toLowerCase() } })); }
+    catch (e) { setHk(k => ({ ...k, bekle: false, msg: e.message })); }
+  };
+  const hkApple = async () => {
+    try {
+      const j = await appleJeton(); if (!j) return;
+      setHk(k => ({ ...k, bekle: true, msg: '' }));
+      await N.appleIle(j, true);
+      setHk(k => ({ ...k, bekle: false, tamam: true, msg: 'Hesabın Apple hesabına bağlandı. Başka telefondan "Apple ile Giriş" diyerek aynı hesaba girersin.', durum: { ...k.durum, apple: true } }));
+    } catch (e) { setHk(k => ({ ...k, bekle: false, msg: e.message })); }
+  };
   const [gb, setGb] = useState(null);      // hata/öneri bildir: { tur, metin, msg, bekle, tamam }
   const [gbList, setGbList] = useState(null);   // yönetici: gelen bildirimler (null: kapalı)
   const [yonetici, setYonetici] = useState(false);
@@ -936,7 +958,7 @@ function SettingsModal({ u, visible, set, saveSet, onClose, onRules, onHowto, on
     const r = await N.geriBildirim(gb.tur, m, surum, Platform.OS + ' ' + (Platform.Version || ''));
     setGb(k => ({ ...k, bekle: false, tamam: !!(r && r.ok), msg: (r && r.msg) || 'Gönderilemedi, internetini kontrol et.' }));
   };
-  useEffect(() => { if (!visible) { setAsk(false); setKrt(null); setGb(null); setGbList(null); } }, [visible]);
+  useEffect(() => { if (!visible) { setAsk(false); setKrt(null); setGb(null); setGbList(null); setHk(null); } }, [visible]);
   const kurtarGonder = async () => {
     setKrt(k => ({ ...k, bekle: true, msg: '' }));
     try {
@@ -958,6 +980,34 @@ function SettingsModal({ u, visible, set, saveSet, onClose, onRules, onHowto, on
                 <Btn u={u} pri label="Çıkış Yap" onPress={() => { setAsk(false); onLogout(); }} style={{ minWidth: 22 * u }} />
                 <Btn u={u} label="Vazgeç" onPress={() => setAsk(false)} style={{ minWidth: 22 * u }} />
               </View>
+            </View>
+          </View>
+        ) : null}
+        {hk ? (
+          <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 20, elevation: 20, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'flex-start', paddingTop: 1.5 * u }}>
+            <View style={[styles.modal, { width: '72%', borderRadius: 2.4 * u, padding: 2.4 * u, alignItems: 'center' }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
+              <Text allowFontScaling={false} style={{ color: C.amber, fontSize: 4.4 * u }}>Hesabını Koru</Text>
+              {hk.yukleniyor ? <Text allowFontScaling={false} style={{ color: '#f3e2c0', fontSize: 2.6 * u, marginTop: u }}>Bekle…</Text> : <>
+                <Text allowFontScaling={false} style={{ color: hk.durum.eposta || hk.durum.apple ? '#8fe39a' : '#ffcf7a', fontSize: 2.4 * u, textAlign: 'center', marginTop: 0.6 * u }}>
+                  {hk.durum.eposta || hk.durum.apple
+                    ? 'Hesabın korunuyor: ' + [hk.durum.eposta && 'e-posta (' + hk.durum.eposta + ')', hk.durum.apple && 'Apple'].filter(Boolean).join(' ve ') + '. Telefon değişse de bununla girersin.'
+                    : 'Misafir hesaptasın. Telefon değişir ya da uygulama silinirse hesabın kaybolabilir. E-posta ya da Apple bağla.'}</Text>
+                {hk.apple && !hk.durum.apple ? <Btn u={u} pri label=" Apple ile Bağla" onPress={() => { if (!hk.bekle) hkApple(); }} style={{ marginTop: 1.2 * u, minWidth: 36 * u }} /> : null}
+                <View style={{ flexDirection: 'row', gap: u, marginTop: 1.2 * u, alignSelf: 'stretch' }}>
+                  {[['email', 'E-posta', false], ['sifre', 'Şifre (en az 6)', true], ['sifre2', 'Şifre tekrar', true]].map(([k, ph, gizli]) => (
+                    <View key={k} style={{ flex: k === 'email' ? 1.5 : 1, height: 7 * u, borderRadius: 1.2 * u, borderWidth: Math.max(2, 0.35 * u), borderColor: '#e0b45a', backgroundColor: '#140a04' }}>
+                      <TextInput value={hk[k] || ''} onChangeText={v => setHk(e => ({ ...e, [k]: v }))} placeholder={ph} placeholderTextColor="#8a7458" secureTextEntry={gizli}
+                        autoCapitalize="none" autoCorrect={false} keyboardType={k === 'email' ? 'email-address' : 'default'}
+                        style={{ flex: 1, color: '#ffe6a6', fontSize: 2.6 * u, paddingHorizontal: 1.2 * u, outlineStyle: 'none' }} />
+                    </View>
+                  ))}
+                </View>
+                {hk.msg ? <Text allowFontScaling={false} style={{ color: hk.tamam ? '#8fe39a' : '#ff8f7a', fontSize: 2.4 * u, marginTop: u, textAlign: 'center' }}>{hk.msg}</Text> : null}
+                <View style={{ flexDirection: 'row', gap: 1.4 * u, marginTop: 1.4 * u }}>
+                  <Btn u={u} pri={!hk.apple || hk.durum.apple} label={hk.bekle ? 'Bekle…' : (hk.durum.eposta ? 'E-postayı / Şifreyi Değiştir' : 'E-posta Bağla')} onPress={() => { if (!hk.bekle) hkEposta(); }} style={{ minWidth: 28 * u }} />
+                  <Btn u={u} label="Kapat" onPress={() => setHk(null)} style={{ minWidth: 18 * u }} />
+                </View>
+              </>}
             </View>
           </View>
         ) : null}
@@ -1061,6 +1111,7 @@ function SettingsModal({ u, visible, set, saveSet, onClose, onRules, onHowto, on
             {onLogout ? <Btn u={u} label="Çıkış Yap" onPress={() => setAsk(true)} style={{ flex: 1, borderColor: 'rgba(255,107,94,0.6)' }} /> : null}
           </View>
           <View style={{ flexDirection: 'row', gap: 1.2 * u, marginTop: 1 * u }}>
+            {L.MODE.offline ? null : <Btn u={u} label="🔒 Hesabını Koru" onPress={hkAc} style={{ flex: 1, borderColor: 'rgba(143,227,154,0.7)' }} />}
             <Btn u={u} label="🐞 Hata / Öneri Bildir" onPress={() => setGb({ tur: 'hata', metin: '' })} style={{ flex: 1, borderColor: 'rgba(255,214,120,0.7)' }} />
             {yonetici ? <Btn u={u} label="📥 Gelen Bildirimler" onPress={async () => { const r = await N.geriBildirimler(); setGbList(Array.isArray(r) ? r : []); }} style={{ flex: 1 }} /> : null}
           </View>

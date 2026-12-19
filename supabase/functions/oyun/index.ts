@@ -41,6 +41,28 @@ function run(state: unknown, fn: () => unknown) {
 // Masadan kalkan oyuncunun yerine geçen botun bir turu (bekleme yok; araya başka istek giremez: sadece mikro görevler)
 // sunucu botu: ileri bakış (taş seçme hesabı) en fazla ~250 ms; uzun sürerse edge CPU sınırı (546) aşılıp bot takılıyordu
 (globalThis as any).BOT_BUTCE = 150;
+// Apple kimlik jetonunu doğrula (imza Apple'ın açık anahtarıyla, alıcı bizim uygulama); doğruysa Apple kullanıcı kimliğini (sub) döndür
+let appleAnahtarlar: any[] | null = null, appleAnahtarZaman = 0;
+async function appleDogrula(tok: string): Promise<string | null> {
+  try {
+    const [h64, p64, s64] = tok.split('.');
+    if (!s64) return null;
+    const cz = (x: string) => Uint8Array.from(atob(x.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((x.length + 3) % 4)), c => c.charCodeAt(0));
+    const head = JSON.parse(new TextDecoder().decode(cz(h64))), pay = JSON.parse(new TextDecoder().decode(cz(p64)));
+    if (pay.iss !== 'https://appleid.apple.com') return null;
+    const aud = Array.isArray(pay.aud) ? pay.aud : [pay.aud];
+    if (!aud.includes('com.kahveusulu.okey101')) return null;
+    if (!pay.exp || pay.exp * 1000 < Date.now()) return null;
+    if (!appleAnahtarlar || Date.now() - appleAnahtarZaman > 3600000) {
+      const r = await fetch('https://appleid.apple.com/auth/keys'); appleAnahtarlar = (await r.json()).keys; appleAnahtarZaman = Date.now();
+    }
+    const jwk = (appleAnahtarlar || []).find((k: any) => k.kid === head.kid);
+    if (!jwk) return null;
+    const key = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+    const okay = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, cz(s64), new TextEncoder().encode(h64 + '.' + p64));
+    return okay && pay.sub ? String(pay.sub) : null;
+  } catch { return null; }
+}
 async function botOyna(state: unknown) {
   const ev: Olay[] = [];
   const H = M.H as Record<string, unknown>;
@@ -453,6 +475,35 @@ Deno.serve(async (req) => {
         if (error) return no('Hesap kurtarılamadı: ' + error.message);
         await db.from('hesap_kurtarma').update({ kullanildi: new Date().toISOString() }).eq('kod', kod);
         return ok({ email, sifre });
+      }
+      case 'eposta_bagla': {   // hesabı e-posta + şifreyle kalıcı yap (misafir hesap kaybolmasın; başka telefondan girilebilsin)
+        const email = String(b.email || '').trim().toLowerCase(), sifre = String(b.sifre || '');
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.endsWith('.kahveokey.app')) return no('Geçerli bir e-posta yaz.');
+        if (sifre.length < 6) return no('Şifre en az 6 karakter olmalı.');
+        const { error } = await db.auth.admin.updateUserById(uid, { email, password: sifre, email_confirm: true });
+        if (error) return no(/already|registered|exists/i.test(error.message) ? 'Bu e-posta başka bir hesaba bağlı.' : 'Bağlanamadı: ' + error.message);
+        return ok({ msg: 'Hesabın bu e-postaya bağlandı. Başka telefondan da bu e-posta ve şifreyle girebilirsin.' });
+      }
+      case 'apple_bagla':      // Apple hesabını şu anki oyuncuya bağla
+      case 'apple_giris': {    // Apple ile gir: bağlı oyuncu varsa onun hesabına, yoksa şu anki hesaba bağlanır
+        const sub = await appleDogrula(String(b.token || ''));
+        if (!sub) return no('Apple girişi doğrulanamadı.');
+        const { data: var_ } = await db.from('hesap_baglanti').select('uid').eq('tur', 'apple').eq('anahtar', sub).maybeSingle();
+        if (var_ && var_.uid !== uid) {
+          if (b.a === 'apple_bagla') return no('Bu Apple hesabı başka bir oyuncuya bağlı.');
+          // başka hesaba giriş: o hesaba yeni şifre ver, telefon onunla girsin
+          const { data: kul } = await db.auth.admin.getUserById(var_.uid);
+          const email = kul?.user?.email || (var_.uid + '@apple.kahveokey.app'), sifre = crypto.randomUUID() + crypto.randomUUID();
+          const { error } = await db.auth.admin.updateUserById(var_.uid, { email, password: sifre, email_confirm: true });
+          if (error) return no('Giriş yapılamadı: ' + error.message);
+          return ok({ email, sifre, gecis: true });
+        }
+        if (!var_) {
+          const { data: zaten } = await db.from('hesap_baglanti').select('anahtar').eq('tur', 'apple').eq('uid', uid).maybeSingle();
+          if (zaten && b.a === 'apple_bagla') return no('Bu hesap zaten başka bir Apple hesabına bağlı.');
+          if (!zaten) await db.from('hesap_baglanti').insert({ tur: 'apple', anahtar: sub, uid });
+        }
+        return ok({ msg: 'Hesabın Apple hesabına bağlandı.' });
       }
       case 'sure': { await sureIsle(+b.masa); return ok({}); }
       case 'hediye_gonder': {   // masadaki birine hediye: çip gönderenden düşer, hediye bu oyun boyunca görünür

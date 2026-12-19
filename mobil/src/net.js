@@ -41,6 +41,25 @@ async function tokenAl() {
   await authPost('signup', {});
   return S.tok;
 }
+// HESAP: e-posta bağla / e-postayla gir / Apple
+export async function epostaBagla(email, sifre) {
+  const j = await call('eposta_bagla', { email, sifre }, 1);
+  if (!j || !j.ok) throw new Error((j && j.msg) || 'Bağlanamadı. İnternetini kontrol et.');
+  return j.msg;
+}
+export async function epostaGiris(email, sifre) {
+  try { await authPost('token?grant_type=password', { email: String(email).trim().toLowerCase(), password: sifre }); }
+  catch (e) { throw new Error(e.durum === 400 ? 'E-posta ya da şifre yanlış.' : 'Giriş yapılamadı. İnternetini kontrol et.'); }
+  return true;
+}
+// Apple jetonuyla: bağla (şu anki hesaba) ya da gir (bağlı hesap varsa ona geçer). Hesap değiştiyse true döner.
+export async function appleIle(jeton, sadeceBagla) {
+  const j = await call(sadeceBagla ? 'apple_bagla' : 'apple_giris', { token: jeton }, 1);
+  if (!j || !j.ok) throw new Error((j && j.msg) || 'Apple girişi yapılamadı.');
+  if (j.email && j.sifre) { await authPost('token?grant_type=password', { email: j.email, password: j.sifre }); return true; }
+  return false;
+}
+export const hesapDurumu = () => rpc('hesap_durumu', {});
 // hesap kurtarma kodu (destekten alınır): eski hesaba geri girer
 export async function kurtar(kod) {
   const j = await call('kurtar', { kod }, 1);

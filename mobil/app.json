@@ -9,6 +9,7 @@
     "backgroundColor": "#1a0c06",
     "ios": {
       "bundleIdentifier": "com.kahveusulu.okey101",
+      "usesAppleSignIn": true,
       "supportsTablet": false,
       "requireFullScreen": true,
       "infoPlist": {
@@ -39,6 +40,7 @@
     "plugins": [
       "./plugins/arka-plan-sesi-yok",
       "expo-screen-orientation",
+      "expo-apple-authentication",
       [
         "expo-image-picker",
         {

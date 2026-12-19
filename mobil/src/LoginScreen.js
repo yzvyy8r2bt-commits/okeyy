@@ -1,7 +1,10 @@
 // Giriş ekranı: logo + Apple / Facebook / Email / Misafir düğmeleri.
 // Şimdilik yalnız "Misafir Girişi" çalışır; diğerleri online sürümde açılacak.
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Pressable, StyleSheet, Animated, Easing } from 'react-native';
+import { View, Pressable, StyleSheet, Animated, Easing, TextInput, Platform } from 'react-native';
+import * as N from './net';
+import { appleVar, appleJeton } from './apple';
+import { restartNow } from './updater';
 import { Text } from './Yazi';
 import { NUM_FONT } from './ui';
 import { tick, bump } from './feel';
@@ -92,6 +95,26 @@ export default function LoginScreen({ u, ins, onGuest, onOffline, onHelp, onOnli
     t.current = setTimeout(() => setMsg(null), 3200);
   };
   useEffect(() => () => clearTimeout(t.current), []);
+  const [apple, setApple] = useState(false);
+  useEffect(() => { appleVar().then(setApple); }, []);
+  const [ep, setEp] = useState(null);   // e-posta formu: { email, sifre, msg, bekle }
+  const goster = (m) => { clearTimeout(t.current); setMsg(m); t.current = setTimeout(() => setMsg(null), 4000); };
+  const yenidenAc = () => setTimeout(() => { if (Platform.OS === 'web') { try { window.location.reload(); } catch (e) {} } else restartNow(); }, 700);
+  const appleGir = async () => {
+    tick();
+    try {
+      const j = await appleJeton(); if (!j) return;
+      goster('Apple ile giriş yapılıyor…');
+      const degisti = await N.appleIle(j, false);
+      if (degisti) { goster('Hesabına giriş yapıldı, oyun açılıyor…'); yenidenAc(); } else onGuest();
+    } catch (e) { goster(e.message || 'Apple girişi yapılamadı.'); }
+  };
+  const epGir = async () => {
+    if (!ep.email || !ep.sifre) { setEp(k => ({ ...k, msg: 'E-posta ve şifreni yaz.' })); return; }
+    setEp(k => ({ ...k, bekle: true, msg: '' }));
+    try { await N.epostaGiris(ep.email, ep.sifre); setEp(k => ({ ...k, bekle: false, tamam: true, msg: 'Giriş yapıldı, oyun açılıyor…' })); yenidenAc(); }
+    catch (e) { setEp(k => ({ ...k, bekle: false, msg: e.message })); }
+  };
   const padX = Math.max(ins.left, ins.right, 3 * u);
 
   return (
@@ -129,9 +152,8 @@ export default function LoginScreen({ u, ins, onGuest, onOffline, onHelp, onOnli
 
       {FEATURES.onlineLogin ? (
       <View style={{ position: 'absolute', left: padX + 6 * u, right: padX + 6 * u, bottom: Math.max(ins.bottom, 5.5 * u), flexDirection: 'row', gap: 2.4 * u }}>
-        <LoginBtn u={u} bg="#26262b" edge="#0d0d10" icon="" iconBox={<AppleMark u={u} />} label="APPLE İLE GİRİŞ YAP" onPress={() => soon('Apple ile giriş')} />
-        <LoginBtn u={u} bg="#1f7fe0" edge="#0f4f99" icon="f" label="FACEBOOK İLE BAĞLAN" onPress={() => soon('Facebook ile giriş')} />
-        <LoginBtn u={u} bg="#8a3ddb" edge="#55208f" icon="@" label="EMAİL İLE BAĞLAN" onPress={() => soon('Email ile giriş')} />
+        {apple ? <LoginBtn u={u} bg="#26262b" edge="#0d0d10" icon="" iconBox={<AppleMark u={u} />} label="APPLE İLE GİRİŞ YAP" onPress={appleGir} /> : null}
+        <LoginBtn u={u} bg="#8a3ddb" edge="#55208f" icon="@" label="E-POSTA İLE GİRİŞ" onPress={() => { tick(); setEp({ email: '', sifre: '' }); }} />
         <LoginBtn u={u} bg="#f39a12" edge="#a85d00" label="MİSAFİR GİRİŞİ" onPress={() => { bump(); onGuest(); }} />
       </View>
       ) : (
@@ -140,6 +162,30 @@ export default function LoginScreen({ u, ins, onGuest, onOffline, onHelp, onOnli
         <LoginBtn u={u} bg="#f39a12" edge="#a85d00" label="MİSAFİR GİRİŞİ" onPress={() => { bump(); onGuest(); }} />
       </View>
       )}
+      {ep ? (
+        <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'flex-start', paddingTop: Math.max(ins.top, 3 * u) }}>
+          <View style={{ width: '56%', backgroundColor: '#2a1650', borderRadius: 2.4 * u, borderWidth: 0.5 * u, borderColor: '#8a6ad8', padding: 3 * u, alignItems: 'center' }}>
+            <Text allowFontScaling={false} style={{ color: '#ffe6a6', fontSize: 4.4 * u }}>E-posta ile Giriş</Text>
+            <Text allowFontScaling={false} style={{ color: '#d9cdf5', fontSize: 2.2 * u, textAlign: 'center', marginTop: 0.6 * u }}>Hesabını daha önce Ayarlar'dan e-postana bağladıysan buradan girebilirsin.</Text>
+            {[['email', 'E-posta', false], ['sifre', 'Şifre', true]].map(([k, ph, gizli]) => (
+              <View key={k} style={{ marginTop: 1.4 * u, alignSelf: 'stretch', height: 8 * u, borderRadius: 1.4 * u, borderWidth: Math.max(2, 0.35 * u), borderColor: '#b79cf0', backgroundColor: '#160a2e' }}>
+                <TextInput value={ep[k]} onChangeText={v => setEp(e => ({ ...e, [k]: v }))} placeholder={ph} placeholderTextColor="#8a7bb0" secureTextEntry={gizli}
+                  autoCapitalize="none" autoCorrect={false} keyboardType={k === 'email' ? 'email-address' : 'default'} returnKeyType={k === 'email' ? 'next' : 'go'} onSubmitEditing={k === 'sifre' ? epGir : undefined}
+                  style={{ flex: 1, color: '#fff', fontSize: 3 * u, paddingHorizontal: 1.6 * u, outlineStyle: 'none' }} />
+              </View>
+            ))}
+            {ep.msg ? <Text allowFontScaling={false} style={{ color: ep.tamam ? '#8fe39a' : '#ff9d8a', fontSize: 2.4 * u, marginTop: u, textAlign: 'center' }}>{ep.msg}</Text> : null}
+            <View style={{ flexDirection: 'row', gap: 2 * u, marginTop: 1.8 * u }}>
+              <Pressable onPress={() => { if (!ep.bekle && !ep.tamam) epGir(); }} style={{ backgroundColor: '#8a3ddb', borderRadius: 1.6 * u, paddingHorizontal: 5 * u, paddingVertical: 1.4 * u }}>
+                <Text allowFontScaling={false} style={{ color: '#fff', fontSize: 3 * u }}>{ep.bekle ? 'Bekle…' : 'Giriş'}</Text>
+              </Pressable>
+              <Pressable onPress={() => setEp(null)} style={{ backgroundColor: '#3a2a60', borderRadius: 1.6 * u, paddingHorizontal: 5 * u, paddingVertical: 1.4 * u }}>
+                <Text allowFontScaling={false} style={{ color: '#fff', fontSize: 3 * u }}>Vazgeç</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      ) : null}
     </View>
   );
 }
