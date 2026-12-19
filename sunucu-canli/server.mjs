@@ -203,16 +203,18 @@ function zamanla(t) {
   }), ms);
 }
 
+const SAY = { acik: 0, giris: 0, izle: 0, izleHata: 0, sonHata: '' };   // sağlık sayfası için basit sayaçlar
 // ---------- telefondan gelen işler ----------
 async function isle(conn, o) {
-  if (o.t === 'giris') { conn.uid = await kimlik(o.token); return { ok: !!conn.uid }; }
+  if (o.t === 'giris') { conn.uid = await kimlik(o.token); if (conn.uid) SAY.giris++; else SAY.sonHata = 'giris'; return { ok: !!conn.uid }; }
   if (!conn.uid) return { ok: false, msg: 'Giriş yapılmamış.' };
   const masa = +o.masa; if (!masa) return { ok: false, msg: 'Masa yok.' };
   const t = await masaAl(masa);
-  if (!t) return { ok: false, yok: true, msg: 'Oyun sürmüyor.' };
+  if (!t) { if (o.t === 'izle') { SAY.izleHata++; SAY.sonHata = 'masa yok ' + masa; } return { ok: false, yok: true, msg: 'Oyun sürmüyor.' }; }
   const seat = t.m.koltuk.indexOf(conn.uid);
   if (o.t === 'izle') {
-    if (seat < 0) return { ok: false, msg: 'Bu masada değilsin.' };
+    if (seat < 0) { SAY.izleHata++; SAY.sonHata = 'koltuk yok ' + masa; return { ok: false, msg: 'Bu masada değilsin.' }; }
+    SAY.izle++;
     if (conn.masa && conn.masa !== t) birak(conn);
     conn.masa = t; conn.koltuk = seat;
     if (!t.izleyen.has(seat)) t.izleyen.set(seat, new Set());
@@ -300,10 +302,10 @@ function birak(conn) {
 // ---------- HTTP + WebSocket ----------
 const server = http.createServer((req, res) => {
   res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
-  res.end(JSON.stringify({ ok: true, ad: 'okey-canli', masalar: MASALAR.size, zaman: new Date().toISOString() }));
+  res.end(JSON.stringify({ ok: true, ad: 'okey-canli', masalar: MASALAR.size, baglanti: SAY.acik, giris: SAY.giris, izle: SAY.izle, izleHata: SAY.izleHata, sonHata: SAY.sonHata, zaman: new Date().toISOString() }));
 });
 wsUpgrade(server, (conn) => {
-  conn.uid = null; conn.masa = null; conn.canli = Date.now();
+  conn.uid = null; conn.masa = null; conn.canli = Date.now(); SAY.acik++;
   conn.onmessage = async (metin) => {
     conn.canli = Date.now();
     let o; try { o = JSON.parse(metin); } catch { return; }
@@ -312,7 +314,7 @@ wsUpgrade(server, (conn) => {
     try { cevap = await isle(conn, o); } catch (e) { console.error('işlem', o.t, e); cevap = { ok: false, msg: 'Sunucu hatası: ' + e.message }; }
     if (o.id !== undefined) conn.send({ t: 'c', id: o.id, ...cevap });
   };
-  conn.onclose = () => birak(conn);
+  conn.onclose = () => { SAY.acik--; birak(conn); };
 });
 // sessiz bağlantıları kapat, uzun süre hareketsiz masaları hafızadan at (veritabanında zaten kayıtlı)
 setInterval(() => {
