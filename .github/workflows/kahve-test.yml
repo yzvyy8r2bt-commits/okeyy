@@ -4,6 +4,7 @@ on:
     inputs:
       kurtar: { description: 'kurtarma testi kodu', required: false, default: '' }
       hesap: { description: 'hesap testi (evet)', required: false, default: '' }
+      render: { description: 'render testi (evet)', required: false, default: '' }
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -12,4 +13,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
-      - run: if [ "${{ inputs.hesap }}" = "evet" ]; then node test/hesap_canli.js; elif [ -n "${{ inputs.kurtar }}" ]; then node test/kurtar_canli.js "${{ inputs.kurtar }}"; else node test/kahve_canli.js; fi
+      - run: if [ "${{ inputs.render }}" = "evet" ]; then node test/render_canli.js; elif [ "${{ inputs.hesap }}" = "evet" ]; then node test/hesap_canli.js; elif [ -n "${{ inputs.kurtar }}" ]; then node test/kurtar_canli.js "${{ inputs.kurtar }}"; else node test/kahve_canli.js; fi
