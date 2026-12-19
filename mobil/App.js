@@ -1,7 +1,7 @@
 // Kahve Usulü 101 Okey — App Store / Play Store sürümü (Expo)
 // Masa düzeni web sürümüyle birebir: tüm ölçüler u = ekran yüksekliği / 100
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Pressable, StyleSheet, ScrollView, useWindowDimensions, Modal, Animated, Easing, AppState, TextInput, Platform, Image, Alert } from 'react-native';
+import { View, Pressable, StyleSheet, ScrollView, useWindowDimensions, Modal, Animated, Easing, AppState, TextInput, Platform, Image, Alert, BackHandler } from 'react-native';
 import { Text } from './src/Yazi';
 import { DOKU, AMCA } from './src/media';
 import { StatusBar } from 'expo-status-bar';
@@ -2553,9 +2553,9 @@ function Root() {
               <Pressable onPress={doUpdate} style={{ paddingVertical: 1.4 * u, paddingHorizontal: 4 * u, borderRadius: 1.6 * u, backgroundColor: C.amber }}>
                 <Text allowFontScaling={false} style={{ color: '#2d1800', fontWeight: '900', fontSize: 2.8 * u }}>Şimdi güncelle</Text>
               </Pressable>
-              <Pressable onPress={() => { setUpd(null); setLiveOff(true); }} style={{ paddingVertical: 1.4 * u, paddingHorizontal: 4 * u, borderRadius: 1.6 * u, borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' }}>
-                <Text allowFontScaling={false} style={{ color: '#efe6ff', fontWeight: '800', fontSize: 2.8 * u }}>Sonra</Text>
-              </Pressable>
+              {Platform.OS === 'android' ? <Pressable onPress={() => BackHandler.exitApp()} style={{ paddingVertical: 1.4 * u, paddingHorizontal: 4 * u, borderRadius: 1.6 * u, borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' }}>
+                <Text allowFontScaling={false} style={{ color: '#efe6ff', fontWeight: '800', fontSize: 2.8 * u }}>İptal</Text>
+              </Pressable> : null}
             </View>
           )}
           {updErr ? <Text allowFontScaling={false} style={{ color: '#ffaaa2', fontSize: 2.4 * u, marginTop: 1 * u }}>İndirilemedi. İnternetini kontrol edip tekrar dene.</Text> : null}
@@ -2651,9 +2651,9 @@ function Root() {
                 <Pressable onPress={doUpdate} style={{ paddingVertical: 1.4 * u, paddingHorizontal: 4 * u, borderRadius: 1.6 * u, backgroundColor: C.amber }}>
                   <Text allowFontScaling={false} style={{ color: '#2d1800', fontWeight: '900', fontSize: 2.8 * u }}>Şimdi güncelle</Text>
                 </Pressable>
-                <Pressable onPress={() => setLiveOff(true)} style={{ paddingVertical: 1.4 * u, paddingHorizontal: 4 * u, borderRadius: 1.6 * u, borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' }}>
-                  <Text allowFontScaling={false} style={{ color: '#efe6ff', fontWeight: '800', fontSize: 2.8 * u }}>Sonra</Text>
-                </Pressable>
+                {Platform.OS === 'android' ? <Pressable onPress={() => BackHandler.exitApp()} style={{ paddingVertical: 1.4 * u, paddingHorizontal: 4 * u, borderRadius: 1.6 * u, borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' }}>
+                  <Text allowFontScaling={false} style={{ color: '#efe6ff', fontWeight: '800', fontSize: 2.8 * u }}>İptal</Text>
+                </Pressable> : null}
               </View>
             )}
             {updErr ? <Text allowFontScaling={false} style={{ color: '#ffaaa2', fontSize: 2.4 * u, marginTop: 1 * u }}>İndirilemedi. İnternetini kontrol edip tekrar dene.</Text> : null}
