@@ -12,5 +12,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 20 }
+        with: { node-version: 22 }
       - run: if [ "${{ inputs.render }}" = "evet" ]; then node test/render_canli.js; elif [ "${{ inputs.hesap }}" = "evet" ]; then node test/hesap_canli.js; elif [ -n "${{ inputs.kurtar }}" ]; then node test/kurtar_canli.js "${{ inputs.kurtar }}"; else node test/kahve_canli.js; fi
