@@ -936,21 +936,25 @@ function SettingsModal({ u, visible, set, saveSet, onClose, onRules, onHowto, on
     if (hk.sifre !== hk.sifre2) { setHk(k => ({ ...k, msg: 'Şifreler aynı değil.' })); return; }
     setHk(k => ({ ...k, bekle: true, msg: '' }));
     try {
-      const r = await N.epostaBagla(hk.email, hk.sifre);
       const em = hk.email.trim().toLowerCase();
-      if (r.dogrulandi) setHk(k => ({ ...k, bekle: false, tamam: true, msg: r.msg, durum: { ...k.durum, eposta: em, dogrulandi: true } }));
-      else setHk(k => ({ ...k, bekle: false, tamam: false, kodIcin: em, kod: '', msg: em + ' adresine onay kodu gönderdik. Kodu aşağıya yaz. Gelmezse gereksiz (spam) klasörüne bak.', durum: { ...k.durum, eposta: em, dogrulandi: false } }));
+      const sadeceSifre = hk.durum.dogrulandi && hk.durum.eposta === em;   // aynı onaylı e-posta: sadece şifre değişir
+      const r = await N.epostaBagla(em, hk.sifre, sadeceSifre);
+      if (r.dogrulandi) setHk(k => ({ ...k, bekle: false, tamam: true, msg: r.msg }));
+      else setHk(k => ({ ...k, bekle: false, tamam: false, kodIcin: em, yeniBag: true, kod: '', msg: em + ' adresine onay kodu gönderdik. Kodu yazıp onaylamadan e-posta hesabına bağlanmaz. Gelmezse gereksiz (spam) klasörüne bak.' }));
     }
     catch (e) { setHk(k => ({ ...k, bekle: false, msg: e.message })); }
   };
   const hkKodGonder = async (em) => {
     setHk(k => ({ ...k, bekle: true, msg: '' }));
-    try { await N.epostaKodGonder(em); setHk(k => ({ ...k, bekle: false, kodIcin: em, kod: '', msg: em + ' adresine onay kodu gönderdik. Gelmezse gereksiz (spam) klasörüne bak.' })); }
+    try { if (hk.yeniBag) await N.epostaBaglaKodTekrar(em); else await N.epostaKodGonder(em); setHk(k => ({ ...k, bekle: false, kodIcin: em, kod: '', msg: em + ' adresine onay kodu gönderdik. Gelmezse gereksiz (spam) klasörüne bak.' })); }
     catch (e) { setHk(k => ({ ...k, bekle: false, msg: e.message })); }
   };
   const hkKodDogrula = async () => {
     setHk(k => ({ ...k, bekle: true, msg: '' }));
-    try { await N.epostaKodDogrula(hk.kodIcin, hk.kod); setHk(k => ({ ...k, bekle: false, kodIcin: null, tamam: true, msg: 'E-postan onaylandı. Hesabın güvende.', durum: { ...k.durum, dogrulandi: true } })); }
+    try {
+      if (hk.yeniBag) await N.epostaBaglaOnay(hk.kodIcin, hk.kod, hk.sifre); else await N.epostaKodDogrula(hk.kodIcin, hk.kod);
+      setHk(k => ({ ...k, bekle: false, kodIcin: null, yeniBag: false, tamam: true, msg: 'E-postan bağlandı ve onaylandı. Hesabın güvende.', durum: { ...k.durum, eposta: k.kodIcin, dogrulandi: true } }));
+    }
     catch (e) { setHk(k => ({ ...k, bekle: false, msg: e.message })); }
   };
   const hkApple = async () => {

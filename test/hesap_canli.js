@@ -4,7 +4,7 @@ const post = async (p, b, tok) => { const r = await fetch(URL + p, { method: 'PO
 (async () => {
   const [, s] = await post('/auth/v1/signup', {});
   const email = 'deneme' + Date.now() + '@ornek-test.com';
-  const [st, j] = await post('/functions/v1/oyun', { a: 'eposta_bagla', email, sifre: 'gizli123' }, s.access_token);
+  const [st, j] = await post('/functions/v1/oyun', { a: 'eposta_kod_iste', email }, s.access_token);
   console.log('bagla', st, j.ok, j.msg || '');
   const [st2, g] = await post('/auth/v1/token?grant_type=password', { email, password: 'gizli123' });
   console.log('giris', st2, g.user && g.user.id === s.user.id ? 'AYNI HESAP' : 'FARKLI', g.error_code || '');

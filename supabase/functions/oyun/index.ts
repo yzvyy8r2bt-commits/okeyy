@@ -486,25 +486,44 @@ Deno.serve(async (req) => {
         await db.from('hesap_kurtarma').update({ kullanildi: new Date().toISOString() }).eq('kod', kod);
         return ok({ email, sifre });
       }
-      case 'eposta_bagla': {   // hesabı e-posta + şifreyle kalıcı yap (misafir hesap kaybolmasın; başka telefondan girilebilsin)
+      case 'eposta_bagla': {   // sadece ONAYLI e-postanın şifresini değiştirir (yeni e-posta kodla bağlanır: eposta_kod_iste + eposta_onay_bagla)
         const email = String(b.email || '').trim().toLowerCase(), sifre = String(b.sifre || '');
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.endsWith('.kahveokey.app')) return no('Geçerli bir e-posta yaz.');
         if (sifre.length < 6) return no('Şifre en az 6 karakter olmalı.');
-        let { error } = await db.auth.admin.updateUserById(uid, { email, password: sifre, email_confirm: true });
-        if (error && /already|registered|exists/i.test(error.message)) {
-          // e-posta başka hesapta: o hesap onu ONAYLAMADIYSA (yanlış/başkasının e-postası) e-postayı ondan alıp bu hesaba ver
-          const { data: eski } = await db.from('hesap_eposta').select('uid, dogrulandi').ilike('email', email).neq('uid', uid).maybeSingle();
-          if (!eski || eski.dogrulandi) return no('Bu e-posta başka bir hesaba bağlı.');
-          await db.auth.admin.updateUserById(eski.uid, { email: eski.uid + '@kurtarma.kahveokey.app', email_confirm: true });
-          await db.from('hesap_eposta').delete().eq('uid', eski.uid);
-          ({ error } = await db.auth.admin.updateUserById(uid, { email, password: sifre, email_confirm: true }));
-        }
-        if (error) return no('Bağlanamadı: ' + error.message);
-        // aynı e-postayı (şifre değiştirme) yeniden bağlamak onayı bozmaz
         const { data: once } = await db.from('hesap_eposta').select('email, dogrulandi').eq('uid', uid).maybeSingle();
-        const ayni = once && once.email.toLowerCase() === email && once.dogrulandi;
-        await db.from('hesap_eposta').upsert({ uid, email, dogrulandi: !!ayni, guncelleme: new Date().toISOString() });
-        return ok({ dogrulandi: !!ayni, msg: ayni ? 'Şifren değişti.' : 'E-postana bir onay kodu gönderiyoruz.' });
+        if (!once || !once.dogrulandi || once.email.toLowerCase() !== email) return no('Önce e-postana gelen kodla onaylaman gerekiyor.');
+        const { error } = await db.auth.admin.updateUserById(uid, { password: sifre });
+        if (error) return no('Şifre değişmedi: ' + error.message);
+        return ok({ dogrulandi: true, msg: 'Şifren değişti.' });
+      }
+      case 'eposta_kod_iste': {   // yeni e-posta bağlamadan önce kontrol: başka bir ONAYLI hesapta mı
+        const email = String(b.email || '').trim().toLowerCase();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.endsWith('.kahveokey.app')) return no('Geçerli bir e-posta yaz.');
+        const { data: sahip } = await db.from('hesap_eposta').select('uid, dogrulandi').ilike('email', email).maybeSingle();
+        if (sahip && sahip.dogrulandi && sahip.uid !== uid) return no('Bu e-posta başka bir hesaba bağlı.');
+        return ok({});
+      }
+      case 'eposta_onay_bagla': {   // telefon e-postaya gelen kodu doğruladı (çağıran = o e-postanın oturumu); e-postayı asıl hesaba taşı
+        const sifre = String(b.sifre || '');
+        if (sifre.length < 6) return no('Şifre en az 6 karakter olmalı.');
+        const { data: asil } = await db.auth.getUser(String(b.orijinal || ''));
+        const hedef = asil?.user?.id;
+        if (!hedef) return no('Hesabın doğrulanamadı, tekrar dene.');
+        const { data: t } = await db.auth.admin.getUserById(uid);
+        const email = (t?.user?.email || '').toLowerCase();
+        if (!email || email.endsWith('.kahveokey.app')) return no('E-posta doğrulanamadı.');
+        if (uid !== hedef) {
+          const { data: tk } = await db.from('hesap_eposta').select('dogrulandi').eq('uid', uid).maybeSingle();
+          if (tk && tk.dogrulandi) return no('Bu e-posta başka bir hesaba bağlı.');
+          // kod için açılan geçici hesap (ya da onaysız eski hesap): e-postayı ondan al
+          const { data: oy } = await db.from('oyuncular').select('oyun').eq('id', uid).maybeSingle();
+          const gecici = !oy || !oy.oyun;
+          if (gecici) await db.auth.admin.deleteUser(uid);
+          else { await db.auth.admin.updateUserById(uid, { email: uid + '@kurtarma.kahveokey.app', email_confirm: true }); await db.from('hesap_eposta').delete().eq('uid', uid); }
+        }
+        const { error } = await db.auth.admin.updateUserById(hedef, { email, password: sifre, email_confirm: true });
+        if (error) return no('Bağlanamadı: ' + error.message);
+        await db.from('hesap_eposta').upsert({ uid: hedef, email, dogrulandi: true, guncelleme: new Date().toISOString() });
+        return ok({ email, msg: 'Hesabın bu e-postaya bağlandı ve onaylandı.' });
       }
       case 'eposta_onay': {   // telefon e-postaya gelen kodla girdi (Supabase kodu doğruladı): e-posta onaylı sayılır
         const { data: kul } = await db.auth.admin.getUserById(uid);

@@ -118,7 +118,7 @@ export default function LoginScreen({ u, ins, onGuest, onOffline, onHelp, onOnli
   const sifreYenile = async () => {
     if ((ep.yeni || '').length < 6) { setEp(k => ({ ...k, msg: 'Yeni şifre en az 6 karakter olmalı.' })); return; }
     setEp(k => ({ ...k, bekle: true, msg: '' }));
-    try { await N.epostaKodDogrula(ep.email, ep.kod); await N.epostaBagla(ep.email, ep.yeni); setEp(k => ({ ...k, bekle: false, tamam: true, msg: 'Şifren değişti, giriş yapıldı. Oyun açılıyor…' })); yenidenAc(); }
+    try { await N.epostaKodDogrula(ep.email, ep.kod); await N.epostaBagla(ep.email, ep.yeni, true); setEp(k => ({ ...k, bekle: false, tamam: true, msg: 'Şifren değişti, giriş yapıldı. Oyun açılıyor…' })); yenidenAc(); }
     catch (e) { setEp(k => ({ ...k, bekle: false, msg: e.message })); }
   };
   const epGir = async () => {
