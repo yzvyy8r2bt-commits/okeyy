@@ -113,6 +113,12 @@ export const RULES = [
    "Taşa dokun: seç. Sürükle: yerleştir; taşı atmak için Attığın alanına, işlemek için pere bırak.",
    "Seri Diz ve Çift Diz, ıstakayı en iyi dizilimle düzenler."
   ]
+ },
+ {
+  "t": "Masalar ve oyuncular",
+  "i": [
+   "Masada boş koltuk kalırsa oyun beklemeden başlasın diye boş yerlere bilgisayar oyuncuları oturabilir."
+  ]
  }
 ];
 
