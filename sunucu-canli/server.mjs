@@ -34,13 +34,14 @@ async function masaOku(id) {
 async function oyuncu(uid) { const r = await rest('GET', 'oyuncular?select=*&id=eq.' + uid); return r && r[0]; }
 async function cip(kim, miktar) { return await rpc('cip_degistir', { kim, miktar }); }
 
+const SAY = { acik: 0, giris: 0, girisHata: 0, izle: 0, izleHata: 0, sonHata: '' };   // sağlık sayfası için basit sayaçlar
 // kullanıcı kimliği (telefonun oturum anahtarından)
 const kimlikler = new Map();
 async function kimlik(tok) {
-  if (!tok) return null;
+  if (!tok) { SAY.girisHata++; SAY.sonHata = 'giris jetonsuz'; return null; }
   const c = kimlikler.get(tok); if (c && c.t > Date.now()) return c.uid;
   const r = await fetch(SB + '/auth/v1/user', { headers: { apikey: KEY, Authorization: 'Bearer ' + tok } });
-  if (!r.ok) return null;
+  if (!r.ok) { SAY.girisHata++; SAY.sonHata = 'giris HTTP ' + r.status + ' ' + (await r.text().catch(() => '')).slice(0, 80); return null; }
   const j = await r.json().catch(() => null), uid = j && j.id;
   if (uid) kimlikler.set(tok, { uid, t: Date.now() + 10 * 60e3 });
   return uid || null;
@@ -203,10 +204,9 @@ function zamanla(t) {
   }), ms);
 }
 
-const SAY = { acik: 0, giris: 0, izle: 0, izleHata: 0, sonHata: '' };   // sağlık sayfası için basit sayaçlar
 // ---------- telefondan gelen işler ----------
 async function isle(conn, o) {
-  if (o.t === 'giris') { conn.uid = await kimlik(o.token); if (conn.uid) SAY.giris++; else SAY.sonHata = 'giris'; return { ok: !!conn.uid }; }
+  if (o.t === 'giris') { conn.uid = await kimlik(o.token); if (conn.uid) SAY.giris++; return { ok: !!conn.uid }; }
   if (!conn.uid) return { ok: false, msg: 'Giriş yapılmamış.' };
   const masa = +o.masa; if (!masa) return { ok: false, msg: 'Masa yok.' };
   const t = await masaAl(masa);
@@ -302,7 +302,7 @@ function birak(conn) {
 // ---------- HTTP + WebSocket ----------
 const server = http.createServer((req, res) => {
   res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
-  res.end(JSON.stringify({ ok: true, ad: 'okey-canli', masalar: MASALAR.size, baglanti: SAY.acik, giris: SAY.giris, izle: SAY.izle, izleHata: SAY.izleHata, sonHata: SAY.sonHata, zaman: new Date().toISOString() }));
+  res.end(JSON.stringify({ ok: true, ad: 'okey-canli', masalar: MASALAR.size, baglanti: SAY.acik, giris: SAY.giris, girisHata: SAY.girisHata, izle: SAY.izle, izleHata: SAY.izleHata, sonHata: SAY.sonHata, zaman: new Date().toISOString() }));
 });
 wsUpgrade(server, (conn) => {
   conn.uid = null; conn.masa = null; conn.canli = Date.now(); SAY.acik++;
