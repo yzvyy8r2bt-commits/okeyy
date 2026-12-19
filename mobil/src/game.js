@@ -722,6 +722,7 @@ function swapOkey(i, m, idx, t, t2) {
   const joker = t2 ? doSwap2(m, idx, t, t2, i) : doSwap(m, idx, t);
   if (!joker.gost) {   // bu tur yerden alınan okeyi not et (görünmez)
     const P = G.players[i];
+    P.calOkey = (P.calOkey || 0) + 1;   // herkes gördü: bu oyuncunun elinde okey var (masaya koyana kadar)
     P.yerden = { turn: G.turnNo, ids: (P.yerden && P.yerden.turn === G.turnNo ? P.yerden.ids : []).concat(joker.id) };
   }
   if (joker.gost && m.kind === 'pair') joker.fromPair = true;   // çiftten alınan gösterge ile seri açılamaz
@@ -1013,7 +1014,7 @@ const CZS = globalThis.CZSAY || null;   // test sayacı
 function czSay(k) { if (CZS) CZS[k] = (CZS[k] || 0) + 1; }
 function cz(P) { return !(ENV.CZ && G.cfg._deney && !G.cfg._deney[P.i]); }
 // Deneme özellikleri: OZ[ad] varsayılan (gerçek oyunda) açık mı. Testte ENV.F=ad → sadece deney koltuklarında açık, diğerlerinde kapalı.
-const OZ = { yeniPer: true, doymaYok: true, katAcele: true, ciftKoru: true, durum: true, esli: true, okeyKut: true, bitisKorku: true };
+const OZ = { yeniPer: true, doymaYok: true, katAcele: true, ciftKoru: true, durum: true, esli: true, okeyKut: true, bitisKorku: true, ciftOkeyKorku: true, okeyElde: true };
 // katlamalıda beklemek pahalı: başkası açınca gereken yükselir. Biri açtıysa ya da çift açmaya yakınsa bekleme.
 // ÇOK ELLİ OYUNDA DURUM: son ellerde sıralamaya göre oyun tarzı.
 // 'koru': önde ve fark rahat → riske girme (rekor/pusu/okey beklemesi yok, hemen aç).
@@ -1489,6 +1490,8 @@ function botProcess(P, keep, noPair, satabilir, okeySakla) {
     if (!eskiOkey(P)) {
       const ok = P.hand.find(t => t.wild), gy = ok && okeyGuvenliYer(P, ok);
       if (gy) { processTile(P.i, ok, gy.m, gy.o); count++; changed = true; continue; }
+      // çalınabilir yere koymak hediye etmek demek: son sırası değilse ve kimse bitmeye yakın değilse okeyi elde tut
+      if (ok && oz(P, 'okeyElde') && !sonSira() && !G.players.some(o => o !== P && o.opened && handOf(o).length <= 4)) break;
     }
     for (const t of P.hand.slice()) {
       if (!t.wild) continue;
@@ -1578,7 +1581,12 @@ function botPickDiscard(P) {
       if (x.n === t.n && x.c !== t.c) p -= 0.08;
       if (x.c === t.c && Math.abs(x.n - t.n) <= 1) p -= 0.08;
     }
-    if (sag.opened && sag.openKind === 'cift') p = ikizCikti(t) ? Math.max(p * 0.2, okeyIht * 0.9) : Math.max(p, 0.6);
+    if (sag.opened && sag.openKind === 'cift') {
+      // çift açmış rakip okeyi saklıyor olabilir: 5 ve üstü taşı okeyle çift yapıp ceza yazdırır (küçük taşı son sıraya kadar beklemez)
+      let oi = okeyIht;
+      if (oz(P, 'ciftOkeyKorku') && gizliOkey) oi = Math.min(0.7, okeyIht * 2.5) * (t.n <= 4 && G.deck.length > 4 ? 0.3 : 1);
+      p = ikizCikti(t) ? Math.max(p * 0.2, oi * 0.9) : Math.max(p, 0.6);
+    }
     if (G.deck.length <= 15) p *= 1.4;     // sona doğru herkes daha çok taşa ihtiyaç duyar
     return Math.max(0.05, Math.min(1, p));
   };
@@ -1588,10 +1596,16 @@ function botPickDiscard(P) {
     + G.players.reduce((a, p) => a + (p.discards || []).filter(x => x.wild).length, 0);
   const gizliOkey = Math.max(0, 2 - gorunurOkey);
   const gorunmeyen = Math.max(1, G.deck.length + G.players.filter(p => p !== P).reduce((a, p) => a + handOf(p).length, 0));
-  const okeyIht = gizliOkey ? 1 - Math.pow(1 - Math.min(1, handOf(sag).length / gorunmeyen), gizliOkey) : 0;
+  let okeyIht = gizliOkey ? 1 - Math.pow(1 - Math.min(1, handOf(sag).length / gorunmeyen), gizliOkey) : 0;
+  // HAFIZA: sağdaki masadan okey çaldıysa (herkes gördü) ve o kadar okeyi masaya geri koymadıysa elinde okey VAR
+  if (oz(P, 'ciftOkeyKorku') && sag.calOkey) {
+    const koydu = G.table.reduce((a, m) => a + m.items.filter(x => x.t && x.t.wild && x.by === sag.i).length, 0);
+    if (sag.calOkey > koydu) okeyIht = 1;
+  }
   let risk = t => {
     if (!cezaAcik || t.wild) return 0;
     if (!olu(t)) return t.n * carpan * ihtimal(t);
+    if (!v2 && oz(P, 'ciftOkeyKorku') && sag.opened && sag.openKind === 'cift' && gizliOkey) return t.n * carpan * ihtimal(t) * 0.8;
     return v2 ? 0 : t.n * carpan * okeyIht * 0.8;   // ölü taş: ancak okeyle kullanılabilir
   };
   // taşın el için değeri: açmadan önce büyük taş 101'e ulaşmak için değerli. Açtıktan sonra eldeki taş ceza sayılır,
