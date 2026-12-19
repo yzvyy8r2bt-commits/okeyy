@@ -541,13 +541,10 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   const top = (
     <View style={[styles.top, { minHeight: 7 * u, gap: 2 * u }]}>
       <Pressable onPress={() => setProf(true)} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center' }, pressed && { opacity: 0.85 }]}>
-        <View style={{ height: 7.4 * u, marginLeft: 4.4 * u, paddingLeft: 5.4 * u, paddingRight: 2.8 * u, justifyContent: 'center', minWidth: 26 * u }}>
+        <View style={{ height: 8.4 * u, marginTop: 0.8 * u, marginLeft: 4.4 * u, paddingLeft: 5.4 * u, paddingRight: 2.8 * u, paddingBottom: 0.3 * u, justifyContent: 'center', minWidth: 26 * u }}>
           <Skin src={DOKU.btn.ahsap} />
           <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={{ color: '#fff3dc', fontWeight: '900', fontSize: 3 * u, maxWidth: 24 * u }}>{w.name}</Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 0.8 * u, marginTop: 0.2 * u }}>
-            <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '900', fontSize: 2.1 * u }}>Seviye {lv.lv}</Text>
-            <View style={{ width: 8 * u, height: 0.9 * u, borderRadius: 9, backgroundColor: 'rgba(0,0,0,0.45)', overflow: 'hidden' }}><View style={{ width: Math.round(100 * lv.rest / lv.need) + '%', height: '100%', backgroundColor: C.amber }} /></View>
-          </View>
+          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: C.amber, fontWeight: '900', fontSize: 2.1 * u, lineHeight: 2.8 * u, marginTop: 0.2 * u, maxWidth: 24 * u }}>Seviye {lv.lv}</Text>
         </View>
         <View style={{ position: 'absolute', left: 0, borderRadius: 9 * u, borderWidth: 0.4 * u, borderColor: '#ffd36b' }}><Av u={u} name={w.name} size={8.6} foto={w.foto} /></View>
       </Pressable>
