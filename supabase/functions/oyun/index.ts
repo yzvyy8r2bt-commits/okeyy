@@ -214,12 +214,22 @@ function otoHamle(G: any) {
 }
 
 // süre dolduysa sırası gelen yerine oyna (telefonlardan ya da zamanlayıcıdan çağrılır)
-async function sureIsle(masaId: number) {
+let canliAdr: { v: boolean, t: number } | null = null;
+async function canliVar() {
+  if (canliAdr && Date.now() < canliAdr.t) return canliAdr.v;
+  const { data } = await db.from('ayarlar').select('deger').eq('ad', 'ws_url').maybeSingle();
+  canliAdr = { v: !!(data && data.deger), t: Date.now() + 60000 };
+  return canliAdr.v;
+}
+async function sureIsle(masaId: number, cron = false) {
   const { m, g } = await masaOku(masaId);
   if (m && m.durum === 'bekliyor') return await botlaDoldur(m);
   if (!m || !g || m.durum !== 'oynaniyor') return false;
   const sonT = g.durum._dl || m.son_tarih;
-  if (!sonT || Date.now() < Date.parse(sonT) - 500) return false;
+  // canlı sunucu (Render) açıksa süreyi o işler; burası ancak o 6 sn içinde işlemezse yedek olarak devreye girer
+  // (ikisi aynı anda işlerse sürüm çakışıp oyun bir an takılıyordu)
+  const pay = cron && (await canliVar()) ? 6000 : -500;   // telefon sorarsa beklemeden
+  if (!sonT || Date.now() < Date.parse(sonT) + pay) return false;
   const v = g.durum._v;
   const out = botSira(g.durum) ? await botOyna(g.durum) : run(g.durum, () => otoHamle(M.getG()));
   if (!(await kaydet(m, v, out.state, out.G, out.ev))) return false;
@@ -288,7 +298,7 @@ Deno.serve(async (req) => {
   // zamanlayıcı (veritabanı her 10 sn'de bir): süresi dolan bütün masalar ilerler, kimse bağlı olmasa bile
   if (await cronOk(req.headers.get('x-cron'))) {
     const { data: ms } = await db.from('masalar').select('id').in('durum', ['oynaniyor', 'bekliyor']).lt('son_tarih', new Date(Date.now() - 1500).toISOString()).limit(25);
-    let n = 0; for (const x of ms || []) { try { if (await sureIsle(x.id)) n++; } catch { /* sonraki turda */ } }
+    let n = 0; for (const x of ms || []) { try { if (await sureIsle(x.id, true)) n++; } catch { /* sonraki turda */ } }
     return ok({ n });
   }
   const jwt = (req.headers.get('Authorization') || '').replace('Bearer ', '');
