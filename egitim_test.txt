@@ -1,0 +1,7 @@
+1. ders açıldı: true
+rekor −101 anlatıldı: true
+ders2 sonuç görüldü (+70): true
+ders3 sonuç görüldü (50 ceza): true
+ders4 sonuç görüldü (+101 ceza): true
+ders5 sonuç görüldü (ceza yazılmadı): false
+eğitim bitti, lobiye dönüldü: false
