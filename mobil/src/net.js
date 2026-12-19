@@ -44,16 +44,9 @@ async function tokenAl() {
   return S.tok;
 }
 // HESAP: e-posta bağla / e-postayla gir / Apple
-// ŞİFRE DEĞİŞTİR (onaylı e-posta) ya da YENİ E-POSTA için kod iste. Yeni e-posta, kod girilmeden hesaba bağlanmaz.
-export async function epostaBagla(email, sifre, sadeceSifre) {
+// YENİ E-POSTA bağlamak için kod iste. Kod girilip onaylanmadan e-posta hesaba bağlanmaz. Şifre yok, girişler hep kodla.
+export async function epostaBagla(email) {
   const em = String(email).trim().toLowerCase();
-  if (sadeceSifre) {
-    const j = await call('eposta_bagla', { email: em, sifre }, 1);
-    if (!j || !j.ok) throw new Error((j && j.msg) || 'Şifre değişmedi. İnternetini kontrol et.');
-    try { await authPost('token?grant_type=password', { email: em, password: sifre }); } catch { /* bir dahaki istekte yenilenir */ }
-    return { dogrulandi: true, msg: j.msg };
-  }
-  if (String(sifre || '').length < 6) throw new Error('Şifre en az 6 karakter olmalı.');
   const j = await call('eposta_kod_iste', { email: em }, 1);
   if (!j || !j.ok) throw new Error((j && j.msg) || 'Bağlanamadı. İnternetini kontrol et.');
   await kodYolla(em, true);
@@ -69,16 +62,15 @@ async function kodYolla(email, yeniOlabilir) {
 }
 export const epostaBaglaKodTekrar = (email) => kodYolla(String(email).trim().toLowerCase(), true);
 // yeni e-posta: gelen kodu doğrula, e-postayı bu hesaba bağla (oturum bu hesapta kalır)
-export async function epostaBaglaOnay(email, kod, sifre) {
+export async function epostaBaglaOnay(email, kod) {
   const em = String(email).trim().toLowerCase();
   const r = await fetch(SB_URL + '/auth/v1/verify', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'email', email: em, token: String(kod).replace(/\D/g, '') }) }).catch(() => null);
   const v = r ? await r.json().catch(() => ({})) : {};
   if (!v || !v.access_token) throw new Error(r ? 'Kod yanlış ya da süresi dolmuş.' : 'Doğrulanamadı. İnternetini kontrol et.');
   const orijinal = await token();
-  const r2 = await fetch(SB_URL + '/functions/v1/oyun', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + v.access_token, 'Content-Type': 'application/json' }, body: JSON.stringify({ a: 'eposta_onay_bagla', orijinal, sifre }) }).catch(() => null);
+  const r2 = await fetch(SB_URL + '/functions/v1/oyun', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + v.access_token, 'Content-Type': 'application/json' }, body: JSON.stringify({ a: 'eposta_onay_bagla', orijinal }) }).catch(() => null);
   const j = r2 ? await r2.json().catch(() => ({})) : {};
   if (!j || !j.ok) throw new Error((j && j.msg) || 'Bağlanamadı. İnternetini kontrol et.');
-  try { await authPost('token?grant_type=password', { email: em, password: sifre }); } catch { /* bir dahaki istekte yenilenir */ }
   return j.msg;
 }
 // e-postaya onay kodu gönder (Supabase, Gmail üzerinden): hesap o e-postayla kayıtlı olmalı

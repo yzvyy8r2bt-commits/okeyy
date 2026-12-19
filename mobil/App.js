@@ -932,17 +932,13 @@ function SettingsModal({ u, visible, set, saveSet, onClose, onRules, onHowto, on
     setHk({ durum: d || {}, apple: a, email: '', sifre: '', sifre2: '' });
   };
   const hkEposta = async () => {
-    if (!hk.email || (hk.sifre || '').length < 6) { setHk(k => ({ ...k, msg: 'E-posta yaz ve en az 6 karakterli bir şifre seç.' })); return; }
-    if (hk.sifre !== hk.sifre2) { setHk(k => ({ ...k, msg: 'Şifreler aynı değil.' })); return; }
+    const em = (hk.email || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { setHk(k => ({ ...k, msg: 'Geçerli bir e-posta yaz.' })); return; }
     setHk(k => ({ ...k, bekle: true, msg: '' }));
     try {
-      const em = hk.email.trim().toLowerCase();
-      const sadeceSifre = hk.durum.dogrulandi && hk.durum.eposta === em;   // aynı onaylı e-posta: sadece şifre değişir
-      const r = await N.epostaBagla(em, hk.sifre, sadeceSifre);
-      if (r.dogrulandi) setHk(k => ({ ...k, bekle: false, tamam: true, msg: r.msg }));
-      else setHk(k => ({ ...k, bekle: false, tamam: false, kodIcin: em, yeniBag: true, kod: '', msg: em + ' adresine onay kodu gönderdik. Kodu yazıp onaylamadan e-posta hesabına bağlanmaz. Gelmezse gereksiz (spam) klasörüne bak.' }));
-    }
-    catch (e) { setHk(k => ({ ...k, bekle: false, msg: e.message })); }
+      await N.epostaBagla(em);
+      setHk(k => ({ ...k, bekle: false, tamam: false, kodIcin: em, yeniBag: true, kod: '', msg: em + ' adresine onay kodu gönderdik. Kodu yazıp onaylamadan e-posta hesabına bağlanmaz. Gelmezse gereksiz (spam) klasörüne bak.' }));
+    } catch (e) { setHk(k => ({ ...k, bekle: false, msg: e.message })); }
   };
   const hkKodGonder = async (em) => {
     setHk(k => ({ ...k, bekle: true, msg: '' }));
@@ -952,7 +948,7 @@ function SettingsModal({ u, visible, set, saveSet, onClose, onRules, onHowto, on
   const hkKodDogrula = async () => {
     setHk(k => ({ ...k, bekle: true, msg: '' }));
     try {
-      if (hk.yeniBag) await N.epostaBaglaOnay(hk.kodIcin, hk.kod, hk.sifre); else await N.epostaKodDogrula(hk.kodIcin, hk.kod);
+      if (hk.yeniBag) await N.epostaBaglaOnay(hk.kodIcin, hk.kod); else await N.epostaKodDogrula(hk.kodIcin, hk.kod);
       setHk(k => ({ ...k, bekle: false, kodIcin: null, yeniBag: false, tamam: true, msg: 'E-postan bağlandı ve onaylandı. Hesabın güvende.', durum: { ...k.durum, eposta: k.kodIcin, dogrulandi: true } }));
     }
     catch (e) { setHk(k => ({ ...k, bekle: false, msg: e.message })); }
@@ -1010,7 +1006,7 @@ function SettingsModal({ u, visible, set, saveSet, onClose, onRules, onHowto, on
                 <Text allowFontScaling={false} style={{ color: hk.durum.eposta || hk.durum.apple ? '#8fe39a' : '#ffcf7a', fontSize: 2.4 * u, textAlign: 'center', marginTop: 0.6 * u }}>
                   {hk.durum.eposta || hk.durum.apple
                     ? 'Hesabın korunuyor: ' + [hk.durum.eposta && 'e-posta (' + hk.durum.eposta + (hk.durum.dogrulandi ? '' : ', onaylanmadı') + ')', hk.durum.apple && 'Apple'].filter(Boolean).join(' ve ') + '. Telefon değişse de bununla girersin.'
-                    : 'Misafir hesaptasın. Telefon değişir ya da uygulama silinirse hesabın kaybolabilir. E-posta ya da Apple bağla.'}</Text>
+                    : 'Misafir hesaptasın. Telefon değişir ya da uygulama silinirse hesabın kaybolabilir. E-postanı bağla: şifre yok, her girişte e-postana kod gelir.'}</Text>
                 {hk.kodIcin ? (
                   <View style={{ flexDirection: 'row', gap: u, marginTop: 1.2 * u, alignItems: 'center' }}>
                     <View style={{ width: 30 * u, height: 7.5 * u, borderRadius: 1.2 * u, borderWidth: Math.max(2, 0.35 * u), borderColor: '#8fe39a', backgroundColor: '#140a04' }}>
@@ -1023,8 +1019,8 @@ function SettingsModal({ u, visible, set, saveSet, onClose, onRules, onHowto, on
                 ) : hk.durum.eposta && !hk.durum.dogrulandi ? <Btn u={u} pri label="E-postamı onayla (kod gönder)" onPress={() => { if (!hk.bekle) hkKodGonder(hk.durum.eposta); }} style={{ marginTop: 1.2 * u }} /> : null}
                 {hk.apple && !hk.durum.apple ? <Btn u={u} pri label=" Apple ile Bağla" onPress={() => { if (!hk.bekle) hkApple(); }} style={{ marginTop: 1.2 * u, minWidth: 36 * u }} /> : null}
                 <View style={{ flexDirection: 'row', gap: u, marginTop: 1.2 * u, alignSelf: 'stretch' }}>
-                  {[['email', 'E-posta', false], ['sifre', 'Şifre (en az 6)', true], ['sifre2', 'Şifre tekrar', true]].map(([k, ph, gizli]) => (
-                    <View key={k} style={{ flex: k === 'email' ? 1.5 : 1, height: 7 * u, borderRadius: 1.2 * u, borderWidth: Math.max(2, 0.35 * u), borderColor: '#e0b45a', backgroundColor: '#140a04' }}>
+                  {[['email', hk.durum.eposta ? 'Yeni e-posta adresin' : 'E-posta adresin', false]].map(([k, ph, gizli]) => (
+                    <View key={k} style={{ flex: 1, height: 7 * u, borderRadius: 1.2 * u, borderWidth: Math.max(2, 0.35 * u), borderColor: '#e0b45a', backgroundColor: '#140a04' }}>
                       <TextInput value={hk[k] || ''} onChangeText={v => setHk(e => ({ ...e, [k]: v }))} placeholder={ph} placeholderTextColor="#8a7458" secureTextEntry={gizli}
                         autoCapitalize="none" autoCorrect={false} keyboardType={k === 'email' ? 'email-address' : 'default'}
                         style={{ flex: 1, color: '#ffe6a6', fontSize: 2.6 * u, paddingHorizontal: 1.2 * u, outlineStyle: 'none' }} />
@@ -1033,7 +1029,7 @@ function SettingsModal({ u, visible, set, saveSet, onClose, onRules, onHowto, on
                 </View>
                 {hk.msg ? <Text allowFontScaling={false} style={{ color: hk.tamam ? '#8fe39a' : '#ff8f7a', fontSize: 2.4 * u, marginTop: u, textAlign: 'center' }}>{hk.msg}</Text> : null}
                 <View style={{ flexDirection: 'row', gap: 1.4 * u, marginTop: 1.4 * u }}>
-                  <Btn u={u} pri={!hk.apple || hk.durum.apple} label={hk.bekle ? 'Bekle…' : (hk.durum.eposta ? 'E-postayı / Şifreyi Değiştir' : 'E-posta Bağla')} onPress={() => { if (!hk.bekle) hkEposta(); }} style={{ minWidth: 28 * u }} />
+                  <Btn u={u} pri={!hk.apple || hk.durum.apple} label={hk.bekle ? 'Bekle…' : (hk.durum.eposta ? 'E-postayı Değiştir (kod gönder)' : 'E-posta Bağla (kod gönder)')} onPress={() => { if (!hk.bekle && !hk.kodIcin) hkEposta(); }} style={{ minWidth: 28 * u }} />
                   <Btn u={u} label="Kapat" onPress={() => setHk(null)} style={{ minWidth: 18 * u }} />
                 </View>
                 <Pressable onPress={() => setHk(k => ({ ...k, silSor: true }))} style={{ marginTop: 1.2 * u }}>

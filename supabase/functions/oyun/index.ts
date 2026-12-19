@@ -503,8 +503,6 @@ Deno.serve(async (req) => {
         return ok({});
       }
       case 'eposta_onay_bagla': {   // telefon e-postaya gelen kodu doğruladı (çağıran = o e-postanın oturumu); e-postayı asıl hesaba taşı
-        const sifre = String(b.sifre || '');
-        if (sifre.length < 6) return no('Şifre en az 6 karakter olmalı.');
         const { data: asil } = await db.auth.getUser(String(b.orijinal || ''));
         const hedef = asil?.user?.id;
         if (!hedef) return no('Hesabın doğrulanamadı, tekrar dene.');
@@ -520,7 +518,7 @@ Deno.serve(async (req) => {
           if (gecici) await db.auth.admin.deleteUser(uid);
           else { await db.auth.admin.updateUserById(uid, { email: uid + '@kurtarma.kahveokey.app', email_confirm: true }); await db.from('hesap_eposta').delete().eq('uid', uid); }
         }
-        const { error } = await db.auth.admin.updateUserById(hedef, { email, password: sifre, email_confirm: true });
+        const { error } = await db.auth.admin.updateUserById(hedef, { email, email_confirm: true });   // şifre yok: girişler e-postaya gelen kodla
         if (error) return no('Bağlanamadı: ' + error.message);
         await db.from('hesap_eposta').upsert({ uid: hedef, email, dogrulandi: true, guncelleme: new Date().toISOString() });
         return ok({ email, msg: 'Hesabın bu e-postaya bağlandı ve onaylandı.' });
