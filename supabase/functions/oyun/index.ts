@@ -490,9 +490,28 @@ Deno.serve(async (req) => {
         const email = String(b.email || '').trim().toLowerCase(), sifre = String(b.sifre || '');
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.endsWith('.kahveokey.app')) return no('Geçerli bir e-posta yaz.');
         if (sifre.length < 6) return no('Şifre en az 6 karakter olmalı.');
-        const { error } = await db.auth.admin.updateUserById(uid, { email, password: sifre, email_confirm: true });
-        if (error) return no(/already|registered|exists/i.test(error.message) ? 'Bu e-posta başka bir hesaba bağlı.' : 'Bağlanamadı: ' + error.message);
-        return ok({ msg: 'Hesabın bu e-postaya bağlandı. Başka telefondan da bu e-posta ve şifreyle girebilirsin.' });
+        let { error } = await db.auth.admin.updateUserById(uid, { email, password: sifre, email_confirm: true });
+        if (error && /already|registered|exists/i.test(error.message)) {
+          // e-posta başka hesapta: o hesap onu ONAYLAMADIYSA (yanlış/başkasının e-postası) e-postayı ondan alıp bu hesaba ver
+          const { data: eski } = await db.from('hesap_eposta').select('uid, dogrulandi').ilike('email', email).neq('uid', uid).maybeSingle();
+          if (!eski || eski.dogrulandi) return no('Bu e-posta başka bir hesaba bağlı.');
+          await db.auth.admin.updateUserById(eski.uid, { email: eski.uid + '@kurtarma.kahveokey.app', email_confirm: true });
+          await db.from('hesap_eposta').delete().eq('uid', eski.uid);
+          ({ error } = await db.auth.admin.updateUserById(uid, { email, password: sifre, email_confirm: true }));
+        }
+        if (error) return no('Bağlanamadı: ' + error.message);
+        // aynı e-postayı (şifre değiştirme) yeniden bağlamak onayı bozmaz
+        const { data: once } = await db.from('hesap_eposta').select('email, dogrulandi').eq('uid', uid).maybeSingle();
+        const ayni = once && once.email.toLowerCase() === email && once.dogrulandi;
+        await db.from('hesap_eposta').upsert({ uid, email, dogrulandi: !!ayni, guncelleme: new Date().toISOString() });
+        return ok({ dogrulandi: !!ayni, msg: ayni ? 'Şifren değişti.' : 'E-postana bir onay kodu gönderiyoruz.' });
+      }
+      case 'eposta_onay': {   // telefon e-postaya gelen kodla girdi (Supabase kodu doğruladı): e-posta onaylı sayılır
+        const { data: kul } = await db.auth.admin.getUserById(uid);
+        const email = kul?.user?.email;
+        if (!email) return no('E-posta yok.');
+        await db.from('hesap_eposta').upsert({ uid, email: email.toLowerCase(), dogrulandi: true, guncelleme: new Date().toISOString() });
+        return ok({ msg: 'E-postan onaylandı.' });
       }
       case 'hesap_sil': {   // oyuncu hesabını ve bütün verisini kalıcı siler (App Store kuralı: uygulama içinden silinebilmeli)
         if (b.onay !== 'SİL') return no('Onay yazısı hatalı.');

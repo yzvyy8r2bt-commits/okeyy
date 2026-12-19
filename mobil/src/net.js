@@ -47,9 +47,27 @@ async function tokenAl() {
 export async function epostaBagla(email, sifre) {
   const j = await call('eposta_bagla', { email, sifre }, 1);
   if (!j || !j.ok) throw new Error((j && j.msg) || 'Bağlanamadı. İnternetini kontrol et.');
+  const sonuc = j;
   // şifre değişince sunucu eski oturumları kapatır: hemen yeni şifreyle yeniden gir (yoksa bir saat sonra oturum düşer)
   try { await authPost('token?grant_type=password', { email: String(email).trim().toLowerCase(), password: sifre }); } catch { /* bir dahaki istekte yenilenir */ }
-  return j.msg;
+  if (!sonuc.dogrulandi) await epostaKodGonder(email).catch(() => {});   // onay kodu
+  return sonuc;
+}
+// e-postaya onay kodu gönder (Supabase, Gmail üzerinden): hesap o e-postayla kayıtlı olmalı
+export async function epostaKodGonder(email) {
+  const r = await fetch(SB_URL + '/auth/v1/otp', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: String(email).trim().toLowerCase(), create_user: false }) }).catch(() => null);
+  if (r && r.ok) return true;
+  const j = r ? await r.json().catch(() => ({})) : {};
+  if (r && r.status === 429) throw new Error('Çok sık kod istendi. Biraz bekleyip tekrar dene.');
+  if (j && /not found|signups not allowed/i.test(j.msg || j.error_description || '')) throw new Error('Bu e-postayla kayıtlı hesap yok.');
+  throw new Error('Kod gönderilemedi. İnternetini kontrol et.');
+}
+// gelen kodu doğrula: o hesaba girilir (aynı hesapsa aynı kalır), e-posta onaylanır
+export async function epostaKodDogrula(email, kod) {
+  try { await authPost('verify', { type: 'email', email: String(email).trim().toLowerCase(), token: String(kod).replace(/\D/g, '') }); }
+  catch (e) { throw new Error(e.durum ? 'Kod yanlış ya da süresi dolmuş.' : 'Doğrulanamadı. İnternetini kontrol et.'); }
+  await call('eposta_onay', {}, 1).catch(() => null);
+  return true;
 }
 export async function epostaGiris(email, sifre) {
   try { await authPost('token?grant_type=password', { email: String(email).trim().toLowerCase(), password: sifre }); }

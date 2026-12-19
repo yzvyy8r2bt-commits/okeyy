@@ -109,6 +109,18 @@ export default function LoginScreen({ u, ins, onGuest, onOffline, onHelp, onOnli
       if (degisti) { goster('Hesabına giriş yapıldı, oyun açılıyor…'); yenidenAc(); } else onGuest();
     } catch (e) { goster(e.message || 'Apple girişi yapılamadı.'); }
   };
+  const sifreKod = async () => {
+    if (!ep.email) { setEp(k => ({ ...k, msg: 'Önce e-postanı yaz.' })); return; }
+    setEp(k => ({ ...k, bekle: true, msg: '' }));
+    try { await N.epostaKodGonder(ep.email); setEp(k => ({ ...k, bekle: false, unuttum: true, kod: '', yeni: '', msg: 'E-postana kod gönderdik. Gelmezse gereksiz (spam) klasörüne bak.' })); }
+    catch (e) { setEp(k => ({ ...k, bekle: false, msg: e.message })); }
+  };
+  const sifreYenile = async () => {
+    if ((ep.yeni || '').length < 6) { setEp(k => ({ ...k, msg: 'Yeni şifre en az 6 karakter olmalı.' })); return; }
+    setEp(k => ({ ...k, bekle: true, msg: '' }));
+    try { await N.epostaKodDogrula(ep.email, ep.kod); await N.epostaBagla(ep.email, ep.yeni); setEp(k => ({ ...k, bekle: false, tamam: true, msg: 'Şifren değişti, giriş yapıldı. Oyun açılıyor…' })); yenidenAc(); }
+    catch (e) { setEp(k => ({ ...k, bekle: false, msg: e.message })); }
+  };
   const epGir = async () => {
     if (!ep.email || !ep.sifre) { setEp(k => ({ ...k, msg: 'E-posta ve şifreni yaz.' })); return; }
     setEp(k => ({ ...k, bekle: true, msg: '' }));
@@ -167,22 +179,25 @@ export default function LoginScreen({ u, ins, onGuest, onOffline, onHelp, onOnli
           <View style={{ width: '56%', backgroundColor: '#2a1650', borderRadius: 2.4 * u, borderWidth: 0.5 * u, borderColor: '#8a6ad8', padding: 3 * u, alignItems: 'center' }}>
             <Text allowFontScaling={false} style={{ color: '#ffe6a6', fontSize: 4.4 * u }}>E-posta ile Giriş</Text>
             <Text allowFontScaling={false} style={{ color: '#d9cdf5', fontSize: 2.2 * u, textAlign: 'center', marginTop: 0.6 * u }}>Hesabını daha önce Ayarlar'dan e-postana bağladıysan buradan girebilirsin.</Text>
-            {[['email', 'E-posta', false], ['sifre', 'Şifre', true]].map(([k, ph, gizli]) => (
+            {(ep.unuttum ? [['email', 'E-posta', false], ['kod', 'E-postana gelen kod', false], ['yeni', 'Yeni şifre (en az 6)', true]] : [['email', 'E-posta', false], ['sifre', 'Şifre', true]]).map(([k, ph, gizli]) => (
               <View key={k} style={{ marginTop: 1.4 * u, alignSelf: 'stretch', height: 8 * u, borderRadius: 1.4 * u, borderWidth: Math.max(2, 0.35 * u), borderColor: '#b79cf0', backgroundColor: '#160a2e' }}>
                 <TextInput value={ep[k]} onChangeText={v => setEp(e => ({ ...e, [k]: v }))} placeholder={ph} placeholderTextColor="#8a7bb0" secureTextEntry={gizli}
-                  autoCapitalize="none" autoCorrect={false} keyboardType={k === 'email' ? 'email-address' : 'default'} returnKeyType={k === 'email' ? 'next' : 'go'} onSubmitEditing={k === 'sifre' ? epGir : undefined}
+                  autoCapitalize="none" autoCorrect={false} keyboardType={k === 'email' ? 'email-address' : k === 'kod' ? 'number-pad' : 'default'} returnKeyType={k === 'email' ? 'next' : 'go'} onSubmitEditing={k === 'sifre' ? epGir : undefined}
                   style={{ flex: 1, color: '#fff', fontSize: 3 * u, paddingHorizontal: 1.6 * u, outlineStyle: 'none' }} />
               </View>
             ))}
             {ep.msg ? <Text allowFontScaling={false} style={{ color: ep.tamam ? '#8fe39a' : '#ff9d8a', fontSize: 2.4 * u, marginTop: u, textAlign: 'center' }}>{ep.msg}</Text> : null}
             <View style={{ flexDirection: 'row', gap: 2 * u, marginTop: 1.8 * u }}>
-              <Pressable onPress={() => { if (!ep.bekle && !ep.tamam) epGir(); }} style={{ backgroundColor: '#8a3ddb', borderRadius: 1.6 * u, paddingHorizontal: 5 * u, paddingVertical: 1.4 * u }}>
-                <Text allowFontScaling={false} style={{ color: '#fff', fontSize: 3 * u }}>{ep.bekle ? 'Bekle…' : 'Giriş'}</Text>
+              <Pressable onPress={() => { if (!ep.bekle && !ep.tamam) (ep.unuttum ? sifreYenile() : epGir()); }} style={{ backgroundColor: '#8a3ddb', borderRadius: 1.6 * u, paddingHorizontal: 5 * u, paddingVertical: 1.4 * u }}>
+                <Text allowFontScaling={false} style={{ color: '#fff', fontSize: 3 * u }}>{ep.bekle ? 'Bekle…' : ep.unuttum ? 'Şifreyi Yenile' : 'Giriş'}</Text>
               </Pressable>
               <Pressable onPress={() => setEp(null)} style={{ backgroundColor: '#3a2a60', borderRadius: 1.6 * u, paddingHorizontal: 5 * u, paddingVertical: 1.4 * u }}>
                 <Text allowFontScaling={false} style={{ color: '#fff', fontSize: 3 * u }}>Vazgeç</Text>
               </Pressable>
             </View>
+            {ep.unuttum ? null : <Pressable onPress={() => { if (!ep.bekle) sifreKod(); }} style={{ marginTop: 1.4 * u }}>
+              <Text allowFontScaling={false} style={{ color: '#c9b6ff', fontSize: 2.4 * u, textDecorationLine: 'underline' }}>Şifremi unuttum</Text>
+            </Pressable>}
           </View>
         </View>
       ) : null}
