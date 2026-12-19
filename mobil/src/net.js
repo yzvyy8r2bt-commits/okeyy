@@ -156,6 +156,10 @@ export const cipGonder = kime => rpc('cip_gonder', { kime_: kime });
 export const cipGonderHepsi = () => rpc('cip_gonder_hepsi', {});
 export const cipTopla = (kimden, yerel) => rpc('cip_topla', { kimden_: kimden || null, yerel: !!yerel });
 export const mesajGonder = (kime, metin) => rpc('mesaj_gonder', { kime_: kime, metin_: metin });
+// hata / öneri bildirimi (geliştiriciye gider; uygulamada yönetici "Gelen Bildirimler"den okur)
+export const geriBildirim = (tur, metin, surum, cihaz) => rpc('geri_bildirim_gonder', { tur_: tur, metin_: metin, surum_: surum || null, cihaz_: cihaz || null });
+export const geriBildirimler = () => rpc('geri_bildirimler', {});       // yönetici değilse null
+export const geriBildirimIsaretle = (id, durum) => rpc('geri_bildirim_isaretle', { id_: id, durum_: durum });
 export const mesajlarAl = kim => rpc('mesajlar_al', { kim_: kim });
 export const bildir = (kim, sebep, aciklama) => rpc('oyuncu_bildir', { kim_: kim, sebep_: sebep, aciklama_: aciklama || null });
 export const bildirAd = (ad, sebep, aciklama) => rpc('oyuncu_bildir_ad', { ad_: ad, sebep_: sebep, aciklama_: aciklama || null });

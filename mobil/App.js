@@ -924,7 +924,19 @@ function SettingsModal({ u, visible, set, saveSet, onClose, onRules, onHowto, on
   const tri = [undefined, true, false];   // fark etmez → olsun → olmasın
   const [ask, setAsk] = useState(false);   // çıkış onayı
   const [krt, setKrt] = useState(null);    // hesap kurtarma: { kod, msg, bekle }
-  useEffect(() => { if (!visible) { setAsk(false); setKrt(null); } }, [visible]);
+  const [gb, setGb] = useState(null);      // hata/öneri bildir: { tur, metin, msg, bekle, tamam }
+  const [gbList, setGbList] = useState(null);   // yönetici: gelen bildirimler (null: kapalı)
+  const [yonetici, setYonetici] = useState(false);
+  useEffect(() => { if (visible && !L.MODE.offline) N.geriBildirimler().then(r => setYonetici(Array.isArray(r))).catch(() => {}); }, [visible]);
+  const gbGonder = async () => {
+    const m = (gb.metin || '').trim();
+    if (m.length < 3) { setGb(k => ({ ...k, msg: 'Biraz daha ayrıntı yaz.' })); return; }
+    setGb(k => ({ ...k, bekle: true, msg: '' }));
+    let surum = ''; try { surum = require('./app.json').expo.version; } catch (e) {}
+    const r = await N.geriBildirim(gb.tur, m, surum, Platform.OS + ' ' + (Platform.Version || ''));
+    setGb(k => ({ ...k, bekle: false, tamam: !!(r && r.ok), msg: (r && r.msg) || 'Gönderilemedi, internetini kontrol et.' }));
+  };
+  useEffect(() => { if (!visible) { setAsk(false); setKrt(null); setGb(null); setGbList(null); } }, [visible]);
   const kurtarGonder = async () => {
     setKrt(k => ({ ...k, bekle: true, msg: '' }));
     try {
@@ -946,6 +958,47 @@ function SettingsModal({ u, visible, set, saveSet, onClose, onRules, onHowto, on
                 <Btn u={u} pri label="Çıkış Yap" onPress={() => { setAsk(false); onLogout(); }} style={{ minWidth: 22 * u }} />
                 <Btn u={u} label="Vazgeç" onPress={() => setAsk(false)} style={{ minWidth: 22 * u }} />
               </View>
+            </View>
+          </View>
+        ) : null}
+        {gb ? (
+          <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 20, elevation: 20, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'flex-start', paddingTop: 2 * u }}>
+            <View style={[styles.modal, { width: '70%', borderRadius: 2.4 * u, padding: 2.6 * u, alignItems: 'center' }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
+              <Text allowFontScaling={false} style={{ color: C.amber, fontSize: 4.4 * u, marginBottom: 0.8 * u }}>Hata / Öneri Bildir</Text>
+              <Text allowFontScaling={false} style={{ color: '#f3e2c0', fontSize: 2.4 * u, textAlign: 'center' }}>Oyunda bir hata gördüysen ya da bir şeyin değişmesini istiyorsan yaz, doğrudan bize ulaşır.</Text>
+              <View style={{ flexDirection: 'row', gap: 1.4 * u, marginTop: 1.4 * u }}>
+                <Btn u={u} pri={gb.tur === 'hata'} label="🐞 Hata" onPress={() => setGb(k => ({ ...k, tur: 'hata' }))} style={{ minWidth: 20 * u }} />
+                <Btn u={u} pri={gb.tur === 'oneri'} label="💡 Öneri" onPress={() => setGb(k => ({ ...k, tur: 'oneri' }))} style={{ minWidth: 20 * u }} />
+              </View>
+              <TextInput value={gb.metin || ''} onChangeText={t => setGb(k => ({ ...k, metin: t.slice(0, 1500) }))} multiline maxLength={1500}
+                placeholder={gb.tur === 'hata' ? 'Ne oldu? Hangi ekranda, ne yaparken?' : 'Neyin nasıl olmasını istersin?'} placeholderTextColor="#8a7458"
+                style={{ marginTop: 1.4 * u, width: '100%', height: 16 * u, borderRadius: 1.4 * u, borderWidth: 0.4 * u, borderColor: '#c99a3e', backgroundColor: '#1c0f07', color: '#ffe6a6', fontSize: 2.8 * u, padding: 1.2 * u, textAlignVertical: 'top' }} />
+              {gb.msg ? <Text allowFontScaling={false} style={{ color: gb.tamam ? '#8fe39a' : '#ff8f7a', fontSize: 2.5 * u, marginTop: u, textAlign: 'center' }}>{gb.msg}</Text> : null}
+              <View style={{ flexDirection: 'row', gap: 1.4 * u, marginTop: 1.6 * u }}>
+                {gb.tamam ? null : <Btn u={u} pri label={gb.bekle ? 'Gönderiliyor…' : 'Gönder'} onPress={() => { if (!gb.bekle) gbGonder(); }} style={{ minWidth: 22 * u }} />}
+                <Btn u={u} label={gb.tamam ? 'Kapat' : 'Vazgeç'} onPress={() => setGb(null)} style={{ minWidth: 22 * u }} />
+              </View>
+            </View>
+          </View>
+        ) : null}
+        {gbList ? (
+          <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 20, elevation: 20, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' }}>
+            <View style={[styles.modal, { width: '86%', height: '90%', borderRadius: 2.4 * u, padding: 2.4 * u }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
+              <KapatX u={u} onPress={() => setGbList(null)} />
+              <Text allowFontScaling={false} style={{ color: C.amber, fontSize: 4.4 * u, marginBottom: 0.8 * u }}>Gelen Bildirimler ({gbList.filter(x => x.durum === 'yeni').length} yeni)</Text>
+              <ScrollView style={{ flex: 1 }}>
+                {gbList.length ? gbList.map(x => (
+                  <View key={x.id} style={{ backgroundColor: x.durum === 'yeni' ? 'rgba(255,214,120,0.12)' : 'rgba(0,0,0,0.25)', borderRadius: 1.2 * u, padding: 1.2 * u, marginBottom: 0.8 * u }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: u }}>
+                      <Text allowFontScaling={false} style={{ color: x.tur === 'hata' ? '#ff8f7a' : '#8fe39a', fontSize: 2.4 * u }}>{x.tur === 'hata' ? '🐞 Hata' : '💡 Öneri'}</Text>
+                      <Text allowFontScaling={false} style={{ color: '#ffe6a6', fontSize: 2.4 * u, flex: 1 }}>{(x.ad || '?') + ' · ' + new Date(x.zaman).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</Text>
+                      {x.durum === 'yeni' ? <Btn u={u} sm label="Okundu" onPress={async () => { await N.geriBildirimIsaretle(x.id, 'okundu'); setGbList(l => l.map(y => y.id === x.id ? { ...y, durum: 'okundu' } : y)); }} /> : <Text allowFontScaling={false} style={{ color: '#9d8a6a', fontSize: 2 * u }}>okundu</Text>}
+                    </View>
+                    <Text allowFontScaling={false} style={{ color: '#f3e2c0', fontSize: 2.6 * u, marginTop: 0.5 * u }}>{x.metin}</Text>
+                    {x.surum || x.cihaz ? <Text allowFontScaling={false} style={{ color: '#9d8a6a', fontSize: 1.8 * u, marginTop: 0.3 * u }}>{[x.surum && 'sürüm ' + x.surum, x.cihaz].filter(Boolean).join(' · ')}</Text> : null}
+                  </View>
+                )) : <Text allowFontScaling={false} style={{ color: '#f3e2c0', fontSize: 2.6 * u }}>Henüz bildirim yok.</Text>}
+              </ScrollView>
             </View>
           </View>
         ) : null}
@@ -1004,6 +1057,10 @@ function SettingsModal({ u, visible, set, saveSet, onClose, onRules, onHowto, on
             <Btn u={u} label="Nasıl Oynanır?" onPress={onHowto} style={{ flex: 1.3 }} />
             <Btn u={u} label="Hesap Kurtar" onPress={() => setKrt({ kod: '' })} style={{ flex: 1.2 }} />
             {onLogout ? <Btn u={u} label="Çıkış Yap" onPress={() => setAsk(true)} style={{ flex: 1, borderColor: 'rgba(255,107,94,0.6)' }} /> : null}
+          </View>
+          <View style={{ flexDirection: 'row', gap: 1.2 * u, marginTop: 1 * u }}>
+            <Btn u={u} label="🐞 Hata / Öneri Bildir" onPress={() => setGb({ tur: 'hata', metin: '' })} style={{ flex: 1, borderColor: 'rgba(255,214,120,0.7)' }} />
+            {yonetici ? <Btn u={u} label="📥 Gelen Bildirimler" onPress={async () => { const r = await N.geriBildirimler(); setGbList(Array.isArray(r) ? r : []); }} style={{ flex: 1 }} /> : null}
           </View>
         </View>
       </View>
