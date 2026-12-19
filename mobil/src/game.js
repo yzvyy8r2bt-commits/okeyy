@@ -584,13 +584,13 @@ function hOpen(prefer, strict) {
     if (want === 'seri') {
       for (const a of pl.an.melds) {
         for (const it of a.items) { removeFromHand(P, it.t); pd.tiles.push(it.t); }
-        G.table.push({ id: G.meldSeq++, owner: 0, kind: 'series', type: a.type, items: a.items.map(x => Object.assign({ by: 0 }, x)) });
+        G.table.push({ id: G.meldSeq++, owner: ME, kind: 'series', type: a.type, items: a.items.map(x => Object.assign({ by: ME }, x)) });
       }
     } else {
       for (const pr of pl.an.pairs) {
         for (const t of pr) { removeFromHand(P, t); pd.tiles.push(t); }
         pd.pairs.push(pr);
-        G.table.push({ id: G.meldSeq++, owner: 0, kind: 'pair', type: 'pair', items: pr.map(t => ({ t, c: t.c, n: t.n })) });
+        G.table.push({ id: G.meldSeq++, owner: ME, kind: 'pair', type: 'pair', items: pr.map(t => ({ t, c: t.c, n: t.n })) });
       }
     }
     pd.val += cur; bumpClock();
