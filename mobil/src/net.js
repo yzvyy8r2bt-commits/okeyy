@@ -21,7 +21,8 @@ async function authPost(path, body) {
 // geçerli bir oturum anahtarı ver (yoksa misafir hesap aç, süresi dolduysa yenile).
 // ÖNEMLİ: yenileme internet yüzünden olmazsa YENİ HESAP AÇILMAZ (eskiden açılıyordu, oyuncu hesabını kaybediyordu).
 // Aynı anda gelen istekler tek bir yenilemeyi bekler (iki ayrı yenileme/kayıt yarışmasın).
-let tokSoz = null;
+let tokSoz = null, oturumDustuFn = null;
+export function oturumDustuAyarla(fn) { oturumDustuFn = fn; }
 async function token() {
   if (S.tok && Date.now() < S.exp) return S.tok;
   if (!tokSoz) tokSoz = tokenAl().finally(() => { tokSoz = null; });
@@ -36,6 +37,7 @@ async function tokenAl() {
       try { await authPost('token?grant_type=refresh_token', { refresh_token: S.ref }); return S.tok; }
       catch (e) { son = e; if (e.durum) break; await new Promise(r => setTimeout(r, 800 * (k + 1))); }   // internet hatası: tekrar dene
     }
+    if (son && son.durum && oturumDustuFn) { try { oturumDustuFn(); } catch { /* yok */ } }   // oturum kapanmış (şifre değişti / silindi): giriş ekranına
     throw son || new Error('Sunucuya bağlanılamadı');   // hesap anahtarı reddedilse bile yeni hesap açma: Ayarlar > Hesap Kurtar
   }
   await authPost('signup', {});
@@ -45,6 +47,8 @@ async function tokenAl() {
 export async function epostaBagla(email, sifre) {
   const j = await call('eposta_bagla', { email, sifre }, 1);
   if (!j || !j.ok) throw new Error((j && j.msg) || 'Bağlanamadı. İnternetini kontrol et.');
+  // şifre değişince sunucu eski oturumları kapatır: hemen yeni şifreyle yeniden gir (yoksa bir saat sonra oturum düşer)
+  try { await authPost('token?grant_type=password', { email: String(email).trim().toLowerCase(), password: sifre }); } catch { /* bir dahaki istekte yenilenir */ }
   return j.msg;
 }
 export async function epostaGiris(email, sifre) {

@@ -2448,6 +2448,8 @@ function Root() {
   const doUpdate = () => { setUpdBusy(true); setUpdErr(false); downloadUpdate().then(() => { setUpdBusy(false); setUpdDone(true); }).catch(() => { setUpdBusy(false); setUpdErr(true); }); };
   const [set, setSet] = useState(DEF_SET);
   const [screen, setScreen] = useState('login');
+  // oturum kapandıysa (başka yerden şifre değişti vb.) giriş ekranına dön: oyuncu e-postasıyla yeniden girer
+  useEffect(() => { N.oturumDustuAyarla(() => { AsyncStorage.removeItem(LOGIN_KEY).catch(() => {}); setScreen('login'); }); return () => N.oturumDustuAyarla(null); }, []);
   // oyun açıkken gelen güncelleme: yalnız lobide/salonda bakılır ve gösterilir, masada oyun bölünmez
   const onlineAc = useRef({});         // lobiden online'a: hangi salon, Hemen Oyna mı
   const onlineFrom = useRef('login');   // çevrimiçi lobiden "Geri" denince dönülecek ekran
