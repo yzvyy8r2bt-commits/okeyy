@@ -13,6 +13,7 @@ const PORT = +(process.env.PORT || 10000);
 if (!KEY) console.error('UYARI: SUPABASE_SERVICE_ROLE_KEY tanımlı değil');
 
 M.setRng(() => crypto.randomInt(0, 2 ** 32) / 2 ** 32);   // güvenli rastgele
+globalThis.BOT_BUTCE = 400;   // bot ileri bakış hesabı en fazla ~0,4 sn (diğer masaları bekletmesin)
 const HAMLELER = new Set(['hDraw', 'hOpen', 'hProcess', 'hSwap', 'hProcessPairs', 'hProcessAll', 'hLay', 'hRegather', 'hReturnSide', 'hDiscard', 'announceGost']);
 
 // ---------- Supabase (REST, servis anahtarı) ----------
@@ -140,7 +141,10 @@ function uygula(t, out, extra) {
   let olaylar = (t.d._ev || []).slice(), no = t.d._evno || 0;
   for (const e of out.ev) olaylar.push({ no: ++no, ...e });
   olaylar = olaylar.slice(-40);
-  const dl = prevKey && t.d._dl && prevKey === anahtar(out.G) ? t.d._dl : sonTarih(out.G);
+  let dl = prevKey && t.d._dl && prevKey === anahtar(out.G) ? t.d._dl : sonTarih(out.G);
+  // telefonda büyük duyuru (2 sn) çıkarken süre durur: sıradakinin süresine her duyuru için 2 sn eklenir (en fazla 3)
+  const duyuru = Math.min(3, out.ev.filter(e => e.t === 'banner').length);
+  if (duyuru && dl && !(prevKey && prevKey === anahtar(out.G))) dl = new Date(Date.parse(dl) + duyuru * 2000).toISOString();
   t.d = { ...out.state, _v: surum, _ev: olaylar, _evno: no, _dl: dl };
   t.son = Date.now();
   if (extra) Object.assign(t.m, extra);
