@@ -77,7 +77,7 @@
         "react-native-google-mobile-ads",
         {
           "iosAppId": "ca-app-pub-2899763394218544~1138280550",
-          "androidAppId": "ca-app-pub-3940256099942544~3347511713",
+          "androidAppId": "ca-app-pub-2899763394218544~9968916288",
           "userTrackingUsageDescription": "Sana uygun reklamlar gösterebilmemiz için izin verir misin? İzin vermesen de reklam izleyip çip kazanabilirsin."
         }
       ]

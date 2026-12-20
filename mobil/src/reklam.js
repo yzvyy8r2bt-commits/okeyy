@@ -4,7 +4,7 @@
 import { Platform, NativeModules, TurboModuleRegistry } from 'react-native';
 
 const IOS_UNIT = 'ca-app-pub-2899763394218544/2259790538';
-const ANDROID_UNIT = null;   // Android reklam birimi henüz yok (deneme reklamı gösterilir)
+const ANDROID_UNIT = 'ca-app-pub-2899763394218544/5536690568';
 
 let A = null, hazir = null;
 function lib() {
