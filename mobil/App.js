@@ -2490,7 +2490,15 @@ function Root() {
   const [updErr, setUpdErr] = useState(false);
   useEffect(() => { checkUpdate().then(r => setUpd(r || null)).catch(() => setUpd(null)); }, []);
   const [updDone, setUpdDone] = useState(false);   // indirildi: oyun kapatılıp açılana kadar içeri girilmez
-  const doUpdate = () => { setUpdBusy(true); setUpdErr(false); downloadUpdate().then(() => { setUpdBusy(false); setUpdDone(true); }).catch(() => { setUpdBusy(false); setUpdErr(true); }); };
+  // indir ve HEMEN yeni sürümle yeniden başlat (oyuncunun ayrıca bir şey yapmasına gerek yok). Yeniden başlatma olmazsa düğme kalır.
+  const [updHata, setUpdHata] = useState(0);
+  const doUpdate = () => {
+    setUpdBusy(true); setUpdErr(false);
+    downloadUpdate().then(() => { setUpdBusy(false); setUpdDone(true); setTimeout(() => restartNow().catch(() => setUpdHata(h => h + 1)), 600); })
+      .catch(() => { setUpdBusy(false); setUpdErr(true); setUpdHata(h => h + 1); });
+  };
+  // kilitlenme olmasın: iki kez indirilemez/başlatılamazsa oyuncu güncellemeden devam edebilir (sonraki açılışta yine sorulur)
+  const updGec = () => { setUpd(null); setLiveUpd(null); setUpdDone(false); setUpdErr(false); setUpdHata(0); };
   const [set, setSet] = useState(DEF_SET);
   const [screen, setScreen] = useState('login');
   // oturum kapandıysa (başka yerden şifre değişti vb.) giriş ekranına dön: oyuncu e-postasıyla yeniden girer
@@ -2571,7 +2579,7 @@ function Root() {
             <View style={{ alignItems: 'center', marginTop: 1.6 * u }}>
               <Text allowFontScaling={false} style={{ color: '#7ef0b5', fontWeight: '900', fontSize: 3 * u }}>✓ Güncelleme indirildi</Text>
               <Text allowFontScaling={false} style={{ color: '#efe6ff', fontWeight: '800', fontSize: 2.8 * u, marginTop: 0.8 * u, textAlign: 'center' }}>Yeni sürümü kullanmak için oyun yeniden açılmalı.</Text>
-              <Pressable onPress={() => restartNow().catch(() => {})} style={{ marginTop: 1.6 * u, paddingVertical: 1.4 * u, paddingHorizontal: 5 * u, borderRadius: 1.6 * u, backgroundColor: C.amber }}>
+              <Pressable onPress={() => restartNow().catch(() => setUpdHata(h => h + 1))} style={{ marginTop: 1.6 * u, paddingVertical: 1.4 * u, paddingHorizontal: 5 * u, borderRadius: 1.6 * u, backgroundColor: C.amber }}>
                 <Text allowFontScaling={false} style={{ color: '#2d1800', fontWeight: '900', fontSize: 3 * u }}>Oyunu Yeniden Başlat</Text>
               </Pressable>
             </View>
@@ -2588,6 +2596,7 @@ function Root() {
             </View>
           )}
           {updErr ? <Text allowFontScaling={false} style={{ color: '#ffaaa2', fontSize: 2.4 * u, marginTop: 1 * u }}>İndirilemedi. İnternetini kontrol edip tekrar dene.</Text> : null}
+          {updHata >= 2 ? <Pressable onPress={updGec} style={{ marginTop: 1.2 * u }}><Text allowFontScaling={false} style={{ color: '#c9b6ff', fontSize: 2.4 * u, textDecorationLine: 'underline' }}>Şimdilik güncellemeden devam et</Text></Pressable> : null}
         </View>
       ) : (
         <View style={{ marginTop: 3 * u, alignItems: 'center' }}>
@@ -2669,7 +2678,7 @@ function Root() {
               <View style={{ alignItems: 'center', marginTop: 1.6 * u }}>
                 <Text allowFontScaling={false} style={{ color: '#7ef0b5', fontWeight: '900', fontSize: 3 * u }}>✓ Güncelleme indirildi</Text>
                 <Text allowFontScaling={false} style={{ color: '#efe6ff', fontWeight: '800', fontSize: 2.6 * u, marginTop: 0.8 * u, textAlign: 'center' }}>Yeni sürüm için oyun yeniden başlatılacak.</Text>
-                <Pressable onPress={() => restartNow().catch(() => {})} style={{ marginTop: 1.6 * u, paddingVertical: 1.4 * u, paddingHorizontal: 5 * u, borderRadius: 1.6 * u, backgroundColor: C.amber }}>
+                <Pressable onPress={() => restartNow().catch(() => setUpdHata(h => h + 1))} style={{ marginTop: 1.6 * u, paddingVertical: 1.4 * u, paddingHorizontal: 5 * u, borderRadius: 1.6 * u, backgroundColor: C.amber }}>
                   <Text allowFontScaling={false} style={{ color: '#2d1800', fontWeight: '900', fontSize: 3 * u }}>Oyunu Yeniden Başlat</Text>
                 </Pressable>
               </View>
@@ -2686,6 +2695,8 @@ function Root() {
               </View>
             )}
             {updErr ? <Text allowFontScaling={false} style={{ color: '#ffaaa2', fontSize: 2.4 * u, marginTop: 1 * u }}>İndirilemedi. İnternetini kontrol edip tekrar dene.</Text> : null}
+            {updHata >= 2 ? <Pressable onPress={updGec} style={{ marginTop: 1.2 * u }}><Text allowFontScaling={false} style={{ color: '#c9b6ff', fontSize: 2.4 * u, textDecorationLine: 'underline' }}>Şimdilik güncellemeden devam et</Text></Pressable> : null}
+          {updHata >= 2 ? <Pressable onPress={updGec} style={{ marginTop: 1.2 * u }}><Text allowFontScaling={false} style={{ color: '#c9b6ff', fontSize: 2.4 * u, textDecorationLine: 'underline' }}>Şimdilik güncellemeden devam et</Text></Pressable> : null}
           </View>
         </View>
       </Sheet>

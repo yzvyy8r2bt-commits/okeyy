@@ -29,8 +29,8 @@ export async function checkUpdate(timeoutMs = 6000) {
 
 // yalnız indirir; yeni sürüm oyun kapatılıp açılınca devreye girer
 export async function downloadUpdate() {
-  const r = await U.fetchUpdateAsync();
-  return !!(r && r.isNew !== false);
+  const r = await U.fetchUpdateAsync();   // arkada zaten indirilmişse isNew:false döner; o da hazır demektir
+  return !!r;
 }
 
 export const fmtMB = (mb) => (Math.max(0.1, Math.round(mb * 10) / 10)).toFixed(1).replace('.', ',') + ' MB';
