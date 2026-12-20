@@ -3,7 +3,7 @@
 // o zaman hiçbir şey çökmeden "yeni sürümle gelecek" denir.
 import { Platform } from 'react-native';
 import { SB_URL, oturum } from './net';
-import { wallet, saveWallet, chipFmt } from './lobby';
+import { wallet, saveWallet, chipFmt, onlAcik, ONL } from './lobby';
 
 export const PAKETLER = [
   { id: 'cip_50bin', cip: 50_000, fiyat: '39 ₺' },
@@ -47,6 +47,7 @@ async function isle(p) {
       : { platform: 'android', data: p.dataAndroid, imza: p.signatureAndroid, cihaz: w.name };
     const hed = w.hediyeHedef;   // arkadaşa hediye çip alınıyorsa (oyun kapanıp açılsa da hatırlanır)
     if (hed && hed.kime) body.hediye_kime = hed.kime;
+    if (onlAcik()) body.online = true;   // çip online hesaba eklensin
     const tok = await oturum();
     const r = await fetch(SB_URL + '/functions/v1/satin-al', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}) }, body: JSON.stringify(body) });
     const j = await r.json().catch(() => ({}));
@@ -60,6 +61,11 @@ async function isle(p) {
     } else if (j.ok && j.urun === 'isim_karti') {
       await mod().finishTransaction({ purchase: p, isConsumable: true }).catch(() => {});
       S.cb && S.cb({ ok: true, isim: true, msg: j.tekrar ? 'Bu satın alma zaten eklenmiş' : 'İsim değiştirme hakkın eklendi! Profilden ismini değiştirebilirsin.' });
+    } else if (j.ok && j.hesap) {   // çevrimiçi hesap: çip sunucuda eklendi
+      if (w.hediyeHedef) { w.hediyeHedef = null; saveWallet(); }
+      if (j.bakiye !== null && j.bakiye !== undefined) ONL.cip = j.bakiye;
+      await mod().finishTransaction({ purchase: p, isConsumable: true }).catch(() => {});
+      S.cb && S.cb({ ok: true, cip: j.tekrar ? 0 : j.cip, msg: j.tekrar ? 'Bu satın alma zaten eklenmiş' : '+' + chipFmt(j.cip) + ' çip hesabına eklendi' });
     } else if (j.ok) {
       if (w.hediyeHedef) { w.hediyeHedef = null; saveWallet(); }
       if (!w.iap) w.iap = [];

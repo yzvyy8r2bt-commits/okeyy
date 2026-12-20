@@ -1090,7 +1090,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       {/* çip mağazası */}
       <Dlg u={u} visible={shop} wide onClose={() => { setShop(false); setHediyeIcin(null); }}>
         <Text allowFontScaling={false} style={{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 5 * u, letterSpacing: 0.2 * u, textAlign: 'center' }}>ÇİP MAĞAZASI</Text>
-        <Text allowFontScaling={false} style={{ color: '#f3dcb0', fontSize: 2.2 * u, textAlign: 'center', marginTop: 0.2 * u }}>Çipin: <Text style={{ color: GOLD, fontWeight: '900' }}>{L.chipFmt(w.chips)}</Text>{ST.magazaVar() ? '' : '  ·  Çip satın alma yeni sürümle gelecek'}</Text>
+        <Text allowFontScaling={false} style={{ color: '#f3dcb0', fontSize: 2.2 * u, textAlign: 'center', marginTop: 0.2 * u }}>Çipin: <Text style={{ color: GOLD, fontWeight: '900' }}>{L.chipFmt(L.cips())}</Text>{ST.magazaVar() ? '' : '  ·  Çip satın alma yeni sürümle gelecek'}</Text>
         {hediyeIcin ? (
           <View style={{ alignItems: 'center', marginTop: 0.8 * u, gap: 0.6 * u }}>
             {hediyeIcin === 'sec' ? <>
