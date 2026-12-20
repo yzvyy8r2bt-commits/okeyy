@@ -1387,9 +1387,56 @@ function yanEsiYasak(P, t) {
   return !!(y && P.sideUsed && t && t !== y && !t.wild && !y.wild && t.c === y.c && t.n === y.n && handOf(P).length > 1);
 }
 const YAN_ESI_MSG = t => 'Yandan aldığın ' + tileName(t) + ' taşının aynısını bu tur atamazsın. Başka bir taş at.';
+// SÜRESİ DOLAN OYUNCU: çektiği taşı değil, elindeki EN KÜÇÜK taşı atar; işlek taş ve okey atılmaz (başka çare yoksa)
+function otoSec(el) {
+  const ts = el.filter(Boolean);
+  const sira = (a, b) => (a.n - b.n) || (a.c - b.c);
+  const temiz = ts.filter(t => !t.wild && !isWrongDiscard(t, G.table)).sort(sira);
+  if (temiz.length) return temiz[0];
+  const okeysiz = ts.filter(t => !t.wild).sort(sira);
+  return okeysiz[0] || ts[0] || null;
+}
+// Süre dolunca sunucunun yaptığı hamle. Üst üste 2 kez dolan oyuncunun sonraki sırası 10 sn, ondan sonraki 5 sn;
+// 4. kez de dolarsa masadan atılır, yerine el açmayan "kukla" bot geçer. Dönüş: atılan koltuk (yoksa null)
+function otoHamle() {
+  if (G.phase === 'over') { nextHand(); return null; }
+  const i = G.turn, P = G.players[i];
+  if (P.bot) return null;
+  ME = i; G._oto = true;
+  try {
+    if (G.phase === 'draw') hDraw('deck');
+    if (G.phase === 'discard' && G.turn === i) {
+      if (P.pend || (P.sideTile && !P.sideUsed)) hRegather();
+      if (P.sideTile && !P.sideUsed) { hReturnSide(); if (G.phase === 'draw') hDraw('deck'); }
+    }
+    if (G.phase === 'discard' && G.turn === i) {
+      const el = handOf(P), ilk = otoSec(el);
+      for (const t of [ilk, ...el.filter(x => x && x !== ilk)]) { if (!t) continue; const r = hDiscard(t.id); if (G.turn !== i || G.phase === 'over' || (r && r.ok !== false)) break; }
+    }
+  } finally { G._oto = false; }
+  P.sureSay = (P.sureSay || 0) + 1;
+  if (P.sureSay >= 4 && P.human) {
+    const ad = (P.name || 'Oyuncu') + ' (Bot)';
+    if (P.slots) { P.hand = P.slots.filter(Boolean); P.slots = null; }
+    P.human = false; P.bot = true; P.kukla = true; P.name = ad;
+    G.cfg.humans = (G.cfg.humans || [true, true, true, true]).slice(); G.cfg.humans[i] = false;
+    G.cfg.names = (G.cfg.names || []).slice(); G.cfg.names[i] = ad;
+    G._hazir = (G._hazir || []).filter(x => x !== i);
+    logEv(i, 'süresi 4 kez doldu, masadan atıldı');
+    return { atildi: i, ad };
+  }
+  return null;
+}
+// Sıradaki oyuncunun süresi (sn): 2 kez dolduysa 10, 3 kez dolduysa 5
+function sureSn(TUR) {
+  const P = G && G.players[G.turn];
+  const k = P && !P.bot ? (P.sureSay || 0) : 0;
+  return k >= 3 ? 5 : k === 2 ? 10 : TUR;
+}
 function hDiscard(tileId) {
   const e = humanTurnErr('discard'); if (e) return e;
   const P = G.players[ME];
+  if (!G._oto) P.sureSay = 0;   // oyuncu kendisi oynadı: süre sayacı sıfırlanır
   let t = P.slots.find(x => x && x.id === tileId);
   if (!t) return fail('Taş bulunamadı.');
   if (P.pend) {                                  // açılış tamamlanmadan taş atıldı: geri alınır, +101
@@ -2339,6 +2386,13 @@ async function botTurn(i) {
   const ep = G.epoch, P = G.players[i];
   const alive = () => ep === G.epoch && G.phase !== 'over' && !G.dur;
   if (G.cfg.botOyna) { await G.cfg.botOyna(i, G); return; }   // eğitim: bot sadece senaryodaki hamleyi yapar
+  if (P.kukla) {   // süresi dolduğu için masadan atılan oyuncunun yerindeki bot: el açmaz, işlemez; yerden çeker, en küçük işlek olmayan taşı atar
+    await H.wait(botDelay()); if (!alive()) return;
+    if (G.phase === 'draw') { if (!G.deck.length) { endHandDraw(); return; } drawFromDeck(i); H.sfx('draw'); H.render(); }
+    if (G.phase !== 'discard' || G.turn !== i) return;
+    const t = otoSec(P.hand); if (t) doDiscard(i, t);
+    return;
+  }
   // normal hızda: taş atma ~3 sn sürer; işlenen/indirilen her taş +0,5 sn, el açınca +1 sn
   const t0 = Date.now(); let extra = 0;
   await H.wait(botDelay()); if (!alive()) return;
@@ -2529,5 +2583,5 @@ function cleanCfg(salon, a) {
 
 const HEDIYELER = {"Çay":{"p":250,"cat":"kahve","perm":false},"Türk Kahvesi":{"p":500,"cat":"kahve","perm":false},"Ayran":{"p":300,"cat":"kahve","perm":false},"Gazoz":{"p":400,"cat":"kahve","perm":false},"Salep":{"p":750,"cat":"kahve","perm":false},"Limonata":{"p":600,"cat":"kahve","perm":false},"Maden Suyu":{"p":350,"cat":"kahve","perm":false},"Boza":{"p":800,"cat":"kahve","perm":false},"Şalgam":{"p":450,"cat":"kahve","perm":false},"Ihlamur":{"p":550,"cat":"kahve","perm":false},"Menengiç Kahvesi":{"p":900,"cat":"kahve","perm":false},"Simit":{"p":250,"cat":"yemek","perm":false},"Lokum":{"p":500,"cat":"yemek","perm":false},"Tost":{"p":400,"cat":"yemek","perm":false},"Kumpir":{"p":1000,"cat":"yemek","perm":false},"Baklava":{"p":1500,"cat":"yemek","perm":false},"Dondurma":{"p":750,"cat":"yemek","perm":false},"Gül":{"p":2500,"cat":"gonul","perm":false},"Nazar Boncuğu":{"p":1500,"cat":"gonul","perm":false},"Dört Yapraklı Yonca":{"p":2500,"cat":"gonul","perm":false},"Kalp":{"p":5000,"cat":"gonul","perm":false},"Pırlanta":{"p":25000,"cat":"gonul","perm":false},"Yüzük":{"p":10000,"cat":"gonul","perm":false},"Terlik":{"p":750,"cat":"takil","perm":false},"Domates":{"p":300,"cat":"takil","perm":false},"Biberon":{"p":1000,"cat":"takil","perm":false},"Kaplumbağa":{"p":1500,"cat":"takil","perm":false},"Mendil":{"p":500,"cat":"takil","perm":false},"Salyangoz":{"p":1000,"cat":"takil","perm":false},"Palyaço":{"p":2000,"cat":"takil","perm":false},"Uyku":{"p":750,"cat":"takil","perm":false},"Taç":{"p":25000,"cat":"kalici","perm":true},"Fötr Şapka":{"p":15000,"cat":"kalici","perm":true},"Güneş Gözlüğü":{"p":10000,"cat":"kalici","perm":true},"Kupa":{"p":50000,"cat":"kalici","perm":true},"Madalya":{"p":20000,"cat":"kalici","perm":true},"Yıldız":{"p":30000,"cat":"kalici","perm":true},"Tespih":{"p":12000,"cat":"kalici","perm":true},"Kol Saati":{"p":40000,"cat":"kalici","perm":true},"Altın Kolye":{"p":35000,"cat":"kalici","perm":true},"Papyon":{"p":8000,"cat":"kalici","perm":true},"Çiçek Buketi":{"p":18000,"cat":"kalici","perm":true},"Sarı-Kırmızı Forma":{"p":1000000,"cat":"ozel","perm":true},"Sarı-Lacivert Forma":{"p":1000000,"cat":"ozel","perm":true},"Siyah-Beyaz Forma":{"p":1000000,"cat":"ozel","perm":true},"Bordo-Mavi Forma":{"p":1000000,"cat":"ozel","perm":true},"Kırmızı-Yeşil Forma":{"p":1000000,"cat":"ozel","perm":true},"Kırmızı-Beyaz Forma":{"p":1000000,"cat":"ozel","perm":true},"Yeşil-Beyaz Forma":{"p":1000000,"cat":"ozel","perm":true},"Gelinlik":{"p":1000000,"cat":"ozel","perm":true},"Damatlık":{"p":1000000,"cat":"ozel","perm":true},"Altın Semaver":{"p":1000000,"cat":"ozel","perm":true},"Elmas Okey Taşı":{"p":1000000,"cat":"ozel","perm":true},"Kahvehane Tapusu":{"p":1000000,"cat":"ozel","perm":true},"Elmas Bardakta Çay":{"p":1000000,"cat":"ozel","perm":true},"Lüks Otomobil":{"p":1000000,"cat":"ozel","perm":true},"Lüks Yat":{"p":1000000,"cat":"ozel","perm":true}};
 export { HEDIYELER, viewFor, eventFor, SALONS, KAHVE, KAHVE_SALON, salonOf, START_CHIPS, DAILY_STREAK, TURN_SEC, HAND_GAP_SEC, payouts, cleanCfg, H, everOpened, setMe, exportState, importState, newGame, nextHand, setRng, mulberry, handOf, seriesNeed, pairsNeed, tileName, isGostTwin, canAnnounce, announceGost, canPairLay,
-  hDraw, hOpen, hProcess, hSwap, hProcessPairs, hProcessAll, hLay, hRegather, hReturnSide, hDiscard, hArrange, hMove, hInsert, scoreHand, botTurn };
+  hDraw, hOpen, hProcess, hSwap, hProcessPairs, hProcessAll, hLay, hRegather, hReturnSide, hDiscard, hArrange, hMove, hInsert, scoreHand, botTurn, otoHamle, otoSec, sureSn };
 export const getG = () => G;

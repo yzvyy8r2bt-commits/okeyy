@@ -855,9 +855,56 @@ function yanEsiYasak(P, t) {
   return !!(y && P.sideUsed && t && t !== y && !t.wild && !y.wild && t.c === y.c && t.n === y.n && handOf(P).length > 1);
 }
 const YAN_ESI_MSG = t => 'Yandan aldığın ' + tileName(t) + ' taşının aynısını bu tur atamazsın. Başka bir taş at.';
+// SÜRESİ DOLAN OYUNCU: çektiği taşı değil, elindeki EN KÜÇÜK taşı atar; işlek taş ve okey atılmaz (başka çare yoksa)
+function otoSec(el) {
+  const ts = el.filter(Boolean);
+  const sira = (a, b) => (a.n - b.n) || (a.c - b.c);
+  const temiz = ts.filter(t => !t.wild && !isWrongDiscard(t, G.table)).sort(sira);
+  if (temiz.length) return temiz[0];
+  const okeysiz = ts.filter(t => !t.wild).sort(sira);
+  return okeysiz[0] || ts[0] || null;
+}
+// Süre dolunca sunucunun yaptığı hamle. Üst üste 2 kez dolan oyuncunun sonraki sırası 10 sn, ondan sonraki 5 sn;
+// 4. kez de dolarsa masadan atılır, yerine el açmayan "kukla" bot geçer. Dönüş: atılan koltuk (yoksa null)
+function otoHamle() {
+  if (G.phase === 'over') { nextHand(); return null; }
+  const i = G.turn, P = G.players[i];
+  if (P.bot) return null;
+  ME = i; G._oto = true;
+  try {
+    if (G.phase === 'draw') hDraw('deck');
+    if (G.phase === 'discard' && G.turn === i) {
+      if (P.pend || (P.sideTile && !P.sideUsed)) hRegather();
+      if (P.sideTile && !P.sideUsed) { hReturnSide(); if (G.phase === 'draw') hDraw('deck'); }
+    }
+    if (G.phase === 'discard' && G.turn === i) {
+      const el = handOf(P), ilk = otoSec(el);
+      for (const t of [ilk, ...el.filter(x => x && x !== ilk)]) { if (!t) continue; const r = hDiscard(t.id); if (G.turn !== i || G.phase === 'over' || (r && r.ok !== false)) break; }
+    }
+  } finally { G._oto = false; }
+  P.sureSay = (P.sureSay || 0) + 1;
+  if (P.sureSay >= 4 && P.human) {
+    const ad = (P.name || 'Oyuncu') + ' (Bot)';
+    if (P.slots) { P.hand = P.slots.filter(Boolean); P.slots = null; }
+    P.human = false; P.bot = true; P.kukla = true; P.name = ad;
+    G.cfg.humans = (G.cfg.humans || [true, true, true, true]).slice(); G.cfg.humans[i] = false;
+    G.cfg.names = (G.cfg.names || []).slice(); G.cfg.names[i] = ad;
+    G._hazir = (G._hazir || []).filter(x => x !== i);
+    logEv(i, 'süresi 4 kez doldu, masadan atıldı');
+    return { atildi: i, ad };
+  }
+  return null;
+}
+// Sıradaki oyuncunun süresi (sn): 2 kez dolduysa 10, 3 kez dolduysa 5
+function sureSn(TUR) {
+  const P = G && G.players[G.turn];
+  const k = P && !P.bot ? (P.sureSay || 0) : 0;
+  return k >= 3 ? 5 : k === 2 ? 10 : TUR;
+}
 function hDiscard(tileId) {
   const e = humanTurnErr('discard'); if (e) return e;
   const P = G.players[ME];
+  if (!G._oto) P.sureSay = 0;   // oyuncu kendisi oynadı: süre sayacı sıfırlanır
   let t = P.slots.find(x => x && x.id === tileId);
   if (!t) return fail('Taş bulunamadı.');
   if (P.pend) {                                  // açılış tamamlanmadan taş atıldı: geri alınır, +101
@@ -1807,6 +1854,13 @@ async function botTurn(i) {
   const ep = G.epoch, P = G.players[i];
   const alive = () => ep === G.epoch && G.phase !== 'over' && !G.dur;
   if (G.cfg.botOyna) { await G.cfg.botOyna(i, G); return; }   // eğitim: bot sadece senaryodaki hamleyi yapar
+  if (P.kukla) {   // süresi dolduğu için masadan atılan oyuncunun yerindeki bot: el açmaz, işlemez; yerden çeker, en küçük işlek olmayan taşı atar
+    await H.wait(botDelay()); if (!alive()) return;
+    if (G.phase === 'draw') { if (!G.deck.length) { endHandDraw(); return; } drawFromDeck(i); H.sfx('draw'); H.render(); }
+    if (G.phase !== 'discard' || G.turn !== i) return;
+    const t = otoSec(P.hand); if (t) doDiscard(i, t);
+    return;
+  }
   // normal hızda: taş atma ~3 sn sürer; işlenen/indirilen her taş +0,5 sn, el açınca +1 sn
   const t0 = Date.now(); let extra = 0;
   await H.wait(botDelay()); if (!alive()) return;
@@ -1900,7 +1954,7 @@ function linkState(g) {
 function importState(str) { G = linkState(typeof str === 'string' ? JSON.parse(str) : str); return G; }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { H, everOpened, setMe, getMe: () => ME, exportState, importState, newGame, nextHand, getG: () => G, startHand, hDraw, hOpen, hProcess, hSwap, hProcessPairs, hProcessAll, hLay, canPairLay, hRegather, hReturnSide, hDiscard, hArrange, hMove, hInsert,
+  module.exports = { otoHamle, otoSec, sureSn, H, everOpened, setMe, getMe: () => ME, exportState, importState, newGame, nextHand, getG: () => G, startHand, hDraw, hOpen, hProcess, hSwap, hProcessPairs, hProcessAll, hLay, canPairLay, hRegather, hReturnSide, hDiscard, hArrange, hMove, hInsert,
     topOpenOf, needOf, sidePenalty, gostReward, recordReward, recTier, OKEY_STEAL,
     swapOkey, doDiscard, finishHand, endHandDraw, openSeries, openPairs, addPairs, layMelds, takeSide, drawFromDeck, announceGost, canAnnounce, isGostTwin, openCharge, botTurn, continueFlow, seriesNeed, pairsNeed, handOf, advanceTurn, ikizCikti, okeyleYanUygun, ciftAcisPlani, penOn, DENEY, extOpts, gorunenSay };
 }

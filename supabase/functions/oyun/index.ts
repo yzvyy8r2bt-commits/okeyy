@@ -125,7 +125,7 @@ async function haberVer(masa: number, payload: unknown) {
 function sonTarih(G: any) {
   if (!G || G.finished) return null;
   if (botSira(G)) return new Date(Date.now() + 1500).toISOString();   // kalkanın yerindeki bot ~2,5 sn'de oynar
-  const sec = G.phase === 'over' ? M.HAND_GAP_SEC : M.TURN_SEC;
+  const sec = G.phase === 'over' ? M.HAND_GAP_SEC : M.sureSn(M.TURN_SEC);
   return new Date(Date.now() + sec * 1000).toISOString();
 }
 async function cip(kim: string, miktar: number) {
@@ -199,19 +199,7 @@ async function bitir(m: any, G: any) {
 }
 
 // ---------- süre doldu: sırası gelen yerine otomatik oyna ----------
-function otoHamle(G: any) {
-  if (G.phase === 'over') { M.nextHand(); return; }
-  const i = G.turn; M.setMe(i);
-  const P = G.players[i];
-  if (G.phase === 'draw') M.hDraw('deck');
-  if (M.getG() !== G || G.phase !== 'discard' || G.turn !== i) return;
-  if (P.pend || (P.sideTile && !P.sideUsed)) M.hRegather();
-  if (P.sideTile && !P.sideUsed) { M.hReturnSide(); if (G.phase === 'draw') M.hDraw('deck'); }
-  if (G.phase !== 'discard' || G.turn !== i) return;
-  const hand = M.handOf(P);
-  const first = hand.find((t: any) => t.id === G.freshId) || hand[hand.length - 1];
-  for (const t of [first, ...hand]) { if (!t) continue; const r: any = M.hDiscard(t.id); if (G.turn !== i || G.phase === 'over' || (r && r.ok !== false)) return; }
-}
+// süre dolunca: motor en küçük işlek olmayan taşı atar; 4. kez dolan oyuncu masadan atılır (otoHamle → { atildi, ad })
 
 // süre dolduysa sırası gelen yerine oyna (telefonlardan ya da zamanlayıcıdan çağrılır)
 let canliAdr: { v: boolean, t: number } | null = null;
@@ -231,8 +219,11 @@ async function sureIsle(masaId: number, cron = false) {
   const pay = cron && (await canliVar()) ? 6000 : -500;   // telefon sorarsa beklemeden
   if (!sonT || Date.now() < Date.parse(sonT) + pay) return false;
   const v = g.durum._v;
-  const out = botSira(g.durum) ? await botOyna(g.durum) : run(g.durum, () => otoHamle(M.getG()));
-  if (!(await kaydet(m, v, out.state, out.G, out.ev))) return false;
+  const out: any = botSira(g.durum) ? await botOyna(g.durum) : run(g.durum, () => M.otoHamle());
+  const at = out.r && out.r.atildi !== undefined ? out.r : null;
+  const m2 = at ? { ...m, koltuk: m.koltuk.map((x: any, k: number) => k === at.atildi ? null : x), isim: m.isim.map((x: any, k: number) => k === at.atildi ? at.ad : x) } : m;
+  if (!(await kaydet(m2, v, out.state, out.G, out.ev))) return false;
+  if (at) await db.from('masalar').update({ koltuk: m2.koltuk, isim: m2.isim }).eq('id', m.id);
   if (out.G.finished) await bitir(m, out.G);
   return true;
 }

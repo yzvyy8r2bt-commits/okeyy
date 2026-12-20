@@ -79,24 +79,12 @@ const BOT_SN = 2200;   // bot hamlesi arası (ekranda görünsün diye kısa bek
 function sonTarih(G) {
   if (!G || G.finished) return null;
   if (botSira(G)) return new Date(Date.now() + BOT_SN).toISOString();
-  const sec = G.phase === 'over' ? M.HAND_GAP_SEC : M.TURN_SEC;
+  const sec = G.phase === 'over' ? M.HAND_GAP_SEC : M.sureSn(M.TURN_SEC);
   return new Date(Date.now() + sec * 1000).toISOString();
 }
 const anahtar = x => x ? [x.handNo, x.turnNo, x.clk || 0, x.phase === 'over' ? 1 : 0, x.finished ? 1 : 0].join(':') : '';
 
-function otoHamle(G) {
-  if (G.phase === 'over') { M.nextHand(); return; }
-  const i = G.turn; M.setMe(i);
-  const P = G.players[i];
-  if (G.phase === 'draw') M.hDraw('deck');
-  if (M.getG() !== G || G.phase !== 'discard' || G.turn !== i) return;
-  if (P.pend || (P.sideTile && !P.sideUsed)) M.hRegather();
-  if (P.sideTile && !P.sideUsed) { M.hReturnSide(); if (G.phase === 'draw') M.hDraw('deck'); }
-  if (G.phase !== 'discard' || G.turn !== i) return;
-  const hand = M.handOf(P);
-  const first = hand.find(t => t.id === G.freshId) || hand[hand.length - 1];
-  for (const t of [first, ...hand]) { if (!t) continue; const r = M.hDiscard(t.id); if (G.turn !== i || G.phase === 'over' || (r && r.ok !== false)) return; }
-}
+// süre dolunca: motor en küçük işlek olmayan taşı atar; 4. kez dolan oyuncu masadan atılır (M.otoHamle → { atildi, ad })
 
 // ---------- hafızadaki masalar ----------
 // masa: { id, m (masalar satırı), d (gizli durum), izleyen: Map<koltuk, Set<baglanti>>, kuyruk, zaman, kayit }
@@ -198,8 +186,19 @@ function zamanla(t) {
     if (MASALAR.get(t.id) !== t || t.m.durum !== 'oynaniyor') return;
     if (!t.d._dl || Date.now() < Date.parse(t.d._dl) - 300) { zamanla(t); return; }
     const once = anahtar(t.d), bot = botSira(t.d);
-    const out = bot ? await botOyna(t.d) : run(t.d, () => otoHamle(M.getG()));
+    const out = bot ? await botOyna(t.d) : run(t.d, () => M.otoHamle());
     if (process.env.OKEY_DEBUG) console.log('zaman', t.id, bot ? 'bot' : 'oto', once, '→', anahtar(out.G), 'ph', out.G.phase, 'turn', out.G.turn);
+    const at = out.r && out.r.atildi !== undefined ? out.r : null;
+    if (at) {   // 4 kez süresi dolan oyuncu masadan atıldı: koltuğu boşalır, yerine kukla bot oynar
+      const k = at.atildi, koltuk = t.m.koltuk.slice(), isim = t.m.isim.slice(); koltuk[k] = null; isim[k] = at.ad;
+      const hepsiBos = koltuk.every(x => !x);
+      for (const c of t.izleyen.get(k) || []) { c.masa = null; }
+      t.izleyen.delete(k);
+      uygula(t, out, { koltuk, isim });
+      t.kayit = t.kayit.then(() => rest('PATCH', 'masalar?id=eq.' + t.id, hepsiBos ? { koltuk, isim, durum: 'bitti', son_tarih: null } : { koltuk, isim })).catch(e => console.error('atildi', e.message));
+      if (hepsiBos) { t.m.durum = 'bitti'; kapatMasa(t); }
+      return;
+    }
     uygula(t, out);
   }), ms);
 }

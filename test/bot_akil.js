@@ -113,5 +113,27 @@ const meld = (owner, type, tiles, wildAs) => ({ id: 900 + ID++, owner, kind: 'se
     const e = G.players[0].penLog.find(x => x.k === 'side');
     ok(e && e.amt === 70, 'soldakine 7×10 = 70 ceza, okey 3lü perde (' + (e && e.amt) + ')');
   }
+  // 8) Süresi dolan oyuncu: çektiği işlek taşı değil en küçük taşı atar; 2 dolunca 10 sn, 3 dolunca 5 sn, 4. kez atılır → kukla bot
+  {
+    const G = kur(0, {}, G => {
+      const P = G.players[0]; P.human = true; P.bot = false;
+      const hand = [T(1, 9), T(2, 4), T(0, 12), OK(), T(3, 2)];
+      P.slots = hand.concat(new Array(25).fill(null)); P.hand = [];
+      G.table.push(meld(1, 'run', [T(1, 5), T(1, 6), T(1, 7)]));   // Mavi 8 işlek
+      G.deck = []; for (let k = 0; k < 20; k++) G.deck.push(T(1, 8));
+      for (const k of [1, 2, 3]) G.players[k].hand = [T(0, 1), T(0, 2), T(0, 3)];
+    });
+    G.cfg.humans = [true, false, false, false];
+    const P = G.players[0];
+    const s1 = GM.otoHamle();
+    const at = P.discards[P.discards.length - 1];
+    ok(at && at.c === 3 && at.n === 2 && !s1, 'süre doldu: çekilen işlek Mavi 8 değil en küçük taş (2) atıldı');
+    const tekrar = () => { G.turn = 0; G.phase = 'draw'; return GM.otoHamle(); };
+    tekrar(); G.turn = 0; ok(GM.sureSn(45) === 10, '2 kez dolunca süre 10 sn');
+    tekrar(); G.turn = 0; ok(GM.sureSn(45) === 5, '3 kez dolunca süre 5 sn');
+    const s4 = tekrar();
+    ok(s4 && s4.atildi === 0 && P.kukla && P.bot, '4. kez dolunca masadan atıldı, kukla bot');
+    ok(!G.players[0].discards.some(t => t.wild), 'okey hiç atılmadı');
+  }
   console.log(hata ? hata + ' HATA' : 'BOT AKIL TESTLERİ SORUNSUZ'); process.exitCode = hata ? 1 : 0;
 })();
