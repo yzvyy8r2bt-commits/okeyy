@@ -100,5 +100,18 @@ const meld = (owner, type, tiles, wildAs) => ({ id: 900 + ID++, owner, kind: 'se
     await GM.botTurn(1);
     ok(G.players[1].hand.some(t => t.wild) && !G.table.some(m => m.items.some(x => x.t.wild)), 'okey boşa işlenmedi, elde tutuldu');
   }
+  // 7) Her taş cezalı: seri açmış bot okeyi cezaya saklar; soldan 7 gelince eldeki 7 ve okeyle 3'lü per indirip 70 ceza yazdırır
+  {
+    const G = kur(1, { herTas: true, yanAc: true }, G => {
+      const P = G.players[1]; P.opened = true; P.openKind = 'seri'; P.openVal = 105;
+      P.hand = [OK(), T(0, 7), T(1, 2), T(2, 11), T(3, 13), T(2, 4)];
+      G.players[0].discards = [T(1, 7)];
+      G.deck = []; for (let k = 0; k < 12; k++) G.deck.push(T(3, 1));
+      G.players[0].hand = [T(0, 1), T(0, 2), T(0, 4), T(0, 5), T(0, 13), T(1, 13)]; G.players[2].hand = [T(2, 1), T(2, 2), T(2, 3), T(2, 5), T(2, 13), T(2, 8)]; G.players[3].hand = [T(3, 2), T(3, 3), T(3, 4), T(3, 5), T(3, 12), T(3, 8)];
+    });
+    await GM.botTurn(1);
+    const e = G.players[0].penLog.find(x => x.k === 'side');
+    ok(e && e.amt === 70, 'soldakine 7×10 = 70 ceza, okey 3lü perde (' + (e && e.amt) + ')');
+  }
   console.log(hata ? hata + ' HATA' : 'BOT AKIL TESTLERİ SORUNSUZ'); process.exitCode = hata ? 1 : 0;
 })();

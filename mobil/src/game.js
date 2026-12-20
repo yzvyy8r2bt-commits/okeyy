@@ -1014,7 +1014,7 @@ const CZS = globalThis.CZSAY || null;   // test sayacı
 function czSay(k) { if (CZS) CZS[k] = (CZS[k] || 0) + 1; }
 function cz(P) { return !(ENV.CZ && G.cfg._deney && !G.cfg._deney[P.i]); }
 // Deneme özellikleri: OZ[ad] varsayılan (gerçek oyunda) açık mı. Testte ENV.F=ad → sadece deney koltuklarında açık, diğerlerinde kapalı.
-const OZ = { yeniPer: true, doymaYok: true, katAcele: true, ciftKoru: true, durum: true, esli: true, okeyKut: true, bitisKorku: true, ciftOkeyKorku: true, okeyElde: true };
+const OZ = { yeniPer: true, doymaYok: true, katAcele: true, ciftKoru: true, durum: true, esli: true, okeyKut: true, bitisKorku: true, ciftOkeyKorku: true, okeyElde: true, okeyCeza: true };
 // katlamalıda beklemek pahalı: başkası açınca gereken yükselir. Biri açtıysa ya da çift açmaya yakınsa bekleme.
 // ÇOK ELLİ OYUNDA DURUM: son ellerde sıralamaya göre oyun tarzı.
 // 'koru': önde ve fark rahat → riske girme (rekor/pusu/okey beklemesi yok, hemen aç).
@@ -1047,7 +1047,7 @@ function oz(P, ad) {
 function sessizDene(P, fn) {
   const sn = takeSnap(P), logN = G.log.length, eseq = G.eSeq, ms = G.meldSeq, cy = G.cezaYaz && G.cezaYaz.slice(), sus = {};
   for (const k of ['render', 'log', 'toast', 'banner', 'sfx', 'ev']) { sus[k] = H[k]; H[k] = () => {}; }
-  const bay = { _yeniPer: P._yeniPer, _dogalCift: P._dogalCift, _okeyCift: P._okeyCift };
+  const bay = { _yeniPer: P._yeniPer, _dogalCift: P._dogalCift, _okeyCift: P._okeyCift, _okeyCeza: P._okeyCeza };
   let r; try { r = fn(); } catch (e) { r = undefined; }
   Object.assign(P, bay);
   for (const k in sus) H[k] = sus[k];
@@ -1075,6 +1075,27 @@ function kafaPusu(P, plan) {
   const laid = plan.melds.reduce((a, m) => a + m.items.length, 0);
   const kalan = P.hand.length - laid;
   return kalan >= 2 && kalan <= (d === 'atak' ? 6 : 4);
+}
+// OKEYLE CEZA PERİ (her taş cezalı, seri açmış): soldan gelen taş + elindeki bir taş + okey = 3'lü yeni per.
+// Önce aynı sayı 3'lü (okeyi almak için eksik iki renk birden gerekir); seri ancak okeyin tuttuğu taş çalınamıyorsa ya da taş 9 ve üstüyse.
+function okeyCezaPer(P, t) {
+  if (eskiOkey(P) || !t || t.wild || pj(t) || P.hand.length < 3) return null;
+  const ok = P.hand.find(x => x.wild); if (!ok) return null;
+  const adaylar = [];
+  for (const h of P.hand) {
+    if (h.wild || pj(h) || h === t) continue;
+    if (h.n === t.n && h.c !== t.c) adaylar.push({ h, set: true });
+    else if (h.c === t.c && Math.abs(h.n - t.n) >= 1 && Math.abs(h.n - t.n) <= 2) adaylar.push({ h, set: false });
+  }
+  adaylar.sort((a, b) => (b.set - a.set) || (a.h.n - b.h.n));   // set önce; elde küçük taşı harca
+  for (const { h } of adaylar) {
+    if (yasakGrup(P, [t, h, ok]) || gostYan(P, [t, h, ok])) continue;
+    const m = analyzeMeld([t, h, ok]); if (!m || m.kind !== 'series') continue;
+    const w = m.items.find(x => x.t.wild);
+    if (m.type === 'run') { const elde = P.hand.filter(x => !x.wild && x.c === w.c && x.n === w.n).length; if (gorunenSay(w.c, w.n) + elde < 2 && t.n < 9) continue; }
+    return m;
+  }
+  return null;
 }
 // Bu tur botun son sırası mı: bu turdan sonra destede 3 ya da daha az taş kalırsa sıra ona bir daha gelmez
 function sonSira() { return G.deck.length <= 3; }
@@ -1211,6 +1232,8 @@ function botChooseDraw(P) {
     if (P.opened && penOn('herTas')) {
       // (2) yüksek taşla yeni per: soldakine taşın sayısı ×10 (13 → 130); en az 6 ise değer
       if (side.n >= 6 && yeniPerYan(P, side)) { czSay('yeniPer'); P._yeniPer = side.id; return 'side'; }
+      // (2b) OKEYLE CEZA: seri açmış, elinde okey var: soldan gelen 5+ taş elindeki bir taş ve okeyle yeni per oluyorsa al, indir → ×10 ceza
+      if (oz(P, 'okeyCeza') && P.openKind === 'seri' && side.n >= 5) { const m = okeyCezaPer(P, side); if (m) { czSay('okeyCeza'); P._okeyCeza = { id: side.id, m }; return 'side'; } }
       // (3) seri açmışken masada çift açıksa: eşi elindeki taşla çift indir (×10, çift açan ×20)
       if (P.openKind === 'seri' && canPairLay(P) && dogalEs(P.hand, side) && side.n >= 5) { czSay('dogalCift'); P._dogalCift = side.id; return 'side'; }
     }
@@ -1400,6 +1423,11 @@ function botProcess(P, keep, noPair, satabilir, okeySakla) {
   if (P.sideTile && !P.sideUsed && P._yeniPer === P.sideTile.id) {
     P._yeniPer = null;
     const h0 = P.hand.length; botLaySide(P); if (P.hand.length < h0) count++;
+  }
+  // yandan okeyle ceza peri için alındıysa: taş + eldeki taş + okey indir (solundakine ×10 ceza)
+  if (P.sideTile && !P.sideUsed && P._okeyCeza && P._okeyCeza.id === P.sideTile.id) {
+    const m = P._okeyCeza.m; P._okeyCeza = null;
+    if (m.items.every(x => P.hand.includes(x.t))) { const h0 = P.hand.length; layMelds(P.i, [m]); if (P.hand.length < h0) count++; }
   }
   // yandan okeyli çift için alındıysa: taş + okey çift indir (solundakine ceza)
   if (P.sideTile && !P.sideUsed && P._okeyCift === P.sideTile.id) {
