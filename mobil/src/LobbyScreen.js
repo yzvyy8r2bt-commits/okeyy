@@ -347,7 +347,10 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   useEffect(() => {
     if (L.MODE.offline) { L.ONL.on = false; return; }
     // açılışta önce kayıtlı online hesap bilgisi (ad, çip) gösterilir: misafir hesabı bir an bile görünmez
-    if (w.onl) { if (w.onl.test) { L.ONL.on = true; L.ONL.cip = w.onl.cip || 0; } if (w.onl.yon) L.yoneticiAyarla(true); if (w.onl.ad) w.name = w.onl.ad; re(); }
+    // artık herkes online: çevrimdışı seçilmediyse lobi baştan online açılır (telefondaki eski çevrimdışı cüzdan gösterilmez)
+    L.ONL.on = true; L.ONL.cip = w.onl && w.onl.cip !== undefined ? w.onl.cip : 50000;
+    if (w.onl) { if (w.onl.yon) L.yoneticiAyarla(true); if (w.onl.ad) w.name = w.onl.ad; }
+    re();
     N.login().then(r => {
       const p = r && r.ok !== false && r.oyuncu; if (!p) return;
       let degisti = false;
@@ -362,7 +365,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       w.onl = { ad: p.ad || w.name, test: !!p.online_test, cip: p.cip || 0, yon: !!p.yonetici }; degisti = true;
       if (r.masa) netBekle(r.masa);   // oturduğu online masa varsa: masaya dön   // online deneme hesabı (oturduğu masa varsa bekleme penceresi)
       if (degisti) { L.saveWallet(); re(); }
-    }).catch(() => {});
+    }).catch(() => { try { say('Sunucuya bağlanılamadı. İnternetini kontrol et ya da giriş ekranından Çevrimdışı oyna.', true); } catch (e) {} });
   }, []);
   const isimKaydet = async () => {
     const n = (rename || '').trim();
