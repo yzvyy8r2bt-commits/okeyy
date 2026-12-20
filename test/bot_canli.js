@@ -1,4 +1,4 @@
-// Canlı bot testi: misafir hesap açar, Çaylaklar'da masa kurar; botların geliş sürelerini,
+// Canlı bot testi: misafir hesap açar, Çaycılar'da masa kurar; botların geliş sürelerini,
 // adım adım (insan gibi) oynamasını ve sohbete cevabını ölçer. Sonunda masadan kalkar, hesabı siler.
 const URL = 'https://auldmowasprpkdlbnhnj.supabase.co', KEY = 'sb_publishable_Rfg2quKE6-4_Zz8qF-_bvw_SMQFsxQv', R = 'okey-canli.onrender.com';
 const bekle = ms => new Promise(r => setTimeout(r, ms));
@@ -11,7 +11,7 @@ const bekle = ms => new Promise(r => setTimeout(r, ms));
   let masa = null;
   try {
     const g = await edge('giris', {}); console.log('giriş', g.ok, g.oyuncu && g.oyuncu.ad, 'çip', g.oyuncu && g.oyuncu.cip);
-    const ac = await edge('masa_ac', { salon: 0, bahis: 1000, ayar: { hands: 1, team: false, mode: 'klasik', hard: false, pen: { okeyCal: true } } });
+    const ac = await edge('masa_ac', { salon: 1, bahis: 5000, ayar: { hands: 1, team: false, mode: 'klasik', hard: false, pen: { okeyCal: true } } });
     console.log('masa_ac', JSON.stringify(ac)); masa = ac.masa; if (!masa) throw new Error('masa açılamadı');
     // botların gelişi: telefon gibi süre dolunca 'sure' ister
     let onceki = '', basladi = false;
