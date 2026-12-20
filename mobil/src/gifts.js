@@ -45,7 +45,12 @@ export function placeGift(name, item, cat) {
   delPerm(name);
   return { em, p: price };
 }
-export function botLv(name) { let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 997; return 3 + h % 58; }
+// botun seviyesi isme göre sabit; çoğu düşük seviye (sunucudaki bot_lv ile aynı hesap)
+export function botLv(name) {
+  let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 997;
+  const r = h % 100, q = Math.floor(h / 100);
+  return r < 35 ? 1 + q % 4 : r < 70 ? 3 + q % 5 : r < 90 ? 6 + q % 7 : 12 + q % 10;
+}
 
 export function GiftIcon({ name, size }) {
   const sl = SLUG[name];

@@ -1,3 +1,4 @@
+import { botLv } from './gifts';
 // Lobi mantığı: salonlar, masalar, çip, seviye, günlük hediye (web sürümüyle aynı kurallar)
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { DEV_NAME } from './media';
@@ -376,8 +377,9 @@ export function toggleSocial(key, name) {
 export function botStats(name) {
   let h = 7; for (const c of name) h = (h * 131 + c.charCodeAt(0)) % 1000003;
   const r = k => ((h * (k * 2654435761 % 1000)) % 1000) / 1000;
-  const games = 150 + Math.floor(r(1) * 4800);
-  return { games, winPct: 18 + Math.floor(r(2) * 22), finish: Math.round(games / (6 + r(3) * 3)), okey: Math.round(games / (150 + r(4) * 50)),   // el bitirme 6-9 oyunda bir, okey atma 150-200 oyunda bir
+  const lv = botLv(name), winPct = 18 + Math.floor(r(2) * 22);
+  const games = Math.max(1, Math.round((50 * (lv - 1) * lv + r(1) * lv * 90) / (20 + 0.3 * winPct)));   // seviyeyle uyumlu az oyun
+  return { games, winPct, finish: Math.round(games / (6 + r(3) * 3)), okey: Math.round(games / (150 + r(4) * 50)),   // el bitirme 6-9 oyunda bir, okey atma 150-200 oyunda bir
     best: 151 + Math.floor(r(5) * 120) };
 }
 // bildirimler şimdilik cihazda saklanır; online sürümde sunucuya gönderilecek
