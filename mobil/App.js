@@ -1436,6 +1436,14 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
   const [tmpGifts, setTmpGifts] = useState({});     // bu oyunluk hediyeler
   const [giftFor, setGiftFor] = useState(null);     // hediye penceresi açık olan oyuncu
   const [infoFor, setInfoFor] = useState(null);     // profil penceresi açık olan oyuncu
+  const [infoProf, setInfoProf] = useState(null);   // online masada: oyuncunun sunucudaki gerçek bilgileri (çip, oyun, galibiyet)
+  useEffect(() => {
+    setInfoProf(null);
+    if (infoFor === null || infoFor === 0 || !table || !table.net) return;
+    const g0 = G(), ad = g0 && g0.players[infoFor] && g0.players[infoFor].name; if (!ad) return;
+    let ok = true; N.profil(ad).then(r => { if (ok && r && r.ad) setInfoProf(r); }).catch(() => {});
+    return () => { ok = false; };
+  }, [infoFor]);
   const [ptOpen, setPtOpen] = useState(false);      // süre ödülleri listesi
   const [repFor, setRepFor] = useState(null);       // bildir (şikayet) penceresi
   const [social, setSocial] = useState(() => L.social());
@@ -2322,7 +2330,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
               </Pressable>
             );
           })() : infoFor !== null ? (() => {
-            const i = infoFor, P = g.players[i], st = L.botStats(P.name), lv = botLv(P.name);
+            const i = infoFor, P = g.players[i], st = L.botStats(P.name), pr = infoProf && infoProf.ad === P.name ? infoProf : null, lv = pr ? L.levelInfo(pr.xp || 0).lv : botLv(P.name);
             const fr = social.friends.includes(P.name), bl = social.blocked.includes(P.name);
             const tog = key => { const n = L.toggleSocial(key, P.name); setSocial({ ...n }); toast(key === 'friends' ? (n.friends.includes(P.name) ? P.name + ' arkadaşlarına eklendi' : P.name + ' arkadaşlıktan çıkarıldı') : (n.blocked.includes(P.name) ? P.name + ' engellendi: hediyelerini ve mesajlarını görmeyeceksin' : P.name + ' oyuncusunun engeli kaldırıldı'), 'info'); };
             const row = (k, v) => (
@@ -2343,7 +2351,8 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
                 </View>
                 <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '800', fontSize: 2.6 * u, letterSpacing: 0.3 * u, marginTop: 1.8 * u, marginBottom: 0.8 * u }}>İSTATİSTİKLER</Text>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: u }}>
-                  {row('Oyun', L.chipFmt(st.games))}{row('Kazanma', '%' + st.winPct)}{row('El bitirme', L.chipFmt(st.finish))}{row('Okey atma', L.chipFmt(st.okey))}{row('En yüksek açış', st.best)}
+                  {pr ? <>{row('Çip', L.chipShort(pr.cip || 0))}{row('Oyun', L.chipFmt(pr.oyun || 0))}{row('Galibiyet', L.chipFmt(pr.galibiyet || 0))}{row('Kazanma', '%' + ((pr.oyun || 0) ? Math.round(100 * (pr.galibiyet || 0) / pr.oyun) : 0))}</>
+                    : <>{row('Oyun', L.chipFmt(st.games))}{row('Kazanma', '%' + st.winPct)}{row('El bitirme', L.chipFmt(st.finish))}{row('Okey atma', L.chipFmt(st.okey))}{row('En yüksek açış', st.best)}</>}
                 </View>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: u, marginTop: 2 * u }}>
                   <Btn u={u} pri={!fr} label={fr ? 'Arkadaşlıktan Çıkar' : '+ Arkadaş Ekle'} style={{ flex: 1 }} onPress={() => tog('friends')} />

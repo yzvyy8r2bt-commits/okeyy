@@ -184,7 +184,12 @@ async function haberVer(masa, payload) {
 async function bitir(t, m, s) {
   const { pay, fee } = m.ozel ? { pay: [0, 0, 0, 0], fee: 0 } : M.payouts(s.totals, m.bahis, !!m.ayar.team, s.ever);   // Kendi Kahvehanen çipsiz
   for (let k = 0; k < 4; k++) {
-    if (!m.koltuk[k]) continue;
+    if (!m.koltuk[k]) {   // bot koltuğu: kendi çipi değişir (masadan kalkan oyuncunun yerindeki "(Bot)" hariç)
+      if (!m.ozel && m.isim[k] && !/\(Bot\)$/.test(m.isim[k])) {
+        try { await rest('POST', 'rpc/bot_odeme', { ad_: m.isim[k], fark: (pay[k] || 0) - m.bahis, kazandi: (pay[k] || 0) > m.bahis }); } catch (e) { console.error('bot ödeme', t.id, k, e.message); }
+      }
+      continue;
+    }
     try {
       if (pay[k]) await cip(m.koltuk[k], pay[k]);
       const p = await oyuncu(m.koltuk[k]);

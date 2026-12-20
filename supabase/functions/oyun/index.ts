@@ -156,7 +156,11 @@ async function botlaDoldur(m: any) {
   const { data: akt } = await db.from('masalar').select('isim').in('durum', ['bekliyor', 'oynaniyor']);
   const kullanilan = new Set<string>(); for (const r of akt || []) for (const a of (r.isim || [])) if (a) kullanilan.add(a);
   const adlar = BOT_ADLARI.filter(a => !isim.includes(a) && !kullanilan.has(a)).sort(() => Math.random() - 0.5);
-  for (let k = 0; k < 4; k++) if (!koltuk[k] && !isim[k]) isim[k] = adlar.pop() || ('Oyuncu ' + (k + 1));
+  for (let k = 0; k < 4; k++) if (!koltuk[k] && !isim[k]) {
+    // salona uygun çipi olan, başka masada oturmayan bot (kendi çipi ve istatistiği olan)
+    const { data: sec } = await db.rpc('bot_sec', { salon_: m.salon, haric: isim.filter(Boolean) });
+    isim[k] = (typeof sec === 'string' && sec) || adlar.pop() || ('C' + (10000000 + Math.floor(Math.random() * 89999999)));
+  }
   const { data: up } = await db.from('masalar').update({ isim, son_tarih: null, surum: m.surum + 1 }).eq('id', m.id).eq('surum', m.surum).select('*');
   if (!up || !up.length) return false;
   return await baslat(up[0]);
@@ -192,7 +196,10 @@ async function baslat(m: any) {
 async function bitir(m: any, G: any) {
   const { pay, fee } = m.ozel ? { pay: [0, 0, 0, 0], fee: 0 } : M.payouts(G.totals, m.bahis, !!m.ayar.team, M.everOpened());
   for (let k = 0; k < 4; k++) {
-    if (!m.koltuk[k]) continue;   // masadan kalkan oyuncunun yerindeki bot: kazancı kimseye gitmez
+    if (!m.koltuk[k]) {   // bot koltuğu: kendi çipi değişir (masadan kalkan oyuncunun yerindeki "(Bot)" hariç)
+      if (!m.ozel && m.isim[k] && !/\(Bot\)$/.test(m.isim[k])) await db.rpc('bot_odeme', { ad_: m.isim[k], fark: (pay[k] || 0) - m.bahis, kazandi: (pay[k] || 0) > m.bahis });
+      continue;
+    }
     if (pay[k]) await cip(m.koltuk[k], pay[k]);
     const p = await oyuncu(m.koltuk[k]);
     if (p && !m.ozel) await db.from('oyuncular').update({ oyun: p.oyun + 1, galibiyet: p.galibiyet + (pay[k] > m.bahis ? 1 : 0), xp: p.xp + 20 + (pay[k] > m.bahis ? 30 : 0) }).eq('id', p.id);

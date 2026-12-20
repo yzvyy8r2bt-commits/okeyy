@@ -117,7 +117,8 @@ export const RULES = [
  {
   "t": "Masalar ve oyuncular",
   "i": [
-   "Masada boş koltuk kalırsa oyun beklemeden başlasın diye boş yerlere bilgisayar oyuncuları oturabilir."
+   "Masada boş koltuk kalırsa oyun beklemeden başlasın diye boş yerlere bilgisayar oyuncuları oturabilir.",
+   "Bilgisayar oyuncularının da kendi çipi vardır ve liderlik sıralamasında yer alırlar."
   ]
  }
 ];
