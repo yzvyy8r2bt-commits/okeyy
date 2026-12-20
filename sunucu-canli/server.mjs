@@ -63,22 +63,47 @@ function run(state, fn) {
   if (G0 && G0.phase === 'over' && !G0.finished && G0.hands.length >= G0.cfg.hands) M.nextHand();
   return { r, G: M.getG(), state: JSON.parse(M.exportState()), ev };
 }
+// İNSAN GİBİ BOT: sunucu botun turunu tek seferde değil ADIM ADIM oynatır: önce taş çeker (kaydedilir, ekranda görünür),
+// sonra düşünür; el açma / işleme ayrı adım, en son taşı atar. Her adım arasında rastgele, insana benzer bekleme olur.
+// Adım: botTurn çalışır; bir değişiklik olduktan sonraki ilk beklemede donar (o hal kaydedilir). Sonraki adım kaldığı yerden devam eder.
 async function botOyna(state) {
   const ev = []; hazirla(ev);
   M.importState(state);
-  const G = M.getG(), sp = G.cfg.speed;
+  const G = M.getG(), i = G.turn, P = G.players[i], sp = G.cfg.speed;
   G.cfg.speed = 'fast';
-  M.H.wait = () => Promise.resolve();
-  try { await M.botTurn(G.turn); } finally { M.H.wait = () => new Promise(() => {}); }
+  const elSay = () => M.handOf(P).length;
+  const imza = () => [G.phase, G.turn, elSay(), G.table.length, G.table.reduce((a, m) => a + m.items.length, 0), P.opened ? 1 : 0, G.deck.length, G.hands.length, P.sideUsed ? 1 : 0].join(':');
+  const s0 = imza(), faz0 = G.phase, el0 = elSay();
+  let dondu = false, bitti = false;
+  M.H.wait = () => {
+    if (M.getG() !== G) return new Promise(() => {});
+    if (imza() !== s0) { dondu = true; return new Promise(() => {}); }
+    return Promise.resolve();
+  };
+  M.botTurn(i).then(() => { bitti = true; }, () => { bitti = true; });
+  for (let k = 0; k < 200 && !bitti && !dondu; k++) await new Promise(r => setImmediate(r));
+  M.H.wait = () => new Promise(() => {});
   const G1 = M.getG(); G1.cfg.speed = sp;
   if (G1 && G1.phase === 'over' && !G1.finished && G1.hands.length >= G1.cfg.hands) M.nextHand();
-  return { G: M.getG(), state: JSON.parse(M.exportState()), ev };
+  const G2 = M.getG();
+  if (dondu && G2 === G) {   // tur sürüyor: bir sonraki adıma kadar insan gibi bekle
+    const tm = tempo(P.name);
+    if (faz0 === 'draw') G2._botMs = Math.round(tm * (Math.random() < 0.12 ? 7000 + Math.random() * 5000 : 1500 + Math.random() * 3500));   // çekti, düşünüyor
+    else G2._botMs = Math.round(tm * Math.max(1, el0 - elSay()) * (700 + Math.random() * 800));   // açtı/işledi: taş başına 0,7–1,5 sn
+  }
+  return { G: G2, state: JSON.parse(M.exportState()), ev };
 }
+// her botun kendi temposu (adından): 0,6 hızlı … 1,5 ağır
+function tempo(ad) { let h = 7; for (const ch of String(ad || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return 0.6 + (h % 1000) / 1000 * 0.9; }
 const botSira = G => G && !G.finished && G.phase !== 'over' && G.players[G.turn] && G.players[G.turn].bot;
 const BOT_SN = 2200;   // bot hamlesi arası (ekranda görünsün diye kısa bekleme)
 function sonTarih(G) {
   if (!G || G.finished) return null;
-  if (botSira(G)) return new Date(Date.now() + BOT_SN).toISOString();
+  if (botSira(G)) {   // bot: tur başında 1–3 sn sonra taş çeker; tur içinde adımlar arası bekleme botOyna'da hesaplanır
+    const P = G.players[G.turn];
+    const ms = G.phase === 'draw' ? Math.round(tempo(P.name) * (1000 + Math.random() * 2000)) : (G._botMs || BOT_SN);
+    return new Date(Date.now() + ms).toISOString();
+  }
   const sec = G.phase === 'over' ? M.HAND_GAP_SEC : M.sureSn(M.TURN_SEC);
   return new Date(Date.now() + sec * 1000).toISOString();
 }
