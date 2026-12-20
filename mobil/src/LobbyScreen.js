@@ -1495,7 +1495,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
             </>}
             {wait.net ? <>
               {wait.left !== null ? <Text allowFontScaling={false} style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: 7 * u, color: C.amber, marginTop: u }}>{wait.left}</Text> : null}
-              <Sub u={u}>{wait.left !== null ? 'Oyuncular bekleniyor. ' + wait.left + ' saniye içinde kimse gelmezse boş yerlere bot oturur ve oyun başlar.' : 'Oyuncular bekleniyor. Masa dolunca oyun başlar.'}{wait.ozel ? '' : ' Başlayınca bahsin ortaya konur.'}</Sub>
+              <Sub u={u}>{'Oyuncular bekleniyor. Masa dolunca oyun başlar.'}{wait.ozel ? '' : ' Başlayınca bahsin ortaya konur.'}</Sub>
               <View style={[styles.mrow, { marginTop: 1.6 * u }]}>
                 <Btn u={u} label={wait.ozel && wait.kurucu === wait.uid ? 'Kahvehaneyi Kapat' : 'Masadan Kalk'} onPress={netKalk} />
               </View>

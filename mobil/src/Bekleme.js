@@ -96,8 +96,8 @@ export default function Bekleme({ u, ins, win, masa, t: t0, ben, onStart, onLeav
     onLeave(r && r.kapandi ? 'Kahvehaneni kapattın.' : 'Masadan kalktın, çipin gitmedi.');
   };
   const davetEt = async (kisi) => {
-    const r = await N.davetGonder(kisi.oyuncu, masa, hedefK);
-    if (r && r.ok) setGonderildi(g => ({ ...g, [kisi.oyuncu]: true }));
+    const r = kisi.bot ? await N.botDavet(kisi.ad, masa, hedefK) : await N.davetGonder(kisi.oyuncu, masa, hedefK);
+    if (r && r.ok) setGonderildi(g => ({ ...g, [kisi.oyuncu || kisi.ad]: true }));
     say((r && r.msg) || 'Bağlantı sorunu.', !(r && r.ok));
   };
 
@@ -143,7 +143,7 @@ export default function Bekleme({ u, ins, win, masa, t: t0, ben, onStart, onLeav
       {/* oyun başlarken (geri sayım) masadan kalk: yerine bot geçer */}
       {basla ? <Pressable onPress={() => {
           const git = async () => { dead.current = true; await N.leave(masa).catch(() => null); onLeave(t.bet && !ozel ? 'Masadan kalktın. Yerine bot oynuyor, ortaya koyduğun ' + L.chipFmt(t.bet) + ' çip geri gelmez.' : 'Masadan kalktın. Yerine bot oynuyor.'); };
-          if (t.bet && !ozel) Alert.alert('Masadan kalk', 'Oyun başladı sayılır: yerine bot geçer, ortaya koyduğun ' + L.chipFmt(t.bet) + ' çip geri gelmez.', [{ text: 'Vazgeç', style: 'cancel' }, { text: 'Kalk', style: 'destructive', onPress: git }]);
+          if (t.bet && !ozel) Alert.alert('Masadan kalk', 'Oyun başladı sayılır: yerine bilgisayar oynar, ortaya koyduğun ' + L.chipFmt(t.bet) + ' çip geri gelmez.', [{ text: 'Vazgeç', style: 'cancel' }, { text: 'Kalk', style: 'destructive', onPress: git }]);
           else git();
         }} style={({ pressed }) => ({ position: 'absolute', left: pX - BT - 1.5 * u, top: H / 2 - BT / 2, width: BT, height: BT, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.93 : 1 }], zIndex: 20 })}>
         <Image source={DOKU.bekle.ayrilBos} resizeMode="contain" style={{ position: 'absolute', width: BT, height: BT }} />
@@ -191,7 +191,7 @@ export default function Bekleme({ u, ins, win, masa, t: t0, ben, onStart, onLeav
             <Text allowFontScaling={false} style={{ color: GOLD, fontFamily: NUM_FONT, fontWeight: '900', fontSize: 9 * u, lineHeight: 10 * u, textShadowColor: '#000', textShadowRadius: 4 }}>{Math.max(1, Math.ceil((basla.at - Date.now()) / 1000))}</Text>
           </View>
         ) : <Text allowFontScaling={false} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: '#fff', fontWeight: '900', fontSize: 2.7 * u, textAlign: 'center', textShadowColor: '#000', textShadowRadius: 3 }}>
-          {left !== null ? 'Diğer oyuncular bekleniyor… ' + left + ' sn içinde kimse gelmezse boş yerlere bot oturur.' : 'Diğer oyuncuların katılması bekleniyor…'}
+          {'Diğer oyuncuların katılması bekleniyor…'}
         </Text>}
       </View>
 
@@ -215,14 +215,14 @@ export default function Bekleme({ u, ins, win, masa, t: t0, ben, onStart, onLeav
             {list === null ? <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.4 * u, textAlign: 'center', marginTop: 3 * u }}>Yükleniyor…</Text>
               : !list.length ? <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.4 * u, textAlign: 'center', marginTop: 3 * u }}>{panel === 'ark' ? 'Henüz arkadaşın yok. Lobideki "Arkadaşlar" düğmesinden kullanıcı adıyla ekleyebilirsin.' : 'Şu an lobide başka oyuncu yok.'}</Text>
               : list.map(k => (
-                <View key={k.oyuncu} style={{ flexDirection: 'row', alignItems: 'center', gap: 1.4 * u, paddingVertical: 1 * u, borderBottomWidth: 0.15 * u, borderColor: 'rgba(255,255,255,0.12)' }}>
+                <View key={k.oyuncu || k.ad} style={{ flexDirection: 'row', alignItems: 'center', gap: 1.4 * u, paddingVertical: 1 * u, borderBottomWidth: 0.15 * u, borderColor: 'rgba(255,255,255,0.12)' }}>
                   <Yuz u={u} ad={k.ad} foto={k.foto} size={6} />
                   <View style={{ flex: 1 }}>
                     <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: '#fff', fontWeight: '900', fontSize: 3 * u }}>{k.ad}</Text>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 0.6 * u }}><Coin s={2.4 * u} /><Text allowFontScaling={false} style={{ color: GOLD, fontWeight: '900', fontSize: 2.4 * u }}>{L.chipFmt(k.cip || 0)}</Text></View>
                     <Text allowFontScaling={false} style={{ color: once(k.son) === 'Çevrimiçi' ? '#7ef0a0' : '#9fb3d9', fontSize: 2.1 * u, fontWeight: '800' }}>{once(k.son) || 'Çevrimdışı'}</Text>
                   </View>
-                  <Btn u={u} pri label={gonderildi[k.oyuncu] ? 'Gönderildi' : 'DAVET ET'} disabled={!!gonderildi[k.oyuncu]} onPress={() => davetEt(k)} style={{ minWidth: 20 * u, minHeight: 6.6 * u }} />
+                  <Btn u={u} pri label={gonderildi[k.oyuncu || k.ad] ? 'Gönderildi' : 'DAVET ET'} disabled={!!gonderildi[k.oyuncu || k.ad]} onPress={() => davetEt(k)} style={{ minWidth: 20 * u, minHeight: 6.6 * u }} />
                 </View>
               ))}
           </ScrollView>
