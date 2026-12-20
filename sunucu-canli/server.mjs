@@ -444,7 +444,39 @@ function birak(conn) {
 }
 
 // ---------- HTTP + WebSocket ----------
+// ---------- Ödüllü reklam: Google'ın sunucu doğrulaması (SSV) ----------
+// AdMob reklam sonuna kadar izlenince bu adrese imzalı bir istek atar; imza doğruysa çipi sunucu verir.
+let ADKEY = { t: 0, k: new Map() };
+async function adAnahtar(id) {
+  if (!ADKEY.k.has(String(id)) || Date.now() - ADKEY.t > 12 * 3600e3) {
+    const r = await fetch('https://www.gstatic.com/admob/reward/verifier-keys.json');
+    const j = await r.json(); const k = new Map();
+    for (const x of j.keys || []) k.set(String(x.keyId), x.pem);
+    ADKEY = { t: Date.now(), k };
+  }
+  return ADKEY.k.get(String(id));
+}
+async function reklamSSV(req, res) {
+  const tam = req.url || '', q = tam.indexOf('?') >= 0 ? tam.slice(tam.indexOf('?') + 1) : '';
+  const yaz = (kod, o) => { res.writeHead(kod, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
+  const si = q.indexOf('&signature=');
+  if (si < 0) return yaz(200, { ok: true, test: true });   // AdMob'un adres denemesi
+  const mesaj = q.slice(0, si), p = new URLSearchParams(q);
+  try {
+    const pem = await adAnahtar(p.get('key_id'));
+    if (!pem) return yaz(400, { ok: false, msg: 'anahtar yok' });
+    const imza = Buffer.from((p.get('signature') || '').replace(/-/g, '+').replace(/_/g, '/'), 'base64');
+    if (!crypto.verify('sha256', Buffer.from(mesaj), { key: pem, dsaEncoding: 'der' }, imza)) return yaz(403, { ok: false, msg: 'imza geçersiz' });
+    const uid = p.get('user_id') || '', islem = p.get('transaction_id') || '';
+    if (!/^[0-9a-f-]{36}$/i.test(uid) || !islem) return yaz(200, { ok: true, kullanici: false });
+    const r = await rpc('reklam_odul', { p_oyuncu: uid, p_islem: islem });
+    console.log('reklam', uid.slice(0, 8), JSON.stringify(r));
+    return yaz(200, { ok: true });
+  } catch (e) { console.error('reklam', e.message); return yaz(500, { ok: false }); }
+}
+
 const server = http.createServer((req, res) => {
+  if ((req.url || '').startsWith('/reklam')) { reklamSSV(req, res); return; }
   res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
   res.end(JSON.stringify({ ok: true, ad: 'okey-canli', masalar: MASALAR.size, baglanti: SAY.acik, giris: SAY.giris, girisHata: SAY.girisHata, izle: SAY.izle, izleHata: SAY.izleHata, sonHata: SAY.sonHata, zaman: new Date().toISOString() }));
 });

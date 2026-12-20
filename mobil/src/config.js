@@ -3,5 +3,5 @@
 export const FEATURES = {
   onlineLogin: true,   // Apple / Facebook / Email ile giriş
   onlineTabs: false,    // profildeki Sıralamalar, Hediye Yolla, Arkadaşlar
-  ads: false,           // ödüllü reklam düğmesi (şimdilik deneme reklamı olduğu için kapalı)
+  ads: true,            // ödüllü reklam düğmesi (yalnızca reklam kütüphanesi olan yeni sürümde ve çevrimiçinde görünür)
 };

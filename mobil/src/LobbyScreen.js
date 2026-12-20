@@ -15,6 +15,7 @@ import Liderlik from './Liderlik';
 import { Av, ArkBtn, ArkKart } from './Profil';
 import { botLv } from './gifts';   // oyun içindeki seviyeyle aynı
 import * as N from './net';
+import * as R from './reklam';
 import { fotoSec } from './foto';
 
 const GOLD = '#ffe39a';
@@ -420,6 +421,24 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
     const id = setTimeout(() => setAdPlay(x => (x === null ? null : x - 1)), 1000);
     return () => clearTimeout(id);
   }, [adPlay]);
+  // gerçek reklam: ödülü sunucu verir (Google'ın doğrulamasıyla); burada sadece bakiye yenilenir
+  const [adYuk, setAdYuk] = useState(false);
+  const reklamIzle = async () => {
+    setAdYuk(true);
+    const r = await R.izlet(N.myId(), !!L.wallet().yonetici).catch(() => 'yok');
+    setAdYuk(false); setAdOpen(false);
+    if (r === 'odul') {
+      const st = L.adState(); st.n++; st.last = Date.now(); L.saveWallet();
+      say('Reklam ödülü hesabına ekleniyor…');
+      const once = L.ONL.cip;
+      for (const ms of [2000, 3000, 5000, 8000]) {
+        await new Promise(z => setTimeout(z, ms));
+        const p = await N.me().catch(() => null);
+        if (p && p.cip > once) { L.ONL.cip = p.cip; re(); say('Reklam ödülü: +' + L.chipFmt(p.cip - once) + ' çip'); return; }
+      }
+    } else if (r === 'kapandi') say('Reklamı sonuna kadar izlemedin, ödül verilmedi.', true);
+    else say('Şu an gösterilecek reklam yok, biraz sonra tekrar dene.', true);
+  };
   const adBtn = (() => {
     const wt = L.adWait(), left = L.adLeft();
     if (!left) return { label: '▶ Reklam: yarın', dis: true };
@@ -577,7 +596,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
             </View>
           </View>
         ) : <>
-        {FEATURES.ads ? <Btn u={u} wood sm label={adBtn.label} disabled={adBtn.dis} onPress={() => setAdOpen(true)} style={{ paddingHorizontal: 1.4 * u }} /> : null}
+        {FEATURES.ads && R.reklamVar() && L.onlAcik() ? <Btn u={u} wood sm label={adBtn.label} disabled={adBtn.dis} onPress={() => setAdOpen(true)} style={{ paddingHorizontal: 1.4 * u }} /> : null}
         {/* süre ödülü masada (sol üst); lobide yerine liderlik tablosu */}
         <Btn u={u} wood sm pri icon={DOKU.ik.kupa} label="Liderlik Tablosu" onPress={() => setLid(true)} style={{ maxWidth: 25 * u, paddingHorizontal: 1 * u }} />
         <Pressable disabled={!ST.magazaVar()} onPress={() => setShop(true)} style={({ pressed }) => [styles.chips, { borderRadius: 3 * u, paddingVertical: u, paddingLeft: 1.6 * u, paddingRight: ST.magazaVar() ? 0.8 * u : 1.6 * u }, pressed && { opacity: 0.85 }]}>
@@ -1167,7 +1186,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         <View style={styles.mrow}>
           {!L.adLeft() ? <Btn u={u} disabled label="Bugünkü hakkın bitti" />
             : L.adWait() ? <Btn u={u} disabled label={Math.ceil(L.adWait() / 1000) + ' sn sonra'} />
-            : <Btn u={u} pri label="▶ Reklamı İzle" onPress={() => setAdPlay(L.AD_LEN)} />}
+            : <Btn u={u} pri label={adYuk ? 'Reklam yükleniyor…' : '▶ Reklamı İzle'} disabled={adYuk} onPress={reklamIzle} />}
           <Btn u={u} label="Kapat" onPress={() => setAdOpen(false)} />
         </View>
       </Dlg>
