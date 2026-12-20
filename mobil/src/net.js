@@ -116,7 +116,7 @@ export async function hasSession() { try { const j = JSON.parse(await AsyncStora
 // Oyun sürerken hamleler bu hattan gider; masa sunucunun hafızasında durur, cevap ~0,1 sn.
 // Sunucu adresi veritabanındaki ayarlardan okunur; yoksa ya da bağlantı kurulamazsa eski yol (tek tek istek) kullanılır.
 const CANLI = { url: undefined, urlT: 0, ws: null, girdi: false, masa: null, onPush: null, bek: new Map(), id: 0, retry: null, ping: null };
-const CANLI_ISLER = { hamle: 'hamle', hazir: 'hazir', kalk: 'kalk', sure: 'sure', hediye_gonder: 'hediye_gonder' };
+const CANLI_ISLER = { hamle: 'hamle', hazir: 'hazir', kalk: 'kalk', sure: 'sure', hediye_gonder: 'hediye_gonder', sohbet: 'sohbet' };
 async function canliUrl() {
   if (CANLI.url !== undefined && Date.now() < CANLI.urlT) return CANLI.url;
   const r = await read('ayarlar?select=deger&ad=eq.ws_url');

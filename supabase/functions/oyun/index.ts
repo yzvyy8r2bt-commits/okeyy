@@ -571,6 +571,17 @@ Deno.serve(async (req) => {
         return ok({ msg: 'Hesabın Apple hesabına bağlandı.' });
       }
       case 'sure': { await sureIsle(+b.masa); return ok({}); }
+      case 'sohbet': {   // masa sohbeti (canlı sunucu kapalıysa yedek yol): satır herkese olay olarak gider
+        const metin = String(b.metin || '').replace(/\s+/g, ' ').trim().slice(0, 80); if (!metin) return no('Mesaj boş.');
+        const { m, g } = await masaOku(+b.masa); if (!m || !g || m.durum !== 'oynaniyor') return no('Oyun sürmüyor.');
+        const from = m.koltuk.indexOf(uid); if (from < 0) return no('Bu masada değilsin.');
+        const v = g.durum._v;
+        const k0 = [g.durum.handNo, g.durum.turnNo, g.durum.clk || 0, g.durum.phase === 'over' ? 1 : 0, g.durum.finished ? 1 : 0].join(':');
+        const out = run(g.durum, () => {});
+        out.ev.push({ t: 'sohbet', args: [{ i: from, t: metin }] });
+        if (!(await kaydet(m, v, { ...out.state, _prevKey: k0 }, out.G, out.ev))) return no('Gönderilemedi, tekrar dene.');
+        return ok({});
+      }
       case 'hediye_gonder': {   // masadaki birine hediye: çip gönderenden düşer, hediye bu oyun boyunca görünür
         const it = (M.HEDIYELER as any)[b.ad]; if (!it) return no('Hediye bulunamadı.');
         if (it.perm) return no('Bu hediye çevrimiçinde yakında açılacak.');

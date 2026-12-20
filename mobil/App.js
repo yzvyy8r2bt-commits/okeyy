@@ -1411,6 +1411,10 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
   const botSay = (i, t, delay) => setTimeout(() => { const gg = G(); if (gg) say(i, t); }, delay);
   const sendChat = (t) => {
     say(0, t);
+    if (NET.on) {   // çevrimiçi: masadaki herkese gider
+      N.call('sohbet', { masa: NET.masa, metin: t }, 1).then(r => { if (r && r.ok === false && r.msg) toast(r.msg, 'bad'); }).catch(() => {});
+      return;
+    }
     const opts = BOT_REPLY[t];
     if (!NET.on && opts && Math.random() < 0.85) {     // bir bot cevap verir
       const i = 1 + Math.floor(Math.random() * 3);
@@ -1593,6 +1597,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
       if (Array.isArray(h.olaylar) && h.olay_no > NET.evNo) playEvents(h.olaylar);
       if (h.durum === 'bitti' && h.sonuc && !NET.result) { NET.result = h.sonuc; if (!handEndRef.current || NET.wantSettle) showNetSettle(h.sonuc); }
     };
+    GM.H.sohbet = (d) => { if (d && d.i !== 0 && d.t) say(d.i, String(d.t)); };   // masadakilerin yazdıkları (kendi yazdığım zaten görünüyor)
     GM.H.gift = (d) => { if (d && d.to === NET.seat && d.from !== NET.seat) { const gg = G(); const nm = gg ? gg.players[(d.from - NET.seat + 4) % 4].name : ''; toast(nm + ' sana ' + d.ad + ' gönderdi', 'alert'); } };
     // sunucudan hızlı haber: yeni sürüm var → başlığı hemen işle, kendi görünümünü hemen oku
     const takeFast = async (d) => {

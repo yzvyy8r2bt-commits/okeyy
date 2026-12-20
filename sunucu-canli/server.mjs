@@ -151,6 +151,7 @@ function herkeseGonder(t) { for (const k of t.izleyen.keys()) gorunumGonder(t, k
 
 // yeni durumu uygula: önce hafızaya + telefonlara (anında), sonra veritabanına (arkadan, sırayla)
 function uygula(t, out, extra) {
+  try { botTepki(t, t.d, out.G); } catch (e) { console.error('bot tepki', e.message); }
   const eski = t.d._v, surum = eski + 1, prevKey = out.state._prevKey; delete out.state._prevKey;
   let olaylar = (t.d._ev || []).slice(), no = t.d._evno || 0;
   for (const e of out.ev) olaylar.push({ no: ++no, ...e });
@@ -205,6 +206,95 @@ async function bitir(t, m, s) {
   haberVer(t.id, { head: { durum: 'bitti', sonuc } });
   clearTimeout(t.zaman);
   setTimeout(() => { if (MASALAR.get(t.id) === t) MASALAR.delete(t.id); }, 120e3);
+}
+
+// ---------- MASA SOHBETİ ve İNSAN GİBİ BOTLAR ----------
+// Sohbet satırı herkese olay olarak gider (oyun durumu değişmez, süre aynı kalır).
+function sohbetYay(t, i, metin) {
+  const d = t.d, k0 = anahtar(d);
+  const out = run(d, () => {});
+  out.ev.push({ t: 'sohbet', args: [{ i, t: metin }] });
+  uygula(t, { ...out, state: { ...out.state, _prevKey: k0 } });
+}
+const rastgele = a => a[Math.floor(Math.random() * a.length)];
+// masadaki botlar (masadan kalkan oyuncunun yerine geçen "(Bot)" hariç)
+const botKoltuk = t => [0, 1, 2, 3].filter(k => !t.m.koltuk[k] && t.m.isim[k] && !/\(Bot\)$/.test(t.m.isim[k]));
+const insanVar = t => t.m.koltuk.some(Boolean);
+// Bot konuşması: az ve seyrek (en çok 6 satır/oyun, aralarda en az 25 sn); cevaplar daha serbest (8 sn)
+function botKonus(t, kim, metin, gecikme, cevap) {
+  if (!insanVar(t) || kim === undefined || kim === null) return;
+  const sim = Date.now(); t.bs = t.bs || { son: 0, say: 0 };
+  if (t.bs.say >= 6 || sim - t.bs.son < (cevap ? 8000 : 25000)) return;
+  t.bs.son = sim + gecikme; t.bs.say++;
+  setTimeout(() => sira(t, async () => {
+    if (MASALAR.get(t.id) !== t || t.m.durum !== 'oynaniyor' || !botKoltuk(t).includes(kim)) return;
+    sohbetYay(t, kim, metin);
+  }), gecikme);
+}
+// Bot hediyesi: botun kendi çipinden düşer
+function botHediye(t, from, to, ad, gecikme) {
+  const it = M.HEDIYELER[ad]; if (!it || it.perm || !insanVar(t)) return;
+  setTimeout(() => sira(t, async () => {
+    if (MASALAR.get(t.id) !== t || t.m.durum !== 'oynaniyor' || !botKoltuk(t).includes(from)) return;
+    const d = t.d, cur = (d._hediye || {})[to]; if (cur && it.p <= cur.p) return;
+    const k0 = anahtar(d);
+    const out = run(d, () => { const G = M.getG(); G._hediye = { ...(G._hediye || {}), [to]: { ad, p: it.p, from } }; });
+    out.ev.push({ t: 'gift', args: [{ from, to, ad }] });
+    uygula(t, { ...out, state: { ...out.state, _prevKey: k0 } });
+    rest('POST', 'rpc/bot_cip', { ad_: t.m.isim[from], fark: -it.p }).catch(() => {});
+  }), gecikme);
+}
+const BOT_CEVAP = {
+  'selam': ['Selamlar', 'Aleyküm selam', 'Hoş geldin', 'Selam'],
+  'bol şans': ['Sana da!', 'Sağ ol, sana da', 'Bol şanslar'],
+  'tebrik': ['Teşekkürler', 'Sağ ol', 'Eyvallah'],
+  'teşekkür': ['Rica ederim', 'Ne demek', 'Önemli değil'],
+  'seri': ['Bekle biraz', 'Düşünüyorum', 'Tamam tamam'],
+  'el nasıl': ['Fena değil', 'Kötü geldi', 'İdare eder', 'Bu el zor'],
+  'hadi': ['Düşünüyorum', 'Geliyor', 'Bir saniye'],
+  'iyi oyun': ['İyi oyunlar', 'Sana da', 'Sağ ol'],
+};
+function botCevap(t, metin, kimden) {
+  const k = metin.toLocaleLowerCase('tr');
+  const anahtar_ = Object.keys(BOT_CEVAP).find(a => k.includes(a)); if (!anahtar_) return;
+  const botlar = botKoltuk(t); if (!botlar.length || Math.random() > 0.6) return;
+  botKonus(t, rastgele(botlar), rastgele(BOT_CEVAP[anahtar_]), 1800 + Math.random() * 3500, true);
+  if (anahtar_ === 'selam' && botlar.length > 1 && Math.random() < 0.35) {   // bazen ikinci bot da selam verir
+    const b2 = rastgele(botlar); t.bs.son = 0; botKonus(t, b2, rastgele(['Selamlar', 'Selam', 'Hoş geldin']), 5000 + Math.random() * 3000, true);
+  }
+}
+// Oyundaki olaylara tepki: başlangıç selamı, büyük ceza, el sonu
+function botTepki(t, eski, G) {
+  if (!G || !eski || !eski.players || !insanVar(t)) return;
+  const botlar = botKoltuk(t); if (!botlar.length) return;
+  if (!t.selamVerildi) {
+    t.selamVerildi = true;
+    if (Math.random() < 0.3) botKonus(t, rastgele(botlar), rastgele(['Selamlar', 'Selam herkese', 'İyi oyunlar', 'Bol şans', 'Hayırlı oyunlar']), 4000 + Math.random() * 5000);
+  }
+  for (let k = 0; k < 4; k++) {   // büyük ceza (101 ve üstü)
+    const a = (eski.players[k] && eski.players[k].penLog || []).length, yeni = (G.players[k] && G.players[k].penLog || []);
+    for (const e of yeni.slice(a)) {
+      if (!e || !(e.amt >= 101)) continue;
+      if (botlar.includes(k)) { if (Math.random() < 0.25) botKonus(t, k, rastgele(['Of ya', 'Hay aksi', 'Göremedim ya', 'Olur böyle şeyler', 'Dikkat etmedim']), 2500 + Math.random() * 3000); }
+      else {
+        const b = rastgele(botlar.filter(x => x !== k).length ? botlar.filter(x => x !== k) : botlar);
+        const r = Math.random();
+        if (r < 0.12) botKonus(t, b, rastgele(['Geçmiş olsun', 'Oh olsun 😄', 'Dikkat et kardeşim', 'Yazık oldu', 'Olur öyle']), 2500 + Math.random() * 3000);
+        else if (r < 0.18) botHediye(t, b, k, rastgele(['Domates', 'Mendil', 'Terlik']), 3000 + Math.random() * 3000);
+      }
+    }
+  }
+  if (eski.phase !== 'over' && G.phase === 'over' && G.hands && G.hands.length) {   // el bitti
+    const rec = G.hands[G.hands.length - 1], w = rec ? rec.winner : null;
+    if (w !== null && w !== undefined && w >= 0) {
+      if (botlar.includes(w)) { if (Math.random() < 0.2) botKonus(t, w, rastgele(['Eyvallah', 'Bu el benimdi', 'Şans bizden yana', 'Oh be']), 2500 + Math.random() * 2500); }
+      else {
+        const b = rastgele(botlar), r = Math.random();
+        if (r < 0.35) botKonus(t, b, rastgele(['Tebrikler', 'Helal olsun', 'Güzel bitirdin', 'Eline sağlık', 'Tebrik ederim']), 2000 + Math.random() * 3000);
+        else if (r < 0.47) botHediye(t, b, w, rastgele(['Çay', 'Türk Kahvesi', 'Simit', 'Lokum']), 2500 + Math.random() * 3000);
+      }
+    } else if (Math.random() < 0.1) botKonus(t, rastgele(botlar), rastgele(['Kimse bitiremedi', 'Taşlar bitti ya', 'Uzun el oldu']), 2000 + Math.random() * 3000);
+  }
 }
 
 // süre / bot zamanlayıcısı
@@ -305,6 +395,17 @@ async function isle(conn, o) {
         if (hepsiBos) { t.m.durum = 'bitti'; kapatMasa(t); }
         return { ok: true, bot: true };
       }
+      case 'sohbet': {
+        const metin = String(o.metin || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+        if (!metin) return { ok: false, msg: 'Mesaj boş.' };
+        conn.sohbetT = conn.sohbetT || [];
+        conn.sohbetT = conn.sohbetT.filter(x => Date.now() - x < 10000);
+        if (conn.sohbetT.length >= 4) return { ok: false, msg: 'Biraz yavaş yaz.' };
+        conn.sohbetT.push(Date.now());
+        sohbetYay(t, seat, metin);
+        botCevap(t, metin, seat);
+        return { ok: true };
+      }
       case 'hediye_gonder': {
         const it = M.HEDIYELER[o.ad]; if (!it) return { ok: false, msg: 'Hediye bulunamadı.' };
         if (it.perm) return { ok: false, msg: 'Bu hediye çevrimiçinde yakında açılacak.' };
@@ -315,6 +416,10 @@ async function isle(conn, o) {
         const out = run(d, () => { const G = M.getG(); G._hediye = { ...(G._hediye || {}), [to]: { ad: o.ad, p: it.p, from: seat } }; });
         out.ev.push({ t: 'gift', args: [{ from: seat, to, ad: o.ad }] });
         uygula(t, { ...out, state: { ...out.state, _prevKey: k0 } });
+        if (botKoltuk(t).includes(to) && Math.random() < 0.55) {   // bota hediye gelince bazen teşekkür eder
+          if (t.bs) t.bs.son = 0;
+          botKonus(t, to, rastgele(['Teşekkürler 😊', 'Sağ ol', 'Eyvallah', 'Çok naziksin', 'Teşekkür ederim']), 2000 + Math.random() * 2500, true);
+        }
         const p = await oyuncu(conn.uid);
         return { ok: true, cip: p && p.cip };
       }
