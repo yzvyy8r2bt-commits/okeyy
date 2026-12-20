@@ -12,4 +12,8 @@ const api = async (y) => (await fetch('https://api.appstoreconnect.apple.com' + 
   for (const x of v.data) console.log('sürüm', x.attributes.versionString, x.attributes.appStoreState || x.attributes.appVersionState, x.attributes.createdDate);
   const b = await api('/v1/builds?filter[app]=' + app.id + '&sort=-uploadedDate&limit=4&include=preReleaseVersion');
   for (const x of b.data) console.log('paket', x.attributes.version, x.attributes.processingState, x.attributes.uploadedDate);
+  const i = await api('/v1/apps/' + app.id + '/inAppPurchasesV2?limit=50');
+  if (i.errors) console.log('IAP hata', JSON.stringify(i.errors).slice(0, 300));
+  for (const x of i.data || []) console.log('ürün', x.attributes.productId, x.attributes.inAppPurchaseType, x.attributes.state);
+  console.log('ürün sayısı', (i.data || []).length);
 })();
