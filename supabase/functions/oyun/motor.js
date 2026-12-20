@@ -1618,6 +1618,10 @@ function ciftOkeyTut(P) {
   if (G.players.some(p => p !== P && p.opened && handOf(p).length <= 3)) return false;   // biri "taş 3" dedi: okeyi garantiye al
   return true;
 }
+// Okeyi elden bırakma zamanı mı: son sıra, elini açmış bir rakip bitmek üzere (≤4 taş), ya da okeyi koyup son taşı atınca el bitiyor
+function okeyBirak(P) {
+  return sonSira() || P.hand.length <= 2 || G.players.some(o => o !== P && o.opened && handOf(o).length <= 4);
+}
 // Okeyi masaya ÇALINAMAZ bir yere işleme seçeneği: okeyin tuttuğu taşın iki kopyası da görünüyorsa (masa/yer/gösterge/kendi eli) kimse alamaz
 function okeyGuvenliYer(P, ok) {
   for (const m of G.table) {
@@ -2016,7 +2020,7 @@ function botProcess(P, keep, noPair, satabilir, okeySakla) {
           for (const k in sus) H[k] = sus[k];
           restoreSnap(P, sn); G.log.length = Math.min(G.log.length, logN); G.eSeq = eseq; G.meldSeq = ms;
         }
-        if (ad.length && !biter) {
+        if (ad.length && !biter && !(oz(P, 'okeyElde') && !okeyBirak(P))) {   // bırakma zamanı değilse okey elde kalır
           const once = P.hand.length;
           addPairs(P.i, [[ad[0], ok]]);
           if (P.hand.length < once) { count++; changed = true; continue; }
@@ -2025,10 +2029,12 @@ function botProcess(P, keep, noPair, satabilir, okeySakla) {
     }
     // 3) elindeki okeyi işle: önce çalınamaz bir yere
     if (!eskiOkey(P)) {
-      const ok = P.hand.find(t => t.wild), gy = ok && okeyGuvenliYer(P, ok);
+      const ok = P.hand.find(t => t.wild);
+      // OKEY DEĞERLİDİR: boş yere (ör. serinin ucuna 1 olarak) işlenmez, elde tutulur; ileride per tamamlar, eli bitirir.
+      // Sadece bırakma zamanı gelince (son sıra, biri bitmek üzere, okeyle el bitiyor) önce çalınamaz bir yere konur.
+      if (ok && oz(P, 'okeyElde') && !okeyBirak(P)) break;
+      const gy = ok && okeyGuvenliYer(P, ok);
       if (gy) { processTile(P.i, ok, gy.m, gy.o); count++; changed = true; continue; }
-      // çalınabilir yere koymak hediye etmek demek: son sırası değilse ve kimse bitmeye yakın değilse okeyi elde tut
-      if (ok && oz(P, 'okeyElde') && !sonSira() && !G.players.some(o => o !== P && o.opened && handOf(o).length <= 4)) break;
     }
     for (const t of P.hand.slice()) {
       if (!t.wild) continue;
@@ -2068,7 +2074,7 @@ function yeniPerIndir(P, okeySakla, noPair) {
   }
   const biter = kalan === 1;
   if (!biter) {
-    const okeyiTut = okeySakla || okeyTut(P);
+    const okeyiTut = okeySakla || okeyTut(P) || (oz(P, 'okeyElde') && !okeyBirak(P));
     melds = melds.filter(m => !m.items.some(x => x.t.wild) || (!okeyiTut && !okeyRiskli(P, { melds: [m] })));
     if (!melds.length) return 0;
   }

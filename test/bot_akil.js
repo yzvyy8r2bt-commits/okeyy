@@ -88,5 +88,17 @@ const meld = (owner, type, tiles, wildAs) => ({ id: 900 + ID++, owner, kind: 'se
     const pr = G.table.find(m => m.kind === 'pair' && m.items.some(x => x.t.wild));
     ok(!G.players[1].hand.some(t => t.wild) && pr && pr.items.some(x => !x.t.wild && x.t.n === 7), 'rakipte 3 taş: okey eşi çıkmış 7 ile garantiye alındı');
   }
+  // 6) Seri açmış bot sonradan okey çekince okeyi serinin ucuna (Siyah 1 gibi) boşa işlemez, elde tutar
+  {
+    const G = kur(1, { herTas: true, yanAc: true }, G => {
+      const P = G.players[1]; P.opened = true; P.openKind = 'seri'; P.openVal = 105;
+      P.hand = [T(0, 3), T(1, 9), T(2, 11), T(3, 13), T(0, 7), T(2, 6)];
+      G.table.push(meld(1, 'run', [T(1, 2), T(1, 3), T(1, 4), T(1, 5)]));
+      G.deck = []; for (let k = 0; k < 11; k++) G.deck.push(T(3, 1)); G.deck.push(OK());
+      G.players[0].hand = [T(0, 1), T(0, 2), T(0, 4), T(0, 5), T(0, 13), T(1, 13), T(2, 2)]; G.players[2].hand = [T(2, 1), T(2, 2), T(2, 3), T(2, 4), T(2, 13), T(2, 8)]; G.players[3].hand = [T(3, 2), T(3, 3), T(3, 4), T(3, 5), T(3, 13), T(3, 8)];
+    });
+    await GM.botTurn(1);
+    ok(G.players[1].hand.some(t => t.wild) && !G.table.some(m => m.items.some(x => x.t.wild)), 'okey boşa işlenmedi, elde tutuldu');
+  }
   console.log(hata ? hata + ' HATA' : 'BOT AKIL TESTLERİ SORUNSUZ'); process.exitCode = hata ? 1 : 0;
 })();
