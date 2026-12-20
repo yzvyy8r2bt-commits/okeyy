@@ -142,24 +142,33 @@ async function oyuncu(uid: string) {
 // ---------- boş koltuklara sunucu botu (online deneme hesapları için) ----------
 const BOT_BEKLE = 15000;   // masada bu kadar süre yeni kimse gelmezse boş koltuklara bot oturur
 const BOT_ADLARI = ['taskiran', 'okeybaba', 'fatih1453', 'bozkurt1071', 'okeykrali', 'kanuni34', 'cilginokeyci', 'karadutt', 'kanarya1907', 'karakartal34', 'limonata', 'kartal1903', 'kahve_dostu', 'kraliceee', 'kartalgoz', 'kralbenim', 'perci101', 'okeymatik', 'elifsu', 'volkan07', 'yasarabi', 'papatya35', 'gokkusagi', 'ciftci7', 'cemilusta', 'yagmursuz', 'bakkalamca', 'aslanparcasi', 'okeyavcisi', 'sampiyonnn', 'zeytindali', 'joker101', 'aga61', 'nermincan', 'firtina55', 'biberli', 'zeynep1907', 'sahteokey', 'tarcinli', 'burak16', 'dertsiz', 'hanimefendi', 'bordomavi1967', 'kemal06', 'ayse1983', 'keyifci', 'merve34', 'beyazkugu', 'mavikelebek', 'gulumsee', 'incir35', 'kurtadam34', 'sessizadam', 'pro_okeyci', 'samanyolu', 'tatlicadi', 'hepkazanan', 'ahmetabi', 'sarilacivert', 'pamukprenses', 'yavuzz', 'fatos35', 'sevimli61', 'ceza101', 'boga16', 'okyanus35', 'cilekk', 'sultanlar', 'bayramci', 'timsah61', 'cayliksiz', 'aslan1905', 'karakedi', 'osmanbey', 'denizkizi', 'kutupyildizi', 'caydemli', 'gecekusu', 'portakal07', 'emre55', 'efsanevi07', 'cayocagi34', 'gececi1903', 'aysafak', 'beyefendi', 'okeyustasi', 'ruzgargulu', 'berberbaba', 'ayisigi', 'osmanli1299', 'gunesli06', 'sanslikedi', 'mehmet1907', 'tavlaci61', 'tespihci', 'reis1453', 'sarikiz06', 'simitcay', 'nane34', 'hasanreis', 'tilkikafa', 'kirmizigul', 'asilkiz34', 'deliyurek', 'denizyildizi', 'karsiyakali35', 'rekorcu', 'yildiztozu', 'muhtarim', 'recepdayi', 'boncukgoz', 'gececikedi', 'kekikk', 'sessizgemi', 'maviboncuk', 'yalnizkurt', 'minikserce', 'sarikanarya', 'halilbaba', 'hayatsızzz22', 'C84700087', 'C90552815', 'C74315788', 'C57866880', 'C83526008', 'C16561596', 'C84416889', 'C49207934', 'C85698815', 'C78695681', 'C90668968', 'C67102035', 'C28909714', 'C60512102', 'C40135217', 'C25988000', 'C13405927', 'C58793812', 'C39968745', 'C24862807', 'C77962320', 'C52880483', 'C80224935', 'C48601278', 'C20243483', 'C75805171', 'C67634371', 'C44714533', 'C87500451', 'C82217824', 'C69202768', 'C20834547', 'C59505484', 'C63313617', 'C88613714', 'C66366902', 'C63438575', 'C71397604', 'C95592988', 'C84819744', 'C78846905', 'C71884106', 'C55686986', 'C87244482', 'C75888073', 'C42203407', 'C52175656', 'C23160265', 'C92437103', 'C22034628', 'C38215876', 'C63522449', 'C99990712', 'C79523069', 'C13320452', 'C25629378', 'C11542004', 'C76901508', 'C88721495', 'C23767568', 'C66453983', 'C75905026', 'C10340220', 'C80417695', 'C78932553', 'C70351650', 'C93414184', 'C43757517', 'C93524993', 'C86848884', 'C96542925', 'C48552728', 'C27313932', 'C51473104', 'C23775684', 'C77446522', 'C56661846', 'C96865468', 'C22171427', 'C66669073'];
-async function botSuresi(koltuk: (string | null)[]) {
+// Masada bekleyen oyuncu varsa botlar tek tek gelir: boş 3 koltuk varken ilki 11 sn, sonra 7 sn, son bot 5 sn sonra
+const BOT_GELIS = [5000, 7000, 11000];   // boş koltuk sayısına göre (1, 2, 3)
+async function botSuresi(koltuk: (string | null)[], isim?: (string | null)[]) {
   const ids = koltuk.filter(Boolean) as string[];
   if (!ids.length || ids.length >= 4) return null;
+  const bos = koltuk.filter((x, k) => !x && !(isim && isim[k])).length;
+  if (!bos) return new Date(Date.now() + 3000).toISOString();   // koltuklar dolu (botlar hazır): kısa bekleyip başlar
   const { data } = await db.from('oyuncular').select('id').in('id', ids).eq('online_test', true).limit(1);
-  return data && data.length ? new Date(Date.now() + BOT_BEKLE).toISOString() : null;
+  return data && data.length ? new Date(Date.now() + BOT_GELIS[Math.min(bos, 3) - 1]).toISOString() : null;
 }
 async function botlaDoldur(m: any) {
   if (m.durum !== 'bekliyor' || !m.son_tarih || Date.now() < Date.parse(m.son_tarih) - 500) return false;
   if (!m.koltuk.some(Boolean)) return false;
   const koltuk = m.koltuk.slice(), isim = m.isim.slice();
-  // başka masalarda oturan botlarla aynı ad olmasın
-  const { data: akt } = await db.from('masalar').select('isim').in('durum', ['bekliyor', 'oynaniyor']);
-  const kullanilan = new Set<string>(); for (const r of akt || []) for (const a of (r.isim || [])) if (a) kullanilan.add(a);
-  const adlar = BOT_ADLARI.filter(a => !isim.includes(a) && !kullanilan.has(a)).sort(() => Math.random() - 0.5);
-  for (let k = 0; k < 4; k++) if (!koltuk[k] && !isim[k]) {
-    // salona uygun çipi olan, başka masada oturmayan bot (kendi çipi ve istatistiği olan)
+  const bos = [0, 1, 2, 3].filter(k => !koltuk[k] && !isim[k]);
+  if (bos.length) {   // tek bir bot oturur (insan gibi teker teker gelirler)
+    const k = bos[Math.floor(Math.random() * bos.length)];
+    const { data: akt } = await db.from('masalar').select('isim').in('durum', ['bekliyor', 'oynaniyor']);
+    const kullanilan = new Set<string>(); for (const r of akt || []) for (const a of (r.isim || [])) if (a) kullanilan.add(a);
     const { data: sec } = await db.rpc('bot_sec', { salon_: m.salon, haric: isim.filter(Boolean) });
-    isim[k] = (typeof sec === 'string' && sec) || adlar.pop() || ('C' + (10000000 + Math.floor(Math.random() * 89999999)));
+    const yedek = BOT_ADLARI.filter(a => !isim.includes(a) && !kullanilan.has(a));
+    isim[k] = (typeof sec === 'string' && sec) || yedek[Math.floor(Math.random() * yedek.length)] || ('C' + (10000000 + Math.floor(Math.random() * 89999999)));
+  }
+  const kalan = [0, 1, 2, 3].filter(k => !koltuk[k] && !isim[k]).length;
+  if (kalan) {   // daha boş koltuk var: sıradaki bot biraz sonra gelir
+    const { data: up } = await db.from('masalar').update({ isim, son_tarih: new Date(Date.now() + BOT_GELIS[Math.min(kalan, 3) - 1]).toISOString(), surum: m.surum + 1 }).eq('id', m.id).eq('surum', m.surum).select('id');
+    return !!(up && up.length);
   }
   const { data: up } = await db.from('masalar').update({ isim, son_tarih: null, surum: m.surum + 1 }).eq('id', m.id).eq('surum', m.surum).select('*');
   if (!up || !up.length) return false;
@@ -287,7 +296,7 @@ async function otur(uid: string, masaId: number, istek?: number, kod?: string) {
   let k = benim ? benim.koltuk : Number.isInteger(istek) && bos(istek as number) ? istek as number : [0, 1, 2, 3].find(bos) ?? -1;
   if (k < 0) return no('Masa dolu.');
   const koltuk = m.koltuk.slice(), isim = m.isim.slice(); koltuk[k] = uid; isim[k] = p.ad;
-  const { data: up } = await db.from('masalar').update({ koltuk, isim, surum: m.surum + 1, son_tarih: m.ozel ? null : await botSuresi(koltuk) }).eq('id', m.id).eq('surum', m.surum).select('*');
+  const { data: up } = await db.from('masalar').update({ koltuk, isim, surum: m.surum + 1, son_tarih: m.ozel ? null : await botSuresi(koltuk, isim) }).eq('id', m.id).eq('surum', m.surum).select('*');
   if (!up || !up.length) return no('Koltuk az önce doldu, tekrar dene.');
   if (koltuk.every((x: string | null, j: number) => x || isim[j])) await baslat(up[0]);
   return ok({ masa: m.id, koltuk: k });
@@ -398,7 +407,7 @@ Deno.serve(async (req) => {
           if (ts && ts[0]) return await otur(uid, ts[0].id, eski >= 0 ? eski : undefined);
           const koltuk = [null, null, null, null] as (string | null)[], isim = [null, null, null, null] as (string | null)[];
           const k = eski >= 0 ? eski : 0; koltuk[k] = uid; isim[k] = p.ad;
-          const { data: yeni, error } = await db.from('masalar').insert({ salon: m.salon, bahis: m.bahis, ayar: m.ayar, koltuk, isim, onceki: m.id, son_tarih: await botSuresi(koltuk) }).select('id').single();
+          const { data: yeni, error } = await db.from('masalar').insert({ salon: m.salon, bahis: m.bahis, ayar: m.ayar, koltuk, isim, onceki: m.id, son_tarih: await botSuresi(koltuk, isim) }).select('id').single();
           if (!error && yeni) return ok({ masa: yeni.id, koltuk: k });
           // aynı anda başkası açtıysa (tekil kayıt) tekrar dene: onun masasına oturulur
         }
@@ -438,7 +447,7 @@ Deno.serve(async (req) => {
           return ok({ kapandi: true });
         }
         if (koltuk.every((x: string | null) => !x)) await db.from('masalar').delete().eq('id', m.id);
-        else await db.from('masalar').update({ koltuk, isim, surum: m.surum + 1, son_tarih: m.ozel ? null : await botSuresi(koltuk) }).eq('id', m.id);
+        else await db.from('masalar').update({ koltuk, isim, surum: m.surum + 1, son_tarih: m.ozel ? null : await botSuresi(koltuk, isim) }).eq('id', m.id);
         return ok({});
       }
       case 'hamle': {
