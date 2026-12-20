@@ -123,7 +123,8 @@ function clockState(who) {
   if (NET.on) {
     if (!NET.deadline || (who === 'me') !== (g.turn === 0)) return null;
     // sunucu botu birkaç saniyede oynar (kısa süre): saat 0:02'den başlamasın, normal tur süresi gibi görünsün
-    if (g.turn !== 0 && NET.deadline - now < 5000 && g.players[g.turn] && g.players[g.turn].sunucuBot) {   // insanın son 5 saniyesi gerçek gösterilir
+    // bot adım adım oynar (çek, düşün, aç, at); her adımda sunucu süresi değişir: bot için tur boyunca tek, akıcı bir saat gösterilir
+    if (g.turn !== 0 && g.players[g.turn] && g.players[g.turn].sunucuBot) {
       const key = 'n' + g.handNo + ':' + g.turnNo;
       if (key !== CLK.bKey) { CLK.bKey = key; CLK.bEnd = now + TURN_SEC * 1000; }
       const bl = Math.max(0, CLK.bEnd - now);
