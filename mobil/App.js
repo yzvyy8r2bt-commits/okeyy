@@ -2094,11 +2094,11 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
           {g.turn === 0 && g.phase !== 'over' ? (
             // sıra bende: sağdaki oyuncunun kutusu yerine açma düğmeleri
             <View style={{ flex: 1, justifyContent: 'center', gap: 0.7 * u }}>
-              {/* dört düğme hep yerinde; kullanılamayan griye döner ve basılmaz */}
+              {/* düğmeler hep yerinde; kullanılamayan griye döner (yardımsızda "Taşları İşle" yok) */}
               <ActBtn u={u} label="Seri Aç" pri disabled={!(seriOn && !(pd && pd.kind !== 'seri'))} onPress={() => feedback(!P.opened ? act('hOpen', 'seri', true) : act('hLay'))} />
               <ActBtn u={u} label="Çift Aç" pri disabled={!(ciftOn && !(pd && pd.kind !== 'cift'))} onPress={() => feedback(!P.opened ? act('hOpen', 'cift', true) : act('hProcessPairs', []))} />
               <ActBtn u={u} label="Geri Topla" disabled={!(showRegather && disc)} onPress={() => feedback(act('hRegather'))} />
-              <ActBtn u={u} label="Taşları İşle" disabled={!(P.opened && !hard && disc)} onPress={() => feedback(act('hProcessAll'))} />
+              {hard ? null : <ActBtn u={u} label="Taşları İşle" disabled={!(P.opened && disc)} onPress={() => feedback(act('hProcessAll'))} />}
             </View>
           ) : (
             <View ref={r => { plateRefs.current[1] = r; }} collapsable={false} style={{ flex: 1 }}><SidePlate u={u} i={1} g={g} bet={betFx} cur={giftOf(1)} onGift={() => setGiftFor(1)} onInfo={() => setInfoFor(1)} /></View>
