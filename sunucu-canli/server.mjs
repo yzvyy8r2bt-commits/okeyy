@@ -466,7 +466,10 @@ async function reklamSSV(req, res) {
     const pem = await adAnahtar(p.get('key_id'));
     if (!pem) return yaz(400, { ok: false, msg: 'anahtar yok' });
     const imza = Buffer.from((p.get('signature') || '').replace(/-/g, '+').replace(/_/g, '/'), 'base64');
-    if (!crypto.verify('sha256', Buffer.from(mesaj), { key: pem, dsaEncoding: 'der' }, imza)) return yaz(403, { ok: false, msg: 'imza geçersiz' });
+    // Google imzayı çözülmüş (decode edilmiş) sorgu metni üzerinden atıyor; ham hali de denenir
+    let cozuk = mesaj; try { cozuk = decodeURIComponent(mesaj); } catch { /* */ }
+    const dogru = [cozuk, mesaj].some(m => { try { return crypto.verify('sha256', Buffer.from(m, 'utf8'), { key: pem, dsaEncoding: 'der' }, imza); } catch { return false; } });
+    if (!dogru) { console.error('reklam imza', p.get('key_id'), mesaj.slice(0, 300)); return yaz(403, { ok: false, msg: 'imza geçersiz' }); }
     const uid = p.get('user_id') || '', islem = p.get('transaction_id') || '';
     if (!/^[0-9a-f-]{36}$/i.test(uid) || !islem) return yaz(200, { ok: true, kullanici: false });
     const r = await rpc('reklam_odul', { p_oyuncu: uid, p_islem: islem });
