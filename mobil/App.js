@@ -2021,7 +2021,6 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
           </View>
           <Btn u={u} sm label="Yazboz" onPress={() => setScoreOpen(true)} />
           <Btn u={u} sm label="Ayarlar" onPress={() => (table ? setMenuOpen(true) : setSetOpen(true))} />
-          <Btn u={u} sm label={set.sound ? '🔊' : '🔇'} onPress={() => saveSet({ ...set, sound: !set.sound })} style={{ paddingHorizontal: 1.4 * u }} />
         </View>
       </View>
 
