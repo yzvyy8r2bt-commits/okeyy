@@ -46,7 +46,10 @@ export function placeGift(name, item, cat) {
   return { em, p: price };
 }
 // botun seviyesi isme göre sabit; çoğu düşük seviye (sunucudaki bot_lv ile aynı hesap)
+// çipi yüksek botlar (sunucudaki bot_oyuncu.lv ile aynı)
+const BOT_LV = { "aysafak": 7, "ayse1983": 8, "beyefendi": 7, "biberli": 7, "burak16": 8, "C11542004": 7, "C13320452": 8, "C13405927": 8, "C20243483": 7, "C23160265": 7, "C23767568": 8, "C25629378": 4, "C25988000": 8, "C27313932": 7, "C38215876": 8, "C39968745": 8, "C48601278": 5, "C55686986": 8, "C67102035": 7, "C70351650": 8, "C71884106": 8, "C75805171": 5, "C75888073": 7, "C77446522": 4, "C78846905": 8, "C84700087": 4, "C84819744": 7, "C86848884": 8, "C90552815": 8, "C90668968": 7, "C93414184": 7, "C93524993": 8, "C96865468": 8, "ceza101": 7, "ciftci7": 7, "cilekk": 7, "deliyurek": 8, "denizkizi": 7, "denizyildizi": 8, "fatih1453": 8, "gecekusu": 7, "gokkusagi": 7, "hanimefendi": 4, "hasanreis": 8, "hayatsızzz22": 8, "incir35": 7, "kahve_dostu": 8, "kanarya1907": 8, "karadutt": 7, "kartal1903": 7, "kekikk": 7, "kemal06": 7, "keyifci": 7, "kralbenim": 8, "limonata": 7, "mavikelebek": 5, "nane34": 7, "okeybaba": 7, "okeymatik": 7, "osmanbey": 7, "osmanli1299": 8, "portakal07": 7, "pro_okeyci": 7, "sarikanarya": 8, "sessizgemi": 7, "simitcay": 8, "tarcinli": 8, "tatlicadi": 8, "timsah61": 4, "yagmursuz": 7, "yavuzz": 8 };
 export function botLv(name) {
+  if (BOT_LV[name]) return BOT_LV[name];
   let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 997;
   const r = h % 100, q = Math.floor(h / 100);
   return r < 35 ? 1 + q % 4 : r < 70 ? 3 + q % 5 : r < 90 ? 6 + q % 7 : 12 + q % 10;

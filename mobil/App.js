@@ -2238,7 +2238,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
                         <Text allowFontScaling={false} style={{ color: i === 0 ? '#3a1d00' : '#ffd77a', fontWeight: '900', fontSize: 3.2 * u }}>{tot[i]} puan</Text>
                       </SonSatir>
                     ))}
-                    <Text allowFontScaling={false} style={{ color: C.muted, textAlign: 'center', fontSize: 2.8 * u, marginTop: u }}>{table.net ? 'Kendi Kahvehanen: çipsiz oyun. Sıralama puana göre, en az puan birinci.' : 'Çevrimdışı oyun: çip kazanılmaz, kaybedilmez.'}</Text>
+                    <Text allowFontScaling={false} style={{ color: C.muted, textAlign: 'center', fontSize: 2.8 * u, marginTop: u }}>{table.net ? 'Kendi Kahvehanen: çipsiz oyun ama DP kazanılır. Her oyuncuya +20 DP, birinciye +50 DP. En az puan birinci.' : 'Çevrimdışı oyun: çip kazanılmaz, kaybedilmez.'}</Text>
                   </View>
                 ) : <>
                 <View style={{ alignItems: 'center', marginVertical: 1.2 * u }}>

@@ -182,6 +182,11 @@ async function haberVer(masa, payload) {
     await fetch(SB + '/realtime/v1/api/broadcast', { method: 'POST', headers: { ...BAS(), Authorization: 'Bearer ' + KEY }, body: JSON.stringify({ messages: [{ topic: 'masa-' + masa, event: 'surum', payload }] }) });
   } catch { /* yedek yollar var */ }
 }
+// çipsiz masada birinci(ler): en az puan (eşlide takım toplamı)
+function ozelBirinci(tot, team) {
+  const v = [0, 1, 2, 3].map(i => team ? (tot[i] || 0) + (tot[(i + 2) % 4] || 0) : (tot[i] || 0)), en = Math.min(...v);
+  return [0, 1, 2, 3].filter(i => v[i] === en);
+}
 async function bitir(t, m, s) {
   const { pay, fee } = m.ozel ? { pay: [0, 0, 0, 0], fee: 0 } : M.payouts(s.totals, m.bahis, !!m.ayar.team, s.ever);   // Kendi Kahvehanen çipsiz
   for (let k = 0; k < 4; k++) {
@@ -195,7 +200,7 @@ async function bitir(t, m, s) {
       if (pay[k]) await cip(m.koltuk[k], pay[k]);
       const p = await oyuncu(m.koltuk[k]);
       if (p && !m.ozel) await rest('PATCH', 'oyuncular?id=eq.' + p.id, { oyun: p.oyun + 1, galibiyet: p.galibiyet + (pay[k] > m.bahis ? 1 : 0), xp: p.xp + 20 + (pay[k] > m.bahis ? 30 : 0) });
-      else if (p) await rest('PATCH', 'oyuncular?id=eq.' + p.id, { xp: p.xp + 10 });
+      else if (p) await rest('PATCH', 'oyuncular?id=eq.' + p.id, { xp: p.xp + 20 + (ozelBirinci(s.totals, !!m.ayar.team).includes(k) ? 30 : 0) });   // Kendi Kahvehanen: çipsiz ama DP var
     } catch (e) { console.error('ödeme', t.id, k, e.message); }
     try {   // görevler: sayaçlar sunucuda tutulur, aşama ödülleri orada verilir
       const net = m.ozel ? 0 : (pay[k] || 0) - m.bahis;

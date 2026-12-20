@@ -226,7 +226,10 @@ async function bitir(m: any, G: any) {
     if (pay[k]) await cip(m.koltuk[k], pay[k]);
     const p = await oyuncu(m.koltuk[k]);
     if (p && !m.ozel) await db.from('oyuncular').update({ oyun: p.oyun + 1, galibiyet: p.galibiyet + (pay[k] > m.bahis ? 1 : 0), xp: p.xp + 20 + (pay[k] > m.bahis ? 30 : 0) }).eq('id', p.id);
-    else if (p) await db.from('oyuncular').update({ xp: p.xp + 10 }).eq('id', p.id);
+    else if (p) {   // Kendi Kahvehanen: çipsiz ama DP var (birinciye fazlası)
+      const v = [0, 1, 2, 3].map(i => m.ayar.team ? (G.totals[i] || 0) + (G.totals[(i + 2) % 4] || 0) : (G.totals[i] || 0));
+      await db.from('oyuncular').update({ xp: p.xp + 20 + (v[k] === Math.min(...v) ? 30 : 0) }).eq('id', p.id);
+    }
     const net = m.ozel ? 0 : (pay[k] || 0) - m.bahis;   // görevler
     await db.rpc('gorev_isle', { p_oyuncu: m.koltuk[k], p_artis: M.gorevOyunSonu(G, k, M.salonOf(m.salon).id, net, !!m.ozel), p_kazandi: m.ozel ? null : net > 0, p_diger: m.koltuk.filter((x: any, j: number) => x && j !== k) });
   }
