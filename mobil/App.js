@@ -1541,9 +1541,12 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
     setHandEnd(null);
     setSettle({ r: { pay, fee }, net: pay[0] - NET.bet, up: null });
     N.me().then(p => { if (p) setSettle(st => (st ? { ...st, bal: p.cip } : st)); });
+    // görevler sunucuda sayıldı: tamamlananları bildir
+    setTimeout(() => N.gorevlerim().then(d => { if (!d) return; const m = L.gorevFark(L.GSRV, d); L.setGSRV(d); m.forEach(x => toast(x, 'task')); }).catch(() => {}), 1200);
   };
   useEffect(() => {
     if (!NET.on) return;
+    if (!L.GSRV) N.gorevlerim().then(d => L.setGSRV(d)).catch(() => {});   // oyun sonu karşılaştırması için
     let dead = false, busy = false;
     NET.onView = () => bumpRack();
     NET.onResult = (r, name, args, res) => {

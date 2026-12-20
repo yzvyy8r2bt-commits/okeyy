@@ -713,10 +713,10 @@ function awardRecord(P, kind, val) {
   { const rt = '' + val + (kind === 'seri' ? ' puan' : ' çift') + ' (−' + amt + ')' + (cur ? ' · ' + G.players[cur.by].name + ' ödülü kaybetti' : ''); H.toast(youTxt(P, 'Rekor ödülü senin: ' + rt, P.name + ' rekor ödülünü aldı: ' + rt), 'good'); }
   H.sfx('okey');
 }
-function addPenalty(P, kind, label, amt, tileId) {
+function addPenalty(P, kind, label, amt, tileId, by) {
   P.penLog.push({ eid: (G.eSeq = (G.eSeq || 0) + 1), k: kind, label, amt, tileId: tileId || 0 });
   P.penalty += amt;
-  if (amt > 0) H.ev('penalty', { i: P.i, amt });
+  if (amt > 0) H.ev('penalty', by === undefined ? { i: P.i, amt, k: kind } : { i: P.i, amt, k: kind, by });   // by: cezayı yazdıran (görevler için)
   // büyük duyuru (yanlışa atma / okey atma / yanlış açma kendi duyurusunu zaten yapar)
   if (amt > 0 && kind !== 'wrong' && kind !== 'badopen') H.banner(ozne(P, 'CEZA YEDİ', 'CEZA YEDİN'), label + ' · +' + amt, 'bad', { i: P.i });
   else if (amt < 0 && kind !== 'record') H.banner(ozne(P, 'ÖDÜL ALDI', 'ÖDÜL ALDIN'), label + ' · ' + amt, 'gold', { i: P.i });   // rekorun kendi duyurusu var
@@ -751,7 +751,7 @@ function openCharge(P, tiles, kind, gate, pairs) {
   const mul = kind === 'cift' ? 20 : 10;
   const amt = t.n * mul;
   (G.cezaYaz = G.cezaYaz || [0, 0, 0, 0])[P.i] += amt;   // istatistik: bu oyuncu kaç ceza yazdırdı
-  addPenalty(V, 'side', (gate === 'herTas' ? 'Her taş ceza (' : 'Yandan taşı açıldı (') + t.n + '×' + mul + ')', amt);
+  addPenalty(V, 'side', (gate === 'herTas' ? 'Her taş ceza (' : 'Yandan taşı açıldı (') + t.n + '×' + mul + ')', amt, 0, P.i);
   if (!amt) return;
   logEv(P.i, V.name + ' oyuncusuna yandan alınan taşı ' + (gate === 'herTas' ? 'indirdiği' : 'açtığı') + ' için +' + amt + ' ceza');
   { const yt = (gate === 'herTas' ? 'indirdi' : 'açtı') + ': ' + V.name + ' +' + amt + ' ceza'; H.toast(youTxt(P, 'Yandan aldığın taşı ' + yt, P.name + ' yandan aldığı taşı ' + yt), 'bad'); }
@@ -1268,7 +1268,7 @@ function swapOkey(i, m, idx, t, t2) {
     H.toast(youTxt(G.players[i], 'Eşinin okeyini aldın: ceza yok', G.players[i].name + ' eşinin okeyini aldı: ceza yok'), 'good');
   } else if (by !== i && penOn('okeyCal')) {
     const V = G.players[by];
-    addPenalty(V, 'okey', 'Okeyi çalındı', 101);
+    addPenalty(V, 'okey', 'Okeyi çalındı', 101, 0, i);
     (G.cezaYaz = G.cezaYaz || [0, 0, 0, 0])[i] += 101;
     logEv(i, V.name + ' oyuncusunun okeyini çaldı (+101 ceza)');
     H.toast(youTxt(G.players[i], 'Okey çaldın: ' + V.name + ' +101 ceza', G.players[i].name + ' okey çaldı: ' + V.name + ' +101 ceza'), V.human && !G.cfg.humans ? 'bad' : 'good');
@@ -2483,6 +2483,54 @@ function linkState(g) {
   walk(g, '');
   return g;
 }
+// ---------- GÖREVLER (sunucu sayar): oyun olaylarından koltuk başına sayaçlar ----------
+function gorevSay(gs, ev) {
+  gs = Array.isArray(gs) && gs.length === 4 ? gs.map(o => Object.assign({}, o)) : [{}, {}, {}, {}];
+  const b = (i, k) => { if (i === undefined || i === null || !gs[i]) return; gs[i][k] = (gs[i][k] || 0) + 1; };
+  for (const e of ev || []) {
+    if (!e || e.t !== 'ev' || !e.args) continue;
+    const n = e.args[0], d = e.args[1]; if (!d) continue;
+    if (n === 'open') {
+      if (d.kind === 'cift') { b(d.i, 'open_cift'); if (d.val >= 7) b(d.i, 'open_cift7'); }
+      else { b(d.i, 'open_seri'); if (d.val >= 150) b(d.i, 'open150'); if (d.val >= 200) b(d.i, 'open200'); }
+    } else if (n === 'swap' && !d.gost) b(d.i, 'swap');
+    else if (n === 'gost') b(d.i, 'gost');
+    else if (n === 'record') b(d.i, 'record');
+    else if (n === 'process') b(d.i, 'process');
+    else if (n === 'finish') {
+      b(d.i, 'finish'); if (d.cift) b(d.i, 'finish_cift'); if (d.okey) b(d.i, 'finish_okey');
+      if (d.elden) b(d.i, 'finish_kafa'); if (d.elden && d.okey) b(d.i, 'finish_okeykafa');
+    } else if (n === 'penalty' && d.amt > 0) {
+      b(d.i, 'ceza_ye');
+      if (d.by !== undefined && d.by !== d.i) { b(d.by, 'ceza_yaz'); if (d.k === 'side') b(d.by, 'ceza_yan'); }
+    }
+  }
+  return gs;
+}
+// oyun sonu: koltuk k için görev sayaçları (salonId: kurallar.salonOf(salon).id, net: kazandığı çip − bahis)
+function gorevOyunSonu(g, k, salonId, net, ozel) {
+  const c = g.cfg || {}, gs = (g._gs || [])[k] || {}, a = {}, win = net > 0;
+  for (const x in gs) if (x !== 'ceza_ye') a[x] = gs[x];
+  a.games = 1; a['g_' + salonId] = 1;
+  if (!gs.ceza_ye) a.clean = 1;
+  if (win) {
+    a.wins = 1; a['w_' + salonId] = 1;
+    if (c.team) a.wins_esli = 1;
+    a[c.mode === 'katlamali' ? 'wins_kat' : 'wins_klasik'] = 1;
+    if (c.hard) a.wins_hard = 1;
+    if (c.pen && c.pen.herTas) a.wins_hertas = 1;
+    if (!ozel) a.won = net;
+    // geriden gelen: son elden önce sondaydı (en az 2 elli oyun)
+    const h = g.hands || [], son = h[h.length - 1];
+    if (h.length >= 2 && son && son.per) {
+      const once = [0, 1, 2, 3].map(i => (g.totals[i] || 0) - ((son.per[i] && son.per[i].total) || 0));
+      const tt = i => c.team ? once[i] + once[(i + 2) % 4] : once[i];
+      const say = [0, 1, 2, 3].map(tt), en = Math.max(...say);
+      if (say[k] === en && Math.min(...say) < en) a.comeback = 1;
+    }
+  }
+  return a;
+}
 function importState(str) { G = linkState(typeof str === 'string' ? JSON.parse(str) : str); return G; }
 
 
@@ -2583,5 +2631,5 @@ function cleanCfg(salon, a) {
 
 const HEDIYELER = {"Çay":{"p":250,"cat":"kahve","perm":false},"Türk Kahvesi":{"p":500,"cat":"kahve","perm":false},"Ayran":{"p":300,"cat":"kahve","perm":false},"Gazoz":{"p":400,"cat":"kahve","perm":false},"Salep":{"p":750,"cat":"kahve","perm":false},"Limonata":{"p":600,"cat":"kahve","perm":false},"Maden Suyu":{"p":350,"cat":"kahve","perm":false},"Boza":{"p":800,"cat":"kahve","perm":false},"Şalgam":{"p":450,"cat":"kahve","perm":false},"Ihlamur":{"p":550,"cat":"kahve","perm":false},"Menengiç Kahvesi":{"p":900,"cat":"kahve","perm":false},"Simit":{"p":250,"cat":"yemek","perm":false},"Lokum":{"p":500,"cat":"yemek","perm":false},"Tost":{"p":400,"cat":"yemek","perm":false},"Kumpir":{"p":1000,"cat":"yemek","perm":false},"Baklava":{"p":1500,"cat":"yemek","perm":false},"Dondurma":{"p":750,"cat":"yemek","perm":false},"Gül":{"p":2500,"cat":"gonul","perm":false},"Nazar Boncuğu":{"p":1500,"cat":"gonul","perm":false},"Dört Yapraklı Yonca":{"p":2500,"cat":"gonul","perm":false},"Kalp":{"p":5000,"cat":"gonul","perm":false},"Pırlanta":{"p":25000,"cat":"gonul","perm":false},"Yüzük":{"p":10000,"cat":"gonul","perm":false},"Terlik":{"p":750,"cat":"takil","perm":false},"Domates":{"p":300,"cat":"takil","perm":false},"Biberon":{"p":1000,"cat":"takil","perm":false},"Kaplumbağa":{"p":1500,"cat":"takil","perm":false},"Mendil":{"p":500,"cat":"takil","perm":false},"Salyangoz":{"p":1000,"cat":"takil","perm":false},"Palyaço":{"p":2000,"cat":"takil","perm":false},"Uyku":{"p":750,"cat":"takil","perm":false},"Taç":{"p":25000,"cat":"kalici","perm":true},"Fötr Şapka":{"p":15000,"cat":"kalici","perm":true},"Güneş Gözlüğü":{"p":10000,"cat":"kalici","perm":true},"Kupa":{"p":50000,"cat":"kalici","perm":true},"Madalya":{"p":20000,"cat":"kalici","perm":true},"Yıldız":{"p":30000,"cat":"kalici","perm":true},"Tespih":{"p":12000,"cat":"kalici","perm":true},"Kol Saati":{"p":40000,"cat":"kalici","perm":true},"Altın Kolye":{"p":35000,"cat":"kalici","perm":true},"Papyon":{"p":8000,"cat":"kalici","perm":true},"Çiçek Buketi":{"p":18000,"cat":"kalici","perm":true},"Sarı-Kırmızı Forma":{"p":1000000,"cat":"ozel","perm":true},"Sarı-Lacivert Forma":{"p":1000000,"cat":"ozel","perm":true},"Siyah-Beyaz Forma":{"p":1000000,"cat":"ozel","perm":true},"Bordo-Mavi Forma":{"p":1000000,"cat":"ozel","perm":true},"Kırmızı-Yeşil Forma":{"p":1000000,"cat":"ozel","perm":true},"Kırmızı-Beyaz Forma":{"p":1000000,"cat":"ozel","perm":true},"Yeşil-Beyaz Forma":{"p":1000000,"cat":"ozel","perm":true},"Gelinlik":{"p":1000000,"cat":"ozel","perm":true},"Damatlık":{"p":1000000,"cat":"ozel","perm":true},"Altın Semaver":{"p":1000000,"cat":"ozel","perm":true},"Elmas Okey Taşı":{"p":1000000,"cat":"ozel","perm":true},"Kahvehane Tapusu":{"p":1000000,"cat":"ozel","perm":true},"Elmas Bardakta Çay":{"p":1000000,"cat":"ozel","perm":true},"Lüks Otomobil":{"p":1000000,"cat":"ozel","perm":true},"Lüks Yat":{"p":1000000,"cat":"ozel","perm":true}};
 export { HEDIYELER, viewFor, eventFor, SALONS, KAHVE, KAHVE_SALON, salonOf, START_CHIPS, DAILY_STREAK, TURN_SEC, HAND_GAP_SEC, payouts, cleanCfg, H, everOpened, setMe, exportState, importState, newGame, nextHand, setRng, mulberry, handOf, seriesNeed, pairsNeed, tileName, isGostTwin, canAnnounce, announceGost, canPairLay,
-  hDraw, hOpen, hProcess, hSwap, hProcessPairs, hProcessAll, hLay, hRegather, hReturnSide, hDiscard, hArrange, hMove, hInsert, scoreHand, botTurn, otoHamle, otoSec, sureSn };
+  hDraw, hOpen, hProcess, hSwap, hProcessPairs, hProcessAll, hLay, hRegather, hReturnSide, hDiscard, hArrange, hMove, hInsert, scoreHand, botTurn, otoHamle, otoSec, sureSn, gorevSay, gorevOyunSonu };
 export const getG = () => G;

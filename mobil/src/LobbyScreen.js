@@ -329,7 +329,15 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   const [prof, setProf] = useState(false);
   const [ptab, setPtab] = useState('stat');
   const [logoutAsk, setLogoutAsk] = useState(false);
-  const [tcat, setTcat] = useState('oyun');
+  const [tcat, setTcat] = useState('gunluk');
+  const [, setGtick] = useState(0);
+  // görevler sekmesi açılınca (çevrimiçi) sayaçlar ve bugünün görevleri sunucudan gelir
+  useEffect(() => {
+    if (!prof || ptab !== 'tasks' || !L.onlAcik()) return;
+    let dead = false;
+    N.gorevlerim().then(d => { if (dead || !d) return; const m = L.gorevFark(L.GSRV, d); L.setGSRV(d); if (m.length) say(m.length > 1 ? m.length + ' görev tamamlandı! Ödüller hesabına eklendi.' : m[0]); setGtick(x => x + 1); }).catch(() => {});
+    return () => { dead = true; };
+  }, [prof, ptab]);
   const [rename, setRename] = useState(null);
   // isim kutusu: pencere açılınca klavye kendiliğinden açılsın (Android'de autoFocus güvenilir değil)
   const isimRef = useRef(null);
@@ -820,7 +828,12 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
             ))}
           </View>
         </GestureDetector>
-      ) : <View style={{ flex: 1, justifyContent: 'center' }}><Text allowFontScaling={false} style={{ width: '100%', textAlign: 'center', color: 'rgba(190,240,232,0.5)', fontSize: 2.6 * u }}>Bu filtrede boş yeri olan masa yok. Masa açabilirsin.</Text></View>}
+      ) : <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+        <View style={{ backgroundColor: 'rgba(20,10,4,0.82)', borderWidth: 0.35 * u, borderColor: GOLD, borderRadius: 2 * u, paddingHorizontal: 4 * u, paddingVertical: 2.2 * u, alignItems: 'center', gap: 0.6 * u, maxWidth: '80%' }}>
+          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: '#fff', fontWeight: '900', fontSize: 3.6 * u, textAlign: 'center', textShadowColor: '#000', textShadowRadius: 3 }}>Filtrelediğin seçeneklerde masa bulunamadı</Text>
+          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: '#ffe39a', fontWeight: '700', fontSize: 2.4 * u, textAlign: 'center' }}>Filtreyi değiştirebilir ya da kendin masa açabilirsin.</Text>
+        </View>
+      </View>}
       <View style={[styles.bottom, { gap: 1.4 * u }]}>
         <YenileBtn u={u} onPress={() => { if (L.onlAcik()) onlYukle(salon); else L.genTables(salon); setPg(0); re(); }} />
         <MenuBtn u={u} src={DOKU.mb.masaac_30} w={30} label="Masa Aç" onPress={openCreate} />
@@ -968,21 +981,44 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
                   </View>
                 </View>
               ) : (() => {
-                const st = L.tstate();
+                const st = { stage: L.gstage() }, GS = L.GSRV, gun = GS && GS.gunluk;
                 const total = L.CHAINS.reduce((a, c) => a + c[3].length, 0), done = L.CHAINS.reduce((a, c) => a + (st.stage[c[0]] || 0), 0);
                 return (
                   <View>
                     <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.1 * u, marginBottom: 0.8 * u }}>Tamamlanan aşama: <Text style={{ color: C.ink, fontWeight: '800' }}>{done} / {total}</Text></Text>
-                    <View style={{ flexDirection: 'row', gap: 0.8 * u, marginBottom: u }}>
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 0.8 * u, marginBottom: u }}>
                       {L.TASK_CATS.map(c => {
-                        const ch = L.CHAINS.filter(x => x[1] === c.id), d = ch.reduce((a, x) => a + (st.stage[x[0]] || 0), 0), t = ch.reduce((a, x) => a + x[3].length, 0);
+                        const ch = L.CHAINS.filter(x => x[1] === c.id);
+                        const d = c.id === 'gunluk' ? (gun || []).filter(x => x.tamam).length : ch.reduce((a, x) => a + (st.stage[x[0]] || 0), 0);
+                        const t = c.id === 'gunluk' ? 3 : ch.reduce((a, x) => a + x[3].length, 0);
                         return (
-                          <Pressable key={c.id} onPress={() => setTcat(c.id)} style={{ flex: 1, borderRadius: 1.2 * u, paddingVertical: 1.1 * u, alignItems: 'center', backgroundColor: tcat === c.id ? C.amber : 'rgba(255,255,255,0.08)' }}>
+                          <Pressable key={c.id} onPress={() => setTcat(c.id)} style={{ width: '18.9%', borderRadius: 1.2 * u, paddingVertical: 1.1 * u, alignItems: 'center', backgroundColor: tcat === c.id ? C.amber : 'rgba(255,255,255,0.08)' }}>
                             <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2 * u, color: tcat === c.id ? C.amberInk : 'rgba(255,255,255,0.6)', letterSpacing: 0.1 * u }}>{c.name.toLocaleUpperCase('tr-TR')} <Text style={{ fontSize: 1.5 * u }}>{d}/{t}</Text></Text>
                           </Pressable>
                         );
                       })}
                     </View>
+                    {tcat === 'gunluk' ? (
+                      <View style={{ gap: u }}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1.4 * u }}>
+                          <Image source={GOREV.gunlukgorev} style={{ width: 9 * u, height: 9 * u }} />
+                          <View style={{ flex: 1 }}>
+                            <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: C.ink, fontWeight: '900', fontSize: 2.6 * u }}>Bugünün Görevleri</Text>
+                            <Text allowFontScaling={false} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: C.muted, fontSize: 1.8 * u }}>{GS ? 'Her gün 3 yeni görev. Her biri 2.000 çip + 30 DP; üçü bitince 5.000 çip + 50 DP bonus. Yenilenmesine ' + Math.max(0, Math.floor((GS.kalan || 0) / 3600)) + ' sa ' + Math.max(0, Math.floor((GS.kalan || 0) % 3600 / 60)) + ' dk kaldı.' : 'Günlük görevler çevrimiçi hesapla oynanır.'}</Text>
+                          </View>
+                        </View>
+                        {(gun || []).map(g => (
+                          <View key={g.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 1.2 * u, backgroundColor: g.tamam ? '#1f6f53' : 'rgba(255,255,255,0.07)', borderRadius: 1.4 * u, padding: 1.2 * u, borderWidth: 1, borderColor: g.tamam ? C.good : 'rgba(255,255,255,0.15)' }}>
+                            <View style={{ flex: 1, gap: 0.5 * u }}>
+                              <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: '#fff', fontWeight: '800', fontSize: 2.2 * u }}>{g.metin}</Text>
+                              <View style={{ height: 0.9 * u, borderRadius: 9, backgroundColor: 'rgba(0,0,0,0.35)', overflow: 'hidden' }}><View style={{ width: Math.round(g.deger * 100 / g.hedef) + '%', height: '100%', backgroundColor: C.good }} /></View>
+                            </View>
+                            <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: '#fff', fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2.1 * u, minWidth: 14 * u, textAlign: 'right' }}>{g.tamam ? 'Tamam ✓' : g.deger + ' / ' + g.hedef}</Text>
+                          </View>
+                        ))}
+                        {gun ? <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: GS.bonus ? C.good : '#ffe39a', fontWeight: '800', fontSize: 2 * u, textAlign: 'center' }}>{GS.bonus ? 'Bugünün bonusunu aldın ✓' : 'Üçünü de bitir: +5.000 çip + 50 DP bonus'}</Text> : null}
+                      </View>
+                    ) : (
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: u }}>
                       {L.CHAINS.filter(c => c[1] === tcat).map(ch => {
                         const k = st.stage[ch[0]] || 0, n = ch[3].length, all = k >= n, tgt = ch[3][Math.min(k, n - 1)];
@@ -1007,6 +1043,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
                         );
                       })}
                     </View>
+                    )}
                     <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 1.9 * u, marginTop: u }}>Her görevin birkaç aşaması var; hedef büyüdükçe ödül de büyür. Zor görevler daha çok deneyim puanı (DP) verir.</Text>
                   </View>
                 );

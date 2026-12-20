@@ -160,7 +160,7 @@ function uygula(t, out, extra) {
   // telefonda büyük duyuru (2 sn) çıkarken süre durur: sıradakinin süresine her duyuru için 2 sn eklenir (en fazla 3)
   const duyuru = Math.min(3, out.ev.filter(e => e.t === 'banner').length);
   if (duyuru && dl && !(prevKey && prevKey === anahtar(out.G))) dl = new Date(Date.parse(dl) + duyuru * 2000).toISOString();
-  t.d = { ...out.state, _v: surum, _ev: olaylar, _evno: no, _dl: dl };
+  t.d = { ...out.state, _v: surum, _ev: olaylar, _evno: no, _dl: dl, _gs: M.gorevSay(out.state._gs, out.ev) };
   t.son = Date.now();
   if (extra) Object.assign(t.m, extra);
   herkeseGonder(t);
@@ -168,7 +168,7 @@ function uygula(t, out, extra) {
   const durum = t.d, m = { ...t.m }, G = out.G, bitti = !!G.finished;
   const views = [0, 1, 2, 3].filter(k => m.koltuk[k] && !(G.players[k] && G.players[k].bot)).map(k => ({ koltuk: k, oyuncu: m.koltuk[k], gorunum: M.viewFor(G, k) }));
   const head = { olaylar, olay_no: no, son_tarih: dl, ...(extra || {}) };
-  const sonucG = bitti ? { totals: G.totals.slice(), ever: M.everOpened() } : null;
+  const sonucG = bitti ? { totals: G.totals.slice(), ever: M.everOpened(), g: { cfg: G.cfg, hands: G.hands, totals: G.totals.slice(), _gs: t.d._gs } } : null;
   t.kayit = t.kayit.then(async () => {
     const up = await rest('PATCH', 'masa_gizli?masa=eq.' + t.id + '&durum->>_v=eq.' + eski, { durum }, 'return=representation');
     if (!up || !up.length) { console.warn('masa', t.id, 'sürüm çakıştı, yeniden yükleniyor'); await yenidenYukle(t); return; }
@@ -197,6 +197,10 @@ async function bitir(t, m, s) {
       if (p && !m.ozel) await rest('PATCH', 'oyuncular?id=eq.' + p.id, { oyun: p.oyun + 1, galibiyet: p.galibiyet + (pay[k] > m.bahis ? 1 : 0), xp: p.xp + 20 + (pay[k] > m.bahis ? 30 : 0) });
       else if (p) await rest('PATCH', 'oyuncular?id=eq.' + p.id, { xp: p.xp + 10 });
     } catch (e) { console.error('ödeme', t.id, k, e.message); }
+    try {   // görevler: sayaçlar sunucuda tutulur, aşama ödülleri orada verilir
+      const net = m.ozel ? 0 : (pay[k] || 0) - m.bahis;
+      await rpc('gorev_isle', { p_oyuncu: m.koltuk[k], p_artis: M.gorevOyunSonu(s.g, k, M.salonOf(m.salon).id, net, !!m.ozel), p_kazandi: m.ozel ? null : net > 0, p_diger: m.koltuk.filter((x, j) => x && j !== k) });
+    } catch (e) { console.error('görev', t.id, k, e.message); }
   }
   const sonuc = { toplam: s.totals, odeme: pay, ucret: fee };
   await rest('PATCH', 'masalar?id=eq.' + t.id, { durum: 'bitti', sonuc, son_tarih: null });
@@ -420,6 +424,7 @@ async function isle(conn, o) {
           if (t.bs) t.bs.son = 0;
           botKonus(t, to, rastgele(['Teşekkürler 😊', 'Sağ ol', 'Eyvallah', 'Çok naziksin', 'Teşekkür ederim']), 2000 + Math.random() * 2500, true);
         }
+        rpc('gorev_isle', { p_oyuncu: conn.uid, p_artis: { gift_sent: 1 } }).catch(() => {});
         const p = await oyuncu(conn.uid);
         return { ok: true, cip: p && p.cip };
       }

@@ -212,8 +212,8 @@ export function payouts(totals, bet, team, opened) {   // opened: oyun boyunca e
 
 // ---------- görevler (web sürümüyle aynı zincirler ve ödüller) ----------
 export const TASK_CATS = [
-  { id: 'oyun', name: 'Oyun' }, { id: 'acma', name: 'El Açma' }, { id: 'bitirme', name: 'Bitirme' },
-  { id: 'okey', name: 'Okey & Gösterge' }, { id: 'salon', name: 'Salonlar' }, { id: 'usta', name: 'Ustalık' }
+  { id: 'gunluk', name: 'Günlük' }, { id: 'oyun', name: 'Oyun' }, { id: 'acma', name: 'El Açma' }, { id: 'bitirme', name: 'Bitirme' }, { id: 'okey', name: 'Okey' },
+  { id: 'ceza', name: 'Ceza' }, { id: 'salon', name: 'Salonlar' }, { id: 'sosyal', name: 'Sosyal' }, { id: 'usta', name: 'Ustalık' }
 ];
 // [kimlik, kategori, sayaç, hedefler, zorluk (1 kolay · 2 orta · 3 zor), simge, başlık, açıklama ({n} = hedef)]
 export const CHAINS = [
@@ -238,14 +238,24 @@ export const CHAINS = [
   ['okeykafa', 'bitirme', 'finish_okeykafa', [1, 3, 10], 3, '⚡', 'Şimşek Kafa', 'Kafa atarken okeyle {n} kez bitir.'],
   ['avci', 'okey', 'swap', [1, 3, 10, 25, 50, 100, 250], 2, '🎯', 'Okey Kapan', 'Masadan {n} kez okey çal.'],
   ['gosterge', 'okey', 'gost', [1, 3, 10, 25, 50, 100], 1, '👁', 'Göz Kulak', '{n} kez "Gösterge bende" de.'],
+  ['geriden', 'oyun', 'comeback', [1, 3, 10, 25], 3, '🏃', 'Geriden Gelen', 'Son elden önce sondayken {n} oyun kazan.'],
+  ['cezaci', 'ceza', 'ceza_yaz', [1, 5, 15, 40, 100, 250, 500], 1, '🔨', 'Cezacı', 'Rakiplere {n} kez ceza yazdır.'],
+  ['yandan', 'ceza', 'ceza_yan', [1, 5, 15, 40, 100, 250], 2, '🫳', 'Yandan Yakala', 'Rakibin attığı taşı alıp açarak {n} kez ceza yazdır.'],
+  ['temiz', 'ceza', 'clean', [1, 5, 15, 40, 100], 2, '🛡', 'Temiz Sicil', 'Hiç ceza yemeden {n} oyun bitir.'],
+  ['hertas', 'ceza', 'wins_hertas', [1, 5, 15, 40, 100], 2, '🚨', 'Her Taş Ceza', 'Her taş cezalı masada {n} kez kazan.'],
+  ['caylak', 'salon', 'g_caylak', [5, 10, 25, 50, 100], 1, '🌱', 'Çaylak Masası', 'Çaylaklar salonunda {n} oyun oyna.'],
   ['cayci', 'salon', 'g_cayci', [5, 10, 25, 50, 100], 1, '🫖', 'Çay Ocağı', 'Çaycılar salonunda {n} oyun oyna.'],
   ['kahveci', 'salon', 'g_kahve', [1, 5, 10, 25, 50, 100], 1, '☕', 'Türk Kahvesi', 'Kendi Kahvehanende arkadaşlarınla {n} oyun oyna.'],
   ['ustasalon', 'salon', 'g_usta', [5, 10, 25, 50, 100], 2, '🎩', 'Ustaların Masası', 'Ustalar salonunda {n} oyun oyna.'],
+  ['profesyonel', 'salon', 'w_pro', [1, 5, 10, 25, 50], 2, '🎲', 'İşin Erbabı', 'Profesyoneller salonunda {n} oyun kazan.'],
   ['efsane', 'salon', 'w_efsane', [1, 5, 10, 25, 50], 3, '🔥', 'Altın Masa', 'Efsaneler salonunda {n} oyun kazan.'],
   ['kral', 'salon', 'w_kral', [1, 3, 10, 25], 3, '🦁', 'Tahtın Sahibi', 'Krallar salonunda {n} oyun kazan.'],
+  ['vip', 'salon', 'w_vip', [1, 3, 10, 25], 3, '💎', 'Seçkinler Locası', 'VİP salonunda {n} oyun kazan.'],
+  ['arkadas', 'sosyal', 'friends', [1, 3, 5, 10, 25, 50], 1, '🤝', 'Arkadaş Canlısı', '{n} arkadaş edin.'],
+  ['davetci', 'sosyal', 'g_arkadas', [1, 5, 10, 25, 50, 100], 1, '💌', 'Davetçi', 'Arkadaşınla aynı masada {n} oyun oyna.'],
   ['kazanc', 'usta', 'won', [10000, 50000, 100000, 500000, 1000000, 10000000, 100000000], 2, '💰', 'Çip Kesesi', 'Masalardan toplam {n} çip kazan.'],
   ['seviye', 'usta', 'level', [5, 10, 20, 30, 50], 3, '⭐', 'Merdiven', '{n}. seviyeye ulaş.'],
-  ['comert', 'usta', 'gift_sent', [1, 5, 25, 100, 500], 1, '💝', 'Gönlü Zengin', 'Masadakilere {n} hediye gönder.'],
+  ['comert', 'sosyal', 'gift_sent', [1, 5, 25, 100, 500], 1, '💝', 'Gönlü Zengin', 'Masadakilere {n} hediye gönder.'],
   ['gunluk', 'usta', 'gift', [1, 7, 30, 100, 365], 1, '🎁', 'Her Sabah Bir Çay', '{n} kez günlük hediye al.']
 ];
 export const DIFF = { 1: { dp: 20, chip: 1000, name: 'Kolay' }, 2: { dp: 40, chip: 2500, name: 'Orta' }, 3: { dp: 80, chip: 5000, name: 'Zor' } };
@@ -258,7 +268,24 @@ export function stageReward(diff, k) {
 export function tstate() { const st = wallet().st; if (!st.c) st.c = {}; if (!st.stage) st.stage = {}; return st; }
 export function bump(key, n) { const st = tstate(); st.c[key] = (st.c[key] || 0) + (n || 1); }
 function setMax(key, v) { const st = tstate(); st.c[key] = Math.max(st.c[key] || 0, v); }
-export function chainVal(ch) { const st = tstate(); return ch[2] === 'level' ? levelInfo(st.xp).lv : ch[2] === 'won' ? (st.won || 0) : (st.c[ch[2]] || 0); }
+// çevrimiçi hesap: görev sayaçları ve aşamaları sunucudan gelir (N.gorevlerim)
+export let GSRV = null;
+export function setGSRV(d) { if (d && d.c) GSRV = d; return GSRV; }
+export const gstage = () => (GSRV ? GSRV.stage || {} : tstate().stage);
+// iki sunucu cevabı arasında tamamlananlar (oyun sonunda bildirim için)
+export function gorevFark(eski, yeni) {
+  if (!eski || !yeni || !yeni.stage) return [];
+  const m = [];
+  for (const ch of CHAINS) {
+    const a = (eski.stage || {})[ch[0]] || 0, b = yeni.stage[ch[0]] || 0;
+    for (let k = a; k < b; k++) { const r = stageReward(ch[4], k); m.push('Görev: ' + ch[6] + ' ' + ROMAN[k] + ' tamamlandı · +' + r.dp + ' DP · +' + chipFmt(r.chip) + ' çip'); }
+  }
+  const once = new Set((eski.gunluk || []).filter(x => x.tamam).map(x => x.id));
+  for (const g of yeni.gunluk || []) if (g.tamam && !once.has(g.id)) m.push('Günlük görev tamam: ' + g.metin + ' · +30 DP · +2.000 çip');
+  if (yeni.bonus && !eski.bonus) m.push('Bugünün bütün görevleri tamam! Bonus · +50 DP · +5.000 çip');
+  return m;
+}
+export function chainVal(ch) { if (GSRV) return (GSRV.c || {})[ch[2]] || 0; const st = tstate(); return ch[2] === 'level' ? levelInfo(st.xp).lv : ch[2] === 'won' ? (st.won || 0) : (st.c[ch[2]] || 0); }
 export function checkTasks() {
   const msgs = [];
   const st = tstate();

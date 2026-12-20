@@ -146,6 +146,17 @@ export const GOREV = {
   seviye: require('../assets/gorev/seviye.png'),
   comert: require('../assets/gorev/comert.png'),
   gunluk: require('../assets/gorev/gunluk.png'),
+  cezaci: require('../assets/gorev/cezaci.png'),
+  yandan: require('../assets/gorev/yandan.png'),
+  temiz: require('../assets/gorev/temiz.png'),
+  hertas: require('../assets/gorev/hertas.png'),
+  geriden: require('../assets/gorev/geriden.png'),
+  caylak: require('../assets/gorev/caylak.png'),
+  profesyonel: require('../assets/gorev/profesyonel.png'),
+  vip: require('../assets/gorev/vip.png'),
+  arkadas: require('../assets/gorev/arkadas.png'),
+  davetci: require('../assets/gorev/davetci.png'),
+  gunlukgorev: require('../assets/gorev/gunlukgorev.png'),
 };
 
 // eğitim: kahvehane amcasının pozları

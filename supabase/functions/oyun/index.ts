@@ -104,6 +104,7 @@ async function kaydet(m: any, eskiSurum: number, state: any, G: any, ev: Olay[],
   const duyuru = Math.min(3, (ev || []).filter((e: Olay) => e.t === 'banner').length);
   if (duyuru) ekMs += duyuru * 2000;
   if (ekMs && dl) dl = new Date(Date.parse(dl) + ekMs).toISOString();
+  state._gs = M.gorevSay(state._gs, ev); if (G) G._gs = state._gs;   // görev sayaçları
   const { data: up, error } = await db.from('masa_gizli').update({ durum: { ...state, _v: surum, _ev: olaylar, _evno: no, _dl: dl } }).eq('masa', m.id).eq('durum->>_v', String(eskiSurum)).select('masa');
   if (error || !up || !up.length) return false;   // başka bir istek önce davrandı
   const views = [0, 1, 2, 3].filter(k => m.koltuk[k] && !(G.players[k] && G.players[k].bot)).map(k => ({ koltuk: k, oyuncu: m.koltuk[k], gorunum: M.viewFor(G, k) }));
@@ -226,6 +227,8 @@ async function bitir(m: any, G: any) {
     const p = await oyuncu(m.koltuk[k]);
     if (p && !m.ozel) await db.from('oyuncular').update({ oyun: p.oyun + 1, galibiyet: p.galibiyet + (pay[k] > m.bahis ? 1 : 0), xp: p.xp + 20 + (pay[k] > m.bahis ? 30 : 0) }).eq('id', p.id);
     else if (p) await db.from('oyuncular').update({ xp: p.xp + 10 }).eq('id', p.id);
+    const net = m.ozel ? 0 : (pay[k] || 0) - m.bahis;   // görevler
+    await db.rpc('gorev_isle', { p_oyuncu: m.koltuk[k], p_artis: M.gorevOyunSonu(G, k, M.salonOf(m.salon).id, net, !!m.ozel), p_kazandi: m.ozel ? null : net > 0, p_diger: m.koltuk.filter((x: any, j: number) => x && j !== k) });
   }
   await db.from('masalar').update({ durum: 'bitti', sonuc: { toplam: G.totals, odeme: pay, ucret: fee }, son_tarih: null }).eq('id', m.id);
 }
@@ -351,7 +354,8 @@ Deno.serve(async (req) => {
         const gun = p.hediye_gun === yesterday() ? (p.hediye_seri % 7) + 1 : 1, amt = M.DAILY_STREAK[gun - 1];
         await db.from('oyuncular').update({ hediye_gun: today(), hediye_seri: gun }).eq('id', uid);
         const cipYeni = await cip(uid, amt);
-        return ok({ gun, amt, cip: cipYeni });
+        await db.rpc('gorev_isle', { p_oyuncu: uid, p_artis: { gift: 1 } });
+        return ok({ gun, amt, cip: (await oyuncu(uid))?.cip ?? cipYeni });
       }
       case 'masa_ac': {
         if (+b.salon === M.KAHVE_SALON) return await kahveAc(uid, b.ayar);
@@ -610,6 +614,7 @@ Deno.serve(async (req) => {
         const out = run(g.durum, () => { const G: any = M.getG(); G._hediye = { ...(G._hediye || {}), [to]: { ad: b.ad, p: it.p, from } }; });
         out.ev.push({ t: 'gift', args: [{ from, to, ad: b.ad }] });
         if (!(await kaydet(m, v, { ...out.state, _prevKey: k0 }, out.G, out.ev))) { await cip(uid, it.p); return no('Masa az önce değişti, tekrar dene.'); }
+        await db.rpc('gorev_isle', { p_oyuncu: uid, p_artis: { gift_sent: 1 } });
         return ok({ cip: (await oyuncu(uid))?.cip });
       }
       default: return no('Bilinmeyen istek.');

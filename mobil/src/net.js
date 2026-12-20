@@ -229,6 +229,7 @@ export const engelle = kim => rpc('oyuncu_engelle', { kim_: kim });
 export const profil = ad => rpc('oyuncu_profili', { ad_: ad });
 export const davetGonder = (kime, masa, koltuk) => rpc('davet_gonder', Number.isInteger(koltuk) ? { kime_: kime, masa_: masa, koltuk_: koltuk } : { kime_: kime, masa_: masa });
 export const botDavet = (ad, masa, koltuk) => rpc('bot_davet', Number.isInteger(koltuk) ? { ad_: ad, masa_: masa, koltuk_: koltuk } : { ad_: ad, masa_: masa });
+export const gorevlerim = () => rpc('gorevlerim', {});
 export const davetler = () => rpc('davetlerim', {});
 export const davetKapat = id => rpc('davet_kapat', { id_: id });
 export const buradayim = () => rpc('buradayim', {});
