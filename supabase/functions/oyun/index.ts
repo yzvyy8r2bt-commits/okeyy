@@ -152,7 +152,10 @@ async function botlaDoldur(m: any) {
   if (m.durum !== 'bekliyor' || !m.son_tarih || Date.now() < Date.parse(m.son_tarih) - 500) return false;
   if (!m.koltuk.some(Boolean)) return false;
   const koltuk = m.koltuk.slice(), isim = m.isim.slice();
-  const adlar = BOT_ADLARI.filter(a => !isim.includes(a)).sort(() => Math.random() - 0.5);
+  // başka masalarda oturan botlarla aynı ad olmasın
+  const { data: akt } = await db.from('masalar').select('isim').in('durum', ['bekliyor', 'oynaniyor']);
+  const kullanilan = new Set<string>(); for (const r of akt || []) for (const a of (r.isim || [])) if (a) kullanilan.add(a);
+  const adlar = BOT_ADLARI.filter(a => !isim.includes(a) && !kullanilan.has(a)).sort(() => Math.random() - 0.5);
   for (let k = 0; k < 4; k++) if (!koltuk[k] && !isim[k]) isim[k] = adlar.pop() || ('Oyuncu ' + (k + 1));
   const { data: up } = await db.from('masalar').update({ isim, son_tarih: null, surum: m.surum + 1 }).eq('id', m.id).eq('surum', m.surum).select('*');
   if (!up || !up.length) return false;
@@ -348,7 +351,10 @@ Deno.serve(async (req) => {
         if (!m.ozel || m.kurucu !== uid) return no('Bot ekleme sadece masayı kurana açık.');
         if (m.durum !== 'bekliyor') return no('Oyun başlamış.');
         const isim = m.isim.slice(), kac = Math.max(1, Math.min(3, +b.kac || 3));
-        const adlar = BOT_ADLARI.filter(a => !isim.includes(a)).sort(() => Math.random() - 0.5);
+        // başka masalarda oturan botlarla aynı ad olmasın
+  const { data: akt } = await db.from('masalar').select('isim').in('durum', ['bekliyor', 'oynaniyor']);
+  const kullanilan = new Set<string>(); for (const r of akt || []) for (const a of (r.isim || [])) if (a) kullanilan.add(a);
+  const adlar = BOT_ADLARI.filter(a => !isim.includes(a) && !kullanilan.has(a)).sort(() => Math.random() - 0.5);
         let eklenen = 0;
         for (let k = 0; k < 4 && eklenen < kac; k++) if (!m.koltuk[k] && !isim[k]) { isim[k] = adlar.pop() || ('Oyuncu ' + (k + 1)); eklenen++; }
         if (!eklenen) return no('Boş koltuk yok.');
