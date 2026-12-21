@@ -99,6 +99,7 @@ export const cips = () => (onlAcik() ? ONL.cip : wallet().chips);
 // Yönetici hesabı (sadece ismail) kontrol için bütün salonlara girebilir
 let YONETICI = false;
 export const yoneticiAyarla = v => { YONETICI = !!v; };
+export const yoneticiMi = () => YONETICI;
 export const tooRich = s => !MODE.offline && !YONETICI && !!s.maxIn && cips() > s.maxIn;
 export const canEnter = s => MODE.offline || YONETICI || (cips() >= salonEntry(s) && !tooRich(s));
 export const enterMsg = s => (tooRich(s) ? s.name + ' salonuna en fazla ' + chipFmt(s.maxIn) + ' çiple girilebilir. Daha üst bir salonda oyna.' : s.name + ' salonuna girmek için en az ' + chipFmt(salonEntry(s)) + ' çip gerekir.');
