@@ -675,7 +675,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         </View>
         <MenuBtn u={u} src={DOKU.mb.hemen_38} w={38} label="Hemen Oyna" onPress={quick} />
         <Btn u={u} wood label="Ceza Eğitimleri" icon={AMCA.selam} onPress={() => { const d = SN.dersKur(0); go(d.table, d.cfg); }} style={{ minHeight: 7.6 * u }} />
-        {L.yoneticiMi() ? <Btn u={u} wood label="Yeni Oyuncu Eğitimi" onPress={() => { const w = L.wallet(); w.egitim = false; w.egitimDers = 0; L.saveWallet(); const d = SN.dersKur(0); go(d.table, d.cfg); }} style={{ minHeight: 7.6 * u }} /> : null}
+        {L.yoneticiMi() ? <Btn u={u} wood label="Yeni Oyuncu Eğitimi" onPress={() => { const w = L.wallet(); w.egitim = false; w.egitimDers = 0; w.egitimGiris = false; L.saveWallet(); const d = SN.dersKur(0); go(d.table, d.cfg); }} style={{ minHeight: 7.6 * u }} /> : null}
         <MenuBtn u={u} src={DOKU.mb.ceza_44} w={44} label="Ceza Modları Bilgisi" onPress={() => setPenInfo(true)} />
       </View>
     </>

@@ -1300,7 +1300,32 @@ function Rehber({ u, ins, g, onDers, onLeave }) {
     if (a.bitti && a.bitti(g)) { const t = setTimeout(() => setK(x => x + 1), 700); return () => clearTimeout(t); }
   });
   const [final, setFinal] = useState(false);
+  // yeni oyuncu: derslerden önce "neden eğitim var, neler öğreneceksin" sayfası (bir kez)
+  const [giris, setGiris] = useState(() => { const w = L.wallet(); return !!eg && eg.k === 0 && !w.egitim && !w.egitimGiris; });
   if (!eg || !a) return null;
+  if (giris) return (
+    <View style={{ position: 'absolute', zIndex: 900, elevation: 90, top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.8)', alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: 132 * u, maxWidth: '94%', maxHeight: '94%', backgroundColor: '#fffaf0', borderRadius: 2.6 * u, borderWidth: 0.5 * u, borderColor: '#e2b55a', paddingVertical: 2 * u, paddingHorizontal: 3 * u, flexDirection: 'row', gap: 2 * u, alignItems: 'center' }}>
+        <Image source={AMCA.selam} resizeMode="contain" style={{ width: 24 * u, height: 34 * u }} />
+        <View style={{ flex: 1 }}>
+          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: '#7a2e0e', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 4.2 * u }}>Hoş geldin evlat! Önce bir çay içelim.</Text>
+          <Text allowFontScaling={false} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: '#2b1a10', fontWeight: '700', fontSize: 2.4 * u, lineHeight: 3.2 * u, marginTop: 0.8 * u }}>
+            {'Burada okey kahve usulü oynanır: bol cezalı 101. Bilmeden atılan bir taş, rakibe yüzlerce puan yazdırır ve çipini eritir. O yüzden masaya oturmadan önce cezaları birlikte, oynayarak öğreneceğiz. Kısa sürer, sonra istediğin masaya geçersin.\n\n'}
+            <Text style={{ fontWeight: '900', color: '#7a2e0e' }}>{'Neler göstereceğim:\n'}</Text>
+            {'1. Rekorlu: büyük puanla açıp rekor kırana ödül.\n'}
+            {'2. Yandan açma cezası: attığın taşla rakip elini açarsa ceza sana yazılır.\n'}
+            {'3. Her taş cezalı: eli açık rakibe işine yarayan taş atarsan ceza yersin.\n'}
+            {'4. Okey çalma cezası: perdeki okeyin gerçek taşı gelince okey çalınır, ceza yazılır.\n'}
+            {'5. Gösterge: göstergenin eşi elindeyse "Gösterge bende" demek ve kuralları.\n'}
+            {'Sonunda da masaları nasıl seçeceğini anlatacağım.'}
+          </Text>
+          <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: 1.2 * u }}>
+            <Btn u={u} pri label="Eğitime Başla" onPress={() => { const w = L.wallet(); w.egitimGiris = true; L.saveWallet(); setGiris(false); }} />
+          </View>
+        </View>
+      </View>
+    </View>
+  );
   const son = eg.k + 1 >= SN.DERS_SAYISI;
   const zorunlu = !L.wallet().egitim;   // yeni oyuncu: eğitim bitmeden çıkılmaz
   const poz = tekrar ? 'yardim' : a.poz;
