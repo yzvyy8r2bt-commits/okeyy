@@ -111,6 +111,7 @@ export const DOKU = {
     tur: [require('../assets/doku/btn_tur_l.png'), require('../assets/doku/btn_tur_m.png'), require('../assets/doku/btn_tur_r.png')],
     ahsap: [require('../assets/doku/btn_ahsap_l.png'), require('../assets/doku/btn_ahsap_m.png'), require('../assets/doku/btn_ahsap_r.png')],
     etiket: [require('../assets/doku/btn_etiket_l.png'), require('../assets/doku/btn_etiket_m.png'), require('../assets/doku/btn_etiket_r.png')] },
+  ikon: { ayar: require('../assets/doku/ikon_ayar.png'), hediye: require('../assets/doku/ikon_hediye.png'), hediyeAlindi: require('../assets/doku/ikon_hediye_alindi.png'), arkadas: require('../assets/doku/ikon_arkadas.png'), kupa: require('../assets/doku/ikon_kupa.png'), reklam: require('../assets/doku/ikon_reklam.png') },
   ik: { kronometre: require('../assets/doku/ik_kronometre.png'), hediye: require('../assets/doku/ik_hediye.png'), ayar: require('../assets/doku/ik_ayar.png'), kisiler: require('../assets/doku/ik_kisiler.png'), kupa: require('../assets/doku/ik_kupa.png'), cip: require('../assets/doku/ik_cip.png') },
 };
 

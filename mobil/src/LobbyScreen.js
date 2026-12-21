@@ -129,6 +129,15 @@ function SonBtn({ u, pri, label, onPress }) {
     </Pressable>
   );
 }
+// ---- yuvarlak simge düğme (yazısız) ----
+function IkBtn({ u, src, s = 7.6, onPress, dis }) {
+  return (
+    <Pressable onPress={onPress} hitSlop={u} style={({ pressed }) => [{ width: s * u, height: s * u }, dis && { opacity: 0.45 }, pressed && { transform: [{ scale: 0.93 }], opacity: 0.85 }]}>
+      <Image source={src} resizeMode="contain" style={{ width: '100%', height: '100%' }} />
+    </Pressable>
+  );
+}
+
 // ---- Arkadaşlar penceresi (ahşap-altın görseller) ----
 function ArkPencere({ u, visible, onClose, baslik, children, girdiAltta }) {
   const win = useWindowDimensions(), ins = useSafeAreaInsets(), kh = useKlavye();
@@ -603,22 +612,22 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
             </View>
           </View>
         ) : <>
-        {FEATURES.ads && R.reklamVar() && L.onlAcik() ? <Btn u={u} wood sm label={adBtn.label} disabled={adBtn.dis} onPress={() => setAdOpen(true)} style={{ paddingHorizontal: 1.4 * u, flexShrink: 1 }} /> : null}
+        {FEATURES.ads && R.reklamVar() && L.onlAcik() ? <IkBtn u={u} src={DOKU.ikon.reklam} dis={adBtn.dis} onPress={() => setAdOpen(true)} /> : null}
         {/* süre ödülü masada (sol üst); lobide yerine liderlik tablosu */}
-        <Btn u={u} wood sm pri icon={DOKU.ik.kupa} label="Liderlik Tablosu" onPress={() => setLid(true)} style={{ maxWidth: 25 * u, paddingHorizontal: 1 * u }} />
+        <IkBtn u={u} src={DOKU.ikon.kupa} onPress={() => setLid(true)} />
         <Pressable disabled={!(ST.magazaVar() || L.yoneticiMi())} onPress={() => setShop(true)} style={({ pressed }) => [styles.chips, { borderRadius: 3 * u, paddingVertical: u, paddingLeft: 1.6 * u, paddingRight: (ST.magazaVar() || L.yoneticiMi()) ? 0.8 * u : 1.6 * u }, pressed && { opacity: 0.85 }]}>
           <Coin s={3 * u} />
           <Text allowFontScaling={false} style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3 * u, color: GOLD }}>{L.chipFmt(L.cips())}</Text>
-          {(ST.magazaVar() || L.yoneticiMi()) ? <View style={{ width: 3.6 * u, height: 3.6 * u, borderRadius: 2 * u, marginLeft: 0.6 * u, backgroundColor: '#2fa864', borderWidth: 0.3 * u, borderColor: '#bff5cf', alignItems: 'center', justifyContent: 'center' }}><Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 2.8 * u, lineHeight: 3.2 * u }}>+</Text></View> : null}
+          {(ST.magazaVar() || L.yoneticiMi()) ? <View style={{ width: 5 * u, height: 5 * u, borderRadius: 2.5 * u, marginLeft: 0.8 * u, marginVertical: -0.8 * u, backgroundColor: '#2fa864', borderWidth: 0.35 * u, borderColor: '#bff5cf', alignItems: 'center', justifyContent: 'center' }}><Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 4 * u, lineHeight: 4.6 * u }}>+</Text></View> : null}
         </Pressable>
         {L.giftReady() ? (
-          <Animated.View style={{ transform: [{ scale: hedPar.interpolate({ inputRange: [0, 1], outputRange: [1, 1.07] }) }], shadowColor: '#ffd23c', shadowOffset: { width: 0, height: 0 }, shadowRadius: 12, shadowOpacity: hedPar.interpolate({ inputRange: [0, 1], outputRange: [0.35, 1] }), borderRadius: 3 * u }}>
-            <Btn u={u} wood sm icon={DOKU.ik.hediye} pri label="Hediye Al" onPress={() => setGift(true)} />
-            <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, borderRadius: 3 * u, borderWidth: 0.4 * u, borderColor: '#fff3a8', opacity: hedPar }} />
+          <Animated.View style={{ transform: [{ scale: hedPar.interpolate({ inputRange: [0, 1], outputRange: [1, 1.07] }) }], shadowColor: '#ffd23c', shadowOffset: { width: 0, height: 0 }, shadowRadius: 12, shadowOpacity: hedPar.interpolate({ inputRange: [0, 1], outputRange: [0.35, 1] }), borderRadius: 3.8 * u }}>
+            <IkBtn u={u} src={DOKU.ikon.hediye} onPress={() => setGift(true)} />
+            <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, borderRadius: 3.8 * u, borderWidth: 0.4 * u, borderColor: '#fff3a8', opacity: hedPar }} />
           </Animated.View>
-        ) : <Btn u={u} wood sm icon={DOKU.ik.hediye} label="Hediye Alındı" onPress={() => setGift(true)} />}
+        ) : <IkBtn u={u} src={DOKU.ikon.hediyeAlindi} onPress={() => setGift(true)} />}
         </>}
-        <Btn u={u} wood sm icon={DOKU.ik.ayar} label="Ayarlar" onPress={openSettings} />
+        <IkBtn u={u} src={DOKU.ikon.ayar} onPress={openSettings} />
       </View>
     </View>
   );
@@ -674,7 +683,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       <View style={[styles.bottom, { gap: 1.4 * u }]}>
         {/* arkadaşlar: gelen istek + davet sayısı rozetle */}
         <View>
-          <Btn u={u} wood label="👥 Arkadaşlar" style={{ minHeight: 7.6 * u }} onPress={() => { if (L.MODE.offline) { say('Arkadaşlar için internetle (Misafir Girişi) oynamalısın.', true); return; } setArk(true); arkYukle(); }} />
+          <IkBtn u={u} s={8.4} src={DOKU.ikon.arkadas} onPress={() => { if (L.MODE.offline) { say('Arkadaşlar için internetle (Misafir Girişi) oynamalısın.', true); return; } setArk(true); arkYukle(); }} />
           {(() => { const n = (arkList || []).filter(a => a.durum !== 'kabul' && a.gelen).length + davet.length + (arkList || []).filter(a => a.bekleyen > 0).length + (arkList || []).reduce((t, a) => t + (a.okunmamis || 0), 0); return n ? (
             <View pointerEvents="none" style={{ position: 'absolute', top: -1 * u, right: -1 * u, minWidth: 3.6 * u, height: 3.6 * u, borderRadius: 1.8 * u, backgroundColor: '#d62d20', borderWidth: 0.3 * u, borderColor: '#fff', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 0.6 * u }}>
               <Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 2 * u }}>{n}</Text>
