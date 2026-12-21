@@ -622,7 +622,6 @@ function stateChips(u, P) {
       ) : null}
       {net ? <Chip u={u} kind={net > 0 ? 'bad' : 'gold'}>{net > 0 ? '+' + net : '−' + (-net)}</Chip> : null}
       {P.gostSaid ? <Chip u={u} kind="gold">Gösterge</Chip> : null}
-      {(() => { const n = GM.handOf(P).length; return P.opened && n >= 1 && n <= 3 ? <Chip u={u} kind="bad">{n} taş</Chip> : null; })()}
     </>
   );
 }
@@ -1551,7 +1550,6 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
       ev: (name, d) => {
         if (NET.on) { /* çevrimiçi: bot tepkisi yok */ } else if (name === 'penalty' && d && d.amt >= 101) giftReact('penalty', d.i); else if (name === 'finish' && d) giftReact('win', d.i);
         if (!NET.on && name === 'finish' && d && Math.random() < 0.6) { const o = [1, 2, 3].filter(k => k !== d.i); botSay(o[Math.floor(Math.random() * o.length)], d.i === 0 ? 'Tebrikler!' : 'Tebrikler ' + G().players[d.i].name, 1200); }
-        if (name === 'left' && d) setBig({ t: d.i === 0 ? d.left + ' taşın kaldı!' : genName(G().players[d.i].name) + ' ' + d.left + ' taşı kaldı', short: true, k: Date.now() });
         if (name === 'start') katEsli();
         if (name === 'start' && d && d.i === 0) setBig({ t: 'Fazla taş sizde', sub: 'Taş çekmeden taş atın.', short: true, hold: 2150, k: Date.now() });
         if (name === 'gost' && d) setBig({ t: d.i === 0 ? 'Gösterge bende!' : 'Gösterge ' + locName(G().players[d.i].name), k: Date.now() });

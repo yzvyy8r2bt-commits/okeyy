@@ -958,13 +958,7 @@ function doDiscard(i, tile) {
     H.sfx('penalty');
     logEv(i, 'YANLIŞA ATTI: ' + tileName(tile) + ' (+101 ceza)');
   }
-  if (!finishing) {
-    const left = handOf(P).length;
-    if (left >= 1 && left <= 3) {
-      H.ev('left', { i: P.i, left });   // masanın ortasında büyük duyuru
-      logEv(i, left + ' taşı kaldı');
-    }
-  }
+  // kalan taş sayısı duyurulmaz (oyuncular rakibin kaç taşı kaldığını bilmez; botlar durumdan zaten bilir)
   if (okeyThrow) {
     addPenalty(P, 'wrong', 'Okey attı', 101, tile.id);
     H.toast(youTxt(P, 'Okey attın! +101 ceza', P.name + ' okey attı! +101 ceza'), 'bad');
