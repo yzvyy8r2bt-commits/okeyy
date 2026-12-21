@@ -383,7 +383,7 @@ export function ptClaim() {
 }
 
 // ---------- ödüllü reklam (web ile aynı kurallar; şimdilik deneme reklamı, mağaza sürümünde AdMob) ----------
-export const AD_REWARD = 5000, AD_DAILY = 5, AD_COOL = 3 * 60 * 1000, AD_LEN = 15;
+export const AD_REWARD = 5000, AD_DAILY = 5, AD_COOL = 0, AD_LEN = 15;
 const todayKey = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
 export function adState() { const w = wallet(); if (!w.ad || w.ad.day !== todayKey()) w.ad = { day: todayKey(), n: 0, last: 0 }; return w.ad; }
 export function adLeft() { return Math.max(0, AD_DAILY - adState().n); }

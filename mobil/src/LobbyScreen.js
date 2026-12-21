@@ -1141,7 +1141,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       {/* reklam izle */}
       <Dlg u={u} visible={adOpen && adPlay === null} onClose={() => setAdOpen(false)}>
         <H2 u={u}>Reklam İzle, Çip Kazan</H2>
-        <Sub u={u}>Reklamı sonuna kadar izlersen <Text style={{ color: C.ink, fontWeight: '800' }}>{L.chipFmt(L.AD_REWARD)} çip</Text> kazanırsın. Günde en fazla {L.AD_DAILY} reklam, iki reklam arası {L.AD_COOL / 60000} dakika.</Sub>
+        <Sub u={u}>Reklamı sonuna kadar izlersen <Text style={{ color: C.ink, fontWeight: '800' }}>{L.chipFmt(L.AD_REWARD)} çip</Text> kazanırsın. Günde en fazla {L.AD_DAILY} reklam.</Sub>
         <View style={{ flexDirection: 'row', gap: 1.2 * u, marginVertical: 2 * u }}>
           <View style={[styles.adCnt, { borderRadius: 1.4 * u, padding: 1.4 * u }]}>
             <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 1.8 * u }}>Bugün izlenen</Text>
