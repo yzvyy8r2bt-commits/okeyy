@@ -164,6 +164,7 @@ async function botlaDoldur(m: any) {
     await db.from('bot_davetler').delete().eq('masa', m.id).eq('ad', d.ad);
     if (!d.kabul || isim.includes(d.ad)) continue;
     const { data: mesgul } = await db.rpc('bot_masada', { ad_: d.ad }); if (mesgul) continue;
+    if (!m.ozel) { const { data: bc } = await db.from('bot_oyuncu').select('cip').eq('ad', d.ad).maybeSingle(); if (!bc || bc.cip < m.bahis) continue; }   // çipi yetmeyen gelmez
     const k = Number.isInteger(d.koltuk) && !koltuk[d.koltuk] && !isim[d.koltuk] ? d.koltuk : [0, 1, 2, 3].find(j => !koltuk[j] && !isim[j]);
     if (k === undefined || k < 0) continue;
     isim[k] = d.ad; davetle = true;
@@ -174,13 +175,17 @@ async function botlaDoldur(m: any) {
     const k = bos[Math.floor(Math.random() * bos.length)];
     const { data: akt } = await db.from('masalar').select('isim').in('durum', ['bekliyor', 'oynaniyor']);
     const kullanilan = new Set<string>(); for (const r of akt || []) for (const a of (r.isim || [])) if (a) kullanilan.add(a);
-    const { data: sec } = await db.rpc('bot_sec', { salon_: m.salon, haric: isim.filter(Boolean) });
-    const yedek = BOT_ADLARI.filter(a => !isim.includes(a) && !kullanilan.has(a));
-    isim[k] = (typeof sec === 'string' && sec) || yedek[Math.floor(Math.random() * yedek.length)] || ('C' + (10000000 + Math.floor(Math.random() * 89999999)));
+    // sadece çipi masa bahsine yeten bot oturur (özel masada bahis yok)
+    const { data: sec } = await db.rpc('bot_sec', { salon_: m.ozel ? -1 : m.salon, haric: isim.filter(Boolean), bahis_: m.ozel ? 0 : m.bahis });
+    if (typeof sec === 'string' && sec) isim[k] = sec;
+    else if (m.ozel) {
+      const yedek = BOT_ADLARI.filter(a => !isim.includes(a) && !kullanilan.has(a));
+      isim[k] = yedek[Math.floor(Math.random() * yedek.length)] || ('C' + (10000000 + Math.floor(Math.random() * 89999999)));
+    }
   }
   const kalan = [0, 1, 2, 3].filter(k => !koltuk[k] && !isim[k]).length;
-  if (kalan) {   // daha boş koltuk var: sıradaki bot biraz sonra gelir (ya da davet edilen gelir)
-    const sira_ = Date.now() + BOT_GELIS[Math.min(kalan, 3) - 1];
+  if (kalan) {   // daha boş koltuk var: sıradaki bot biraz sonra gelir (ya da davet edilen gelir); çipi yeten bot yoksa 20 sn sonra yine bakılır
+    const sira_ = Date.now() + (kalan === bos.length && !davetle ? 20000 : BOT_GELIS[Math.min(kalan, 3) - 1]);
     const { data: up } = await db.from('masalar').update({ isim, son_tarih: new Date(sonrakiDavet ? Math.min(sira_, sonrakiDavet) : sira_).toISOString(), surum: m.surum + 1 }).eq('id', m.id).eq('surum', m.surum).select('id');
     return !!(up && up.length);
   }
