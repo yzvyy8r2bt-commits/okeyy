@@ -40,13 +40,15 @@ const NET = { on: false, masa: null, seat: 0, bet: 0, salon: 0, surum: -1, evNo:
 function applyView(view, surum) {
   if (surum !== undefined && surum < NET.surum) return;
   if (surum !== undefined) NET.surum = surum;
-  const old = G() && G().net && G().handNo === view.handNo ? G().players[0].slots : null;
+  // aynı oyunun aynı eli mi? (tekrar oyna'da yeni oyun da 1. elden başlar: tur sayısı geriye gider, kimlik aynı taşa denk gelmeyebilir)
+  const g0 = G();
+  const old = g0 && g0.net && g0.handNo === view.handNo && g0.epoch === view.epoch && (view.turnNo || 0) >= (g0.turnNo || 0) ? g0.players[0].slots : null;
   GM.importState(view);
   const g = G(), S = g.players[0].slots;
   if (old && S) {
     const byId = new Map(S.filter(Boolean).map(t => [t.id, t]));
     // telefonda tutulan taş işaretleri (ters çevrilmiş okey vb.) yeni görünüme taşınır
-    old.forEach(t => { const n = t && byId.get(t.id); if (n) { if ('mark' in t) n.mark = t.mark; if (t._am) n._am = t._am; } });
+    old.forEach(t => { const n = t && byId.get(t.id); if (n && n.c === t.c && n.n === t.n && !!n.fake === !!t.fake) { if ('mark' in t && n.wild) n.mark = t.mark; if (t._am) n._am = t._am; } });   // ters çevirme yalnız okeyde kalır
     const out = new Array(S.length).fill(null), used = new Set();
     old.forEach((t, k) => { if (t && byId.has(t.id)) { out[k] = byId.get(t.id); used.add(t.id); } });
     const phAt = old.findIndex(t => t && t.id === -777);   // kapalı gösterilen çekilen taşın yeri
