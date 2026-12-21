@@ -9,6 +9,7 @@ import { C, Btn, Toggle, Coin, NUM_FONT, Sheet, tone, Skin, SlotBox, ArrowBtn, s
 import * as L from './lobby';
 import { FEATURES } from './config';
 import { DOKU, GOREV, AMCA } from './media';
+import Magaza from './Magaza';
 const SN = require('./senaryo');
 import * as ST from './store';
 import Liderlik from './Liderlik';
@@ -1089,10 +1090,8 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       </Dlg>
 
       {/* çip mağazası */}
-      <Dlg u={u} visible={shop} wide onClose={() => { setShop(false); setHediyeIcin(null); }}>
-        <Text allowFontScaling={false} style={{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 5 * u, letterSpacing: 0.2 * u, textAlign: 'center' }}>ÇİP MAĞAZASI</Text>
-        <Text allowFontScaling={false} style={{ color: '#f3dcb0', fontSize: 2.2 * u, textAlign: 'center', marginTop: 0.2 * u }}>Çipin: <Text style={{ color: GOLD, fontWeight: '900' }}>{L.chipFmt(L.cips())}</Text>{ST.magazaVar() || L.yoneticiMi() ? '' : '  ·  Çip satın alma yeni sürümle gelecek'}</Text>
-        {hediyeIcin ? (
+      <Magaza u={u} visible={shop} onClose={() => { setShop(false); setHediyeIcin(null); }} fiyat={fiyat} alim={alim} buy={buy} hediyeIcin={hediyeIcin}
+        hediyeUst={hediyeIcin ? (
           <View style={{ alignItems: 'center', marginTop: 0.8 * u, gap: 0.6 * u }}>
             {hediyeIcin === 'sec' ? <>
               <Text allowFontScaling={false} style={{ color: '#ffd77a', fontWeight: '900', fontSize: 2.6 * u }}>🎁 Kime hediye çip alacaksın? Arkadaşını seç:</Text>
@@ -1114,38 +1113,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
             )}
             <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 1.9 * u, textAlign: 'center' }}>Aldığın paket arkadaşına hediye olarak gider; arkadaşın "Topla" deyince çipler hesabına geçer.</Text>
           </View>
-        ) : null}
-        <ScrollView style={{ marginTop: 1.4 * u, flexGrow: 0 }}>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 1.4 * u, paddingTop: 1.4 * u }}>
-            {ST.PAKETLER.map((pk, k) => (
-              <Pressable key={pk.id} disabled={!!alim} onPress={() => buy(pk)} style={({ pressed }) => [{ width: 24 * u, alignItems: 'center', paddingTop: 1.6 * u, paddingBottom: 1.4 * u }, pressed && { transform: [{ scale: 0.96 }] }, alim && alim !== pk.id && { opacity: 0.5 }]}>
-                <Frame9 src={k === 4 || k === 6 ? DOKU.kartsec : DOKU.kart} k={2.6 * u} />
-                {pk.etiket ? <View style={{ position: 'absolute', top: -1.2 * u, paddingHorizontal: 1.2 * u, paddingVertical: 0.3 * u, borderRadius: u, backgroundColor: '#c0392b', borderWidth: 0.25 * u, borderColor: '#ffd36b' }}><Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 1.7 * u }}>{pk.etiket}</Text></View> : null}
-                <Image source={DOKU.sus.cip} resizeMode="contain" style={{ width: (9 + k * 1.1) * u, height: (8 + k * 0.6) * u, marginTop: 0.4 * u }} />
-                <Text allowFontScaling={false} style={{ color: GOLD, fontFamily: NUM_FONT, fontWeight: '900', fontSize: 3.4 * u, marginTop: 0.4 * u }}>{L.chipShort(pk.cip)}</Text>
-                <Text allowFontScaling={false} style={{ color: '#f3dcb0', fontSize: 1.8 * u, marginTop: -0.2 * u }}>çip</Text>
-                <View style={{ marginTop: 0.8 * u, height: 5 * u, minWidth: 17 * u, paddingHorizontal: 2 * u, alignItems: 'center', justifyContent: 'center' }}>
-                  <Skin src={DOKU.btn.tur} />
-                  <Text allowFontScaling={false} style={{ color: '#3a1d00', fontWeight: '900', fontSize: 2.6 * u }}>{alim === pk.id ? 'Bekleniyor…' : (fiyat[pk.id] || pk.fiyat)}</Text>
-                </View>
-              </Pressable>
-            ))}
-            {/* isim değiştirme kartı (hediye modunda gösterilmez) */}
-            {hediyeIcin ? null : <Pressable disabled={!!alim} onPress={() => buy(ST.ISIM_KARTI)} style={({ pressed }) => [{ width: 24 * u, alignItems: 'center', paddingTop: 1.6 * u, paddingBottom: 1.4 * u }, pressed && { transform: [{ scale: 0.96 }] }, alim && alim !== ST.ISIM_KARTI.id && { opacity: 0.5 }]}>
-              <Frame9 src={DOKU.kart} k={2.6 * u} />
-              <Text allowFontScaling={false} style={{ fontSize: 7 * u, marginTop: 0.6 * u }}>🪪</Text>
-              <Text allowFontScaling={false} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: GOLD, fontFamily: NUM_FONT, fontWeight: '900', fontSize: 2.6 * u, marginTop: 0.4 * u, textAlign: 'center' }}>İsim Değiştirme{'\n'}Kartı</Text>
-              <Text allowFontScaling={false} style={{ color: '#f3dcb0', fontSize: 1.8 * u, marginTop: -0.2 * u }}>+1 isim hakkı</Text>
-              <View style={{ marginTop: 0.8 * u, height: 5 * u, minWidth: 17 * u, paddingHorizontal: 2 * u, alignItems: 'center', justifyContent: 'center' }}>
-                <Skin src={DOKU.btn.tur} />
-                <Text allowFontScaling={false} style={{ color: '#3a1d00', fontWeight: '900', fontSize: 2.6 * u }}>{alim === ST.ISIM_KARTI.id ? 'Bekleniyor…' : (fiyat[ST.ISIM_KARTI.id] || ST.ISIM_KARTI.fiyat)}</Text>
-              </View>
-            </Pressable>}
-          </View>
-        </ScrollView>
-        <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 1.7 * u, textAlign: 'center', marginTop: 1 * u }}>Çipler sadece oyun içinde kullanılır; gerçek paraya çevrilemez.</Text>
-        <Btn u={u} pri label="Kapat" style={{ marginTop: 1.2 * u, minHeight: 7 * u }} onPress={() => { setShop(false); setHediyeIcin(null); }} />
-      </Dlg>
+        ) : null} />
 
       {/* oyun süresi ödülleri */}
       <Liderlik u={u} visible={lid} onClose={() => setLid(false)} />

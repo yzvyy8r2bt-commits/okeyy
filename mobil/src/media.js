@@ -171,3 +171,23 @@ export const AMCA = {
   katla: require('../assets/amca/katla.png'),
   bitis: require('../assets/amca/bitis.png'),
 };
+
+// çip mağazası görselleri
+export const MAGAZA = {
+  cip1: require('../assets/magaza/cip1.png'),
+  cip2: require('../assets/magaza/cip2.png'),
+  cip3: require('../assets/magaza/cip3.png'),
+  cip4: require('../assets/magaza/cip4.png'),
+  cip5: require('../assets/magaza/cip5.png'),
+  cip6: require('../assets/magaza/cip6.png'),
+  cip7: require('../assets/magaza/cip7.png'),
+  isimkarti: require('../assets/magaza/isimkarti.png'),
+  kahvehane: require('../assets/magaza/kahvehane.png'),
+  kart: require('../assets/magaza/kart.png'),
+  kartparla: require('../assets/magaza/kartparla.png'),
+  yesil: require('../assets/magaza/yesil.png'),
+  fiyatbtn: require('../assets/magaza/fiyatbtn.png'),
+  kurdelekirmizi: require('../assets/magaza/kurdelekirmizi.png'),
+  kurdelealtin: require('../assets/magaza/kurdelealtin.png'),
+  tabela: require('../assets/magaza/tabela.png'),
+};
