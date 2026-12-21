@@ -1,0 +1,22 @@
+name: asc-iap
+on:
+  workflow_dispatch:
+    inputs:
+      uygula:
+        description: "evet: ürünleri oluştur; hayır: sadece göster"
+        default: "hayir"
+jobs:
+  iap:
+    runs-on: ubuntu-latest
+    env:
+      EXPO_ASC_KEY_ID: 2X8W7LD2TL
+      EXPO_ASC_ISSUER_ID: 12c030f9-0a59-4c98-8c5b-0aa3d963bb0b
+      UYGULA: ${{ inputs.uygula }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          printf '%s' "${{ secrets.ASC_KEY_P8 }}" | sed -e 's/-----BEGIN PRIVATE KEY-----//' -e 's/-----END PRIVATE KEY-----//' | tr -d ' \r\n\t' > /tmp/k.b64
+          { echo '-----BEGIN PRIVATE KEY-----'; fold -w 64 /tmp/k.b64; echo; echo '-----END PRIVATE KEY-----'; } | sed '/^$/d' > /tmp/asc.p8
+      - run: node .github/araclar/asc_iap.js
