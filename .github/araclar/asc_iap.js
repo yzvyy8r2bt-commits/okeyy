@@ -64,6 +64,25 @@ const URUNLER = [
     const av = await api('/v2/inAppPurchases/' + id + '/inAppPurchaseAvailability');
     if (!(av && av.data && av.data.id) && UYGULA) await api('/v1/inAppPurchaseAvailabilities', 'POST', { data: { type: 'inAppPurchaseAvailabilities', attributes: { availableInNewTerritories: true }, relationships: { inAppPurchase: { data: { type: 'inAppPurchases', id } }, availableTerritories: { data: ulkeler } } } }) && console.log('ülkeler eklendi');
   }
+  // inceleme ekran görüntüsü (mağaza ekranı): ürünlerde yoksa yükle
+  if (UYGULA && fs.existsSync('.github/araclar/iap_ekran.png')) {
+    const dosya = fs.readFileSync('.github/araclar/iap_ekran.png');
+    const md5 = crypto.createHash('md5').update(dosya).digest('hex');
+    const hepsi = await api('/v1/apps/' + app.id + '/inAppPurchasesV2?limit=200');
+    for (const x of (hepsi && hepsi.data) || []) {
+      const ss = await api('/v2/inAppPurchases/' + x.id + '/appStoreReviewScreenshot');
+      if (ss && ss.data && ss.data.id && ss.data.attributes && ss.data.attributes.assetDeliveryState && ss.data.attributes.assetDeliveryState.state !== 'FAILED') { console.log('ekran var', x.attributes.productId); continue; }
+      const r = await api('/v1/inAppPurchaseAppStoreReviewScreenshots', 'POST', { data: { type: 'inAppPurchaseAppStoreReviewScreenshots', attributes: { fileName: 'magaza.png', fileSize: dosya.length }, relationships: { inAppPurchaseV2: { data: { type: 'inAppPurchases', id: x.id } } } } });
+      if (!r) continue;
+      for (const op of r.data.attributes.uploadOperations || []) {
+        const h = {}; for (const q of op.requestHeaders || []) h[q.name] = q.value;
+        const up = await fetch(op.url, { method: op.method, headers: h, body: dosya.subarray(op.offset, op.offset + op.length) });
+        if (!up.ok) console.log('yükleme hatası', up.status);
+      }
+      const c = await api('/v1/inAppPurchaseAppStoreReviewScreenshots/' + r.data.id, 'PATCH', { data: { type: 'inAppPurchaseAppStoreReviewScreenshots', id: r.data.id, attributes: { uploaded: true, sourceFileChecksum: md5 } } });
+      console.log('ekran yüklendi', x.attributes.productId, !!c);
+    }
+  }
   const son = await api('/v1/apps/' + app.id + '/inAppPurchasesV2?limit=200');
   console.log('\nSON DURUM'); for (const x of (son && son.data) || []) console.log('ürün', x.attributes.productId, x.attributes.state);
 })();
