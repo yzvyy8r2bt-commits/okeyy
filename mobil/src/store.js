@@ -6,11 +6,11 @@ import { SB_URL, oturum } from './net';
 import { wallet, saveWallet, chipFmt, onlAcik, ONL } from './lobby';
 
 export const PAKETLER = [
-  { id: 'cip_50bin', cip: 50_000, fiyat: '39 ₺' },
-  { id: 'cip_250bin', cip: 250_000, fiyat: '89 ₺' },
-  { id: 'cip_500bin', cip: 500_000, fiyat: '169 ₺' },
-  { id: 'cip_1_5mn', cip: 1_500_000, fiyat: '349 ₺' },
-  { id: 'cip_5mn', cip: 5_000_000, fiyat: '719 ₺', etiket: 'Popüler' },
+  { id: 'cip_50bin', cip: 50_000, fiyat: '39,99 ₺' },
+  { id: 'cip_250bin', cip: 250_000, fiyat: '89,99 ₺' },
+  { id: 'cip_500bin', cip: 500_000, fiyat: '169,99 ₺' },
+  { id: 'cip_1_5mn', cip: 1_500_000, fiyat: '349,99 ₺' },
+  { id: 'cip_5mn', cip: 5_000_000, fiyat: '719,99 ₺', etiket: 'Popüler' },
   { id: 'cip_25mn', cip: 25_000_000, fiyat: '1.499 ₺' },
   { id: 'cip_100mn', cip: 100_000_000, fiyat: '2.500 ₺', etiket: 'En avantajlı' },
 ];

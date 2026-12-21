@@ -5,6 +5,9 @@ on:
       uygula:
         description: "evet: ürünleri oluştur; hayır: sadece göster"
         default: "hayir"
+      fiyat:
+        description: "evet: var olan fiyatları da güncelle"
+        default: "hayir"
 jobs:
   iap:
     runs-on: ubuntu-latest
@@ -12,6 +15,7 @@ jobs:
       EXPO_ASC_KEY_ID: 2X8W7LD2TL
       EXPO_ASC_ISSUER_ID: 12c030f9-0a59-4c98-8c5b-0aa3d963bb0b
       UYGULA: ${{ inputs.uygula }}
+      FIYAT: ${{ inputs.fiyat }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

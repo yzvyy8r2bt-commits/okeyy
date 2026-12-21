@@ -16,11 +16,11 @@ async function api(yol, yontem = 'GET', govde) {
   return j || {};
 }
 const URUNLER = [
-  { id: 'cip_50bin', ad: '50 Bin Çip', ac: 'Oyunda kullanmak için 50.000 çip', tl: 39 },
-  { id: 'cip_250bin', ad: '250 Bin Çip', ac: 'Oyunda kullanmak için 250.000 çip', tl: 89 },
-  { id: 'cip_500bin', ad: '500 Bin Çip', ac: 'Oyunda kullanmak için 500.000 çip', tl: 169 },
-  { id: 'cip_1_5mn', ad: '1,5 Milyon Çip', ac: 'Oyunda kullanmak için 1.500.000 çip', tl: 349 },
-  { id: 'cip_5mn', ad: '5 Milyon Çip', ac: 'Oyunda kullanmak için 5.000.000 çip', tl: 719 },
+  { id: 'cip_50bin', ad: '50 Bin Çip', ac: 'Oyunda kullanmak için 50.000 çip', tl: 39.99 },
+  { id: 'cip_250bin', ad: '250 Bin Çip', ac: 'Oyunda kullanmak için 250.000 çip', tl: 89.99 },
+  { id: 'cip_500bin', ad: '500 Bin Çip', ac: 'Oyunda kullanmak için 500.000 çip', tl: 169.99 },
+  { id: 'cip_1_5mn', ad: '1,5 Milyon Çip', ac: 'Oyunda kullanmak için 1.500.000 çip', tl: 349.99 },
+  { id: 'cip_5mn', ad: '5 Milyon Çip', ac: 'Oyunda kullanmak için 5.000.000 çip', tl: 719.99 },
   { id: 'cip_25mn', ad: '25 Milyon Çip', ac: 'Oyunda kullanmak için 25.000.000 çip', tl: 1499 },
   { id: 'cip_100mn', ad: '100 Milyon Çip', ac: 'Oyunda kullanmak için 100.000.000 çip', tl: 2500 },
   { id: 'isim_karti', ad: 'İsim Değiştirme Kartı', ac: 'Kullanıcı adını bir kez değiştirme hakkı', tl: 99.99 },
@@ -53,12 +53,13 @@ const URUNLER = [
     console.log('istenen', u.tl, 'TL → Apple fiyat noktası', nok && nok.tl, 'TL');
     const ps = await api('/v2/inAppPurchases/' + id + '/iapPriceSchedule');
     const fiyatVar = ps && ps.data && ps.data.id;
-    if (nok && UYGULA && !fiyatVar) {
+    const FIYAT_YENI = process.env.FIYAT === 'evet';   // var olan fiyatı da değiştir
+    if (nok && UYGULA && (!fiyatVar || FIYAT_YENI)) {
       await api('/v1/inAppPurchasePriceSchedules', 'POST', {
         data: { type: 'inAppPurchasePriceSchedules', relationships: { inAppPurchase: { data: { type: 'inAppPurchases', id } }, baseTerritory: { data: { type: 'territories', id: 'TUR' } }, manualPrices: { data: [{ type: 'inAppPurchasePrices', id: '${f1}' }] } } },
         included: [{ type: 'inAppPurchasePrices', id: '${f1}', attributes: { startDate: null }, relationships: { inAppPurchasePricePoint: { data: { type: 'inAppPurchasePricePoints', id: nok.id } } } }],
       }) && console.log('fiyat kondu');
-    } else if (fiyatVar) console.log('fiyat zaten var');
+    } else if (fiyatVar) console.log('fiyat zaten var (değiştirmek için fiyat=evet)');
     // satışta olacağı ülkeler (hepsi)
     const av = await api('/v2/inAppPurchases/' + id + '/inAppPurchaseAvailability');
     if (!(av && av.data && av.data.id) && UYGULA) await api('/v1/inAppPurchaseAvailabilities', 'POST', { data: { type: 'inAppPurchaseAvailabilities', attributes: { availableInNewTerritories: true }, relationships: { inAppPurchase: { data: { type: 'inAppPurchases', id } }, availableTerritories: { data: ulkeler } } } }) && console.log('ülkeler eklendi');
