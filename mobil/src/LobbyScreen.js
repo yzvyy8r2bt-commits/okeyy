@@ -448,9 +448,9 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   };
   const adBtn = (() => {
     const wt = L.adWait(), left = L.adLeft();
-    if (!left) return { label: '▶ Reklam: yarın', dis: true };
-    if (wt) return { label: '▶ ' + Math.ceil(wt / 60000) + ' dk sonra' };
-    return { label: '▶ Reklam · +' + L.chipShort(L.AD_REWARD) };
+    if (!left) return { label: '▶ Yarın', dis: true };
+    if (wt) return { label: '▶ ' + Math.ceil(wt / 60000) + ' dk' };
+    return { label: '▶ +' + L.chipShort(L.AD_REWARD) };
   })();
   const pt = L.ptState(), ptG = L.PT_GOALS[pt.got], ptPct = ptG ? Math.min(100, Math.round(pt.sec * 100 / ptG[0])) : 100;
 
@@ -603,7 +603,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
             </View>
           </View>
         ) : <>
-        {FEATURES.ads && R.reklamVar() && L.onlAcik() ? <Btn u={u} wood sm label={adBtn.label} disabled={adBtn.dis} onPress={() => setAdOpen(true)} style={{ paddingHorizontal: 1.4 * u }} /> : null}
+        {FEATURES.ads && R.reklamVar() && L.onlAcik() ? <Btn u={u} wood sm label={adBtn.label} disabled={adBtn.dis} onPress={() => setAdOpen(true)} style={{ paddingHorizontal: 1.4 * u, flexShrink: 1 }} /> : null}
         {/* süre ödülü masada (sol üst); lobide yerine liderlik tablosu */}
         <Btn u={u} wood sm pri icon={DOKU.ik.kupa} label="Liderlik Tablosu" onPress={() => setLid(true)} style={{ maxWidth: 25 * u, paddingHorizontal: 1 * u }} />
         <Pressable disabled={!(ST.magazaVar() || L.yoneticiMi())} onPress={() => setShop(true)} style={({ pressed }) => [styles.chips, { borderRadius: 3 * u, paddingVertical: u, paddingLeft: 1.6 * u, paddingRight: (ST.magazaVar() || L.yoneticiMi()) ? 0.8 * u : 1.6 * u }, pressed && { opacity: 0.85 }]}>
@@ -682,7 +682,6 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         </View>
         <MenuBtn u={u} src={DOKU.mb.hemen_38} w={38} label="Hemen Oyna" onPress={quick} />
         <Btn u={u} wood label="Ceza Eğitimleri" icon={AMCA.selam} onPress={() => { const d = SN.dersKur(0); go(d.table, d.cfg); }} style={{ minHeight: 7.6 * u }} />
-        {L.yoneticiMi() ? <Btn u={u} wood label="Yeni Oyuncu Eğitimi" onPress={() => { const w = L.wallet(); w.egitim = false; w.egitimDers = 0; w.egitimGiris = false; L.saveWallet(); const d = SN.dersKur(0); go(d.table, d.cfg); }} style={{ minHeight: 7.6 * u }} /> : null}
         <MenuBtn u={u} src={DOKU.mb.ceza_44} w={44} label="Ceza Modları Bilgisi" onPress={() => setPenInfo(true)} />
       </View>
     </>
