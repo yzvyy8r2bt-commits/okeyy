@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Pressable, StyleSheet, Animated, Easing, TextInput, Platform } from 'react-native';
 import * as N from './net';
+import * as L from './lobby';
 import { appleVar, appleJeton } from './apple';
 import { restartNow } from './updater';
 import { Text } from './Yazi';
@@ -85,7 +86,7 @@ function LoginBtn({ u, bg, edge, icon, iconBox, label, onPress }) {
   );
 }
 
-export default function LoginScreen({ u, ins, onGuest, onOffline, onHelp, onOnline }) {
+export default function LoginScreen({ u, ins, onGuest, onOffline, onHelp, onOnline, onHesap }) {
   const [msg, setMsg] = useState(null);
   const t = useRef(null);
   const soon = (what) => {
@@ -99,7 +100,8 @@ export default function LoginScreen({ u, ins, onGuest, onOffline, onHelp, onOnli
   useEffect(() => { appleVar().then(setApple); }, []);
   const [ep, setEp] = useState(null);   // e-posta formu: { email, sifre, msg, bekle }
   const goster = (m) => { clearTimeout(t.current); setMsg(m); t.current = setTimeout(() => setMsg(null), 4000); };
-  const yenidenAc = () => setTimeout(() => { if (Platform.OS === 'web') { try { window.location.reload(); } catch (e) {} } else restartNow(); }, 700);
+  // hesaba girildi: bir dahaki açılışta giriş ekranı çıkmasın, doğrudan bu hesapla lobi açılsın
+  const yenidenAc = () => { try { onHesap && onHesap(); } catch (e) { /* yok */ } setTimeout(() => { if (Platform.OS === 'web') { try { window.location.reload(); } catch (e) {} } else restartNow(); }, 700); };
   const appleGir = async () => {
     tick();
     try {
@@ -108,6 +110,15 @@ export default function LoginScreen({ u, ins, onGuest, onOffline, onHelp, onOnli
       const degisti = await N.appleIle(j, false);
       if (degisti) { goster('Hesabına giriş yapıldı, oyun açılıyor…'); yenidenAc(); } else onGuest();
     } catch (e) { goster(e.message || 'Apple girişi yapılamadı.'); }
+  };
+  // misafir girişi: telefonda e-postalı hesap açıksa yeni bir misafir hesaba geçilir
+  const misafir = async () => {
+    bump();
+    try {
+      const degisti = await N.misafirHazirla();
+      if (degisti) { const w = L.wallet(); w.onl = null; L.yoneticiAyarla(false); L.saveWallet(); }
+    } catch (e) { /* sunucuya ulaşılamadı: mevcut oturumla devam */ }
+    onGuest();
   };
   const kodIste = async () => {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((ep.email || '').trim())) { setEp(k => ({ ...k, msg: 'E-posta adresini yaz.' })); return; }
@@ -161,12 +172,12 @@ export default function LoginScreen({ u, ins, onGuest, onOffline, onHelp, onOnli
       <View style={{ position: 'absolute', left: padX + 6 * u, right: padX + 6 * u, bottom: Math.max(ins.bottom, 5.5 * u), flexDirection: 'row', gap: 2.4 * u }}>
         {apple ? <LoginBtn u={u} bg="#26262b" edge="#0d0d10" icon="" iconBox={<AppleMark u={u} />} label="APPLE İLE GİRİŞ YAP" onPress={appleGir} /> : null}
         <LoginBtn u={u} bg="#8a3ddb" edge="#55208f" icon="@" label="E-POSTA İLE GİRİŞ" onPress={() => { tick(); setEp({ email: '' }); }} />
-        <LoginBtn u={u} bg="#f39a12" edge="#a85d00" label="MİSAFİR GİRİŞİ" onPress={() => { bump(); onGuest(); }} />
+        <LoginBtn u={u} bg="#f39a12" edge="#a85d00" label="MİSAFİR GİRİŞİ" onPress={misafir} />
       </View>
       ) : (
       <View style={{ position: 'absolute', left: padX + 24 * u, right: padX + 24 * u, bottom: Math.max(ins.bottom, 5.5 * u), flexDirection: 'row', gap: 3 * u }}>
         <LoginBtn u={u} bg="#14806a" edge="#0a4a3d" icon="📴" iconBox={<Text allowFontScaling={false} style={{ fontSize: 4 * u }}>📴</Text>} label="ÇEVRİMDIŞI OYNA" onPress={() => { bump(); onOffline(); }} />
-        <LoginBtn u={u} bg="#f39a12" edge="#a85d00" label="MİSAFİR GİRİŞİ" onPress={() => { bump(); onGuest(); }} />
+        <LoginBtn u={u} bg="#f39a12" edge="#a85d00" label="MİSAFİR GİRİŞİ" onPress={misafir} />
       </View>
       )}
       {ep ? (

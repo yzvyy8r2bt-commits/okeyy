@@ -82,6 +82,23 @@ export async function epostaKodDogrula(email, kod) {
   await call('eposta_onay', {}, 1).catch(() => null);
   return true;
 }
+// MİSAFİR GİRİŞİ: telefonda e-posta/Apple bağlı bir hesap açıksa ondan çıkılır ve yeni bir misafir hesap açılır
+// (eski hesabın anahtarı yedekte kalır; e-postayla tekrar girilebilir). Hesap değiştiyse true döner.
+function jwtYuk(t) {
+  try { const b = t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'); return JSON.parse(atob(b + '==='.slice((b.length + 3) % 4))); } catch { return null; }
+}
+export async function misafirHazirla() {
+  if (!S.ref) { try { Object.assign(S, JSON.parse(await AsyncStorage.getItem(SKEY)) || {}); } catch { /* yok */ } }
+  if (!S.ref) return false;   // oturum yok: ilk istekte zaten misafir hesap açılır
+  try { await token(); } catch { return false; }
+  const p = jwtYuk(S.tok);
+  if (!p || p.is_anonymous !== false) return false;   // zaten misafir
+  try { const y = JSON.parse(await AsyncStorage.getItem(SKEY + '.yedek')) || []; y.push({ uid: S.uid, ref: S.ref, t: Date.now() }); await AsyncStorage.setItem(SKEY + '.yedek', JSON.stringify(y.slice(-5))); } catch { /* yedek yazılamadı */ }
+  Object.assign(S, { tok: null, ref: null, exp: 0, uid: null });
+  await AsyncStorage.removeItem(SKEY).catch(() => {});
+  await authPost('signup', {});
+  return true;
+}
 export async function epostaGiris(email, sifre) {
   try { await authPost('token?grant_type=password', { email: String(email).trim().toLowerCase(), password: sifre }); }
   catch (e) { throw new Error(e.durum === 400 ? 'E-posta ya da şifre yanlış.' : 'Giriş yapılamadı. İnternetini kontrol et.'); }
