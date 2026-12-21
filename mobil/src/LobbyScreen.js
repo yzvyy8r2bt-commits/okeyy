@@ -369,6 +369,12 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       if (p.isim_hakki !== undefined && p.isim_hakki !== w.isimHak) { w.isimHak = p.isim_hakki; degisti = true; }
       if (p.kahvehane_hakki !== undefined) setHak(p.kahvehane_hakki);
       if (p.id) setBenId(p.id);
+      // günlük hediye durumu sunucudan: başka telefonda/eski kurulumda alındıysa düğme 'Hediye Alındı' olsun
+      if (p.hediye_gun !== undefined) {
+        const sg = p.hediye_gun ? p.hediye_gun.split('-').map(Number).join('-') : null, alindi = sg === L.today();
+        if (alindi && (w.gift !== L.today() || w.gs !== p.hediye_seri)) { w.gift = L.today(); w.gs = p.hediye_seri || 1; degisti = true; }
+        else if (!alindi && w.gift === L.today()) { w.gift = null; degisti = true; }
+      }
       if (p.online_test) { L.ONL.on = true; L.ONL.cip = p.cip; degisti = true; } else if (L.ONL.on) { L.ONL.on = false; degisti = true; }
       L.yoneticiAyarla(!!p.yonetici);
       if ((p.oyun || 0) > 0 && !w.egitim) { w.egitim = true; degisti = true; }   // daha önce online oynamış (yeniden yükleyen) oyuncu eğitimden muaf   // yönetici: bütün salonlara girer
@@ -916,7 +922,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
                   setGift(false);
                   const s = await N.takeGift().catch(() => null);
                   if (s && s.ok) { L.ONL.cip = s.cip; const w = L.wallet(); w.gs = s.gun; w.gift = L.today(); L.saveWallet(); re(); say('Günlük hediye (' + s.gun + '. gün): +' + L.chipFmt(s.amt) + ' çip'); }
-                  else say((s && s.msg) || 'Bağlantı sorunu, tekrar dene.', true);
+                  else { if (s && /hediyesini ald/.test(s.msg || '')) { const w = L.wallet(); w.gift = L.today(); L.saveWallet(); re(); } say((s && s.msg) || 'Bağlantı sorunu, tekrar dene.', true); }
                   return;
                 }
                 const r = L.takeGift(); setGift(false); if (r) say('Günlük hediye (' + r.day + '. gün): +' + L.chipFmt(r.amt) + ' çip' + (r.msgs && r.msgs.length ? ' · ' + r.msgs[0] : '')); }} />
