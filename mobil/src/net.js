@@ -127,7 +127,11 @@ function canliGonder(o) { try { if (CANLI.ws && CANLI.ws.readyState === 1) { CAN
 function canliIste(o, ms = 5000) {
   return new Promise(res => {
     const id = ++CANLI.id;
-    const tm = setTimeout(() => { CANLI.bek.delete(id); res(null); }, ms);
+    const tm = setTimeout(() => {
+      CANLI.bek.delete(id); res(null);
+      // cevap gelmediyse bağlantı yarı kopmuş olabilir (telefon uyudu, internet değişti): kapatıp hemen yeniden bağlan
+      const ws = CANLI.ws; if (ws) { try { ws.close(); } catch { /* yok */ } if (CANLI.ws === ws) { CANLI.ws = null; CANLI.girdi = false; clearTimeout(CANLI.retry); if (CANLI.masa) CANLI.retry = setTimeout(canliAc, 300); } }
+    }, ms);
     CANLI.bek.set(id, j => { clearTimeout(tm); res(j); });
     if (!canliGonder({ ...o, id })) { clearTimeout(tm); CANLI.bek.delete(id); res(null); }
   });
@@ -172,12 +176,21 @@ function canliBirak(masa) {
   const ws = CANLI.ws; CANLI.ws = null; try { ws && ws.close(); } catch { /* yok */ }
 }
 export const canliAcik = () => CANLI.girdi;
+// uygulama arka plandan dönünce: eski bağlantı çoğu zaman ölüdür, hemen yenisi açılsın
+try {
+  require('react-native').AppState.addEventListener('change', st => {
+    if (st !== 'active' || !CANLI.masa) return;
+    const ws = CANLI.ws; CANLI.ws = null; CANLI.girdi = false;
+    try { ws && ws.close(); } catch { /* yok */ }
+    clearTimeout(CANLI.retry); CANLI.retry = setTimeout(canliAc, 100);
+  });
+} catch { /* web */ }
 
 // sunucu fonksiyonuna istek
 export async function call(a, body, tries = 2) {
   // oyun sürerken: gerçek zamanlı sunucu (bağlıysa); "oyun sürmüyor" derse eski yola düşer
   if (CANLI_ISLER[a] && CANLI.girdi && body && +body.masa === CANLI.masa) {
-    const j = await canliIste({ t: CANLI_ISLER[a], ...body });
+    const j = await canliIste({ t: CANLI_ISLER[a], ...body }, a === 'hamle' ? 3000 : 5000);   // hamle uzun beklemesin: 3 sn'de cevap yoksa yedek yoldan gider
     if (j && !j.yok) return j;
   }
   for (let k = 0; k < tries; k++) {

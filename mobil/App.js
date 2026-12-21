@@ -81,6 +81,7 @@ function act(name, ...args) {
   N.move(NET.masa, name, args, raf).then(res => {
     NET.busy = false;
     if (res && res.ok && res.gorunum) { applyView(res.gorunum, res.surum); NET.onView && NET.onView(); }
+    else if (!(res && res.ok)) NET.surum = -1;   // hamle olmadı ya da cevap gelmedi: ekrandaki geçici hali (kapalı taş vb.) sunucudaki gerçek hale döndür
     NET.onResult && NET.onResult(res && res.ok ? res.r : { ok: false, msg: (res && res.msg) || 'Sunucuya ulaşılamadı.' }, name, args, res);
     bekleyenCek();
   });
