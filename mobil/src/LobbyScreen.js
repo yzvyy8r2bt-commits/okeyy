@@ -599,10 +599,10 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         {FEATURES.ads && R.reklamVar() && L.onlAcik() ? <Btn u={u} wood sm label={adBtn.label} disabled={adBtn.dis} onPress={() => setAdOpen(true)} style={{ paddingHorizontal: 1.4 * u }} /> : null}
         {/* süre ödülü masada (sol üst); lobide yerine liderlik tablosu */}
         <Btn u={u} wood sm pri icon={DOKU.ik.kupa} label="Liderlik Tablosu" onPress={() => setLid(true)} style={{ maxWidth: 25 * u, paddingHorizontal: 1 * u }} />
-        <Pressable disabled={!ST.magazaVar()} onPress={() => setShop(true)} style={({ pressed }) => [styles.chips, { borderRadius: 3 * u, paddingVertical: u, paddingLeft: 1.6 * u, paddingRight: ST.magazaVar() ? 0.8 * u : 1.6 * u }, pressed && { opacity: 0.85 }]}>
+        <Pressable disabled={!(ST.magazaVar() || L.yoneticiMi())} onPress={() => setShop(true)} style={({ pressed }) => [styles.chips, { borderRadius: 3 * u, paddingVertical: u, paddingLeft: 1.6 * u, paddingRight: (ST.magazaVar() || L.yoneticiMi()) ? 0.8 * u : 1.6 * u }, pressed && { opacity: 0.85 }]}>
           <Coin s={3 * u} />
           <Text allowFontScaling={false} style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3 * u, color: GOLD }}>{L.chipFmt(L.cips())}</Text>
-          {ST.magazaVar() ? <View style={{ width: 3.6 * u, height: 3.6 * u, borderRadius: 2 * u, marginLeft: 0.6 * u, backgroundColor: '#2fa864', borderWidth: 0.3 * u, borderColor: '#bff5cf', alignItems: 'center', justifyContent: 'center' }}><Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 2.8 * u, lineHeight: 3.2 * u }}>+</Text></View> : null}
+          {(ST.magazaVar() || L.yoneticiMi()) ? <View style={{ width: 3.6 * u, height: 3.6 * u, borderRadius: 2 * u, marginLeft: 0.6 * u, backgroundColor: '#2fa864', borderWidth: 0.3 * u, borderColor: '#bff5cf', alignItems: 'center', justifyContent: 'center' }}><Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 2.8 * u, lineHeight: 3.2 * u }}>+</Text></View> : null}
         </Pressable>
         {L.giftReady() ? (
           <Animated.View style={{ transform: [{ scale: hedPar.interpolate({ inputRange: [0, 1], outputRange: [1, 1.07] }) }], shadowColor: '#ffd23c', shadowOffset: { width: 0, height: 0 }, shadowRadius: 12, shadowOpacity: hedPar.interpolate({ inputRange: [0, 1], outputRange: [0.35, 1] }), borderRadius: 3 * u }}>
@@ -1091,7 +1091,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       {/* çip mağazası */}
       <Dlg u={u} visible={shop} wide onClose={() => { setShop(false); setHediyeIcin(null); }}>
         <Text allowFontScaling={false} style={{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 5 * u, letterSpacing: 0.2 * u, textAlign: 'center' }}>ÇİP MAĞAZASI</Text>
-        <Text allowFontScaling={false} style={{ color: '#f3dcb0', fontSize: 2.2 * u, textAlign: 'center', marginTop: 0.2 * u }}>Çipin: <Text style={{ color: GOLD, fontWeight: '900' }}>{L.chipFmt(L.cips())}</Text>{ST.magazaVar() ? '' : '  ·  Çip satın alma yeni sürümle gelecek'}</Text>
+        <Text allowFontScaling={false} style={{ color: '#f3dcb0', fontSize: 2.2 * u, textAlign: 'center', marginTop: 0.2 * u }}>Çipin: <Text style={{ color: GOLD, fontWeight: '900' }}>{L.chipFmt(L.cips())}</Text>{ST.magazaVar() || L.yoneticiMi() ? '' : '  ·  Çip satın alma yeni sürümle gelecek'}</Text>
         {hediyeIcin ? (
           <View style={{ alignItems: 'center', marginTop: 0.8 * u, gap: 0.6 * u }}>
             {hediyeIcin === 'sec' ? <>
