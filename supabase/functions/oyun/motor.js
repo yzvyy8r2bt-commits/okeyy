@@ -1587,7 +1587,7 @@ const CZS = globalThis.CZSAY || null;   // test sayacı
 function czSay(k) { if (CZS) CZS[k] = (CZS[k] || 0) + 1; }
 function cz(P) { return !(ENV.CZ && G.cfg._deney && !G.cfg._deney[P.i]); }
 // Deneme özellikleri: OZ[ad] varsayılan (gerçek oyunda) açık mı. Testte ENV.F=ad → sadece deney koltuklarında açık, diğerlerinde kapalı.
-const OZ = { yeniPer: true, doymaYok: true, katAcele: true, ciftKoru: true, durum: true, esli: true, okeyKut: true, bitisKorku: true, ciftOkeyKorku: true, okeyElde: true, okeyCeza: true };
+const OZ = { yeniPer: true, doymaYok: true, katAcele: true, ciftKoru: true, durum: true, esli: true, okeyKut: true, bitisKorku: true, ciftOkeyKorku: true, okeyElde: true, okeyCeza: true, okeyGuven: true };
 // katlamalıda beklemek pahalı: başkası açınca gereken yükselir. Biri açtıysa ya da çift açmaya yakınsa bekleme.
 // ÇOK ELLİ OYUNDA DURUM: son ellerde sıralamaya göre oyun tarzı.
 // 'koru': önde ve fark rahat → riske girme (rekor/pusu/okey beklemesi yok, hemen aç).
@@ -1784,6 +1784,16 @@ function botChooseDraw(P) {
   if (!canUseSide(P, side)) return 'deck';
   // İŞLEK: atanın 101'i silinmediği için eli açık bot işlek taşı da normal kurallarla alıp işleyebilir
   if (side.wild) return 'side';
+  // OKEY GÜVENLİ AÇILIŞ: yandaki taşla açınca okey çalınabilir yerde kalacaksa (rekor/bitiş/son tur değilse) almaz
+  if (!P.opened && oz(P, 'okeyGuven') && P.hand.some(t => t.wild)) {
+    const pl = bestSeries(P.hand, side);
+    if (pl.usesMust && pl.value >= seriesNeed(P.i) && okeyRiskli(P, pl)) {
+      const kalan = P.hand.length + 1 - pl.melds.reduce((a, m) => a + m.items.length, 0);
+      const pl0 = bestSeries(P.hand.filter(t => !t.wild), side);
+      const guvenli = pl0.usesMust && pl0.value >= seriesNeed(P.i);
+      if (!guvenli && !okeyAcikOlur(P, pl.value, kalan <= 1)) return 'deck';
+    }
+  }
   // REKOR: yandan taşla açılacak el rekora 10 puan yakınsa ve destede en az 8 taş varsa yandan alıp açmaz, desteden çekip rekoru kovalar
   // (bitirecekse açar)
   if (!P.opened && penOn('rekor')) {
@@ -1867,7 +1877,8 @@ function okeyRiskli(P, plan) {
   if (eskiOkey(P)) return false;
   for (const m of plan.melds) for (const x of m.items) {
     if (!x.t.wild) continue;
-    if (m.type === 'set' && m.items.length <= 3) continue;
+    // 3'lü aynı sayı grubunda okey daha güvenlidir; okeyGuven: sadece 6 ve üstü sayılarda güvenli sayılır
+    if (m.type === 'set' && m.items.length <= 3 && (!oz(P, 'okeyGuven') || x.n >= 6)) continue;
     const elde = P.hand.filter(t => !t.wild && t.c === x.c && t.n === x.n && !plan.melds.some(mm => mm.items.some(y => y.t === t))).length;
     if (gorunenSay(x.c, x.n) + elde < 2) return true;
   }
@@ -1879,7 +1890,7 @@ function okeyGuvenliPlan(P) {
   const ok = P.hand.find(t => t.wild); if (!ok) return null;
   const rest = P.hand.filter(t => t !== ok), need = seriesNeed(P.i);
   let best = null;
-  for (let n = 1; n <= 13; n++) {
+  for (let n = oz(P, 'okeyGuven') ? 6 : 1; n <= 13; n++) {
     const by = {}; for (const t of rest) if (!t.wild && t.n === n && !by[t.c]) by[t.c] = t;
     const cols = Object.keys(by).map(Number); if (cols.length < 2) continue;
     for (let x = 0; x < cols.length; x++) for (let y = x + 1; y < cols.length; y++) {
@@ -1894,6 +1905,11 @@ function okeyGuvenliPlan(P) {
     }
   }
   return best && best.melds;
+}
+// OKEY GÜVENLİ AÇILIŞ: okey çalınabilir yerde kalsa da açmaya değer mi: rekor alır, eli biter, son tur (destede 7 ve daha az taş) ya da rakibin 5 ve daha az taşı kaldı
+function okeyAcikOlur(P, value, finish) {
+  return !!finish || G.deck.length <= 7 || (penOn('rekor') && value >= 151)
+    || G.players.some(o => o !== P && o.opened && handOf(o).length <= 5);   // rakip bitmek üzere: beklemeden aç
 }
 // okeyi korumak için açmayı ertelemek güvenli mi: deste uzun, kimse bitmeye yakın değil
 function okeyBekleyebilir(P) {
@@ -1910,7 +1926,18 @@ function botTryOpen(P) {
     if (!finishOpen && !side && !oz(P, 'pusuYok') && !katBekleme(P) && kafaPusu(P, plan)) { czSay('pusu'); return null; }   // (9) elden bitme pususu
     // OKEY KORUMA: okeyi çalınabilecek bir yere (seride ya da 4'lü grupta tek eksik taşın yerine) koyarak açma.
     // Okeysiz de açabiliyorsa okeyi elde tutar (sonra güvenli yere işler); açamıyorsa ve deste daha uzunsa bekler.
-    if (!finishOpen && !side && okeyRiskli(P, plan)) {
+    if (oz(P, 'okeyGuven') && okeyRiskli(P, plan) && !okeyAcikOlur(P, plan.value, finishOpen)) {
+      // okeyi açıkta bırakmadan açabiliyorsa öyle açar, yoksa bekler (yandan alınan taş geri bırakılır)
+      const yalin = P.hand.filter(t => !t.wild);
+      const plan0 = bestSeries(yalin, side || undefined);
+      if (plan0.melds.length && plan0.value >= seriesNeed(P.i) && (!side || plan0.usesMust) && !plan0.melds.some(m => m.items.some(x => x.t.fromPair))) {
+        if (side) forceTileIn(plan0, side);
+        openSeries(P.i, plan0.melds); return 'seri';
+      }
+      if (!side && oz(P, 'okeyKut')) { const alt = okeyGuvenliPlan(P); if (alt) { czSay('okeyKut'); openSeries(P.i, alt); return 'seri'; } }
+      czSay('okeyGuven'); return null;
+    }
+    if (!oz(P, 'okeyGuven') && !finishOpen && !side && okeyRiskli(P, plan)) {
       const yalin = P.hand.filter(t => !t.wild);
       const plan0 = bestSeries(yalin);
       if (plan0.melds.length && plan0.value >= seriesNeed(P.i) && !plan0.melds.some(m => m.items.some(x => x.t.fromPair))) { openSeries(P.i, plan0.melds); return 'seri'; }
