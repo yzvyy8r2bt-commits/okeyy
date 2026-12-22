@@ -4,7 +4,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Pressable, ScrollView, Image, Share, Alert } from 'react-native';
 import { Text } from './Yazi';
-import { C, Btn, Coin, NUM_FONT, Frame9, KapatX, tone } from './ui';
+import { C, Btn, Coin, NUM_FONT, Frame9, KapatX, tone, Bildirim } from './ui';
 import * as L from './lobby';
 import * as N from './net';
 import { DOKU } from './media';
@@ -147,12 +147,12 @@ export default function Bekleme({ u, ins, win, masa, t: t0, ben, onStart, onLeav
           else git();
         }} style={({ pressed }) => ({ position: 'absolute', left: pX - BT - 1.5 * u, top: H / 2 - BT / 2, width: BT, height: BT, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.93 : 1 }], zIndex: 20 })}>
         <Image source={DOKU.bekle.ayrilBos} resizeMode="contain" style={{ position: 'absolute', width: BT, height: BT }} />
-        <Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 2.9 * u, textAlign: 'center', lineHeight: 3.3 * u, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 3 }}>{'MASADAN\nKALK'}</Text>
+        <Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 2.35 * u, textAlign: 'center', lineHeight: 3.15 * u, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 3 }}>{'MASADAN\nKALK'}</Text>
       </Pressable> : null}
       {/* masadan ayrıl / kahveyi kapat */}
       {basla ? null : <Pressable onPress={kalk} style={({ pressed }) => ({ position: 'absolute', left: pX - BT - 1.5 * u, top: H / 2 - BT / 2, width: BT, height: BT, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.93 : 1 }], zIndex: 20 })}>
         <Image source={kapat ? DOKU.bekle.ayrilBos : DOKU.bekle.ayril} resizeMode="contain" style={{ position: 'absolute', width: BT, height: BT }} />
-        {kapat ? <Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 2.9 * u, textAlign: 'center', lineHeight: 3.3 * u, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 3 }}>{'KAHVEYİ\nKAPAT'}</Text> : null}
+        {kapat ? <Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 2.35 * u, textAlign: 'center', lineHeight: 3.15 * u, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 3 }}>{'KAHVEYİ\nKAPAT'}</Text> : null}
       </Pressable>}
 
       {/* orta panel: masa bilgisi ve bekleme */}
@@ -207,8 +207,8 @@ export default function Bekleme({ u, ins, win, masa, t: t0, ben, onStart, onLeav
                 <Text allowFontScaling={false} style={{ color: panel === k ? '#3a1d00' : '#fff', fontWeight: '900', fontSize: 2.8 * u }}>{ad}</Text>
               </Pressable>
             ))}
-            <Pressable onPress={() => setPanel(null)} style={{ width: 7 * u, height: 7 * u, borderRadius: 3.5 * u, backgroundColor: '#c8291e', borderWidth: 0.4 * u, borderColor: '#ffd36b', alignItems: 'center', justifyContent: 'center' }}>
-              <Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 3.6 * u }}>✕</Text>
+            <Pressable onPress={() => setPanel(null)} hitSlop={10} style={({ pressed }) => ({ width: 7.4 * u, height: 7.4 * u, transform: [{ scale: pressed ? 0.92 : 1 }] })}>
+              <Image source={DOKU.kapat} resizeMode="contain" style={{ width: '100%', height: '100%' }} />
             </Pressable>
           </View>
           <ScrollView contentContainerStyle={{ paddingBottom: 3 * u + ins.bottom }}>
@@ -220,7 +220,7 @@ export default function Bekleme({ u, ins, win, masa, t: t0, ben, onStart, onLeav
                   <View style={{ flex: 1 }}>
                     <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: '#fff', fontWeight: '900', fontSize: 3 * u }}>{k.ad}</Text>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 0.6 * u }}><Coin s={2.4 * u} /><Text allowFontScaling={false} style={{ color: GOLD, fontWeight: '900', fontSize: 2.4 * u }}>{L.chipFmt(k.cip || 0)}</Text></View>
-                    <Text allowFontScaling={false} style={{ color: once(k.son) === 'Çevrimiçi' ? '#7ef0a0' : '#9fb3d9', fontSize: 2.1 * u, fontWeight: '800' }}>{once(k.son) || 'Çevrimdışı'}</Text>
+                    <Text allowFontScaling={false} style={{ color: once(k.son) === 'Çevrimiçi' ? '#7ef0a0' : '#d0b78e', fontSize: 2.1 * u, fontWeight: '800' }}>{once(k.son) || 'Çevrimdışı'}</Text>
                   </View>
                   <Btn u={u} pri label={gonderildi[k.oyuncu || k.ad] ? 'Gönderildi' : 'DAVET ET'} disabled={!!gonderildi[k.oyuncu || k.ad]} onPress={() => davetEt(k)} style={{ minWidth: 20 * u, minHeight: 6.6 * u }} />
                 </View>
@@ -229,11 +229,7 @@ export default function Bekleme({ u, ins, win, masa, t: t0, ben, onStart, onLeav
         </View>
       ) : null}
 
-      {msg ? (
-        <View pointerEvents="none" style={{ position: 'absolute', top: 9 * u, alignSelf: 'center', backgroundColor: msg.bad ? 'rgba(160,30,20,0.95)' : 'rgba(20,90,50,0.95)', borderRadius: 2 * u, paddingVertical: 1.4 * u, paddingHorizontal: 3 * u, zIndex: 80, elevation: 80 }}>
-          <Text allowFontScaling={false} style={{ color: '#fff', fontSize: 3 * u, fontWeight: '800', textAlign: 'center' }}>{msg.m}</Text>
-        </View>
-      ) : null}
+      <Bildirim u={u} ins={ins} msg={msg && msg.m} bad={!!(msg && msg.bad)} sag={panel ? Math.min(W * 0.58, 120 * u) : 0} />
     </View>
   );
 }

@@ -61,9 +61,7 @@ export default function Liderlik({ u, visible, onClose }) {
         <Pressable onPress={() => {}} style={{ width: '78%', height: '86%', marginTop: 6 * u, paddingTop: 8 * u, paddingBottom: 3 * u, paddingHorizontal: 4 * u }}>
           <Frame9 src={DOKU.lid.panel} k={6.5 * u} />
           <Image source={DOKU.lid.serit} resizeMode="contain" style={{ position: 'absolute', alignSelf: 'center', top: -9 * u, width: 56 * u, height: 56 * u * 235 / 926 }} />
-          <Pressable onPress={onClose} hitSlop={10} style={{ position: 'absolute', top: -1.4 * u, right: -1.4 * u, width: 6.4 * u, height: 6.4 * u, zIndex: 5 }}>
-            <Image source={DOKU.kapat} resizeMode="contain" style={{ width: '100%', height: '100%' }} />
-          </Pressable>
+          <KapatX u={u} onPress={onClose} />
           <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 2 * u, marginBottom: 1.4 * u }}>
             <Sekme u={u} on={tur === 'cip'} label="ÇİP" onPress={() => setTur('cip')} />
             <Sekme u={u} on={tur === 'xp'} label="SEVİYE" onPress={() => setTur('xp')} />

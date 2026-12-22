@@ -96,6 +96,17 @@ export const MODE = { offline: false };
 export const ONL = { on: false, cip: 0 };
 export const onlAcik = () => ONL.on && !MODE.offline;   // çevrimdışı oynarken online deneme kapalı
 export const cips = () => (onlAcik() ? ONL.cip : wallet().chips);
+// kendi seviyem ve istatistiklerim: çevrimiçi hesapta sunucudaki gerçek değerler, yoksa telefondaki
+export const benimYaz = p => { if (!p) return; ONL.ben = { xp: p.xp || 0, oyun: p.oyun || 0, galibiyet: p.galibiyet || 0, uye: p.olusturma || p.uye || null }; };
+export const benim = () => {
+  const w = wallet(), o = onlAcik() ? (ONL.ben || (w.onl && w.onl.ben)) : null;
+  return o ? { xp: o.xp, games: o.oyun, wins: o.galibiyet, uye: o.uye } : { xp: w.st.xp, games: w.st.games, wins: w.st.wins, uye: null };
+};
+// masadakilerin gerçek seviyesi: sunucudan bir kez sorulur, sonra hatırlanır
+const SEV = {};
+export const seviyeYaz = (ad, xp) => { SEV[ad] = levelInfo(xp || 0).lv; };
+export const seviyeVar = ad => ad in SEV;
+export const seviye = ad => (ad in SEV ? SEV[ad] : botLv(ad));
 // Yönetici hesabı (sadece ismail) kontrol için bütün salonlara girebilir
 let YONETICI = false;
 export const yoneticiAyarla = v => { YONETICI = !!v; };
@@ -168,23 +179,29 @@ export function payInfo(t) {
 // Hemen Oyna: tüm çipi tek masaya yatırmamak için bahsi çipin 1/5'ini geçmeyen en yüksek salon;
 // Ayarlar'daki "Hemen Oyna ayarlarına" uyan masa seçilir, yoksa o özelliklerle yeni masa açılır (web ile aynı)
 const QP_PEN_KEYS = ['rekor', 'okeyCal', 'herTas', 'yanAc', 'gosterge'];
+// Hemen Oyna ölçüsü: ayarlardaki seçimler (el, tek/eşli, yardım, katlama, cezalar) ve bahis en fazla çipin beşte biri
+const qpAny = v => v === 'any' || v === undefined;
+const hemenSec = st => ({ hands: 'any', team: 'any', hard: 'any', mode: 'any', pen: {}, ...(st.qp || {}) });
+const hemenEl = (q, s) => (qpAny(q.hands) ? null : (s.hands.filter(h => h <= q.hands).pop() || s.hands[0]));
+export function hemenUygun(st, si, t) {
+  const q = hemenSec(st), s = SALONS[si], hands = hemenEl(q, s), p = t.pen || {};
+  return t.bet <= Math.max(s.min, cips() / 5) && (hands === null || t.hands === hands) && (qpAny(q.team) || !!t.team === q.team) && (qpAny(q.hard) || !!t.hard === q.hard) && (qpAny(q.mode) || t.mode === q.mode) &&
+    QP_PEN_KEYS.every(k => qpAny(q.pen[k]) || (p[k] !== false) === q.pen[k]);
+}
 export function quickPick(st, inSalon) {   // inSalon: salonun içindeyken yalnız o salondan masa
-  const q = { hands: 'any', team: 'any', hard: 'any', mode: 'any', pen: {}, ...(st.qp || {}) };
-  const any = v => v === 'any' || v === undefined;
-  const penOk = pen => QP_PEN_KEYS.every(k => any(q.pen[k]) || ((pen || {})[k] !== false) === q.pen[k]);
+  const q = hemenSec(st);
   let si = -1;
   if (inSalon !== undefined && inSalon !== null && SALONS[inSalon] && canEnter(SALONS[inSalon])) si = inSalon;
-  if (si < 0) for (let i = SALONS.length - 1; i >= 0; i--) if (canEnter(SALONS[i]) && SALONS[i].min * 5 <= wallet().chips) { si = i; break; }
-  if (si < 0) for (let i = SALONS.length - 1; i >= 0; i--) if (canEnter(SALONS[i])) { si = i; break; }
+  // çipinin en az beş oyuna yettiği en üst salon; yoksa girebildiğin en düşük salon
+  if (si < 0) for (let i = SALONS.length - 1; i >= 0; i--) if (canEnter(SALONS[i]) && SALONS[i].min * 5 <= cips()) { si = i; break; }
+  if (si < 0) for (let i = 0; i < SALONS.length; i++) if (canEnter(SALONS[i]) && canSit(SALONS[i].min)) { si = i; break; }
   if (si < 0) return null;
-  const s = SALONS[si], lim = Math.max(s.min, wallet().chips / 5);
-  const hands = any(q.hands) ? null : (s.hands.filter(h => h <= q.hands).pop() || s.hands[0]);
-  const ok = tablesOf(si).filter(t => canSit(t.bet) && t.bet <= lim && t.seats.some(x => !x) &&
-    (hands === null || t.hands === hands) && (any(q.team) || t.team === q.team) && (any(q.hard) || t.hard === q.hard) && (any(q.mode) || t.mode === q.mode) && penOk(t.pen));
+  const s = SALONS[si], hands = hemenEl(q, s);
+  const ok = onlAcik() ? [] : tablesOf(si).filter(t => canSit(t.bet) && t.seats.some(x => !x) && hemenUygun(st, si, t));   // çevrimiçinde gerçek masalar sunucudan sorulur
   if (ok.length) return rnd(ok);
   const pen = { ...(st.pen || {}) };
   QP_PEN_KEYS.forEach(k => { if (q.pen[k] === true || q.pen[k] === false) pen[k] = q.pen[k]; });
-  return { id: 'q' + Date.now(), salon: si, bet: s.min, hands: hands === null ? rnd(s.hands) : hands, team: any(q.team) ? false : q.team, mode: any(q.mode) ? 'katlamali' : q.mode, hard: any(q.hard) ? false : q.hard, pen, seats: [null, null, null, null] };
+  return { id: 'q' + Date.now(), salon: si, bet: s.min, hands: hands === null ? rnd(s.hands) : hands, team: qpAny(q.team) ? false : q.team, mode: qpAny(q.mode) ? 'katlamali' : q.mode, hard: qpAny(q.hard) ? false : q.hard, pen, seats: [null, null, null, null] };
 }
 
 // Ödül: 1. ortadakinden (2.'nin iadesi düşüldükten sonra) kalanı alır, 2. bahsini geri alır, kazanandan %7 masa ücreti

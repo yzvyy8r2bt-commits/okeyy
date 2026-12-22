@@ -7,8 +7,8 @@ import { DOKU } from './media';
 export { NUM_FONT };
 
 export const C = {
-  amber: '#ffbb33', amber2: '#e98a0c', amberInk: '#2d1800', ink: '#f7f0e3', muted: '#bdb0dc',
-  line: 'rgba(255,255,255,0.14)', panel: 'rgba(18,8,38,0.78)', good: '#4fe0a3', bad: '#ff6b5e',
+  amber: '#ffbb33', amber2: '#e98a0c', amberInk: '#2d1800', ink: '#f7f0e3', muted: '#dcc8a2',
+  line: 'rgba(255,255,255,0.14)', panel: 'rgba(34,15,5,0.82)', good: '#4fe0a3', bad: '#ff6b5e',
 };
 
 export const cyc = (arr, v, d) => { const i = arr.indexOf(v); return arr[(i + d + arr.length) % arr.length]; };
@@ -141,6 +141,8 @@ export function Pick({ u, title, val, onPrev, onNext }) {
   );
 }
 
+// yazının yanında küçük simge
+export function Simge({ src, s, style }) { return <Image source={src} resizeMode="contain" style={[{ width: s, height: s }, style]} />; }
 // altın çip simgesi
 export function Coin({ s }) {
   return <Image source={DOKU.ik.cip} resizeMode="contain" style={{ width: s * 1.25, height: s * 1.25, marginRight: s * 0.3 }} />;
@@ -155,13 +157,31 @@ const styles = StyleSheet.create({
   box2: { borderWidth: 2, borderColor: 'rgba(255,255,255,0.35)', alignItems: 'center', justifyContent: 'center' },
 });
 
-// Pencerelerin sağ üst köşesindeki kapatma (X) düğmesi: köşenin dışına taşar, yazıların üstüne binmez
+// Pencerelerin sağ üst köşesindeki kapatma (X) düğmesi: altın çerçeveli, her pencerede aynı; köşenin dışına taşar
 export function KapatX({ u, onPress, top, right }) {
   if (!onPress) return null;
   return (
-    <Pressable onPress={onPress} hitSlop={10} style={({ pressed }) => ({ position: 'absolute', top: top !== undefined ? top : -3 * u, right: right !== undefined ? right : -3 * u, zIndex: 60, elevation: 60, width: 11 * u, height: 11 * u, borderRadius: 5.5 * u, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? '#9e1f17' : '#c8291e', borderWidth: 0.6 * u, borderColor: '#ffd36b', shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 3, shadowOffset: { width: 0, height: 2 } })}>
-      <Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 6.2 * u, lineHeight: 7 * u, marginTop: -0.3 * u }}>✕</Text>
+    <Pressable onPress={onPress} hitSlop={12} style={({ pressed }) => ({ position: 'absolute', top: top !== undefined ? top : -3.2 * u, right: right !== undefined ? right : -3.2 * u, zIndex: 60, elevation: 60, width: 10 * u, height: 10 * u, transform: [{ scale: pressed ? 0.92 : 1 }] })}>
+      <Image source={DOKU.kapat} resizeMode="contain" style={{ width: '100%', height: '100%' }} />
     </Pressable>
+  );
+}
+// Kısa bildirim: ahşap tabela, her pencerenin önünde (iyi: yeşil ✓, kötü: kırmızı !). Lobi, bekleme ve masada aynı
+export function Bildirim({ u, ins, msg, bad, tur, sag }) {   // sag: sağda açık panelin genişliği (bildirim solda kalan yere ortalanır)
+  const a = useRef(new Animated.Value(0)).current;
+  useEffect(() => { if (!msg) return; a.setValue(0); Animated.timing(a, { toValue: 1, duration: 180, useNativeDriver: true }).start(); }, [msg]);
+  if (!msg) return null;
+  const k = bad ? 'kotu' : tur || 'iyi', renk = k === 'kotu' ? '#d8372a' : k === 'uyari' ? '#e8991c' : '#23a35a';
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: sag || 0, top: 1.6 * u + ((ins && ins.top) || 0), alignItems: 'center', zIndex: 1500, elevation: 150 }}>
+      <Animated.View style={{ maxWidth: '78%', flexDirection: 'row', alignItems: 'center', gap: 1.4 * u, paddingVertical: 1.7 * u, paddingLeft: 2 * u, paddingRight: 3 * u, opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [-3 * u, 0] }) }], shadowColor: '#000', shadowOpacity: 0.6, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }}>
+        <Frame9 src={DOKU.ipucu} k={3 * u} />
+        <View style={{ width: 5 * u, height: 5 * u, borderRadius: 2.5 * u, backgroundColor: renk, borderWidth: 0.35 * u, borderColor: '#ffe3a0', alignItems: 'center', justifyContent: 'center' }}>
+          <Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 3 * u, lineHeight: 3.8 * u }}>{k === 'iyi' ? '✓' : '!'}</Text>
+        </View>
+        <Text allowFontScaling={false} style={{ flexShrink: 1, color: '#fff3dc', fontSize: 3.1 * u, lineHeight: 4.1 * u, fontWeight: '800' }}>{msg}</Text>
+      </Animated.View>
+    </View>
   );
 }
 // Pencere katmanı: iOS'un yerel Modal'ı yerine ekranın üstüne binen katman.

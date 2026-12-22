@@ -14,12 +14,15 @@ export function Av({ u, name, size, sm, foto }) {
     </View>
   );
 }
-export function ArkBtn({ u, tur = 2, label, onPress, sm, w }) {
+export function ArkBtn({ u, tur = 2, label, onPress, sm, w, icon }) {   // icon: yazının solunda küçük simge
   const h = (sm ? 5.4 : 6.4) * u;
   return (
     <Pressable onPress={onPress} hitSlop={6} style={({ pressed }) => ({ height: h, minWidth: w || (sm ? 13 * u : 20 * u), paddingHorizontal: 2.4 * u, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.85 : 1, transform: [{ translateY: pressed ? 1 : 0 }] })}>
       <Skin src={tur === 1 ? DOKU.ark.btn1 : tur === 3 ? DOKU.ark.btn3 : DOKU.ark.btn2} cr={0.53} />
-      <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: tur === 1 ? '#3a1d00' : '#fff3dc', fontWeight: '900', fontSize: (sm ? 2.4 : 2.8) * u, textShadowColor: tur === 1 ? 'transparent' : 'rgba(0,0,0,0.5)', textShadowRadius: 2 }}>{label}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 0.7 * u, maxWidth: '100%', flexShrink: 1 }}>
+        {icon ? <Image source={icon} resizeMode="contain" style={{ width: (sm ? 3.4 : 4) * u, height: (sm ? 3.4 : 4) * u, marginLeft: -0.6 * u }} /> : null}
+        <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ flexShrink: 1, color: tur === 1 ? '#3a1d00' : '#fff3dc', fontWeight: '900', fontSize: (sm ? 2.4 : 2.8) * u, textShadowColor: tur === 1 ? 'transparent' : 'rgba(0,0,0,0.5)', textShadowRadius: 2 }}>{label}</Text>
+      </View>
     </Pressable>
   );
 }

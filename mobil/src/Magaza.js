@@ -3,7 +3,7 @@ import React from 'react';
 import { View, Pressable, Image, ImageBackground, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from './Yazi';
-import { Sheet, KapatX, NUM_FONT } from './ui';
+import { Sheet, KapatX, NUM_FONT, Coin } from './ui';
 import { MAGAZA as M } from './media';
 import * as L from './lobby';
 import * as ST from './store';
@@ -40,8 +40,9 @@ export default function Magaza({ u, visible, onClose, fiyat, alim, buy, hediyeIc
           <ImageBackground source={M.tabela} resizeMode="stretch" style={{ width: tw, height: th, alignItems: 'center', justifyContent: 'center' }}>
             <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: GOLD, fontFamily: NUM_FONT, fontWeight: '900', fontSize: th * 0.42, letterSpacing: th * 0.02, textShadowColor: '#5a2a00', textShadowRadius: 4, textShadowOffset: { width: 0, height: 2 }, paddingHorizontal: tw * 0.12 }}>ÇİP MAĞAZASI</Text>
           </ImageBackground>
-          <View style={{ marginTop: -th * 0.12, paddingHorizontal: 2.4 * u, paddingVertical: 0.4 * u, borderRadius: 99, backgroundColor: '#3a1c0c', borderWidth: 0.35 * u, borderColor: '#e2b55a' }}>
-            <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: '#fff3dc', fontWeight: '900', fontSize: 2.4 * u }}>🪙 Çipin: <Text style={{ color: GOLD }}>{L.chipFmt(L.cips())}</Text></Text>
+          <View style={{ marginTop: -th * 0.12, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 2.4 * u, paddingVertical: 0.4 * u, borderRadius: 99, backgroundColor: '#3a1c0c', borderWidth: 0.35 * u, borderColor: '#e2b55a' }}>
+            <Coin s={2.6 * u} />
+            <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: '#fff3dc', fontWeight: '900', fontSize: 2.4 * u }}>Çipin: <Text style={{ color: GOLD }}>{L.chipFmt(L.cips())}</Text></Text>
           </View>
         </View>
         {hediyeIcin ? hediyeUst : null}
@@ -74,8 +75,8 @@ export default function Magaza({ u, visible, onClose, fiyat, alim, buy, hediyeIc
             ].map(o => (
               <Pressable key={o.p.id} disabled={!!alim} onPress={() => buy(o.p)} style={({ pressed }) => [{ width: ow, height: oh, flexDirection: 'row', alignItems: 'center', paddingHorizontal: ow * 0.05 }, pressed && { transform: [{ scale: 0.97 }] }, alim && alim !== o.p.id && { opacity: 0.5 }]}>
                 <Image source={M.yesil} resizeMode="stretch" style={{ position: 'absolute', width: ow, height: oh }} />
-                <Image source={o.img} resizeMode="contain" style={{ width: ow * 0.4, height: oh * 0.78 }} />
-                <View style={{ flex: 1, alignItems: 'center', gap: oh * 0.04 }}>
+                <Image source={o.img} resizeMode="contain" style={{ width: ow * 0.37, height: oh * 0.78 }} />
+                <View style={{ flex: 1, alignItems: 'center', gap: oh * 0.04, paddingLeft: ow * 0.025 }}>
                   <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: GOLD, fontFamily: NUM_FONT, fontWeight: '900', fontSize: oh * 0.15, textShadowColor: '#000', textShadowRadius: 3 }}>{o.ad}</Text>
                   <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: '#fff3dc', fontWeight: '800', fontSize: oh * 0.11 }}>{o.alt}</Text>
                   <FiyatBtn w={ow * 0.34} fs={oh * 0.13} label={alim === o.p.id ? 'Bekleniyor…' : (fiyat[o.p.id] || o.p.fiyat)} />
