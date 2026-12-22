@@ -1615,7 +1615,7 @@ const CZS = globalThis.CZSAY || null;   // test sayacı
 function czSay(k) { if (CZS) CZS[k] = (CZS[k] || 0) + 1; }
 function cz(P) { return !(ENV.CZ && G.cfg._deney && !G.cfg._deney[P.i]); }
 // Deneme özellikleri: OZ[ad] varsayılan (gerçek oyunda) açık mı. Testte ENV.F=ad → sadece deney koltuklarında açık, diğerlerinde kapalı.
-const OZ = { yeniPer: true, doymaYok: true, katAcele: true, ciftKoru: true, durum: true, esli: true, okeyKut: true, bitisKorku: true, ciftOkeyKorku: true, okeyElde: true, okeyCeza: true, okeyGuven: true, tecrube: true, yanPusu: true, sonTur: true, modAc: true, modCek: true, okSaygi: true, okSert: true, kopru: true, modAt: true, durumAc: true };
+const OZ = { yeniPer: true, doymaYok: true, katAcele: true, ciftKoru: true, durum: true, esli: true, okeyKut: true, bitisKorku: true, ciftOkeyKorku: true, okeyElde: true, okeyCeza: true, okeyGuven: true, tecrube: true, yanPusu: true, sonTur: true, modAc: true, modCek: true, okSaygi: true, okSert: true, kopru: true, modAt: true, durumAc: true, bitir: true, sonHesap: true, yanBit: true, yanCift: true, ciftIn: true, kapi: true, umutsuz: true };
 // katlamalıda beklemek pahalı: başkası açınca gereken yükselir. Biri açtıysa ya da çift açmaya yakınsa bekleme.
 // ÇOK ELLİ OYUNDA DURUM: son ellerde sıralamaya göre oyun tarzı.
 // 'koru': önde ve fark rahat → riske girme (rekor/pusu/okey beklemesi yok, hemen aç).
@@ -1648,7 +1648,7 @@ function oz(P, ad) {
 function sessizDene(P, fn) {
   const sn = takeSnap(P), logN = G.log.length, eseq = G.eSeq, ms = G.meldSeq, cy = G.cezaYaz && G.cezaYaz.slice(), sus = {};
   for (const k of ['render', 'log', 'toast', 'banner', 'sfx', 'ev']) { sus[k] = H[k]; H[k] = () => {}; }
-  const bay = { _yeniPer: P._yeniPer, _dogalCift: P._dogalCift, _okeyCift: P._okeyCift, _okeyCeza: P._okeyCeza, _kopru: P._kopru };
+  const bay = { _yeniPer: P._yeniPer, _dogalCift: P._dogalCift, _okeyCift: P._okeyCift, _okeyCeza: P._okeyCeza, _kopru: P._kopru, _hazirT: P._hazirT };
   let r; try { r = fn(); } catch (e) { r = undefined; }
   Object.assign(P, bay);
   for (const k in sus) H[k] = sus[k];
@@ -1811,6 +1811,11 @@ function botChooseDraw(P) {
   const prev = G.players[(P.i + 3) % 4];
   const side = prev.discards[prev.discards.length - 1];
   if (!side) return 'deck';
+  // SERİ AÇMIŞKEN ÇİFT: masada çift açan varsa soldaki taşın eşi elimdeyse alıp çift indiririm (her taş cezalıda solumdakine taş×10)
+  if (oz(P, 'yanCift') && P.opened && P.openKind === 'seri' && !side.wild && canPairLay(P) && P.hand.length >= 2) {
+    if (dogalEs(P.hand, side)) { czSay('yanCift'); P._dogalCift = side.id; return 'side'; }
+    if (penOn('herTas') && P.hand.length >= 3 && P.hand.some(t => t.wild) && okeyCiftYan(P, side)) { czSay('yanOkeyCift'); P._okeyCift = side.id; return 'side'; }
+  }
   if (!canUseSide(P, side)) {
     if (oz(P, 'kopru')) { const k = kopruBul(P, side, P.hand); if (k) { czSay('kopru'); P._kopru = { id: side.id, k }; return 'side'; } }
     return 'deck';
@@ -2116,6 +2121,11 @@ function botProcess(P, keep, noPair, satabilir, okeySakla) {
       if (sec.length) { addPairs(P.i, sec); count = sec.length; }
     }
   }
+  // ÇİFT BOŞALTMA: seri açmış bot, masada çift açan varsa per olmayan doğal çiftlerini indirir
+  if (P.openKind === 'seri' && !noPair && oz(P, 'ciftIn') && canPairLay(P) && P.hand.length >= 3) {
+    const yan = P.sideTile && !P.sideUsed ? P.sideTile : null, el = P.hand.filter(t => t !== yan && !pj(t)), per = new Set(); for (const m of bestSeries(el).melds) for (const x of m.items) per.add(x.t);
+    for (const pr of bestPairs(el.filter(t => !per.has(t))).pairs) if (P.hand.length >= 3 + (yan ? 1 : 0)) { addPairs(P.i, [pr]); czSay('ciftIn'); count++; }
+  }
   // (3) yandan doğal çift için alındıysa: taş + elindeki eşi çift indir (solundakine ceza)
   if (P.sideTile && !P.sideUsed && P._dogalCift === P.sideTile.id) {
     P._dogalCift = null;
@@ -2300,6 +2310,10 @@ function modAtSec(P, sag, hand, sec) {
   const o = atOzet(P, sag), d = new Map(sec.map(t => [t, nokta(w, atOzellik(o, P, t, 0, hand))]));
   czSay('modAt'); return sec.slice().sort((a, b) => d.get(b) - d.get(a))[0];
 }
+// UMUTSUZ EL savunması hangi modlarda açık (sıra VERME ile aynı) ve hangi açma ihtimalinin altında başlar
+const UMUTSUZ = [1, 1, 1, 0, 0, 1], UMUT_ESIK = 0.025;
+// Bitiş kapısının puan karşılığı; VERME: moda göre [katlamalı her taş, yandan, cezasız, katlamasız her taş, yandan, cezasız]
+const KAPI_PUAN = 130, VERME = [0, 0, 18, 0, 0, 0];
 function botPickDiscard(P) {
   const hand = P.hand;
   if (hand.length === 1) return hand[0];
@@ -2409,16 +2423,24 @@ function botPickDiscard(P) {
   cands.sort(sorter);
   if (ENV.KESIF && oz(P, 'kesif')) { const k = cands.filter(t => !t.wild && !isWrongDiscard(t, G.table)).sort((a, b) => b.n - a.n); if (k.length) return k[Math.floor(E_rand() * Math.min(3, k.length))]; }
   if (oz(P, 'sonTur') && !v2) { const st = sonTurAt(P, sag, hand, cezaAcik, risk); if (st) return st; }
+  // MODA GÖRE 'VERME': sağdaki henüz açmadıysa ona el açtıracak taşı verme; ceza yazılmasa bile (ihtimal × puan karşılığı)
+  const vk = sag.opened ? 0 : VERME[modNo()], vOz = vk ? tehOzet(P, sag) : null, vMem = new Map(), ver = t => { if (!vk || t.wild) return 0; let v = vMem.get(t); if (v === undefined) { v = tehIht(vOz, P, sag, t) * vk; vMem.set(t, v); } return v; };
   const D = !(G.cfg._ileriYok && G.cfg._ileriYok[P.i]) && !(ENV.ILERI_SEYREK && G.turnNo % 8);   // testler hızlı koşsun diye seyrek
   if (D && P.opened && P.openKind === 'seri' && F.includes('acik') && cands.length > 1) {
     // AÇTIKTAN SONRA İLERİ BAKIŞ: hangi taşı atarsam önümüzdeki çekişlerle elde en az taş/sayı kalır (bitirmeye yaklaşma)
     const sec = cands.filter(t => !t.wild && !isWrongDiscard(t, G.table)).slice(0, DENEY.aday);
+    if (hand.length <= 7) for (const t of hand) if (!t.wild && !sec.includes(t) && !isWrongDiscard(t, G.table) && !yanEsiYasak(P, t)) sec.push(t);
     if (sec.length > 1) {
-      const kal = acikIleri(P, hand, sec);
-      const sk = t => kal.get(t) + risk(t) * (tec ? 1 : DENEY.riskW) + korkuEk(t);
+      const kal = acikIleri(P, hand, sec), kp = olmazsa(() => kapilar(P, hand, sec), null);   // kp: bitiş kapıları
+      const sk = t => kal.get(t) + risk(t) * (tec ? 1 : DENEY.riskW) + korkuEk(t) + ver(t) - (kp ? kp.get(t) * KAPI_PUAN : 0);
       sec.sort((a, b) => sk(a) - sk(b));
       return sec[0];
     }
+  }
+  // UMUTSUZ EL (moda göre): artık açma ihtimali kalmadıysa kendi elini kovalamaz; perini bozup sağındakine en az yarayan taşı atar
+  if (D && !P.opened && UMUTSUZ[modNo()] && G.turnNo > 8 && olmazsa(() => acmaIhti(P, hand), 1) <= UMUT_ESIK) {
+    const uz = cezaAcik ? null : tehOzet(P, sag), zr = t => (cezaAcik ? risk(t) : tehIht(uz, P, sag, t) * 25), sec = hand.filter(t => !t.wild && !isWrongDiscard(t, G.table) && !yanEsiYasak(P, t));
+    if (sec.length) { czSay('umutsuz'); const m = new Map(sec.map(t => [t, zr(t)])); return sec.sort((a, b) => (m.get(a) - m.get(b)) || (score(a) - score(b)))[0]; }
   }
   if (D && !P.opened && cands.length > 1) {
     // İLERİ BAKIŞ: her aday için "bu taşı atarsam sonraki çekişte açmaya ne kadar yaklaşırım" (beklenen değer)
@@ -2426,11 +2448,14 @@ function botPickDiscard(P) {
     if (sec.length > 1) {
       const ileri = acmaIleri(P, hand, sec);
       const w = tec ? 0.8 : DENEY.riskW;
-      const sk = t => -ileri.get(t) + risk(t) * w + (DENEY.ps ? partnerScore(t, hand) * DENEY.ps : 0) + ciftTasi(t);
+      const kp = olmazsa(() => kapilar(P, hand, sec), null);
+      const sk = t => -ileri.get(t) + risk(t) * w + (DENEY.ps ? partnerScore(t, hand) * DENEY.ps : 0) + ciftTasi(t) + ver(t) - (kp ? kp.get(t) * KAPI_PUAN : 0);
       sec.sort((a, b) => sk(a) - sk(b));
       return sec[0];
     }
   }
+  if (P.openKind === 'cift' && D) { const sec = hand.filter(t => !t.wild && !isWrongDiscard(t, G.table) && !yanEsiYasak(P, t)), kp = sec.length > 1 ? olmazsa(() => kapilar(P, hand, sec), null) : null;
+    if (kp) { const w = MOD_AT[modNo()], o = w ? atOzet(P, sag) : null, d = new Map(sec.map(t => [t, (w ? nokta(w, atOzellik(o, P, t, 0, hand)) : -score(t) / 40) + kp.get(t) * KAPI_PUAN / 100])); return sec.sort((a, b) => d.get(b) - d.get(a))[0]; } }
   if (P.openKind === 'cift' && D && oz(P, 'modAt')) { const z = modAtSec(P, sag, hand, cands.filter(t => !t.wild && !isWrongDiscard(t, G.table)).slice(0, 8)); if (z) return z; }
   if (!slip) {
     const safe = cands.filter(t => !isWrongDiscard(t, G.table));
@@ -2482,6 +2507,14 @@ function ilerleme(P, h) {
     return Math.max(s, c * cw);
   }
   return Math.max(Math.min(1, sv / sn), Math.min(1, pc / pn) * cw);
+}
+// kalan çekişlerde el açma ihtimali (iyimser: çekilen taşların hepsi elde kalıyor sayılır)
+function acmaIhti(P, hand) {
+  const gz = gorunmeyen(P), torba = []; for (let f = 0; f < 52; f++) for (let q = 0; q < gz.g[f]; q++) torba.push({ c: (f / 13) | 0, n: f % 13 + 1, wild: false }); for (let q = 0; q < gz.ok; q++) torba.push({ c: 0, n: 1, wild: true });
+  let r = (G.turnNo * 2654435761 + P.i * 313 + 3) >>> 0; const rnd = () => ((r = (r * 1664525 + 1013904223) >>> 0) / 4294967296), cek = Math.floor(G.deck.length / 4), sn = seriesNeed(P.i), pn = pairsNeed(P.i), S = 40; let ac = 0;
+  if (seriDeger(hand) >= sn || bestPairs(hand).pairs.length >= pn) return 1; if (!cek) return 0;
+  for (let q = 0; q < S; q++) { const h = hand.slice(); for (let z = 0; z < cek; z++) h.push(torba[Math.floor(rnd() * torba.length)]); if (seriDeger(h) >= sn || bestPairs(h).pairs.length >= pn) { ac++; if (ac / S > 0.16) return 1; } }
+  return ac / S;
 }
 // Her aday taş için: atınca kalan elin, görünmeyen taşlardan biri çekilince beklenen ilerlemesi (seri puanı ölçeğinde)
 function acmaIleri(P, hand, sec) {
@@ -2594,6 +2627,423 @@ function tehIht(o, P, sag, t) {   // sağdakinin bu taşı alıp ceza yazdırma 
   const w = TEC[o.dn]; let z = 0; for (let i = 0; i < X.length; i++) z += w[i] * X[i];
   return 1 / (1 + Math.exp(-z));
 }
+// ================= BİRLEŞİK HAMLE HESABI =================
+// Bot hamlelerini tek tek değil ZİNCİR olarak düşünür: aç → taş işle → okeyi al → yeni per kur → çift indir → son taşı at.
+// 'bitir': bu tur eli bitiren bir zincir var mı? 'az': son sıramda elde en az puan bırakan dizilim hangisi?
+// Sadece kendi eli, masadaki perler ve herkesin gördüğü sayılar kullanılır; rakip eli ve destedeki taş okunmaz.
+const BOS = () => {};
+const BH_A = new Int32Array(60), BH_B = new Int32Array(60); { let r = 123456789; const x = () => { r ^= r << 13; r ^= r >>> 17; r ^= r << 5; return r | 0; }; for (let i = 0; i < 60; i++) { BH_A[i] = x(); BH_B[i] = x(); } }
+const c0 = (c, n) => c * 13 + n - 1;   // taş yüzü → 0..51
+const BH = { n: 0, son: Infinity };   // n: bakılan durum sayısı, son: süre sınırı (sunucu takılmasın)
+const araTemiz = pl => !pl.melds.some(m => m.items.some(x => x.t.fromPair));
+// oyunun deneme kopyası: denenen hamle gerçek oyunu değiştirmez
+function simKlon(g) {
+  const em = new Map(), ce = e => { if (!e) return e; let x = em.get(e); if (!x) { x = Object.assign({}, e); em.set(e, x); } return x; };
+  const c = Object.assign({}, g);
+  c.players = g.players.map(p => Object.assign({}, p, { hand: p.human ? p.slots.filter(Boolean) : p.hand.slice(), slots: null, human: false, bot: true, discards: p.discards.slice(), penLog: p.penLog.map(ce),
+    yanAldi: (p.yanAldi || []).slice(), almadi: (p.almadi || []).slice(), sideRef: p.sideRef ? Object.assign({}, p.sideRef, { entry: ce(p.sideRef.entry) }) : null, yerden: p.yerden ? { turn: p.yerden.turn, ids: p.yerden.ids.slice() } : null, openSnap: null, turnSnap: null, pend: null }));
+  c.table = g.table.map(m => Object.assign({}, m, { items: m.items.map(x => Object.assign({}, x)), lim: m.lim ? Object.assign({}, m.lim) : undefined }));
+  c.rec = { seri: g.rec.seri ? Object.assign({}, g.rec.seri, { entry: ce(g.rec.seri.entry) }) : null, cift: g.rec.cift ? Object.assign({}, g.rec.cift, { entry: ce(g.rec.cift.entry) }) : null };
+  c.deck = g.deck.slice(); c.hands = g.hands.slice(); c.totals = g.totals.slice(); c.cezaYaz = (g.cezaYaz || [0, 0, 0, 0]).slice(); c.log = [];
+  return c;
+}
+function araPuan(P) {   // atıştan sonra bana yazılacak (elde kalan); bitiyorsa eksi
+  if (P.sideTile && !P.sideUsed) return 1e6;
+  if (!P.opened) return 202;
+  const h = P.hand, kat = P.openKind === 'cift' ? 2 : 1;
+  if (h.length === 1) return -101 * (h[0].wild ? 2 : 1) * kat * (P.openedThisTurn && !G.players.some(o => o !== P && o.opened) ? 2 : 1);
+  const top = h.reduce((a, t) => a + (t.wild ? 101 : t.n), 0); let en = 1e9;
+  for (const t of h) { if (yanEsiYasak(P, t)) continue; const v = (top - (t.wild ? 101 : t.n)) * kat + (t.wild || isWrongDiscard(t, G.table) ? 101 : 0); if (v < en) en = v; }
+  if (P.openKind === 'cift' && top > 100) en += 40;
+  return en + araRisk(P);
+}
+function araRisk(P) {   // masaya koyduğum okeylerin alınma riski (puan)
+  if (!G.deck.length) return 0; const rt = okeyRiskTab(P); let r = 0;
+  for (const m of G.table) for (const x of m.items) { if (!x.t.wild || (x.by !== undefined ? x.by : m.owner) !== P.i) continue;
+    let c = x.c, n = x.n; if (m.kind === 'pair') { const o = m.items.find(y => y !== x); if (!o || o.t.wild) continue; c = o.t.c; n = o.t.n; } else if (m.type === 'set' && m.items.length === 3) { r += m.items.filter(y => y.t.wild).length > 1 ? rt[2] : 4; continue; }
+    r += rt[Math.max(0, 2 - gorunenSay(c, n) - P.hand.filter(t => !t.wild && t.c === c && t.n === n).length)] || 0; }
+  return r;
+}
+// Masaya koyduğum okeyin benden sonra oynayacaklarca alınma ihtimalinin puan karşılığı: [0, 1, 2 kopyası görünmüyorsa]
+function okeyRiskTab(P) {
+  const L = G.deck.length, r = [0, 0, 0]; if (!L) return r; const ceza = penOn('okeyCal') ? 101 : 25;
+  let gz = L; for (const o of G.players) if (o !== P) gz += handOf(o).length;
+  for (let u = 1; u < 3; u++) { let yok = 1; for (let k = 1; k <= Math.min(3, L); k++) { const o = G.players[(P.i + k) % 4]; if (G.cfg.team && k === 2) continue; const h = handOf(o).length / gz; yok *= 1 - (o.opened ? 1 : G.cfg.mode === 'katlamali' ? 0.25 : 0.5) * (1 - Math.pow(1 - h, u)); } r[u] = ceza * (1 - yok); }
+  return r;
+}
+// çekirdek arama: tas (eldeki taşlar), masa (G.table biçimi), mod S seri / C çift, need: açılış şartı (0: zaten açık)
+function bhAra(P, tas, masa, mod, need, amac, sinir, ust) {
+  const side = P.sideTile && !P.sideUsed && tas.includes(P.sideTile) ? P.sideTile : null, bitir = amac === 'bitir', planlar = [];
+  const cnt = new Int8Array(53); let Wh = 0, gf = -1;
+  for (const t of tas) { if (t.wild) Wh++; else { const f = t.c * 13 + t.n - 1; cnt[f]++; if (t.gost) gf = f; } }
+  const sf = side && !side.wild ? side.c * 13 + side.n - 1 : -1, cntS = sf >= 0 ? cnt[sf] : 0, kat = mod === 'C' ? 2 : 1;
+  const pairOk = mod === 'C' || G.players.some(p => p !== P && p.opened && p.openKind === 'cift');
+  const cnt0 = cnt.slice(), rt = bitir ? [0, 0, 0] : okeyRiskTab(P), risk = rt[1] > 0, rsk = (c, n) => (risk ? rt[Math.max(0, 2 - gorunenSay(c, n) - (cnt0[c * 13 + n - 1] || 0))] || 0 : 0);
+  const runs = [], sets = [], prs = []; let pot = 0, gpot = 0;
+  for (const m of masa) {
+    if (m.kind === 'series') {
+      if (m.type === 'run') { const lo = m.items[0].p, hi = m.items[m.items.length - 1].p, c = m.items[0].c, w = []; for (const x of m.items) if (x.t.wild) w.push(x.p); const L = m.lim && m.lim.turn === G.turnNo && m.lim.by === P.i ? m.lim : null;
+        for (const p of w) if (cnt[c * 13 + p - 1]) pot++;
+        runs.push({ id: m.id, c, lo, hi, w, sl: L ? L.lo : 0, sh: L ? L.hi : 0 }); }
+      else { let mask = 0, w = 0; for (const x of m.items) if (x.t.wild) w++; else mask |= 1 << x.c; const n = m.items[0].n, k = m.items.length;
+        if (w) { let v = 0; for (let c = 0; c < 4; c++) if (!(mask & (1 << c)) && cnt[c * 13 + n - 1]) v++; pot += k === 4 || w > 1 ? Math.min(v, w) : v > 1 ? 1 : 0; }
+        sets.push({ id: m.id, n, mask, k, w, b: w === 1 && k === 3 && m.items.some(x => x.t.wild && (x.by !== undefined ? x.by : m.owner) === P.i) ? 1 : 0 }); }
+    } else { const a = m.items[0].t, b = m.items[1].t, j = pj(a) && !pj(b) ? [a, b] : pj(b) && !pj(a) ? [b, a] : null; if (j) { const f = j[1].c * 13 + j[1].n - 1; prs.push({ id: m.id, f, w: j[0].wild ? 1 : 0, al: 0 }); if (cnt[f]) { if (j[0].wild) pot++; else gpot++; } } }
+  }
+  const Wcap = Wh + pot;
+  if (bitir) {   // ön eleme: hiçbir yere gidemeyen en az iki taş varsa bitmez
+    let bos = 0, okeyle = 0;
+    for (let f = 0; f < 52 && bos < 2; f++) for (let q = 0; q < cnt[f]; q++) {
+      const c = (f / 13) | 0, n = f % 13 + 1; let ok = 0;   // 2: okeysiz yer var, 1: ancak okeyle
+      if (pairOk && (cnt[f] > 1 || (gf >= 0 && gf !== f) || gpot)) ok = 2;
+      for (const r of runs) { if (ok > 1) break; if (r.c !== c) continue; if (r.w.includes(n)) ok = 2; let ek = 0; if (n > r.hi) { for (let p = r.hi + 1; p < n; p++) if (!cnt[c * 13 + p - 1]) ek++; } else if (n < r.lo) { for (let p = n + 1; p < r.lo; p++) if (!cnt[c * 13 + p - 1]) ek++; } else continue; if (!ek) ok = 2; else if (ek <= Wcap) ok = Math.max(ok, 1); }
+      if (ok < 2) for (const s of sets) if (s.n === n && !(s.mask & (1 << c)) && (s.k < 4 || s.w)) { ok = 2; break; }
+      if (ok < 2) for (const p of prs) if (p.f === f) { ok = 2; break; }
+      if (ok < 2 && mod === 'S') {
+        let r = 0; for (let x = 0; x < 4; x++) if (cnt[x * 13 + n - 1]) r++; if (r >= 3) ok = 2; else if (r + Wcap >= 3) ok = Math.max(ok, 1);
+        for (let a = Math.max(1, n - 2); a <= Math.min(n, 11) && ok < 2; a++) { let v = 0; for (let p = a; p < a + 3; p++) if (cnt[c * 13 + p - 1]) v++; if (v === 3) ok = 2; else if (v + Wcap >= 3) ok = Math.max(ok, 1); }
+      }
+      if (ok < 2 && pairOk && Wcap) ok = Math.max(ok, 1);
+      if (!ok) bos++; else if (ok === 1) okeyle++;
+    }
+    if (bos > 1 || okeyle > 2 * Wcap + (1 - bos)) return planlar;
+  }
+  let nodes = 0, enIyi = ust === undefined ? 1e9 : ust, used = 0, gain = 0, gG = 0, gUsed = 0, gRes = 0, ktop = 0, kmax = 0, rk = 0; const keep = [], ops = [];
+  const wYer = () => {   // artan okey için yer: 0 güvenli, 1 riskli, -1 yok
+    let en = -1; const bak = (c, n) => { if (en === 0) return; const x = rsk(c, n); if (en < 0 || x < en) en = x; };
+    for (const r of runs) { if (r.hi < 13 && (mod === 'S' || r.sh < 2)) bak(r.c, r.hi + 1); if (r.lo > 1 && (mod === 'S' || r.sl < 2)) bak(r.c, r.lo - 1); }
+    for (const s of sets) if (s.k < 4) bak([0, 1, 2, 3].find(c => !(s.mask & (1 << c))), s.n);
+    for (const o of ops) { if (o[0] === 'run') { if (o[2] > 1) bak(o[1], o[2] - 1); if (o[2] + o[3] - 1 < 13) bak(o[1], o[2] + o[3]); } else if (o[0] === 'set' && o[2].length + o[3] < 4) bak([0, 1, 2, 3].find(c => !o[2].includes(c)), o[1]); }
+    return en;
+  };
+  const islek = f => { const c = (f / 13) | 0, n = f % 13 + 1;   // son durumda bu taş işlek mi (atılırsa 101)
+    for (const r of runs) if (r.c === c && ((r.hi < 13 && n === r.hi + 1) || (r.lo > 1 && n === r.lo - 1) || r.w.includes(n))) return true;
+    for (const x of sets) if (x.n === n && !(x.mask & (1 << c)) && (x.k < 4 || x.w)) return true;
+    for (const p of prs) if (p.f === f && !p.al) return true;
+    for (const o of ops) { if (o[0] === 'run' && o[1] === c) { if (n === o[2] - 1 || n === o[2] + o[3] || (o[6] & (1 << n))) return true; } else if (o[0] === 'set' && o[1] === n && !o[2].includes(c)) return true; else if (o[0] === 'cift' && o[1] === f && o[2] !== 'es') return true; }
+    return false; };
+  const leaf = () => {
+    const bal = Wh + gain - used; if (bal < 0) return;
+    let kt = ktop, km = kmax, kn = keep.length; if (gRes > gUsed) { const gn = gf % 13 + 1; kt += gn; km = Math.max(km, gn); kn++; }
+    if (bitir && kn > 1) return;
+    if (kn === 0 && bal === 0) return;                 // atacak taş kalmaz
+    if (side && (sf < 0 ? bal > 0 : keep.filter(x => x === sf).length >= (kn === 1 ? 1 : cntS))) return;   // yandan alınan taş kullanılmalı (eşi de bu tur atılamaz)
+    let atW = false, bosta = 0, ek = 0; if (bal > 0) { if (kn === 0) atW = true; bosta = bal - (atW ? 1 : 0); if (bosta) { const y = wYer(); if (y < 0) { if (bitir) return; kt += 101 * bosta; } else { ek = y; bosta = 0; } } }
+    if (need) {   // açılış: sadece eldeki okeylerle kurulan perler/çiftler sayılır
+      if (mod === 'S') {
+        const ms = []; let tw = 0; for (const o of ops) if (o[0] === 'run' || o[0] === 'set') { const r = o[0] === 'run', w = r ? o[5] : o[3]; tw += w; const x = { o, w, v: o[4], son: false, seg: null, sv: 0, s: sf >= 0 && (r ? (o[1] === ((sf / 13) | 0) && sf % 13 + 1 >= o[2] && sf % 13 + 1 < o[2] + o[3] && !(o[6] & (1 << (sf % 13 + 1)))) : (o[1] === sf % 13 + 1 && o[2].includes((sf / 13) | 0))) };
+          if (w) {   // okeysiz kısmı tek başına per mi: açılışta o kısım iner, okey masadan alınınca uzatılır
+            if (!r) { if (o[2].length >= 3) { x.seg = [0, 0]; x.sv = o[1] * o[2].length; } }
+            else for (let p = o[2], bs = 0, v = 0; p <= o[2] + o[3]; p++) { if (p === o[2] + o[3] || (o[6] & (1 << p))) { if (bs && p - bs >= 3 && v > x.sv) { x.sv = v; x.seg = [bs, p - 1]; } bs = 0; v = 0; } else { if (!bs) bs = p; v += p; } }
+          }
+          ms.push(x); }
+        if (tw > Wh) { for (const x of ms.slice().sort((q, z) => (q.s - z.s) || ((q.v - q.sv) / Math.max(1, q.w) - (z.v - z.sv) / Math.max(1, z.w)))) { if (tw <= Wh) break; if (x.w) { x.son = true; tw -= x.w; } } if (tw > Wh) return; }
+        let v = 0; for (const x of ms) v += x.son ? x.sv : x.v; if (v < need) return;
+        if (side && !ms.some(x => x.s && (!x.son || (x.seg && (x.o[0] === 'set' || (sf % 13 + 1 >= x.seg[0] && sf % 13 + 1 <= x.seg[1])))))) return;
+        for (const x of ms) { x.o.son = x.son; x.o.seg = x.son ? x.seg : null; }
+      } else { const cf = ops.filter(o => o[0] === 'cift'), jw = cf.filter(o => o[2] === 'w').length; if (cf.length - Math.max(0, jw - Wh) < need) return; if (side && !cf.some(o => o[1] === sf)) return; }
+    }
+    let v; if (kn === 0 || (kn === 1 && !bosta)) v = -101 * (atW ? 2 : 1);
+    else { let at = -101; const kl = gRes > gUsed ? keep.concat(gf) : keep; for (const f of kl) { const n = f % 13 + 1; if (n > at && f !== sf && !islek(f)) at = n; } v = (kt - Math.max(0, at)) * kat + (at < 0 ? 101 - Math.min(...kl.map(f => f % 13 + 1)) * 0 : 0) + rk + ek; }
+    if (v >= enIyi + (planlar.length < 3 && !bitir ? 6 : 0)) return;
+    if (v < enIyi) enIyi = v; planlar.push({ v, mod, atW, ops: ops.map(o => { const q = o.slice(); q.son = o.son; q.seg = o.seg; return q; }) }); planlar.sort((a, b) => a.v - b.v); if (planlar.length > 4) planlar.pop();
+  };
+  // aynı duruma ikinci kez girme (farklı sırayla gelinen aynı masa + aynı kalan el)
+  const gorulen = new Map();
+  const tekrar = f => {
+    let a = f * 97 + keep.length, b = used * 31 + gain;
+    for (let k = f; k < 52; k++) if (cnt[k]) { a = (Math.imul(a, 31) + BH_A[k] * cnt[k]) | 0; b = (Math.imul(b, 37) + BH_B[k] * cnt[k]) | 0; }
+    for (const r of runs) { let w = 0; for (const x of r.w) w |= 1 << x; const z = r.lo * 14 + r.hi + r.sl * 200 + r.sh * 600; a = (Math.imul(a, 33) ^ z) | 0; b = (Math.imul(b, 41) + z * 7 + w) | 0; }
+    for (const x of sets) { const z = x.mask * 50 + x.k * 5 + x.w; a = (Math.imul(a, 35) ^ z) | 0; b = (Math.imul(b, 43) + z) | 0; }
+    let pa = 0; for (const p of prs) pa = pa * 2 + p.al; a = (Math.imul(a, 29) + pa * 11 + gRes * 5 + gUsed * 3 + gG) | 0;
+    if (need) { let v = 0; for (const o of ops) if (mod === 'S' ? o[0] === 'run' || o[0] === 'set' : o[0] === 'cift') v += mod === 'S' ? o[4] : 1; b = (Math.imul(b, 47) + Math.min(need + 40, v)) | 0; }
+    const k = (a >>> 0) * 2097152 + (b >>> 11), g = gorulen.get(k);
+    if (bitir) { if (g) return true; gorulen.set(k, 1); return false; }
+    if (g && g[0] <= ktop + rk && g[1] >= kmax) return true; if (!g || (ktop + rk <= g[0] && kmax >= g[1])) gorulen.set(k, [ktop + rk, kmax]); return false;
+  };
+  const dfs = f => {
+    if (++nodes > sinir || (bitir && enIyi < -101 - (Wcap ? 100 : 0))) return;
+    if (!(nodes & 511) && Date.now() > BH.son) { sinir = 0; return; }
+    while (f < 52 && !cnt[f]) f++;
+    if (f >= 52) { leaf(); return; }
+    if (tekrar(f)) return;
+    const c = (f / 13) | 0, n = f % 13 + 1, W = Wcap - used; cnt[f]--;
+    for (const r of runs) { if (r.c !== c) continue;   // masadaki seriler
+      if (r.w.includes(n)) { const w0 = r.w; r.w = w0.filter(x => x !== n); gain++; ops.push(['cal', r.id, f]); dfs(f); ops.pop(); gain--; r.w = w0; }
+      if (n > r.hi) { const g = n - r.hi - 1; if (g <= W && (mod === 'S' || r.sh + g + 1 <= 2)) { const h0 = r.hi; let rr = 0; if (g && risk) for (let p = r.hi + 1; p < n; p++) rr += rsk(c, p); r.hi = n; r.sh += g + 1; used += g; rk += rr; ops.push(['uzat', r.id, 'hi', h0 + 1, n, g]); dfs(f); ops.pop(); rk -= rr; used -= g; r.sh -= g + 1; r.hi = h0; } }
+      else if (n < r.lo) { const l0 = r.lo, al = []; let g = 0; for (let p = n + 1; p < l0; p++) { const x = c * 13 + p - 1; if (cnt[x]) { cnt[x]--; al.push(x); } else g++; }
+        if (g <= W && (mod === 'S' || r.sl + l0 - n <= 2)) { let rr = 0; if (g && risk) for (let p = n + 1; p < l0; p++) if (!al.includes(c * 13 + p - 1)) rr += rsk(c, p); r.lo = n; r.sl += l0 - n; used += g; rk += rr; ops.push(['uzat', r.id, 'lo', l0 - 1, n, g]); dfs(f); ops.pop(); rk -= rr; used -= g; r.sl -= l0 - n; r.lo = l0; }
+        for (const x of al) cnt[x]++; } }
+    for (const s of sets) { if (s.n !== n || (s.mask & (1 << c))) continue;
+      if (s.k < 4) { s.mask |= 1 << c; s.k++; let rr = 0; if (s.b && risk) { for (let x = 0; x < 4; x++) if (!(s.mask & (1 << x))) rr = rsk(x, n); } rk += rr; ops.push(['kut', s.id, f]); dfs(f); ops.pop(); rk -= rr; s.k--; s.mask &= ~(1 << c); }
+      if (s.w && (s.k === 4 || s.w > 1)) { s.mask |= 1 << c; s.w--; gain++; ops.push(['cal', s.id, f]); dfs(f); ops.pop(); gain--; s.w++; s.mask &= ~(1 << c); } }
+    for (const p of prs) if (p.f === f && !p.al) { p.al = 1; if (p.w) gain++; else gG++; ops.push(['cal', p.id, f]); dfs(f); ops.pop(); if (p.w) gain--; else gG--; p.al = 0; }
+    if (mod === 'S') {
+      const av = []; for (let x = c + 1; x < 4; x++) if (cnt[x * 13 + n - 1]) av.push(x);
+      for (let mk = (1 << av.length) - 1; mk >= 0; mk--) { const cs = [c]; for (let b = 0; b < av.length; b++) if (mk & (1 << b)) cs.push(av[b]); const k = cs.length;
+        for (let wu = Math.max(0, 3 - k); wu <= Math.min(W, 4 - k); wu++) { let rr = 0; if (wu && risk) { if (k + wu === 4) { for (let x = 0; x < 4; x++) if (!cs.includes(x)) rr += rsk(x, n); } else if (wu > 1) rr = rt[2]; else rr = 4; } for (let q = 1; q < k; q++) cnt[cs[q] * 13 + n - 1]--; used += wu; rk += rr; ops.push(['set', n, cs, wu, n * (k + wu)]); dfs(f); ops.pop(); rk -= rr; used -= wu; for (let q = 1; q < k; q++) cnt[cs[q] * 13 + n - 1]++; } }
+      for (let a = n; a >= Math.max(1, n - W); a--) { let wu = n - a, val = 0, len = 0, wm = 0; for (let p = a; p <= n; p++) { val += p; len++; if (p < n) wm |= 1 << p; } const al = [];
+        const koy = () => { let rr = 0; if (wm && risk) for (let p = a; p < a + len; p++) if (wm & (1 << p)) rr += rsk(c, p); used += wu; rk += rr; ops.push(['run', c, a, len, val, wu, wm]); dfs(f); ops.pop(); rk -= rr; used -= wu; };
+        if (len >= 3) koy();
+        for (let p = n + 1; p <= 13; p++) { const x = c * 13 + p - 1; if (cnt[x]) { cnt[x]--; al.push(x); } else if (wu < W) { wu++; wm |= 1 << p; } else break; val += p; len++; if (len >= 3) koy(); }
+        for (const x of al) cnt[x]++; }
+    }
+    if (pairOk) {
+      if (cnt[f]) { cnt[f]--; ops.push(['cift', f, 'es']); dfs(f); ops.pop(); cnt[f]++; }
+      if (gf >= 0 && f !== gf && f !== sf) { if (gRes > gUsed) { gUsed++; ops.push(['cift', f, 'g']); dfs(f); ops.pop(); gUsed--; } else if (f < gf && !gRes && cnt[gf]) { cnt[gf]--; gRes++; gUsed++; ops.push(['cift', f, 'g']); dfs(f); ops.pop(); gUsed--; gRes--; cnt[gf]++; } }
+      if (gG > 0 && f !== sf) { gG--; ops.push(['cift', f, 'g']); dfs(f); ops.pop(); gG++; }
+      if (W > 0) { const rr = risk ? rsk(c, n) : 0; used++; rk += rr; ops.push(['cift', f, 'w']); dfs(f); ops.pop(); rk -= rr; used--; }
+      if (f === gf && !gRes) { gRes++; dfs(f); gRes--; }
+    }
+    if (bitir ? keep.length + (gRes > gUsed ? 1 : 0) < 1 : (ktop + n - Math.max(kmax, n)) * kat < enIyi + (planlar.length < 3 ? 6 : 0)) { const k0 = kmax; keep.push(f); ktop += n; if (n > kmax) kmax = n; dfs(f); keep.pop(); ktop -= n; kmax = k0; }
+    cnt[f]++;
+  };
+  dfs(0); BH.n += nodes;
+  return planlar;
+}
+// bu tur için en iyi plan adayları
+function birlesikAra(P, amac, sinir) {
+  BH.n = 0; BH.son = Date.now() + ileriButce(); const side = P.sideTile && !P.sideUsed ? P.sideTile : null; if (side && side.wild) return [];
+  if (P.opened) { const pl = bhAra(P, P.hand, G.table, P.openKind === 'cift' ? 'C' : 'S', 0, amac, sinir); return amac === 'az' && !side ? pl.concat({ v: 1e6, mod: P.openKind === 'cift' ? 'C' : 'S', atW: false, ops: [] }) : pl; }
+  const sn = seriesNeed(P.i), pn = pairsNeed(P.i), sv = bestSeries(P.hand).value, pc = bestPairs(P.hand).pairs.length;
+  let pl = [];
+  if (amac === 'bitir') { if (sv >= sn) pl = bhAra(P, P.hand, G.table, 'S', sn, amac, sinir); if (pc >= pn && !(pl.length && pl[0].v < -101)) pl = pl.concat(bhAra(P, P.hand, G.table, 'C', pn, amac, sinir)); return pl.sort((a, b) => a.v - b.v).slice(0, 4); }
+  // 'az': önce açılış adayları (bazı taşlar masaya işlenecek / çift inecek diye dışarıda bırakılır), sonra artan taşların en iyi dağılımı
+  const ek = (o, ms) => { for (const p of o) { p.ac = ms; pl.push(p); } }; let ust = 1e9;
+  if (sv >= sn) {
+    const D = [], yer = t => !t.wild && G.table.some(m => (m.kind === 'series' && extendOptions(m, t)) || findSwapIdx(m, t) >= 0), cy = canPairLay({ opened: true, openKind: 'seri', i: P.i }) || G.players.some(p => p !== P && p.opened && p.openKind === 'cift');
+    const zincir = new Set(); for (const m of G.table) if (m.kind === 'series' && m.type === 'run') { const c = m.items[0].c; for (const y of [1, -1]) for (let p = (y > 0 ? m.items[m.items.length - 1].p : m.items[0].p) + y; p >= 1 && p <= 13; p += y) { const t = P.hand.find(z => !z.wild && z.c === c && z.n === p); if (!t) break; zincir.add(t); } }
+    for (const t of P.hand) if (t !== side && (zincir.has(t) || yer(t))) D.push([t]);
+    if (cy) for (const pr of bestPairs(P.hand.filter(t => !pj(t))).pairs) if (!pr.includes(side)) D.push(pr);
+    const kum = [[]]; for (const a of D) kum.push(a); if (D.length > 1) { kum.push([...new Set(D.flat())]); for (let x = 0; x < D.length; x++) for (let y = x + 1; y < D.length; y++) kum.push([...new Set(D[x].concat(D[y]))]); if (D.length <= 7) for (let x = 0; x < D.length; x++) for (let y = x + 1; y < D.length; y++) for (let z = y + 1; z < D.length; z++) kum.push([...new Set(D[x].concat(D[y], D[z]))]); }
+    const ws = P.hand.filter(t => t.wild); if (ws.length) { const n0 = Math.min(kum.length, 24); for (let q = 0; q < n0; q++) kum.push(kum[q].concat(ws[0])); }
+    if (ws.length && G.deck.length) { const w = ws[0], kalan0 = P.hand.filter(t => t !== w && t !== side); for (let n = 1; n <= 13; n++) { const by = [null, null, null, null]; for (const t of kalan0) if (!t.wild && t.n === n && !by[t.c]) by[t.c] = t; for (let x = 0; x < 4; x++) for (let y = x + 1; y < 4; y++) if (by[x] && by[y]) kum.push({ kut: [by[x], by[y], w], n, x, y }); } }
+    const gor = new Set(); for (const k of kum) { if (gor.size > 110) break; const dis = k.kut || k, kalan = P.hand.filter(t => !dis.includes(t)), p = bestSeries(kalan, side || undefined); if (k.kut) { const mis = [0, 1, 2, 3].find(c => c !== k.x && c !== k.y); p.melds.push({ kind: 'series', type: 'set', value: 3 * k.n, items: [{ t: k.kut[0], c: k.x, n: k.n }, { t: k.kut[1], c: k.y, n: k.n }, { t: k.kut[2], c: mis, n: k.n }].sort((a, b) => a.c - b.c) }); p.value += 3 * k.n; } if (!p.melds.length || p.value < sn || (side && !p.usesMust) || !araTemiz(p)) continue; if (side) forceTileIn(p, side);
+      const ic = new Set(); for (const m of p.melds) for (const x of m.items) ic.add(x.t); const art = P.hand.filter(t => !ic.has(t)); if (!art.length) continue; const an = art.map(t => t.id).sort((a, b) => a - b).join(); if (gor.has(an)) continue; gor.add(an);
+      const yeni = p.melds.map((m, q) => ({ id: -1 - q, kind: 'series', type: m.type, items: m.items, owner: P.i })), su = P.sideUsed; P.sideUsed = P.sideUsed || !!side; const o = bhAra(P, art, G.table.concat(yeni), 'S', 0, 'az', Math.max(300, sinir >> 4), ust); P.sideUsed = su; ek(o, p.melds); if (o.length && o[0].v < ust) ust = o[0].v; }
+  }
+  if (pc >= pn) { const tum = side ? pairsWith(P.hand, side) : bestPairs(P.hand).pairs; if (tum) for (let k = pn; k <= tum.length; k++) { const prs = tum.slice(0, k); if (P.hand.length - k * 2 < 1) break; const ic = new Set(prs.flat()), art = P.hand.filter(t => !ic.has(t)); const o = bhAra(P, art, G.table, 'C', 0, 'az', Math.max(300, sinir >> 3), ust); for (const p of o) { p.acC = prs; pl.push(p); } if (o.length && o[0].v < ust) ust = o[0].v; } }
+  return pl.sort((a, b) => a.v - b.v).slice(0, 5);
+}
+// Planı gerçek kurallarla uygular (kopyada ya da gerçek oyunda). Olmayan adım varsa false.
+function birlesikUygula(P, pl, sadeceAc) {
+  const side = () => (P.sideTile && !P.sideUsed ? P.sideTile : null), al = (f, haric) => { const c = (f / 13) | 0, n = f % 13 + 1, s = side(); if (s && !s.wild && s.c === c && s.n === n && P.hand.includes(s) && !(haric && haric.includes(s))) return s; const u = P.hand.filter(t => !t.wild && t.c === c && t.n === n && !(haric && haric.includes(t))); return u.find(t => !t.gost) || u[0]; };
+  const ms0 = G.meldSeq, okey = (haric, yan) => { const u = P.hand.filter(t => t.wild && !haric.includes(t)); return (yan ? u.find(t => !yerdenOkey(P, t)) : u.find(t => yerdenOkey(P, t))) || (yan ? null : u[0]); }, M = id => { const q = id < 0 ? ms0 - 1 - id : id; return G.table.find(m => m.id === q); };
+  const per = (o, kul) => { const its = [], s = side(), nat = [];
+    if (o[0] === 'run') { for (let k = 0, p = o[2]; k < o[3]; k++, p++) { if (o[6] & (1 << p)) its.push({ c: o[1], n: p, p, w: 1 }); else { const t = al(o[1] * 13 + p - 1, kul); if (!t) return null; kul.push(t); nat.push(t); its.push({ t, c: o[1], n: p, p }); } } }
+    else { const mis = [0, 1, 2, 3].filter(c => !o[2].includes(c)); for (const c of o[2]) { const t = al(c * 13 + o[1] - 1, kul); if (!t) return null; kul.push(t); nat.push(t); its.push({ t, c, n: o[1] }); } for (let q = 0; q < o[3]; q++) its.push({ c: mis[q], n: o[1], w: 1 }); its.sort((a, b) => a.c - b.c); }
+    for (const x of its) if (x.w) { const w = okey(kul, s && nat.includes(s)); if (!w) return null; kul.push(w); x.t = w; delete x.w; }
+    return { kind: 'series', type: o[0], items: its, value: o[4] }; };
+  let kalan = pl.ops.slice();
+  if (!P.opened) {
+    if (pl.ac) openSeries(P.i, pl.ac.map(m => Object.assign({}, m, { items: m.items.slice() })));
+    else if (pl.acC) openPairs(P.i, pl.acC.map(p => p.slice()));
+    else if (pl.mod === 'S') { const ac = kalan.filter(o => (o[0] === 'run' || o[0] === 'set') && (!o.son || o.seg)), kul = [], ms = [], ek = [];
+      for (const o of ac) { let q = o; if (o.son) { const no = -1 - ms.length; if (o[0] === 'set') { q = ['set', o[1], o[2], 0, o[1] * o[2].length]; ek.push(['kutw', no]); } else { const [x, y] = o.seg, son = o[2] + o[3] - 1; let v = 0; for (let p = x; p <= y; p++) v += p; q = ['run', o[1], x, y - x + 1, v, 0, 0]; if (y < son) ek.push(['uzat2', no, 1, y + 1, son, o[6]]); if (x > o[2]) ek.push(['uzat2', no, -1, x - 1, o[2], o[6]]); } } const m = per(q, kul); if (!m) return false; ms.push(m); }
+      if (!ms.length || ms.some(m => m.items.some(x => x.t.fromPair))) return false; openSeries(P.i, ms); kalan = kalan.filter(o => !ac.includes(o)).concat(ek); }
+    else { const kul = [], prs = [], ac = []; for (const o of kalan.filter(o => o[0] === 'cift').sort((a, b) => (a[2] === 'w') - (b[2] === 'w'))) { const a = al(o[1], kul); if (!a) return false; const b = o[2] === 'es' ? al(o[1], kul.concat(a)) : o[2] === 'g' ? P.hand.find(t => t.gost && !t.wild && !kul.includes(t)) : okey(kul.concat(a), false); if (!b) continue; kul.push(a, b); prs.push([a, b]); ac.push(o); } if (prs.length < pairsNeed(P.i)) return false; openPairs(P.i, prs); kalan = kalan.filter(o => !ac.includes(o)); }
+    if (!P.opened) return false;
+    if (sadeceAc) return true;
+  }
+  for (let tur = 0; kalan.length && tur < 40; tur++) {
+    let oldu = false;
+    for (const o of kalan.slice()) {
+      const h0 = P.hand.length; let t = null, bit = false;
+      if (o[0] === 'cal') { t = al(o[2]); const m = M(o[1]), ix = m && t ? findSwapIdx(m, t) : -1; if (ix >= 0) { const j = swapOkey(P.i, m, ix, t); removeFromHand(P, t); noteUse(P, t); P.hand.push(j); bit = true; } }
+      else if (o[0] === 'kut') { t = al(o[2]); const m = M(o[1]), x = m && t && extOpts(P, m, t); if (x) { processTile(P.i, t, m, x[0]); bit = true; } }
+      else if (o[0] === 'uzat') { const m = M(o[1]), yon = o[2] === 'hi' ? 1 : -1; if (m && (o[5] === 0 || P.hand.filter(z => z.wild).length >= o[5])) { bit = true; for (let p = o[3]; yon > 0 ? p <= o[4] : p >= o[4]; p += yon) { const son = p === o[4], q = al(m.items[0].c * 13 + p - 1), z = q || okey([], false); if (!z || (son && !q)) { bit = false; break; } const x = extOpts(P, m, z), y = x && x.find(u => u.p === p); if (!y) { bit = false; break; } processTile(P.i, z, m, y); } if (!bit) return false; } }
+      else if (o[0] === 'kutw') { const m = M(o[1]), z = okey([], false), x = m && z && P.hand.length > 1 && extOpts(P, m, z); if (x) { processTile(P.i, z, m, x[0]); bit = true; } }
+      else if (o[0] === 'uzat2') { const m = M(o[1]); let gw = 0; for (let p = o[3]; o[2] > 0 ? p <= o[4] : p >= o[4]; p += o[2]) if (o[5] & (1 << p)) gw++; if (m && P.hand.filter(z => z.wild).length >= gw) { bit = true; for (let p = o[3]; o[2] > 0 ? p <= o[4] : p >= o[4]; p += o[2]) { const z = o[5] & (1 << p) ? okey([], false) : al(m.items[0].c * 13 + p - 1), x = z && extOpts(P, m, z), y = x && x.find(u => u.p === p); if (!y) return false; processTile(P.i, z, m, y); } } }
+      else if (o[0] === 'cift') { const a = al(o[1]); const b = !a ? null : o[2] === 'es' ? al(o[1], [a]) : o[2] === 'g' ? P.hand.find(z => z.gost && !z.wild && z !== a) : okey([a], a === side()); if (a && b && !yasakGrup(P, [a, b]) && !gostYan(P, [a, b])) { addPairs(P.i, [[a, b]]); bit = P.hand.length < h0; } }
+      else { const m = per(o, []); if (m && !yasakGrup(P, m.items.map(x => x.t)) && P.hand.length > m.items.length) { layMelds(P.i, [m]); bit = P.hand.length < h0; } }
+      if (bit) { kalan.splice(kalan.indexOf(o), 1); oldu = true; }
+    }
+    if (!oldu) return false;
+  }
+  // artan okey(ler): bitirirken okey atılmıyorsa çalınamaz yere, yoksa herhangi bir uca
+  for (let q = 0; q < 3; q++) { const ws = P.hand.filter(t => t.wild); if (P.hand.length < 2 || !ws.length || (pl.atW && ws.length === 1)) break; const w = ws[0], gy = okeyGuvenliYer(P, w); if (gy) { processTile(P.i, w, gy.m, gy.o); continue; } let k = false; for (const m of G.table) { const x = extOpts(P, m, w); if (x) { processTile(P.i, w, m, x[0]); k = true; break; } } if (!k) break; }
+  return true;
+}
+// Planları kopyada gerçek kurallarla dener; en iyi geçerli planı döndürür: { v, pl }
+function birlesik(P, amac, sinir) {
+  const pls = birlesikAra(P, amac, sinir || 4000); if (!pls.length) return null;
+  const g0 = G, i = P.i, sus = {}, gt = []; for (const k of Object.keys(H)) if (typeof H[k] === 'function' && k !== 'wait') { sus[k] = H[k]; H[k] = BOS; } for (const t of P.hand) if (isGostTwin(t)) gt.push([t, t.gost]);
+  let en = null;
+  try { for (const pl of pls) { G = simKlon(g0); const Q = G.players[i]; let ok = false; try { ok = birlesikUygula(Q, pl); } catch (e) { ok = false; } if (!ok) { continue; } const v = araPuan(Q); if (!en || v < en.v) en = { v, pl }; if (amac === 'bitir' && v < 0) break; } }
+  finally { G = g0; for (const k in sus) H[k] = sus[k]; for (const [t, q] of gt) t.gost = q; }
+  return en;
+}
+// normal işleme adımı
+function botIsle(P) {
+  const sp = takeSnap(P), ob = cz(P) && P.openKind === 'seri' && P.hand.some(t => t.wild) && sessizDene(P, () => { botProcess(P, false, true, true, true); return P.hand.length === 1 && P.hand[0].wild; });
+  let n = ob ? botProcess(P, false, true, true, true) : botProcess(P); if (n && P.hand.length === 0) { restoreSnap(P, sp); n = botProcessLimited(P); } return n;
+}
+// normal aklın aynı anda yapacağının puanı (atıştan önceki el üzerinden, aynı formülle); destedeki taşa bakmaz
+function araBot(P, adim) {
+  const g0 = G, i = P.i, sus = {}, gt = []; for (const k of Object.keys(H)) if (typeof H[k] === 'function' && k !== 'wait') { sus[k] = H[k]; H[k] = BOS; } for (const t of P.hand) if (isGostTwin(t)) gt.push([t, t.gost]);
+  let v = 1e6;
+  try { G = simKlon(g0); const Q = G.players[i]; if (adim <= 2 && !Q.opened) { const sn = takeSnap(Q), k = botTryOpen(Q); if (k && Q.hand.length === 0) restoreSnap(Q, sn); } if (Q.opened) { botIsle(Q); if (Q.sideTile && !Q.sideUsed) { const sl = takeSnap(Q); botLaySide(Q); if (Q.hand.length === 0) restoreSnap(Q, sl); } } v = araPuan(Q); }
+  finally { G = g0; for (const k in sus) H[k] = sus[k]; for (const [t, q] of gt) t.gost = q; }
+  return v;
+}
+// soldaki taşı alırsam bu tur bitirebiliyor muyum
+function yanBiter(P) {
+  const pv = G.players[(P.i + 3) % 4], y = pv.discards[pv.discards.length - 1]; if (!y || y.wild || G.turnNo <= 4) return false;
+  if (!P.opened && bestSeries(P.hand.concat(y), y).value < seriesNeed(P.i) && bestPairs(P.hand.concat(y)).pairs.length < pairsNeed(P.i)) return false;
+  const g0 = G, i = P.i, sus = {}; for (const k of Object.keys(H)) if (typeof H[k] === 'function' && k !== 'wait') { sus[k] = H[k]; H[k] = BOS; } let r = null;
+  try { G = simKlon(g0); takeSide(i); r = birlesik(G.players[i], 'bitir', 20000); } finally { G = g0; for (const k in sus) H[k] = sus[k]; }
+  if (r && r.v < 0) { return true; } return false;
+}
+// AÇARKEN: bu tur eli bitiren zincir varsa ya da son sıramda en az puan bırakan dizilim varsa onunla açar (gerisi akilliIsle)
+function akilliAc(P) {
+  const yan = P.sideTile && !P.sideUsed; if (P.opened || G.turnNo <= 4) return false;
+  if (!yan && bestSeries(P.hand).value < seriesNeed(P.i) && bestPairs(P.hand).pairs.length < pairsNeed(P.i)) return false;
+  if (oz(P, 'bitir')) { const r = birlesik(P, 'bitir', 20000); if (r && r.v < 0) { return birlesikUygula(P, r.pl, true); } }
+  if (oz(P, 'sonHesap') && G.deck.length <= 3 && !yan) { const r = birlesik(P, 'az', 20000); if (r && r.v < 202 && r.v < araBot(P, 2) - 0.5) { return birlesikUygula(P, r.pl, true); } }
+  return false;
+}
+// AÇIKKEN: eli bitiren zincir ya da son sırada en az puan bırakan dizilim. Dönen: yerleşen taş (0: normal akıl oynasın, -1: bu tur zaten yapıldı)
+function akilliIsle(P) {
+  const h0 = P.hand.length; if (P._hazirT === G.turnNo) return -1; if (h0 < 2) return 0;
+  if (oz(P, 'bitir')) { const r = birlesik(P, 'bitir', 20000); if (r && r.v < 0) { if (birlesikUygula(P, r.pl)) { logEv(P.i, (h0 - P.hand.length) + ' taş işledi'); P._hazirT = G.turnNo; return h0 - P.hand.length; } } }
+  if (oz(P, 'sonHesap') && G.deck.length <= 3) { const r = birlesik(P, 'az', 20000); if (r && r.pl.ops.length && r.v < araBot(P, 3) - 0.5) { if (birlesikUygula(P, r.pl)) { logEv(P.i, (h0 - P.hand.length) + ' taş işledi'); P._hazirT = G.turnNo; return h0 - P.hand.length; } } }
+  return 0;
+}
+// BİTİŞ KAPILARI: bu taşlarla (atıştan sonraki el) bir sonraki çekişte HANGİ taş gelirse el biter? { hepsi } ya da { yuz[52] }
+function bhKapi(P, tas, masa, mod, need, sinir) {
+  const R = { hepsi: false, yuz: new Uint8Array(52), n: 0 }, yuz = R.yuz;
+  const cnt = new Int8Array(53); let Wh = 0, gf = -1;
+  for (const t of tas) { if (t.wild) Wh++; else { const f = t.c * 13 + t.n - 1; cnt[f]++; if (t.gost) gf = f; } }
+  const pairOk = mod === 'C' || G.players.some(p => p !== P && p.opened && p.openKind === 'cift');
+  const runs = [], sets = [], prs = []; let pot = 0;
+  for (const m of masa) {
+    if (m.kind === 'series') {
+      if (m.type === 'run') { const lo = m.items[0].p, hi = m.items[m.items.length - 1].p, c = m.items[0].c, w = []; for (const x of m.items) if (x.t.wild) w.push(x.p); for (const p of w) if (cnt[c * 13 + p - 1]) pot++; runs.push({ c, lo, hi, w, sl: 0, sh: 0 }); }
+      else { let mask = 0, w = 0; for (const x of m.items) if (x.t.wild) w++; else mask |= 1 << x.c; const n = m.items[0].n, k = m.items.length; if (w) { let v = 0; for (let c = 0; c < 4; c++) if (!(mask & (1 << c)) && cnt[c * 13 + n - 1]) v++; pot += k === 4 || w > 1 ? Math.min(v, w) : v > 1 ? 1 : 0; } sets.push({ n, mask, k, w }); }
+    } else { const a = m.items[0].t, b = m.items[1].t, j = pj(a) && !pj(b) ? [a, b] : pj(b) && !pj(a) ? [b, a] : null; if (j && j[0].wild) { const f = j[1].c * 13 + j[1].n - 1; prs.push({ f, al: 0 }); if (cnt[f]) pot++; } }
+  }
+  let Wc0 = Wh + pot;
+  { // ön eleme: X ile birlikte bile yeri olmayan taş en fazla 1
+    const Wc = Wc0 + 1; let bos = 0, dar = 0;
+    for (let f = 0; f < 52 && bos < 2; f++) for (let q = 0; q < cnt[f]; q++) {
+      const c = (f / 13) | 0, n = f % 13 + 1; let ok = 0;
+      if (pairOk) ok = cnt[f] > 1 ? 2 : 1;
+      for (const r of runs) { if (ok > 1) break; if (r.c !== c) continue; if (r.w.includes(n)) ok = 2; let ek = 0; if (n > r.hi) { for (let p = r.hi + 1; p < n; p++) if (!cnt[c * 13 + p - 1]) ek++; } else if (n < r.lo) { for (let p = n + 1; p < r.lo; p++) if (!cnt[c * 13 + p - 1]) ek++; } else continue; if (!ek) ok = 2; else if (ek <= Wc) ok = Math.max(ok, 1); }
+      if (ok < 2) for (const s of sets) if (s.n === n && !(s.mask & (1 << c)) && (s.k < 4 || s.w)) { ok = 2; break; }
+      if (ok < 2) for (const p of prs) if (p.f === f) { ok = 2; break; }
+      if (ok < 2 && mod === 'S') { let r = 0; for (let x = 0; x < 4; x++) if (cnt[x * 13 + n - 1]) r++; if (r >= 3) ok = 2; else if (r + Wc >= 3) ok = Math.max(ok, 1);
+        for (let a = Math.max(1, n - 2); a <= Math.min(n, 11) && ok < 2; a++) { let v = 0; for (let p = a; p < a + 3; p++) if (cnt[c * 13 + p - 1]) v++; if (v === 3) ok = 2; else if (v + Wc >= 3) ok = Math.max(ok, 1); } }
+      if (!ok) bos++; else if (ok === 1) dar++;
+    }
+    if (bos > 1 || dar > 2 * Wc + (1 - bos)) return R;
+  }
+  let nodes = 0, used = 0, gain = 0, gUsed = 0, gRes = 0, kn0 = 0, xf = -1; const ops = [], gorulen = new Set();
+  const ekle = (c, n) => { if (n >= 1 && n <= 13) yuz[c * 13 + n - 1] = 1; };
+  const leaf = () => {
+    const bal = Wh + gain - used; if (bal < 0) return; const kn = kn0 + (gRes > gUsed ? 1 : 0); if (kn > 1) return;
+    if (xf >= 0 && !(kn === 1 || bal >= 1)) return;
+    if (need) {
+      if (mod === 'S') { let tw = 0, v = 0; const ms = []; for (const o of ops) if (o[0] === 'run' || o[0] === 'set') { const w = o[1]; tw += w; ms.push(o); v += o[2]; } if (tw > Wh) { for (const x of ms.slice().sort((q, z) => (q[2] - q[3]) / Math.max(1, q[1]) - (z[2] - z[3]) / Math.max(1, z[1]))) { if (tw <= Wh) break; if (x[1]) { tw -= x[1]; v -= x[2] - x[3]; } } if (tw > Wh) return; } if (v < need) return; }
+      else { let k = 0, jw = 0; for (const o of ops) if (o[0] === 'cift') { k++; jw += o[1]; } if (k - Math.max(0, jw - Wh) < need) return; }
+    }
+    if (xf >= 0) { yuz[xf] = 1; return; }
+    if (kn === 0 || (bal > 0 && pairOk)) { R.hepsi = true; return; }
+    for (const r of runs) { if (mod === 'S' || r.sh < 2) ekle(r.c, r.hi + 1); if (mod === 'S' || r.sl < 2) ekle(r.c, r.lo - 1); for (const p of r.w) ekle(r.c, p); if (bal > 0) { ekle(r.c, r.hi + 2); ekle(r.c, r.lo - 2); } }
+    for (const s of sets) if (s.k < 4 || s.w) for (let c = 0; c < 4; c++) if (!(s.mask & (1 << c))) ekle(c, s.n);
+    for (const p of prs) if (!p.al) yuz[p.f] = 1;
+    for (const o of ops) { if (o[0] === 'run') { ekle(o[4], o[5] - 1); ekle(o[4], o[6] + 1); } else if (o[0] === 'set' && o[5].length + o[1] < 4) for (let c = 0; c < 4; c++) if (!o[5].includes(c)) ekle(c, o[4]); }
+  };
+  const tekrar = f => {
+    let a = f * 97 + kn0, b = used * 31 + gain + xf * 1009;
+    for (let k = f; k < 52; k++) if (cnt[k]) { a = (Math.imul(a, 31) + BH_A[k] * cnt[k]) | 0; b = (Math.imul(b, 37) + BH_B[k] * cnt[k]) | 0; }
+    for (const r of runs) { let w = 0; for (const x of r.w) w |= 1 << x; const z = r.lo * 14 + r.hi + r.sl * 200 + r.sh * 600; a = (Math.imul(a, 33) ^ z) | 0; b = (Math.imul(b, 41) + z * 7 + w) | 0; }
+    for (const x of sets) { const z = x.mask * 50 + x.k * 5 + x.w; a = (Math.imul(a, 35) ^ z) | 0; b = (Math.imul(b, 43) + z) | 0; }
+    let pa = 0; for (const p of prs) pa = pa * 2 + p.al; a = (Math.imul(a, 29) + pa * 11 + gRes * 5 + gUsed * 3) | 0;
+    if (need) { let v = 0; for (const o of ops) if (mod === 'S' ? o[0] !== 'cift' : o[0] === 'cift') v += mod === 'S' ? o[2] : 1; b = (Math.imul(b, 47) + Math.min(need + 40, v)) | 0; }
+    if (xf < 0) for (const o of ops) if (o[0] === 'run') a = (a + BH_A[(o[4] * 13 + o[5]) % 60] * 3 + BH_B[(o[4] * 13 + o[6]) % 60]) | 0; else if (o[0] === 'set' && o[5].length + o[1] < 4) b = (b + BH_A[o[4]] * 5) | 0;   // kapı yerleri de durumun parçası
+    const k = (a >>> 0) * 2097152 + (b >>> 11); if (gorulen.has(k)) return true; gorulen.add(k); return false;
+  };
+  const dfs = f => {
+    if (R.hepsi || ++nodes > sinir) return; if (!(nodes & 511) && Date.now() > BH.son) { sinir = 0; R.kesildi = true; return; }
+    while (f < 52 && !cnt[f]) f++;
+    if (f >= 52) { leaf(); return; }
+    if (tekrar(f)) return;
+    const c = (f / 13) | 0, n = f % 13 + 1, W = Wc0 - used; cnt[f]--;
+    for (const r of runs) { if (r.c !== c) continue;
+      if (r.w.includes(n)) { const w0 = r.w; r.w = w0.filter(x => x !== n); gain++; dfs(f); gain--; r.w = w0; }
+      if (n > r.hi) { const g = n - r.hi - 1, h0 = r.hi; if (mod === 'S' || r.sh + g + 1 <= 2) { r.hi = n; r.sh += g + 1; if (g <= W) { used += g; dfs(f); used -= g; } if (g >= 1 && xf < 0 && g - 1 <= W) { used += g - 1; for (let p = h0 + 1; p < n; p++) { xf = c * 13 + p - 1; dfs(f); } xf = -1; used -= g - 1; } r.sh -= g + 1; r.hi = h0; } }
+      else if (n < r.lo) { const l0 = r.lo, al = [], bo = []; for (let p = n + 1; p < l0; p++) { const x = c * 13 + p - 1; if (cnt[x]) { cnt[x]--; al.push(x); } else bo.push(x); } const g = bo.length;
+        if (mod === 'S' || r.sl + l0 - n <= 2) { r.lo = n; r.sl += l0 - n; if (g <= W) { used += g; dfs(f); used -= g; } if (g >= 1 && xf < 0 && g - 1 <= W) { used += g - 1; for (const x of bo) { xf = x; dfs(f); } xf = -1; used -= g - 1; } r.sl -= l0 - n; r.lo = l0; }
+        for (const x of al) cnt[x]++; } }
+    for (const s of sets) { if (s.n !== n || (s.mask & (1 << c))) continue;
+      if (s.k < 4) { s.mask |= 1 << c; s.k++; dfs(f); s.k--; s.mask &= ~(1 << c); }
+      if (s.w && (s.k === 4 || s.w > 1)) { s.mask |= 1 << c; s.w--; gain++; dfs(f); gain--; s.w++; s.mask &= ~(1 << c); } }
+    for (const p of prs) if (p.f === f && !p.al) { p.al = 1; gain++; dfs(f); gain--; p.al = 0; }
+    if (mod === 'S') {
+      const av = []; for (let x = c + 1; x < 4; x++) if (cnt[x * 13 + n - 1]) av.push(x);
+      for (let mk = (1 << av.length) - 1; mk >= 0; mk--) { const cs = [c]; for (let b = 0; b < av.length; b++) if (mk & (1 << b)) cs.push(av[b]); const k = cs.length; for (let q = 1; q < k; q++) cnt[cs[q] * 13 + n - 1]--;
+        for (let wu = Math.max(0, 3 - k); wu <= 4 - k; wu++) {
+          if (wu <= W) { used += wu; ops.push(['set', wu, n * (k + wu), k >= 3 ? n * k : 0, n, cs]); dfs(f); ops.pop(); used -= wu; }
+          if (wu >= 1 && xf < 0 && wu - 1 <= W) { used += wu - 1; for (let x = 0; x < 4; x++) if (!cs.includes(x)) { xf = x * 13 + n - 1; const c2 = cs.concat(x); ops.push(['set', wu - 1, n * (k + wu), k + 1 >= 3 ? n * (k + 1) : 0, n, c2]); dfs(f); ops.pop(); } xf = -1; used -= wu - 1; } }
+        for (let q = 1; q < k; q++) cnt[cs[q] * 13 + n - 1]++; }
+      const X1 = xf < 0 ? 1 : 0;
+      for (let a = n; a >= Math.max(1, n - W - X1); a--) { let val = 0, len = 0; const al = [], bo = []; for (let p = a; p <= n; p++) { val += p; len++; if (p < n) bo.push(p); }
+        const segV = (son, xp) => { let en = 0, bs = 0, v = 0; for (let p = a; p <= son + 1; p++) { if (p > son || (bo.includes(p) && p !== xp)) { if (bs && p - bs >= 3 && v > en) en = v; bs = 0; v = 0; } else { if (!bs) bs = p; v += p; } } return en; };
+        const koy = () => { const son = a + len - 1, wu = bo.length; if (wu <= W) { used += wu; ops.push(['run', wu, val, wu ? segV(son, 0) : val, c, a, son]); dfs(f); ops.pop(); used -= wu; }
+          if (wu >= 1 && X1 && xf < 0 && wu - 1 <= W) { used += wu - 1; for (const p of bo.slice()) { xf = c * 13 + p - 1; ops.push(['run', wu - 1, val, wu > 1 ? segV(son, p) : val, c, a, son]); dfs(f); ops.pop(); } xf = -1; used -= wu - 1; } };
+        if (len >= 3) koy();
+        for (let p = n + 1; p <= 13; p++) { const x = c * 13 + p - 1; if (cnt[x]) { cnt[x]--; al.push(x); } else if (bo.length < W + X1) bo.push(p); else break; val += p; len++; if (len >= 3) koy(); }
+        for (const x of al) cnt[x]++; }
+    }
+    if (pairOk) {
+      if (cnt[f]) { cnt[f]--; ops.push(['cift', 0]); dfs(f); ops.pop(); cnt[f]++; }
+      if (xf < 0) { xf = f; ops.push(['cift', 0]); dfs(f); ops.pop(); xf = -1; }
+      if (gf >= 0 && f !== gf) { if (gRes > gUsed) { gUsed++; ops.push(['cift', 0]); dfs(f); ops.pop(); gUsed--; } else if (f < gf && !gRes && cnt[gf]) { cnt[gf]--; gRes++; gUsed++; ops.push(['cift', 0]); dfs(f); ops.pop(); gUsed--; gRes--; cnt[gf]++; } }
+      if (W > 0) { used++; ops.push(['cift', 1]); dfs(f); ops.pop(); used--; }
+      if (f === gf && !gRes) { gRes++; dfs(f); gRes--; }
+    }
+    if (kn0 + (gRes > gUsed ? 1 : 0) < 1) { kn0++; dfs(f); kn0--; }
+    cnt[f]++;
+  };
+  dfs(0);
+  // çekilen taş masadaki bir okeyin yerini tutarsa: okey bana gelir
+  if (!R.hepsi) { Wc0++;
+    for (const r of runs) for (const p of r.w.slice()) { const g = c0(r.c, p); if (yuz[g] || cnt[g]) continue; const w0 = r.w; r.w = w0.filter(x => x !== p); gain++; xf = g; dfs(0); xf = -1; gain--; r.w = w0; }
+    for (const s of sets) if (s.w && (s.k === 4 || s.w > 1)) for (let c = 0; c < 4; c++) if (!(s.mask & (1 << c)) && !yuz[c0(c, s.n)]) { s.mask |= 1 << c; s.w--; gain++; xf = c0(c, s.n); dfs(0); xf = -1; gain--; s.w++; s.mask &= ~(1 << c); }
+    for (const p of prs) if (!yuz[p.f]) { p.al = 1; gain++; xf = p.f; dfs(0); xf = -1; gain--; p.al = 0; }
+  }
+  R.n = nodes; return R;
+}
+// Bu taşı atarsam sonraki çekişte bitirme ihtimalim: görünmeyen taşlardan kapı olanların payı (-1: süre yetmedi)
+function kapiIht(P, H, gz, sinir) {
+  const mod = P.opened ? [P.openKind === 'cift' ? 'C' : 'S'] : [], sn = P.opened ? 0 : seriesNeed(P.i), pn = P.opened ? 0 : pairsNeed(P.i); let y = null;
+  if (!P.opened) { mod.push('S'); if (bestPairs(H).pairs.length >= pn - 1) mod.push('C'); }
+  for (const m of mod) { const r = bhKapi(P, H, G.table, m, m === 'S' ? sn : pn, sinir || 6000); if (r.kesildi) return -1; if (r.hepsi) return 1; if (!y) y = r.yuz; else for (let f = 0; f < 52; f++) if (r.yuz[f]) y[f] = 1; }
+  let v = 0, var_ = 0; for (let f = 0; f < 52; f++) if (y[f]) { v += gz.g[f]; var_ = 1; }
+  if (var_) v += gz.ok;   // okey gelirse de biter (kapı varsa okey o kapının yerini tutar)
+  return Math.min(1, v / gz.top);
+}
+// görünmeyen taşlar: yüz başına adet, okey sayısı, toplam (herkesin gördüğü bilgiden)
+function gorunmeyen(P) {
+  const g = new Int8Array(52).fill(2); let ok = 2; const gor = t => { if (!t) return; if (t.wild) ok--; else g[t.c * 13 + t.n - 1]--; };
+  for (const p of G.players) for (const t of p.discards || []) gor(t); for (const m of G.table) for (const x of m.items) gor(x.t); gor(G.gosterge); for (const t of P.hand) gor(t);
+  let top = ok; for (let f = 0; f < 52; f++) { if (g[f] < 0) g[f] = 0; top += g[f]; }
+  return { g, ok: Math.max(0, ok), top: Math.max(1, top) };
+}
+// hangi taşı atarsam bir sonraki çekişte elimi en çok sayıda taşla bitirebilirim (null: hiçbirinde kapı yok)
+function kapilar(P, hand, sec) {
+  if (!oz(P, 'kapi') || G.deck.length < 4 || G.turnNo <= 4) return null;
+  const gz = gorunmeyen(P), m = new Map(), bt = ileriButce(); let var_ = false; const sd = P.sideTile; P.sideTile = null; BH.son = Date.now() + (bt > 1e8 ? bt : Math.min(150, bt * 0.4));
+  try { for (const t of sec) { const v = kapiIht(P, hand.filter(x => x !== t), gz, 6000); if (v < 0) return null; m.set(t, v); if (v > 0) var_ = true; } } finally { P.sideTile = sd; }
+  if (var_) return var_ ? m : null;
+}
+// yeni akılda beklenmedik bir hata olursa oyun takılmasın: her şeyi geri al, eski akılla oyna
+function guvenli(P, fn, yedek) {
+  const g0 = G, sus = Object.assign({}, H), sn = takeSnap(P), iz = () => [handOf(P).length, G.table.length, G.table.reduce((a, m) => a + m.items.length, 0), P.opened, P.calOkey, P.swapThisTurn].join(), a = iz(), geri = () => { G = g0; Object.assign(H, sus); restoreSnap(P, sn); };
+  try { const r = fn(); if (r) return r; if (G !== g0 || iz() !== a) geri(); return yedek; } catch (e) { geri(); return yedek; }
+}
+// sadece hesap yapan (hiçbir şeyi değiştirmeyen) adımlar için hata koruması
+function olmazsa(fn, yedek) { try { return fn(); } catch (e) { return yedek; } }
 async function botTurn(i) {
   const ep = G.epoch, P = G.players[i];
   const alive = () => ep === G.epoch && G.phase !== 'over' && !G.dur;
@@ -2611,7 +3061,7 @@ async function botTurn(i) {
   if (canAnnounce(P)) announceGost(i);
   if (G.phase === 'draw') {
     if (!G.deck.length) { endHandDraw(); return; }
-    const ch = botChooseDraw(P);
+    const ch = olmazsa(() => oz(P, 'yanBit') && yanBiter(P), false) ? 'side' : botChooseDraw(P);
     if (ch === 'side') { const t = takeSide(i); logEv(i, 'yandan aldı: ' + tileName(t)); }
     else { drawFromDeck(i); logEv(i, 'yerden taş çekti'); }
     H.sfx('draw'); H.render();
@@ -2619,7 +3069,7 @@ async function botTurn(i) {
   }
   if (!P.opened && G.turnNo > 4) {   // ilk turda el açmaz
     const snapB = takeSnap(P);
-    let k = botTryOpen(P);
+    let k = guvenli(P, () => akilliAc(P), false) ? P.openKind : botTryOpen(P);
     if (k && P.hand.length === 0) { restoreSnap(P, snapB); k = null; }
     if (k) {
       extra += 1000;
@@ -2629,13 +3079,8 @@ async function botTurn(i) {
     }
   }
   if (P.opened) {
-    const snapP = takeSnap(P), h0 = P.hand.length;
-    // (7) OKEYLE BİTME (×2): okeye dokunmadan diğer her şeyi işleyince elde sadece okey kalıyorsa, son taş olarak okeyi at
-    const okeyBiter = cz(P) && P.openKind === 'seri' && P.hand.some(t => t.wild) &&
-      sessizDene(P, () => { botProcess(P, false, true, true, true); return P.hand.length === 1 && P.hand[0].wild; });
-    if (okeyBiter) czSay('okeyBit');
-    let n = okeyBiter ? botProcess(P, false, true, true, true) : botProcess(P);
-    if (n && P.hand.length === 0) { restoreSnap(P, snapP); n = botProcessLimited(P); }
+    const h0 = P.hand.length; let n = guvenli(P, () => akilliIsle(P), 0);   // önce zincir: bu tur bitiyor mu / son sıram mı
+    if (!n) n = botIsle(P); else if (n < 0) n = 0;
     if (n) {
       extra += 500 * Math.max(0, h0 - P.hand.length);
       H.sfx('open'); H.render();
