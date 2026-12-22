@@ -26,6 +26,8 @@ const E = require('./src/engine');
 const GM = require('./src/game');
 const SN = require('./src/senaryo');
 import * as N from './src/net';
+import Magaza from './src/Magaza';
+import * as ST from './src/store';
 import Bekleme from './src/Bekleme';
 import OnlineLobby from './src/OnlineLobby';
 
@@ -1468,6 +1470,13 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
   const [tmpGifts, setTmpGifts] = useState({});     // bu oyunluk hediyeler
   const [giftFor, setGiftFor] = useState(null);     // hediye penceresi açık olan oyuncu
   const [infoFor, setInfoFor] = useState(null);     // profil penceresi açık olan oyuncu
+  // oyun içinde profilden hediye çip satın alma (mağaza hediye modunda açılır)
+  const [hedShop, setHedShop] = useState(null), [hedFiyat, setHedFiyat] = useState({}), [hedAlim, setHedAlim] = useState(null);
+  useEffect(() => {
+    if (!hedShop) return;
+    ST.fiyatlariAl().then(f => setHedFiyat({ ...f })).catch(() => {});
+    return ST.sonucDinle(r => { setHedAlim(null); if (r && !r.iptal && r.msg) toast(r.msg, r.ok ? 'good' : 'bad'); if (r && r.ok) setHedShop(null); });
+  }, [hedShop]);
   const [infoProf, setInfoProf] = useState(null);   // online masada: oyuncunun sunucudaki gerçek bilgileri (çip, oyun, galibiyet)
   useEffect(() => {
     setInfoProf(null);
@@ -2329,6 +2338,14 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
           })() : null}
         </Pressable>
       </Sheet>
+      <Magaza u={u} visible={!!hedShop} onClose={() => setHedShop(null)} fiyat={hedFiyat} alim={hedAlim} hediyeIcin={hedShop}
+        buy={async pk => { if (!hedShop) return; setHedAlim(pk.id); const r = await ST.satinAl(pk.id, { kime: hedShop.oyuncu, ad: hedShop.ad }); if (!r.ok) { setHedAlim(null); toast(r.msg, 'bad'); } }}
+        hediyeUst={hedShop ? (
+          <View style={{ alignItems: 'center', marginTop: 0.8 * u, gap: 0.4 * u }}>
+            <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: '#ffd77a', fontWeight: '900', fontSize: 2.8 * u }}>🎁 {hedShop.ad} için hediye çip</Text>
+            <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: C.muted, fontSize: 1.9 * u }}>Aldığın paket {hedShop.ad} oyuncusunun hesabına gider.</Text>
+          </View>
+        ) : null} />
       <Sheet visible={infoFor !== null}>
         <Pressable style={styles.modalBg} onPress={() => setInfoFor(null)}>
           {infoFor === 0 ? (() => {   // kendi profilim
@@ -2392,6 +2409,10 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: u, marginTop: 2 * u }}>
                   <Btn u={u} pri={!fr} label={fr ? 'Arkadaşlıktan Çıkar' : '+ Arkadaş Ekle'} style={{ flex: 1 }} onPress={() => tog('friends')} />
                   <Btn u={u} label="Hediye Yolla" style={{ flex: 1 }} onPress={() => { setInfoFor(null); setTimeout(() => setGiftFor(i), 350); }} />
+                  {pr && pr.oyuncu ? <Btn u={u} label="Hediye Çip Satın Al" style={{ flex: 1 }} onPress={() => {
+                    if (!ST.magazaVar()) { toast('Çip satın alma yeni sürümle gelecek.', 'bad'); return; }
+                    setInfoFor(null); setTimeout(() => setHedShop({ oyuncu: pr.oyuncu, ad: pr.ad, foto: pr.foto }), 350);
+                  }} /> : null}
                   <Btn u={u} label={bl ? 'Engeli Kaldır' : 'Engelle'} style={{ flex: 1 }} onPress={() => tog('blocked')} />
                   <Btn u={u} label="Bildir" style={{ flex: 1, backgroundColor: 'rgba(200,50,60,0.25)', borderColor: 'rgba(255,110,110,0.6)' }} onPress={() => { setInfoFor(null); setTimeout(() => setRepFor(i), 350); }} />
                   <Btn u={u} label="Kapat" style={{ flex: 1 }} onPress={() => setInfoFor(null)} />

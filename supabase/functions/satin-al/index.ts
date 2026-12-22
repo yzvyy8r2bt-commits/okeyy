@@ -85,10 +85,15 @@ Deno.serve(async (req) => {
       if (!uid && (m.urun === 'isim_karti' || m.urun === 'kahvehane_3' || hediyeKime || b.online)) return cevap({ ok: false, msg: 'Hesaba bağlanılamadı, tekrar denenecek.' });
     }
     // arkadaşa hediye çip: sadece kabul edilmiş arkadaşa; çip alıcının "Topla" bekleyen hediyesine yazılır
+    let hediyeDogrudan = false;
     if (hediyeKime) {
       const { data: ar } = await db.from('arkadaslar').select('id').eq('durum', 'kabul')
         .or(`and(kimden.eq.${uid},kime.eq.${hediyeKime}),and(kimden.eq.${hediyeKime},kime.eq.${uid})`).limit(1);
-      if (!ar || !ar.length) hediyeKime = null;   // artık arkadaş değilse para boşa gitmesin: çip alan kişinin kendisine eklenir
+      hediyeDogrudan = !ar || !ar.length;   // arkadaş değil (oyun içi profilden): çip doğrudan o oyuncunun hesabına geçer
+      if (hediyeDogrudan) {
+        const { data: al } = await db.from('oyuncular').select('id').eq('id', hediyeKime).maybeSingle();
+        if (!al || hediyeKime === uid) { hediyeKime = null; hediyeDogrudan = false; }   // oyuncu yoksa para boşa gitmesin: alana eklenir
+      }
     }
     const { error } = await db.from('satin_alimlar').insert({ id: m.id, platform: b.platform, urun: m.urun, cip, cihaz, ortam: m.ortam });
     if (error) {
@@ -99,8 +104,11 @@ Deno.serve(async (req) => {
       return cevap({ ok: true, id: m.id, urun: m.urun, cip, tekrar: true, hediye: !!hediyeKime, hesap: !!uid && !!b.online, bakiye: bak ? bak.cip : null });
     }
     if (hediyeKime) {
-      await db.from('cip_hediyeleri').insert({ kimden: uid, kime: hediyeKime, miktar: cip, tur: 'satin' });
-      return cevap({ ok: true, id: m.id, urun: m.urun, cip, hediye: true });
+      if (hediyeDogrudan) {
+        await db.rpc('cip_degistir', { kim: hediyeKime, miktar: cip });
+        await db.from('cip_hediyeleri').insert({ kimden: uid, kime: hediyeKime, miktar: cip, tur: 'satin', toplandi: new Date().toISOString() });
+      } else await db.from('cip_hediyeleri').insert({ kimden: uid, kime: hediyeKime, miktar: cip, tur: 'satin' });
+      return cevap({ ok: true, id: m.id, urun: m.urun, cip, hediye: true, dogrudan: hediyeDogrudan });
     }
     if (uid && m.urun === 'isim_karti') {
       const { data: o } = await db.from('oyuncular').select('isim_hakki').eq('id', uid).maybeSingle();

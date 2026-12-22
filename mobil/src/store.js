@@ -54,7 +54,7 @@ async function isle(p) {
     if (j.ok && j.hediye) {
       w.hediyeHedef = null; saveWallet();
       await mod().finishTransaction({ purchase: p, isConsumable: true }).catch(() => {});
-      S.cb && S.cb({ ok: true, hediye: true, msg: j.tekrar ? 'Bu satın alma zaten eklenmiş' : (hed && hed.ad ? hed.ad : 'Arkadaşın') + ' için ' + chipFmt(j.cip) + ' hediye çip gönderildi! "Topla" deyince hesabına geçecek.' });
+      S.cb && S.cb({ ok: true, hediye: true, msg: j.tekrar ? 'Bu satın alma zaten eklenmiş' : (hed && hed.ad ? hed.ad : 'Arkadaşın') + ' için ' + chipFmt(j.cip) + ' hediye çip gönderildi!' + (j.dogrudan ? ' Çipler hesabına eklendi.' : ' "Topla" deyince hesabına geçecek.') });
     } else if (j.ok && j.urun === 'kahvehane_3') {
       await mod().finishTransaction({ purchase: p, isConsumable: true }).catch(() => {});
       S.cb && S.cb({ ok: true, kahve: true, msg: j.tekrar ? 'Bu satın alma zaten eklenmiş' : '3 masa kurma hakkı eklendi! Kendi Kahvehanen\'den masa kurabilirsin.' });
