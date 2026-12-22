@@ -187,6 +187,44 @@ function parsePairsInGroup(g) {
   }
   return pairs;
 }
+// Sadece DEĞER (perleri kurmadan): ortak hafızalı, ileri bakışta binlerce kez çağrılır. bestSeries(tiles).value ile birebir aynı.
+const SD_C = new Uint8Array(53), SD_N = 1 << 18, SD_K1 = new Int32Array(SD_N), SD_K2 = new Int32Array(SD_N), SD_V = new Float64Array(SD_N);
+const SD_A = new Int32Array(60), SD_B = new Int32Array(60); { let r = 987654321; const x = () => { r ^= r << 13; r ^= r >>> 17; r ^= r << 5; return r | 0; }; for (let i = 0; i < 60; i++) { SD_A[i] = x() | 1; SD_B[i] = x() | 1; } }
+function seriDeger(tiles) {
+  const C = SD_C; C.fill(0); let h = 0, q = 0, w0 = 0;
+  for (const t of tiles) { if (t.wild) w0++; else { const i = t.c * 13 + t.n - 1; C[i]++; h = (h + SD_A[i]) | 0; q = (q + SD_B[i]) | 0; } }
+  const solve = (w, st, h, q) => {
+    let f = st; while (f < 52 && C[f] === 0) f++;
+    if (f >= 52) return 0;
+    const k1 = (h + w * 40503) | 0, k2 = (q + w * 30011 + 1) | 0, ix = (k1 ^ (k1 >>> 15)) & (SD_N - 1); if (SD_K1[ix] === k1 && SD_K2[ix] === k2 && SD_V[ix] > 0) return SD_V[ix] - 1;
+    C[f]--; const hf = (h - SD_A[f]) | 0, qf = (q - SD_B[f]) | 0; let best = solve(w, f, hf, qf), v;
+    const c = (f / 13) | 0, n = f % 13 + 1;
+    // aynı sayı
+    let a = -1, b = -1, d = -1;
+    for (let c2 = c + 1; c2 < 4; c2++) { const x = c2 * 13 + n - 1; if (C[x] > 0) { if (a < 0) a = x; else if (b < 0) b = x; else d = x; } }
+    const set = (x, y, z) => { const kk = 1 + (x >= 0) + (y >= 0) + (z >= 0); if (kk + w < 3) return; let g = hf, e = qf;
+      if (x >= 0) { C[x]--; g = (g - SD_A[x]) | 0; e = (e - SD_B[x]) | 0; } if (y >= 0) { C[y]--; g = (g - SD_A[y]) | 0; e = (e - SD_B[y]) | 0; } if (z >= 0) { C[z]--; g = (g - SD_A[z]) | 0; e = (e - SD_B[z]) | 0; }
+      for (let wu = Math.max(0, 3 - kk); wu <= Math.min(w, 4 - kk); wu++) { v = n * (kk + wu) + 0.001 * (kk + wu) + solve(w - wu, f, g, e); if (v > best) best = v; }
+      if (x >= 0) C[x]++; if (y >= 0) C[y]++; if (z >= 0) C[z]++; };
+    if (w > 1) set(-1, -1, -1);
+    if (a >= 0) { set(a, -1, -1); if (b >= 0) { set(b, -1, -1); set(a, b, -1); if (d >= 0) { set(d, -1, -1); set(a, d, -1); set(b, d, -1); set(a, b, d); } } }
+    // seri
+    for (let s0 = n; s0 >= Math.max(1, n - w); s0--) {
+      let wu = n - s0, val = 0, len = 0, g = hf, e = qf; for (let p = s0; p <= n; p++) { val += p; len++; }
+      if (len >= 3) { v = val + 0.001 * len + solve(w - wu, f, g, e); if (v > best) best = v; }
+      let al = 0;
+      for (let p = n + 1; p <= 13; p++) {
+        const x = c * 13 + p - 1;
+        if (C[x] > 0) { C[x]--; g = (g - SD_A[x]) | 0; e = (e - SD_B[x]) | 0; al |= 1 << p; } else if (wu < w) wu++; else break;
+        val += p; len++;
+        if (len >= 3) { v = val + 0.001 * len + solve(w - wu, f, g, e); if (v > best) best = v; }
+      }
+      for (let p = n + 1; p <= 13; p++) if (al & (1 << p)) C[c * 13 + p - 1]++;
+    }
+    C[f]++; SD_K1[ix] = k1; SD_K2[ix] = k2; SD_V[ix] = best + 1; return best;
+  };
+  return Math.floor(solve(w0, 0, h, q) + 1e-6);
+}
 function bestPairs(tiles) {
   const byFace = new Map(), wilds = [], pairs = [], singles = [];
   for (const t of tiles) {
@@ -230,107 +268,80 @@ function rackAnalysis(slots) {
 }
 
 /* ---------- En iyi seri dizilimi (DFS + önbellek) ---------- */
+const BS_R = (() => { let r = 123456789; const o = []; const x = () => { r ^= r << 13; r ^= r >>> 17; r ^= r << 5; return (r >>> 0); }; for (let i = 0; i < 60; i++) o.push((x() & 0xffff) * 4294967296 + x()); return o; })();
 function bestSeries(tiles, must) {
   const mustWild = !!(must && must.wild), mustIdx = must && !must.wild ? must.c * 13 + must.n - 1 : -1;
-  const w0 = tiles.filter(t => t.wild).length;
-  const counts = new Array(52).fill(0);
-  const pool = []; for (let i = 0; i < 52; i++) pool.push([]);
-  const wildPool = [];
+  const counts = new Uint8Array(52);
+  const pool = []; for (let i = 0; i < 52; i++) pool.push(null);
+  const wildPool = []; let h = 0;
   for (const t of tiles) {
     if (t.wild) wildPool.push(t);
-    else { const i = t.c * 13 + t.n - 1; counts[i]++; pool[i].push(t); }
+    else { const i = t.c * 13 + t.n - 1; counts[i]++; h += BS_R[i]; if (pool[i]) pool[i].push(t); else pool[i] = [t]; }
   }
+  const w0 = wildPool.length;
   const memo = new Map(), choice = new Map();
-  const firstIdx = () => { for (let i = 0; i < 52; i++) if (counts[i] > 0) return i; return -1; };
-  const keyOf = w => counts.join('') + '|' + w;
-
-  function candidates(f, w) {
-    const c = Math.floor(f / 13), n = f % 13 + 1;
-    const out = [];
-    // --- küt ---
+  // aday: idx listesi + kaç okey + değer; ayrıntı (items) sadece seçilen için kurulur
+  function solve(w, st) {
+    let f = st; while (f < 52 && counts[f] === 0) f++;
+    if (f >= 52) return 0;
+    const k = h + w * BS_R[55];
+    const hit = memo.get(k); if (hit !== undefined) return hit;
+    counts[f]--; h -= BS_R[f]; let best = solve(w, f); counts[f]++; h += BS_R[f];
+    let bestCh = null;
+    const c = (f / 13) | 0, n = f % 13 + 1;
+    const dene = (idxs, wu, value, len, type, a) => {
+      let has = false;
+      for (let q = 0; q < idxs.length; q++) { const x = idxs[q]; counts[x]--; h -= BS_R[x]; if (x === mustIdx) has = true; }
+      let bonus = 0;
+      if (mustIdx >= 0 && has) bonus = 1000; else if (mustWild && wu > 0) bonus = 1000 * wu;
+      const v = value + 0.001 * len + bonus + solve(w - wu, f);
+      for (let q = 0; q < idxs.length; q++) { const x = idxs[q]; counts[x]++; h += BS_R[x]; }
+      if (v > best) { best = v; bestCh = { idxs: idxs.slice(), wilds: wu, value, type, a, len, f }; }
+    };
     const avail = [];
     for (let c2 = c + 1; c2 < 4; c2++) if (counts[c2 * 13 + n - 1] > 0) avail.push(c2);
     const m = avail.length;
     for (let mask = 0; mask < (1 << m); mask++) {
-      const cols = [c];
-      for (let b = 0; b < m; b++) if (mask & (1 << b)) cols.push(avail[b]);
-      const k = cols.length;
-      for (let wu = Math.max(0, 3 - k); wu <= Math.min(w, 4 - k); wu++) {
-        if (k + wu < 3) continue;
-        const missing = [0, 1, 2, 3].filter(x => !cols.includes(x));
-        const items = cols.map(cc => ({ c: cc, n, idx: cc * 13 + n - 1 }));
-        for (let q = 0; q < wu; q++) items.push({ c: missing[q], n, wild: true });
-        items.sort((a, b) => a.c - b.c);
-        out.push({ type: 'set', items, wilds: wu, value: n * (k + wu) });
-      }
+      const ix = [f];
+      for (let b = 0; b < m; b++) if (mask & (1 << b)) ix.push(avail[b] * 13 + n - 1);
+      const kk = ix.length;
+      for (let wu = Math.max(0, 3 - kk); wu <= Math.min(w, 4 - kk); wu++) if (kk + wu >= 3) dene(ix, wu, n * (kk + wu), kk + wu, 'set', 0);
     }
-    // --- seri (f en küçük gerçek taş) ---
     for (let a = n; a >= Math.max(1, n - w); a--) {
-      let wu = n - a;
-      const items = [];
-      for (let p = a; p < n; p++) items.push({ c, n: p, p, wild: true });
-      items.push({ c, n, p: n, idx: f });
-      const used = new Map([[f, 1]]);
-      const record = () => {
-        if (items.length >= 3) {
-          let v = 0; for (const it of items) v += it.p;
-          out.push({ type: 'run', items: items.map(x => Object.assign({}, x)), wilds: wu, value: v });
-        }
-      };
-      record();
+      let wu = n - a, val = 0, len = 0; const ix = [f];
+      for (let p = a; p <= n; p++) { val += p; len++; }
+      if (len >= 3) dene(ix, wu, val, len, 'run', a);
       for (let p = n + 1; p <= 13; p++) {
-        const nn = p, idx = c * 13 + nn - 1;
-        const have = counts[idx] - (used.get(idx) || 0);
-        if (have > 0) { items.push({ c, n: nn, p, idx }); used.set(idx, (used.get(idx) || 0) + 1); }
-        else if (wu < w) { items.push({ c, n: nn, p, wild: true }); wu++; }
-        else break;
-        record();
+        const idx = c * 13 + p - 1;
+        if (counts[idx] > 0) ix.push(idx); else if (wu < w) wu++; else break;
+        val += p; len++;
+        if (len >= 3) dene(ix, wu, val, len, 'run', a);
       }
     }
-    return out;
-  }
-
-  function solve(w) {
-    const f = firstIdx();
-    if (f < 0) return 0;
-    const k = keyOf(w);
-    const hit = memo.get(k);
-    if (hit !== undefined) return hit;
-    counts[f]--; let best = solve(w); counts[f]++;
-    let bestCh = null;
-    for (const cand of candidates(f, w)) {
-      for (const it of cand.items) if (it.idx !== undefined) counts[it.idx]--;
-      let bonus = 0;
-      if (mustIdx >= 0 && cand.items.some(it => it.idx === mustIdx)) bonus = 1000;
-      else if (mustWild && cand.wilds > 0) bonus = 1000 * cand.wilds;
-      const v = cand.value + 0.001 * cand.items.length + bonus + solve(w - cand.wilds);
-      for (const it of cand.items) if (it.idx !== undefined) counts[it.idx]++;
-      if (v > best) { best = v; bestCh = cand; }
-    }
-    memo.set(k, best); choice.set(k, bestCh);
+    memo.set(k, best); if (bestCh) choice.set(k, bestCh);
     return best;
   }
-  solve(w0);
-  // yeniden kur
-  const melds = []; const left = []; let w = w0;
+  solve(w0, 0);
+  const melds = [], left = []; let w = w0;
   for (;;) {
-    const f = firstIdx();
-    if (f < 0) break;
-    const ch = choice.get(keyOf(w));
-    if (!ch) { counts[f]--; left.push(f); continue; }
-    for (const it of ch.items) if (it.idx !== undefined) counts[it.idx]--;
-    w -= ch.wilds;
-    melds.push(ch);
+    let f = 0; while (f < 52 && counts[f] === 0) f++;
+    if (f >= 52) break;
+    const ch = choice.get(h + w * BS_R[55]);
+    if (!ch) { counts[f]--; h -= BS_R[f]; left.push(f); continue; }
+    for (const x of ch.idxs) { counts[x]--; h -= BS_R[x]; }
+    w -= ch.wilds; melds.push(ch);
   }
   let total = 0, usesMust = false;
-  for (const ch of melds) if ((mustIdx >= 0 && ch.items.some(it => it.idx === mustIdx)) || (mustWild && ch.wilds > 0)) usesMust = true;
+  for (const ch of melds) if ((mustIdx >= 0 && ch.idxs.includes(mustIdx)) || (mustWild && ch.wilds > 0)) usesMust = true;
   const out = melds.map(ch => {
-    const items = ch.items.map(it => {
-      const t = it.wild ? wildPool.pop() : pool[it.idx].pop();
-      const o = { t, c: it.c, n: it.n };
-      if (it.p !== undefined) o.p = it.p;
-      return o;
-    });
+    let its = []; const c = (ch.f / 13) | 0, n = ch.f % 13 + 1;
+    if (ch.type === 'set') {
+      const cols = ch.idxs.map(x => (x / 13) | 0), missing = [0, 1, 2, 3].filter(x => !cols.includes(x));
+      its = cols.map((cc, q) => ({ c: cc, n, idx: ch.idxs[q] }));
+      for (let q = 0; q < ch.wilds; q++) its.push({ c: missing[q], n, wild: true });
+      its.sort((a, b) => a.c - b.c);
+    } else for (let p = ch.a, q = 0; q < ch.len; q++, p++) { const idx = c * 13 + p - 1; its.push(ch.idxs.includes(idx) ? { c, n: p, p, idx } : { c, n: p, p, wild: true }); }
+    const items = its.map(it => { const o = { t: it.wild ? wildPool.pop() : pool[it.idx].pop(), c: it.c, n: it.n }; if (it.p !== undefined) o.p = it.p; return o; });
     total += ch.value;
     return { kind: 'series', type: ch.type, items, value: ch.value };
   });
@@ -534,7 +545,7 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     COLOR_NAMES, COLS, ROWS, setRng, rand, mulberry, shuffle, tileName, faceName, makeDeck, dealHand,
     analyzeRun, analyzeSet, analyzeMeld, parseGroup, isPair, pj, parsePairsInGroup, bestPairs,
-    rackAnalysis, bestSeries, runBounds, extendOptions, applyExtend, canSwapAt, findSwapIdx, doSwap, setSwapNeed, setSwapPair, doSwap2,
+    rackAnalysis, bestSeries, seriDeger, runBounds, extendOptions, applyExtend, canSwapAt, findSwapIdx, doSwap, setSwapNeed, setSwapPair, doSwap2,
     isWrongDiscard, layoutGroups, arrangeSlots, sortTiles, groupByColor, partnerScore, scoreHand
   };
 }

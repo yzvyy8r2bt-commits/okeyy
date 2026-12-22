@@ -1055,7 +1055,7 @@ const CZS = globalThis.CZSAY || null;   // test sayacı
 function czSay(k) { if (CZS) CZS[k] = (CZS[k] || 0) + 1; }
 function cz(P) { return !(ENV.CZ && G.cfg._deney && !G.cfg._deney[P.i]); }
 // Deneme özellikleri: OZ[ad] varsayılan (gerçek oyunda) açık mı. Testte ENV.F=ad → sadece deney koltuklarında açık, diğerlerinde kapalı.
-const OZ = { yeniPer: true, doymaYok: true, katAcele: true, ciftKoru: true, durum: true, esli: true, okeyKut: true, bitisKorku: true, ciftOkeyKorku: true, okeyElde: true, okeyCeza: true, okeyGuven: true };
+const OZ = { yeniPer: true, doymaYok: true, katAcele: true, ciftKoru: true, durum: true, esli: true, okeyKut: true, bitisKorku: true, ciftOkeyKorku: true, okeyElde: true, okeyCeza: true, okeyGuven: true, tecrube: true, yanPusu: true };
 // katlamalıda beklemek pahalı: başkası açınca gereken yükselir. Biri açtıysa ya da çift açmaya yakınsa bekleme.
 // ÇOK ELLİ OYUNDA DURUM: son ellerde sıralamaya göre oyun tarzı.
 // 'koru': önde ve fark rahat → riske girme (rekor/pusu/okey beklemesi yok, hemen aç).
@@ -1392,6 +1392,10 @@ function botTryOpen(P) {
   if (plan.melds.length && (plan.value >= seriesNeed(P.i) || finishOpen) && (!side || plan.usesMust) && !plan.melds.some(m => m.items.some(x => x.t.fromPair))) {
     if (!finishOpen && !side && !oz(P, 'rekorYok') && rekorBekle(P, plan.value)) { czSay('rekorBek'); return null; }
     if (!finishOpen && !side && !oz(P, 'pusuYok') && !katBekleme(P) && kafaPusu(P, plan)) { czSay('pusu'); return null; }   // (9) elden bitme pususu
+    // YAN PUSUSU: açabilecekken bekle; soldan gelen taşla açarsa soldakine taş×10 ceza yazılır.
+    // Deste azalınca (katlamasızda 6, katlamalıda 10 taş altı) ya da elini açmış birinin 7 ve daha az taşı kalınca beklemeyi bırakır.
+    if (!finishOpen && !side && oz(P, 'yanPusu') && penOn('yanAc') && G.deck.length >= (G.cfg.mode === 'katlamali' ? 10 : 6)
+      && !G.players.some(o => o !== P && o.opened && handOf(o).length <= 7)) { czSay('yanPusu'); return null; }
     // OKEY KORUMA: okeyi çalınabilecek bir yere (seride ya da 4'lü grupta tek eksik taşın yerine) koyarak açma.
     // Okeysiz de açabiliyorsa okeyi elde tutar (sonra güvenli yere işler); açamıyorsa ve deste daha uzunsa bekler.
     if (oz(P, 'okeyGuven') && okeyRiskli(P, plan) && !okeyAcikOlur(P, plan.value, finishOpen)) {
@@ -1715,11 +1719,14 @@ function botPickDiscard(P) {
     if (!v2 && oz(P, 'ciftOkeyKorku') && sag.opened && sag.openKind === 'cift' && gizliOkey) return t.n * carpan * ihtimal(t) * 0.8;
     return v2 ? 0 : t.n * carpan * okeyIht * 0.8;   // ölü taş: ancak okeyle kullanılabilir
   };
+  // TECRÜBE TABLOSU: elle yazılmış tahmin yerine binlerce elin istatistiği (sadece herkesin gördüğü bilgi: yerdekiler, masa, taş sayıları)
+  const tec = oz(P, 'tecrube') && cezaAcik && !v2 ? tehOzet(P, sag) : null;
+  if (tec) { const mem = new Map(); risk = t => { if (t.wild) return 0; let v = mem.get(t); if (v === undefined) { v = tehIht(tec, P, sag, t) * t.n * TEC[tec.dn][33]; mem.set(t, v); } return v; }; }
   // taşın el için değeri: açmadan önce büyük taş 101'e ulaşmak için değerli. Açtıktan sonra eldeki taş ceza sayılır,
   // ama büyük taşı ancak ceza riski yoksa atar (13 sayıdan kurtulayım derken 130 ceza yemek olmaz). Çift toplayanda sayı önemsiz.
   const ciftci = P.openKind === 'cift' || (!P.opened && countPairsOf(hand) >= 4);
   const DW = v2 ? 0.15 : 0.15;
-  let deger = t => (t.wild || ciftci) ? 0 : (!P.opened ? t.n * DW : (risk(t) ? 0 : -t.n * DW)), korkuEk = () => 0;
+  let deger = t => (t.wild || ciftci) ? 0 : (!P.opened ? t.n * DW : ((tec ? risk(t) > 3 : risk(t)) ? 0 : -t.n * DW)), korkuEk = () => 0;
   if (P.opened && oz(P, 'bitisKorku')) {
     // BİTİŞ KORKUSU: elini açmış bir rakip bitmek üzereyse (≤2 taş) eldeki her taş yazılacak (çift açtıysan ×2): büyük taşlardan kurtul.
     // Çift açmış botun eli 100'ü geçerse rakip bitince +101 ceza da var: toplamı 100'ün altında tut.
@@ -1757,7 +1764,7 @@ function botPickDiscard(P) {
     const sec = cands.filter(t => !t.wild && !isWrongDiscard(t, G.table)).slice(0, DENEY.aday);
     if (sec.length > 1) {
       const kal = acikIleri(P, hand, sec);
-      const sk = t => kal.get(t) + risk(t) * DENEY.riskW + korkuEk(t);
+      const sk = t => kal.get(t) + risk(t) * (tec ? 1 : DENEY.riskW) + korkuEk(t);
       sec.sort((a, b) => sk(a) - sk(b));
       return sec[0];
     }
@@ -1767,7 +1774,7 @@ function botPickDiscard(P) {
     const sec = cands.filter(t => !t.wild && !isWrongDiscard(t, G.table)).slice(0, DENEY.aday);
     if (sec.length > 1) {
       const ileri = acmaIleri(P, hand, sec);
-      const w = DENEY.riskW;
+      const w = tec ? 0.8 : DENEY.riskW;
       const sk = t => -ileri.get(t) + risk(t) * w + (DENEY.ps ? partnerScore(t, hand) * DENEY.ps : 0) + ciftTasi(t);
       sec.sort((a, b) => sk(a) - sk(b));
       return sec[0];
@@ -1787,7 +1794,7 @@ const DENEY = { aday: 6, riskW: 0.5, ps: 0, ciftW: 1.0, cekis: +ENV.CEKIS || 4, 
 if (ENV.CIFTW) DENEY.ciftW = +ENV.CIFTW;
 // Açmaya ilerleme: seri değeri / gereken, çift sayısı / gereken (çift biraz daha az tercih edilir). 0..1
 function ilerleme(P, h) {
-  const sv = bestSeries(h).value, sn = seriesNeed(P.i);
+  const sv = seriDeger(h), sn = seriesNeed(P.i);
   const pc = bestPairs(h).pairs.length, pn = pairsNeed(P.i);
   const cw = (G.cfg._deney && G.cfg._deney[P.i] && ENV.CW) ? +ENV.CW : (G.cfg._deney && G.cfg._deney[P.i] && DENEY.feat.includes('cift') && ENV.CIFTW2) ? +ENV.CIFTW2 : DENEY.ciftW;
   if (oz(P, 'doymaYok')) {   // gerekeni aşan çift/seri de biraz değerli: fazla çifti bozmasın (rekor, el bitirme)
@@ -1870,6 +1877,42 @@ function acikIleri(P, hand, sec) {
   for (const o of ornek) { for (let j = 0; j < sec.length; j++) es[j] += acikYuk(P, hs[j].concat(o)); say++; if (say >= 3 && Date.now() > bit) break; }
   sec.forEach((t, j) => out.set(t, 0.4 * acikYuk(P, hs[j]) + 0.6 * es[j] / say));
   return out;
+}
+// ---- HERKESE AÇIK BİLGİDEN TAŞ TEHLİKESİ ÖZELLİKLERİ (rakibin eli okunmaz; sadece yerdekiler, masa, kendi eli, taş SAYISI) ----
+function tehOzet(P, sag) {   // tur başına bir kez
+  const g = new Int8Array(56);   // görünmeyen adet
+  for (let c = 0; c < 4; c++) for (let n = 1; n <= 13; n++) g[c * 14 + n] = 2;
+  const gor = t => { if (t && !t.wild) g[t.c * 14 + t.n]--; };
+  for (const p of G.players) for (const t of p.discards || []) gor(t);
+  for (const m of G.table) for (const x of m.items) gor(x.t);
+  gor(G.gosterge); for (const t of P.hand) gor(t);
+  if (G.okey) g[G.okey.c * 14 + G.okey.n] = 0;
+  let ok = 2; for (const p of G.players) for (const t of p.discards || []) if (t.wild) ok--;
+  for (const m of G.table) for (const x of m.items) if (x.t && x.t.wild) ok--;
+  for (const t of P.hand) if (t.wild) ok--;
+  const el = handOf(sag).length, gz = Math.max(1, G.deck.length + G.players.filter(p => p !== P).reduce((a, p) => a + handOf(p).length, 0));
+  return { g, ok: Math.max(0, ok), el, q: Math.min(1, el / gz), dn: sag.opened ? (sag.openKind === 'cift' ? 2 : 1) : 0 };
+}
+function tehOzellik(o, P, sag, t) {
+  const { g, q } = o, A = (c, n) => (n >= 1 && n <= 13 ? Math.max(0, g[c * 14 + n]) : 0), { c, n } = t;
+  const p1 = k => 1 - Math.pow(1 - q, k);              // sağdakinin elinde en az bir tane olma ihtimali
+  const run = p1(A(c, n - 2)) * p1(A(c, n - 1)) + p1(A(c, n - 1)) * p1(A(c, n + 1)) + p1(A(c, n + 1)) * p1(A(c, n + 2));
+  const s = [0, 1, 2, 3].filter(x => x !== c).map(x => p1(A(x, n))), set = s[0] * s[1] + s[0] * s[2] + s[1] * s[2];
+  const tek = p1(A(c, n - 1)) + p1(A(c, n + 1)) + .5 * p1(A(c, n - 2)) + .5 * p1(A(c, n + 2)) + s[0] + s[1] + s[2];
+  const es = p1(A(c, n)), okp = p1(o.ok);
+  let al = 0, gec = 0, at = 0;
+  for (const a of sag.yanAldi || []) { if (a.c === c && Math.abs(a.n - n) <= 2) al++; else if (a.n === n) al++; }
+  for (const a of sag.almadi || []) { if (a.c === c && a.n === n) gec += 1; else if (a.c === c && Math.abs(a.n - n) === 1) gec += .5; else if (a.n === n) gec += .5; }
+  for (const x of sag.discards || []) { if (x.wild) continue; if (x.c === c && Math.abs(x.n - n) <= 1) at++; else if (x.n === n) at++; }
+  const need = G.cfg.mode === 'katlamali' ? Math.max(101, G.maxSeries + 1) : 101;
+  return [1, run, set, tek * okp, es, okp, n / 13, Math.min(3, al), Math.min(3, gec), Math.min(4, at), G.deck.length / 21, o.el / 21, (need - 101) / 40, G.cfg.mode === 'katlamali' ? 1 : 0, Math.min(1, G.turnNo / 80), G.players.filter(p => p.opened && p.openKind === 'cift').length ? 1 : 0];
+}
+const TEC = [[-2.074, 0.123, 0.086, 0.135, 0.018, 0.701, 0.939, 1.078, -0.731, -0.323, -0.279, -0.027, -1.345, -0.126, 0.46, -0.047, 0.13, 0.396, 0.084, 0.02, 0.571, 0.324, -0.253, -0.29, -0.21, -0.372, -0.383, 0.246, -0.189, -0.298, -0.027, 0.127, 0.135, 13.34], [-1.256, 0.674, -0.083, 0.052, -0.933, 2.867, 1.957, -0.281, -0.275, -0.019, 0.25, 0.689, -0.092, -0.135, 0.574, 0.093, -0.344, 1.729, 0.502, 0.026, 0.379, -1.698, -1.086, 0.556, 0.723, 0.105, -0.218, -1.069, -0.238, -0.15, -0.132, 0.215, -0.301, 10.05], [-2.184, 0.384, 0.278, 1.122, 1.539, 4.709, 3.046, 0.121, -0.086, -0.37, 0.036, -0.091, 0.088, -0.087, -0.45, -0.004, -1.228, 2.921, -0.126, 0.43, -0.161, -2.311, -1.298, 0.772, 0.44, -7.052, 1.539, -0.981, -0.08, 0.442, -1.1, -0.54, -0.793, 20.12]];
+function tehIht(o, P, sag, t) {   // sağdakinin bu taşı alıp ceza yazdırma ihtimali (binlerce elin istatistiği)
+  const F = tehOzellik(o, P, sag, t), run = F[1], set = F[2], es = F[4], olu = run < 1e-9 && set < 1e-9 && es < 1e-9 ? 1 : 0, L = v => Math.log(v + .01);
+  const X = F.concat([olu, olu * F[5], L(run + set), L(es), L(run + set + es), F[6] * F[6], F[10] * F[10], Math.sqrt(run), Math.sqrt(set), es * F[5], es * F[15], run * F[6], run * F[10], set * F[10], F[11] * F[11], F[14] * F[14], F[3] * F[11]]);
+  const w = TEC[o.dn]; let z = 0; for (let i = 0; i < X.length; i++) z += w[i] * X[i];
+  return 1 / (1 + Math.exp(-z));
 }
 async function botTurn(i) {
   const ep = G.epoch, P = G.players[i];
