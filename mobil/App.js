@@ -2249,20 +2249,22 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
                 <Text allowFontScaling={false} style={{ color: '#ffd77a', fontWeight: '800', textAlign: 'center', fontSize: 3.2 * u }}>{mine}</Text>
                 {g.cfg.team ? (() => {   // eşli: takımların toplam puanı ve fark
                   const biz = tot[0] + tot[2], onlar = tot[1] + tot[3], fark = Math.abs(biz - onlar);
-                  const Kutu = ({ ad, v, iyi }) => (
+                  const ad0 = table.net ? g.players[0].name : L.wallet().name;
+                  const Kutu = ({ ad, v, iyi, alt }) => (
                     <View style={{ flex: 1, alignItems: 'center', paddingVertical: 0.8 * u, borderRadius: 1.6 * u, backgroundColor: iyi ? 'rgba(40,150,80,0.35)' : 'rgba(0,0,0,0.35)', borderWidth: 0.3 * u, borderColor: iyi ? '#7ef0a0' : 'rgba(255,215,122,0.4)' }}>
                       <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: '#fff3dc', fontWeight: '800', fontSize: 2.5 * u }}>{ad}</Text>
                       <Text allowFontScaling={false} style={{ color: iyi ? '#7ef0a0' : '#ffd77a', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 4.4 * u }}>{v}</Text>
+                      <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: '#e8cfa0', fontWeight: '700', fontSize: 2.2 * u }}>{alt}</Text>
                     </View>
                   );
                   return (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1.6 * u, marginTop: 1.2 * u }}>
-                      <Kutu ad={'Takımınız (' + (table.net ? g.players[0].name : L.wallet().name) + ' + ' + g.players[2].name + ')'} v={biz} iyi={biz < onlar} />
+                      <Kutu ad={'Takımınız (' + (table.net ? g.players[0].name : L.wallet().name) + ' + ' + g.players[2].name + ')'} v={biz} iyi={biz < onlar} alt={ad0 + ' ' + tot[0] + ' · ' + g.players[2].name + ' ' + tot[2]} />
                       <View style={{ alignItems: 'center' }}>
                         <Text allowFontScaling={false} style={{ color: '#e8cfa0', fontWeight: '800', fontSize: 2.2 * u }}>FARK</Text>
                         <Text allowFontScaling={false} style={{ color: '#fff', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 4 * u }}>{fark}</Text>
                       </View>
-                      <Kutu ad={'Rakip (' + g.players[1].name + ' + ' + g.players[3].name + ')'} v={onlar} iyi={onlar < biz} />
+                      <Kutu ad={'Rakip (' + g.players[1].name + ' + ' + g.players[3].name + ')'} v={onlar} iyi={onlar < biz} alt={g.players[1].name + ' ' + tot[1] + ' · ' + g.players[3].name + ' ' + tot[3]} />
                     </View>
                   );
                 })() : null}
@@ -2270,8 +2272,8 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
                   <View style={{ marginVertical: 1.4 * u }}>
                     {order.map((i, k) => (
                       <SonSatir key={i} u={u} ben={i === 0} kupa={g.cfg.team ? ((i % 2 === 0) ? (tot[0] + tot[2]) < (tot[1] + tot[3]) : (tot[1] + tot[3]) < (tot[0] + tot[2])) : tot[i] === best}>
-                        <Text allowFontScaling={false} style={{ flex: 1, color: i === 0 ? '#3a1d00' : '#fff3dc', fontWeight: '900', fontSize: 3.2 * u }}>{1 + order.filter(j => tot[j] < tot[i]).length}. {i === 0 ? L.wallet().name : g.players[i].name}{i === 0 ? '  (sen)' : ''}</Text>
-                        <Text allowFontScaling={false} style={{ color: i === 0 ? '#3a1d00' : '#ffd77a', fontWeight: '900', fontSize: 3.2 * u }}>{tot[i]} puan</Text>
+                        <Text allowFontScaling={false} style={{ flex: 1, color: i === 0 ? '#3a1d00' : '#fff3dc', fontWeight: '900', fontSize: 3.2 * u }}>{g.cfg.team ? '' : (1 + order.filter(j => tot[j] < tot[i]).length) + '. '}{i === 0 ? L.wallet().name : g.players[i].name}{i === 0 ? '  (sen)' : ''}</Text>
+                        <Text allowFontScaling={false} style={{ color: i === 0 ? '#3a1d00' : '#ffd77a', fontWeight: '900', fontSize: 3.2 * u }}>{g.cfg.team ? '' : tot[i] + ' puan'}</Text>
                       </SonSatir>
                     ))}
                     <Text allowFontScaling={false} style={{ color: C.muted, textAlign: 'center', fontSize: 2.8 * u, marginTop: u }}>{table.net ? 'Kendi Kahvehanen: çipsiz oyun ama DP kazanılır. Her oyuncuya +20 DP, birinciye +50 DP. En az puan birinci.' : 'Çevrimdışı oyun: çip kazanılmaz, kaybedilmez.'}</Text>
@@ -2288,7 +2290,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
                 {po.map((i, k) => (
                   <SonSatir key={i} u={u} ben={i === 0} kupa={k === 0 && settle.r.pay[i] > 0}>
                     <Text allowFontScaling={false} style={{ flex: 1, color: i === 0 ? '#3a1d00' : '#fff3dc', fontWeight: '900', fontSize: 3.2 * u }}>{i === 0 ? L.wallet().name : g.players[i].name}</Text>
-                    <Text allowFontScaling={false} numberOfLines={1} style={{ color: i === 0 ? '#3a1d00' : '#ffd77a', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 3 * u, marginRight: 3 * u }}>{tot[i]} puan</Text>
+                    <Text allowFontScaling={false} numberOfLines={1} style={{ color: i === 0 ? '#3a1d00' : '#ffd77a', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 3 * u, marginRight: 3 * u }}>{g.cfg.team ? '' : tot[i] + ' puan'}</Text>
                     <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: i === 0 ? '#5a3300' : '#e8cfa0', fontSize: 2.5 * u, fontWeight: '700', marginRight: 2 * u, flexShrink: 1 }}>{settle.r.fee[i] ? 'masa ücreti −' + L.chipFmt(settle.r.fee[i]) : settle.r.pay[i] && settle.r.pay[i] <= table.bet ? 'bahis iadesi' : ''}</Text>
                     <Text allowFontScaling={false} style={{ color: i === 0 ? (settle.r.pay[i] > 0 ? '#1b5e20' : '#3a1d00') : settle.r.pay[i] ? '#7ef0a0' : '#e8cfa0', fontWeight: '900', fontSize: 3.2 * u, width: 21 * u, textAlign: 'right' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>{settle.r.pay[i] ? '+' + L.chipFmt(settle.r.pay[i]) : '0'}</Text>
                   </SonSatir>
