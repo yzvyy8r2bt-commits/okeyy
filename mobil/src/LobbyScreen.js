@@ -179,7 +179,7 @@ const PEN_INFO = [
 function PenInfo({ u, visible, onClose, onAmca }) {
   return (
     <Dlg u={u} visible={visible} wide onClose={onClose}>
-      <H2 u={u}>Ceza Modları Bilgisi</H2>
+      <H2 u={u}>Ceza/Ödül Bilgisi</H2>
       <Sub u={u} style={{ marginBottom: 1.2 * u }}>Masa açarken bu modları tek tek açıp kapatabilirsin. Kapalı mod o masada uygulanmaz.</Sub>
       <ScrollView>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
@@ -192,7 +192,7 @@ function PenInfo({ u, visible, onClose, onAmca }) {
         </View>
       </ScrollView>
       <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 1.4 * u, marginTop: 1.2 * u }}>
-        {onAmca ? <Btn u={u} label="Ceza Eğitimleri" onPress={onAmca} style={{ minWidth: 26 * u }} /> : null}
+        {onAmca ? <Btn u={u} label="Ceza/Ödül Eğitimleri" onPress={onAmca} style={{ minWidth: 26 * u }} /> : null}
         <Btn u={u} pri label="Anladım" onPress={onClose} style={{ minWidth: 30 * u }} />
       </View>
     </Dlg>
@@ -689,8 +689,8 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
             </View>) : null; })()}
         </View>
         <MenuBtn u={u} src={DOKU.mb.hemen_38} w={38} label="Hemen Oyna" onPress={quick} />
-        <Btn u={u} wood label="Ceza Eğitimleri" icon={AMCA.selam} onPress={() => { const d = SN.dersKur(0); go(d.table, d.cfg); }} style={{ minHeight: 7.6 * u }} />
-        <MenuBtn u={u} src={DOKU.mb.ceza_44} w={44} label="Ceza Modları Bilgisi" onPress={() => setPenInfo(true)} />
+        <Btn u={u} wood label="Ceza/Ödül Eğitimleri" icon={AMCA.selam} onPress={() => { const d = SN.dersKur(0); go(d.table, d.cfg); }} style={{ minHeight: 7.6 * u }} />
+        <MenuBtn u={u} src={DOKU.mb.ceza_44} w={44} label="Ceza/Ödül Bilgisi" onPress={() => setPenInfo(true)} />
       </View>
     </>
   );

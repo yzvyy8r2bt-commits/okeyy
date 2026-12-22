@@ -697,8 +697,8 @@ function Duyuru({ u, d, g, onBitti }) {
     if (!d) return;
     a.setValue(0); isik.setValue(0);
     Animated.parallel([
-      Animated.sequence([Animated.spring(a, { toValue: 1, friction: 6, tension: 140, useNativeDriver: true }), Animated.delay(1450), Animated.timing(a, { toValue: 0, duration: 250, useNativeDriver: true })]),
-      Animated.timing(isik, { toValue: 1, duration: 2000, easing: Easing.linear, useNativeDriver: true }),
+      Animated.sequence([Animated.timing(a, { toValue: 1, duration: 200, easing: Easing.out(Easing.back(1.6)), useNativeDriver: true }), Animated.delay(1100), Animated.timing(a, { toValue: 0, duration: 200, useNativeDriver: true })]),
+      Animated.timing(isik, { toValue: 1, duration: 1500, easing: Easing.linear, useNativeDriver: true }),
     ]).start(() => onBitti());
   }, [d && d.k]);
   if (!d) return null;
@@ -2339,7 +2339,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
         </Pressable>
       </Sheet>
       <Magaza u={u} visible={!!hedShop} onClose={() => setHedShop(null)} fiyat={hedFiyat} alim={hedAlim} hediyeIcin={hedShop}
-        buy={async pk => { if (!hedShop) return; setHedAlim(pk.id); const r = await ST.satinAl(pk.id, { kime: hedShop.oyuncu, ad: hedShop.ad }); if (!r.ok) { setHedAlim(null); toast(r.msg, 'bad'); } }}
+        buy={async pk => { if (!hedShop) return; setHedAlim(pk.id); const r = await ST.satinAl(pk.id, { kime: hedShop.oyuncu, bot: hedShop.bot, ad: hedShop.ad }); if (!r.ok) { setHedAlim(null); toast(r.msg, 'bad'); } }}
         hediyeUst={hedShop ? (
           <View style={{ alignItems: 'center', marginTop: 0.8 * u, gap: 0.4 * u }}>
             <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: '#ffd77a', fontWeight: '900', fontSize: 2.8 * u }}>🎁 {hedShop.ad} için hediye çip</Text>
@@ -2409,9 +2409,9 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: u, marginTop: 2 * u }}>
                   <Btn u={u} pri={!fr} label={fr ? 'Arkadaşlıktan Çıkar' : '+ Arkadaş Ekle'} style={{ flex: 1 }} onPress={() => tog('friends')} />
                   <Btn u={u} label="Hediye Yolla" style={{ flex: 1 }} onPress={() => { setInfoFor(null); setTimeout(() => setGiftFor(i), 350); }} />
-                  {pr && pr.oyuncu ? <Btn u={u} label="Hediye Çip Satın Al" style={{ flex: 1 }} onPress={() => {
+                  {pr ? <Btn u={u} label="Hediye Çip Satın Al" style={{ flex: 1 }} onPress={() => {
                     if (!ST.magazaVar()) { toast('Çip satın alma yeni sürümle gelecek.', 'bad'); return; }
-                    setInfoFor(null); setTimeout(() => setHedShop({ oyuncu: pr.oyuncu, ad: pr.ad, foto: pr.foto }), 350);
+                    setInfoFor(null); setTimeout(() => setHedShop({ oyuncu: pr.oyuncu || null, bot: pr.oyuncu ? null : pr.ad, ad: pr.ad, foto: pr.foto }), 350);
                   }} /> : null}
                   <Btn u={u} label={bl ? 'Engeli Kaldır' : 'Engelle'} style={{ flex: 1 }} onPress={() => tog('blocked')} />
                   <Btn u={u} label="Bildir" style={{ flex: 1, backgroundColor: 'rgba(200,50,60,0.25)', borderColor: 'rgba(255,110,110,0.6)' }} onPress={() => { setInfoFor(null); setTimeout(() => setRepFor(i), 350); }} />
@@ -2586,15 +2586,17 @@ function Root() {
   }, [screen]);
   const [table, setTable] = useState(null);
   const [flash, setFlash] = useState(null);
-  // YENİ OYUNCU: ceza eğitimleri zorunlu. Lobiye gelince kaldığı dersten başlar (bitirene kadar çıkış yok)
+  // YENİ OYUNCU: eğitim zorunlu değil. Lobiye ilk gelişte dayı karşılar, isterse ceza/ödül eğitimlerine başlar
+  const [hosgeldin, setHosgeldin] = useState(false);
   useEffect(() => {
     if (screen !== 'lobby') return;
-    const t = setTimeout(() => {
-      const w = L.wallet(); if (!w || w.egitim) return;
-      const d = SN.dersKur(Math.min(w.egitimDers || 0, SN.DERS_SAYISI - 1)); start(d.table, d.cfg);
-    }, 1500);
+    const t = setTimeout(() => { const w = L.wallet(); if (w && !w.egitim) setHosgeldin(true); }, 1200);
     return () => clearTimeout(t);
   }, [screen]);
+  const hosKapat = (egit) => {
+    const w = L.wallet(); w.egitim = true; w.egitimGiris = true; w.egitimDers = 0; L.saveWallet(); setHosgeldin(false);
+    if (egit) { const d = SN.dersKur(0); start(d.table, d.cfg); }
+  };
   const [bekle, setBekle] = useState(null);   // online masa bekleme: { masa, t }
   const [setOpen, setSetOpen] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
@@ -2770,6 +2772,23 @@ function Root() {
         onLogout={() => { setSetOpen(false); AsyncStorage.removeItem(LOGIN_KEY).catch(() => {}); setTimeout(() => setScreen('login'), 400); }} />
       <SettingsModal u={u} visible={setOpen} set={set} saveSet={saveSet} onClose={() => setSetOpen(false)} onRules={() => { setSetOpen(false); setRulesOpen('rules'); }} onHowto={() => { setSetOpen(false); setRulesOpen('howto'); }} 
         onLogout={() => { setSetOpen(false); AsyncStorage.removeItem(LOGIN_KEY).catch(() => {}); setTimeout(() => setScreen('login'), 400); }} />
+      {hosgeldin && screen === 'lobby' ? (
+        <View style={{ position: 'absolute', zIndex: 900, elevation: 90, top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.8)', alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 120 * u, maxWidth: '92%', backgroundColor: '#fffaf0', borderRadius: 2.6 * u, borderWidth: 0.5 * u, borderColor: '#e2b55a', paddingVertical: 2.4 * u, paddingHorizontal: 3.4 * u, flexDirection: 'row', gap: 2 * u, alignItems: 'center' }}>
+            <Image source={AMCA.selam} resizeMode="contain" style={{ width: 24 * u, height: 34 * u }} />
+            <View style={{ flex: 1 }}>
+              <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: '#7a2e0e', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 4.4 * u }}>Kahvehaneme hoş geldiniz efendim!</Text>
+              <Text allowFontScaling={false} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: '#2b1a10', fontWeight: '800', fontSize: 2.7 * u, lineHeight: 3.7 * u, marginTop: 1 * u }}>
+                {'Eğer ceza/ödül modlarını bilmiyorsanız oyunda acemi kalabilirsiniz.\n\nİsterseniz sizin için eğitim modu yaptım. Buyurun, öğrenin.'}
+              </Text>
+              <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 1.2 * u, marginTop: 1.8 * u }}>
+                <Btn u={u} label="Geç" onPress={() => hosKapat(false)} />
+                <Btn u={u} pri label="Ceza/Ödül Eğitimleri" onPress={() => hosKapat(true)} />
+              </View>
+            </View>
+          </View>
+        </View>
+      ) : null}
       <RulesModal u={u} visible={!!rulesOpen} howto={rulesOpen === 'howto'} onClose={() => { const h = rulesOpen === 'howto'; setRulesOpen(false); if (h) setSetOpen(true); }} />
     </>
   );

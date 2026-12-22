@@ -47,6 +47,7 @@ async function isle(p) {
       : { platform: 'android', data: p.dataAndroid, imza: p.signatureAndroid, cihaz: w.name };
     const hed = w.hediyeHedef;   // arkadaşa hediye çip alınıyorsa (oyun kapanıp açılsa da hatırlanır)
     if (hed && hed.kime) body.hediye_kime = hed.kime;
+    else if (hed && hed.bot) body.hediye_bot = hed.bot;
     if (onlAcik()) body.online = true;   // çip online hesaba eklensin
     const tok = await oturum();
     const r = await fetch(SB_URL + '/functions/v1/satin-al', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}) }, body: JSON.stringify(body) });
@@ -116,7 +117,7 @@ export function sonucDinle(cb) { S.cb = cb; return () => { if (S.cb === cb) S.cb
 
 export async function satinAl(id, hediye) {   // hediye: { kime: arkadaşın hesap kimliği, ad } → çip arkadaşa gider
   const M = mod();
-  { const w = wallet(); w.hediyeHedef = hediye && hediye.kime ? { kime: hediye.kime, ad: hediye.ad || '' } : null; saveWallet(); }
+  { const w = wallet(); w.hediyeHedef = hediye && (hediye.kime || hediye.bot) ? { kime: hediye.kime || null, bot: hediye.bot || null, ad: hediye.ad || '' } : null; saveWallet(); }
   if (!M) return { ok: false, msg: 'Çip satın alma yeni sürümle gelecek. Mağazadan oyunu güncelle.' };
   if (!(await magazaBaslat())) return { ok: false, msg: 'Mağazaya bağlanılamadı.' };
   if (!S.fiyat[id]) await fiyatlariAl();

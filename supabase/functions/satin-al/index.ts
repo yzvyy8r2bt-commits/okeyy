@@ -79,6 +79,9 @@ Deno.serve(async (req) => {
     // isim kartı online hesaba işlenir: kim olduğunu oturum anahtarından öğren
     let uid: string | null = null;
     let hediyeKime = b.hediye_kime && /^[0-9a-f-]{36}$/i.test(String(b.hediye_kime)) && cip > 0 ? String(b.hediye_kime) : null;
+    // masadaki bota hediye çip: botun çipine eklenir
+    let hediyeBot = !hediyeKime && b.hediye_bot && cip > 0 ? String(b.hediye_bot).slice(0, 40) : null;
+    if (hediyeBot) { const { data: bt } = await db.from('bot_oyuncu').select('ad').eq('ad', hediyeBot).maybeSingle(); if (!bt) hediyeBot = null; }
     {   // çip, isim kartı ve kahvehane hakkı online hesaba işlenir: kim olduğunu oturum anahtarından öğren
       const jwt = (req.headers.get('Authorization') || '').replace('Bearer ', '');
       if (jwt) { const { data: au } = await db.auth.getUser(jwt).catch(() => ({ data: null } as any)); uid = au?.user?.id || null; }
@@ -101,7 +104,11 @@ Deno.serve(async (req) => {
       const { data: eski } = await db.from('satin_alimlar').select('cihaz').eq('id', m.id).maybeSingle();
       if (!eski || eski.cihaz !== cihaz) return cevap({ ok: false, msg: 'Bu satın alma daha önce kullanılmış' });
       const bak = uid ? (await db.from('oyuncular').select('cip').eq('id', uid).maybeSingle()).data : null;
-      return cevap({ ok: true, id: m.id, urun: m.urun, cip, tekrar: true, hediye: !!hediyeKime, hesap: !!uid && !!b.online, bakiye: bak ? bak.cip : null });
+      return cevap({ ok: true, id: m.id, urun: m.urun, cip, tekrar: true, hediye: !!hediyeKime || !!hediyeBot, hesap: !!uid && !!b.online, bakiye: bak ? bak.cip : null });
+    }
+    if (hediyeBot) {
+      await db.rpc('bot_cip', { ad_: hediyeBot, fark: cip });
+      return cevap({ ok: true, id: m.id, urun: m.urun, cip, hediye: true, dogrudan: true });
     }
     if (hediyeKime) {
       if (hediyeDogrudan) {

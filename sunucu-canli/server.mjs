@@ -157,9 +157,9 @@ function uygula(t, out, extra) {
   for (const e of out.ev) olaylar.push({ no: ++no, ...e });
   olaylar = olaylar.slice(-40);
   let dl = prevKey && t.d._dl && prevKey === anahtar(out.G) ? t.d._dl : sonTarih(out.G);
-  // telefonda büyük duyuru (2 sn) çıkarken süre durur: sıradakinin süresine her duyuru için 2 sn eklenir (en fazla 3)
+  // telefonda büyük duyuru (1,5 sn) çıkarken süre durur: sıradakinin süresine her duyuru için 1,5 sn eklenir (en fazla 3)
   const duyuru = Math.min(3, out.ev.filter(e => e.t === 'banner').length);
-  if (duyuru && dl && !(prevKey && prevKey === anahtar(out.G))) dl = new Date(Date.parse(dl) + duyuru * 2000).toISOString();
+  if (duyuru && dl && !(prevKey && prevKey === anahtar(out.G))) dl = new Date(Date.parse(dl) + duyuru * 1500).toISOString();
   t.d = { ...out.state, _v: surum, _ev: olaylar, _evno: no, _dl: dl, _gs: M.gorevSay(out.state._gs, out.ev) };
   t.son = Date.now();
   if (extra) Object.assign(t.m, extra);
