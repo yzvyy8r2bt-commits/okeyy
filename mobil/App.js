@@ -230,7 +230,7 @@ function PtPill({ u, onPress, onClaim }) {
   if (L.ptReady()) return <PtAl u={u} gl={gl} onClaim={onClaim} />;
   const left = Math.max(0, Math.ceil(gl[0] - p.sec)), pct = Math.min(100, (p.sec * 100) / gl[0]);
   const h = Math.floor(left / 3600), m = Math.floor((left % 3600) / 60), sc = left % 60;
-  const lt = h ? h + ' sa ' + m + ' dk' : m + ':' + String(sc).padStart(2, '0');
+  const lt = (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(sc).padStart(2, '0');   // 10:28:15 / 28:15
   return (
     <Pressable onPress={onPress} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 0.6 * u, paddingHorizontal: 0.9 * u, paddingVertical: 0.35 * u, borderRadius: 1.2 * u, backgroundColor: 'rgba(0,0,0,0.35)', borderWidth: 1, borderColor: 'rgba(126,240,181,0.35)' }}>
       <Text allowFontScaling={false} style={{ fontSize: 1.8 * u }}>⏱</Text>
@@ -258,7 +258,7 @@ function NetPtPill({ u, onPress, onDone }) {
   }} />;
   const left = Math.max(0, Math.ceil(gl[0] - sec)), pct = Math.min(100, (sec * 100) / gl[0]);
   const h = Math.floor(left / 3600), m = Math.floor((left % 3600) / 60), sc = left % 60;
-  const lt = h ? h + ' sa ' + m + ' dk' : m + ':' + String(sc).padStart(2, '0');
+  const lt = (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(sc).padStart(2, '0');   // 10:28:15 / 28:15
   return (
     <Pressable onPress={onPress} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 0.6 * u, paddingHorizontal: 0.9 * u, paddingVertical: 0.35 * u, borderRadius: 1.2 * u, backgroundColor: 'rgba(0,0,0,0.35)', borderWidth: 1, borderColor: 'rgba(126,240,181,0.35)' }}>
       <Text allowFontScaling={false} style={{ fontSize: 1.8 * u }}>⏱</Text>

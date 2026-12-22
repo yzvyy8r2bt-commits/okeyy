@@ -130,7 +130,7 @@ function SonBtn({ u, pri, label, onPress }) {
   );
 }
 // ---- yuvarlak simge düğme (yazısız) ----
-function IkBtn({ u, src, s = 7.6, onPress, dis }) {
+function IkBtn({ u, src, s = 9, onPress, dis }) {
   return (
     <Pressable onPress={onPress} hitSlop={u} style={({ pressed }) => [{ width: s * u, height: s * u }, dis && { opacity: 0.45 }, pressed && { transform: [{ scale: 0.93 }], opacity: 0.85 }]}>
       <Image source={src} resizeMode="contain" style={{ width: '100%', height: '100%' }} />
@@ -613,17 +613,16 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
           </View>
         ) : <>
         {FEATURES.ads && R.reklamVar() && L.onlAcik() ? <IkBtn u={u} src={DOKU.ikon.reklam} dis={adBtn.dis} onPress={() => setAdOpen(true)} /> : null}
-        {/* süre ödülü masada (sol üst); lobide yerine liderlik tablosu */}
-        <IkBtn u={u} src={DOKU.ikon.kupa} onPress={() => setLid(true)} />
         <Pressable disabled={!(ST.magazaVar() || L.yoneticiMi())} onPress={() => setShop(true)} style={({ pressed }) => [styles.chips, { borderRadius: 3 * u, paddingVertical: u, paddingLeft: 1.6 * u, paddingRight: (ST.magazaVar() || L.yoneticiMi()) ? 0.8 * u : 1.6 * u }, pressed && { opacity: 0.85 }]}>
           <Coin s={3 * u} />
           <Text allowFontScaling={false} style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3 * u, color: GOLD }}>{L.chipFmt(L.cips())}</Text>
-          {(ST.magazaVar() || L.yoneticiMi()) ? <View style={{ width: 5 * u, height: 5 * u, borderRadius: 2.5 * u, marginLeft: 0.8 * u, marginVertical: -0.8 * u, backgroundColor: '#2fa864', borderWidth: 0.35 * u, borderColor: '#bff5cf', alignItems: 'center', justifyContent: 'center' }}><Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 4 * u, lineHeight: 4.6 * u }}>+</Text></View> : null}
+          {(ST.magazaVar() || L.yoneticiMi()) ? <View style={{ width: 6 * u, height: 6 * u, borderRadius: 3 * u, marginLeft: 0.8 * u, marginVertical: -1.4 * u, backgroundColor: '#2fa864', borderWidth: 0.35 * u, borderColor: '#bff5cf', alignItems: 'center', justifyContent: 'center' }}><Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 5 * u, lineHeight: 5.6 * u }}>+</Text></View> : null}
         </Pressable>
+        <IkBtn u={u} src={DOKU.ikon.kupa} onPress={() => setLid(true)} />
         {L.giftReady() ? (
-          <Animated.View style={{ transform: [{ scale: hedPar.interpolate({ inputRange: [0, 1], outputRange: [1, 1.07] }) }], shadowColor: '#ffd23c', shadowOffset: { width: 0, height: 0 }, shadowRadius: 12, shadowOpacity: hedPar.interpolate({ inputRange: [0, 1], outputRange: [0.35, 1] }), borderRadius: 3.8 * u }}>
+          <Animated.View style={{ transform: [{ scale: hedPar.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1.12] }) }], shadowColor: '#ffd23c', shadowOffset: { width: 0, height: 0 }, shadowRadius: 12, shadowOpacity: hedPar.interpolate({ inputRange: [0, 1], outputRange: [0.35, 1] }), borderRadius: 4.5 * u }}>
             <IkBtn u={u} src={DOKU.ikon.hediye} onPress={() => setGift(true)} />
-            <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, borderRadius: 3.8 * u, borderWidth: 0.4 * u, borderColor: '#fff3a8', opacity: hedPar }} />
+            <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, borderRadius: 4.5 * u, borderWidth: 0.4 * u, borderColor: '#fff3a8', opacity: hedPar }} />
           </Animated.View>
         ) : <IkBtn u={u} src={DOKU.ikon.hediyeAlindi} onPress={() => setGift(true)} />}
         </>}
