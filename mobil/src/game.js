@@ -1055,7 +1055,7 @@ const CZS = globalThis.CZSAY || null;   // test sayacı
 function czSay(k) { if (CZS) CZS[k] = (CZS[k] || 0) + 1; }
 function cz(P) { return !(ENV.CZ && G.cfg._deney && !G.cfg._deney[P.i]); }
 // Deneme özellikleri: OZ[ad] varsayılan (gerçek oyunda) açık mı. Testte ENV.F=ad → sadece deney koltuklarında açık, diğerlerinde kapalı.
-const OZ = { yeniPer: true, doymaYok: true, katAcele: true, ciftKoru: true, durum: true, esli: true, okeyKut: true, bitisKorku: true, ciftOkeyKorku: true, okeyElde: true, okeyCeza: true, okeyGuven: true, tecrube: true, yanPusu: true };
+const OZ = { yeniPer: true, doymaYok: true, katAcele: true, ciftKoru: true, durum: true, esli: true, okeyKut: true, bitisKorku: true, ciftOkeyKorku: true, okeyElde: true, okeyCeza: true, okeyGuven: true, tecrube: true, yanPusu: true, sonTur: true };
 // katlamalıda beklemek pahalı: başkası açınca gereken yükselir. Biri açtıysa ya da çift açmaya yakınsa bekleme.
 // ÇOK ELLİ OYUNDA DURUM: son ellerde sıralamaya göre oyun tarzı.
 // 'koru': önde ve fark rahat → riske girme (rekor/pusu/okey beklemesi yok, hemen aç).
@@ -1758,6 +1758,7 @@ function botPickDiscard(P) {
   if (!cands.length) cands = hand.slice();
   cands.sort(sorter);
   if (ENV.KESIF && oz(P, 'kesif')) { const k = cands.filter(t => !t.wild && !isWrongDiscard(t, G.table)).sort((a, b) => b.n - a.n); if (k.length) return k[Math.floor(E_rand() * Math.min(3, k.length))]; }
+  if (oz(P, 'sonTur') && !v2) { const st = sonTurAt(P, sag, hand, cezaAcik, risk); if (st) return st; }
   const D = !(G.cfg._ileriYok && G.cfg._ileriYok[P.i]) && !(ENV.ILERI_SEYREK && G.turnNo % 8);   // testler hızlı koşsun diye seyrek
   if (D && P.opened && P.openKind === 'seri' && F.includes('acik') && cands.length > 1) {
     // AÇTIKTAN SONRA İLERİ BAKIŞ: hangi taşı atarsam önümüzdeki çekişlerle elde en az taş/sayı kalır (bitirmeye yaklaşma)
@@ -1787,6 +1788,34 @@ function botPickDiscard(P) {
     if (any.length) return any[0];
   }
   return cands[0];
+}
+// SON TUR AKLI: deste biterken taşı "ileride işime yarar mı" diye değil, SIRALAMAYA göre atar.
+// - Bu atıştan sonra el bitiyorsa sağdaki taşı alamaz: ceza korkusu yok, en büyük taş gider.
+// - Oyunun son elindeyse her aday için 1.lik / 2.lik ihtimali hesaplanır (rakibin açık cezaları, taş SAYISI, önceki eller — kapalı taşları değil).
+function sonTurAt(P, sag, hand, cezaAcik, risk) {
+  const L = G.deck.length; if (L > 7) return null;
+  const cek = Math.floor(L / 4 + 0.25); if (!P.opened && cek > 0) return null;      // hâlâ açabilir: açmaya bak
+  const ad = hand.filter(t => !t.wild && !isWrongDiscard(t, G.table) && !yanEsiYasak(P, t)); if (ad.length < 2) return null;
+  const son = G.hands.length + 1 >= (G.cfg.hands || 1), kat = P.openKind === 'cift' ? 2 : 1;
+  const top = hand.reduce((a, t) => a + (t.wild ? 101 : t.n), 0), yuk = t => P.opened ? (top - t.n) * kat : 202;
+  const ozet = L > 0 && cezaAcik ? tehOzet(P, sag) : null;
+  const ort = 7.7,   // rakibin elinde kalan taşın ortalama sayısı (ölçüldü)
+    cdf = z => 1 / (1 + Math.exp(-1.7 * z));
+  const rak = G.players.filter(o => o !== P).map(o => { const el = handOf(o).length, k = o.openKind === 'cift' ? 2 : 1; return { i: o.i, m: (son ? G.totals[o.i] : 0) + o.penalty + (o.opened ? el * ort * k : 202), s: o.opened ? (4 + el * 1.6) * k : 1 }; });
+  const ben = (son ? G.totals[P.i] : 0) + P.penalty;
+  const U = v => {   // beklenen pay (bahis cinsinden)
+    const T = ben + v;
+    if (G.cfg.team) { const es = rak.find(r => r.i === (P.i + 2) % 4), rk = rak.filter(r => r !== es); return 1.86 * cdf((rk[0].m + rk[1].m - T - es.m) / Math.sqrt(es.s ** 2 + rk[0].s ** 2 + rk[1].s ** 2)); }
+    const q = rak.map(r => cdf((r.m - T) / r.s)), p1 = q[0] * q[1] * q[2], p2 = (1 - q[0]) * q[1] * q[2] + q[0] * (1 - q[1]) * q[2] + q[0] * q[1] * (1 - q[2]);
+    return 2.79 * p1 + p2;
+  };
+  const deg = t => {
+    const v = yuk(t), pr = ozet ? tehIht(ozet, P, sag, t) : 0, c = ozet ? t.n * TEC[ozet.dn][33] : 0, puan = v + pr * c;
+    if (!son) return -puan;
+    return (1 - pr) * U(v) + pr * U(v + c) - 0.0015 * puan;
+  };
+  czSay('sonTur'); const d = new Map(ad.map(t => [t, deg(t)]));
+  return ad.sort((a, b) => d.get(b) - d.get(a))[0];
 }
 // Deney ayarları (bot_analiz ile ölçülür)
 const ENV = globalThis.BOT_ENV || {};   // sadece testler doldurur (sunucuda process.env okunmaz)
