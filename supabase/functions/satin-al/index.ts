@@ -15,7 +15,7 @@ const cevap = (o: unknown, code = 200) => new Response(JSON.stringify(o), { stat
 const PAKET = 'com.kahveusulu.okey101';
 // ürün → çip (yetkili liste burası; telefondaki liste sadece gösterim için)
 const URUNLER: Record<string, number> = {
-  cip_50bin: 50_000, cip_250bin: 250_000, cip_500bin: 500_000, cip_1_5mn: 1_500_000,
+  cip_50bin: 50_000, cip_250bin: 250_000, cip_250bin_2: 250_000 /* Android'deki kimliği */, cip_500bin: 500_000, cip_1_5mn: 1_500_000,
   cip_5mn: 5_000_000, cip_25mn: 25_000_000, cip_100mn: 100_000_000,
   isim_karti: 0,   // isim değiştirme kartı: çip değil, hesaba 1 isim değiştirme hakkı
   kahvehane_3: 0,  // Kendi Kahvehanen: hesaba 3 özel masa kurma hakkı

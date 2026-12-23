@@ -7,7 +7,7 @@ const KOK = process.env.PLAY_API || 'https://androidpublisher.googleapis.com';
 const UYGULA = process.env.UYGULA === 'evet';
 const URUNLER = [   // App Store'dakiyle aynı ad, açıklama ve fiyat (asc_iap.js)
   { id: 'cip_50bin', ad: '50 Bin Çip', ac: 'Oyunda kullanmak için 50.000 çip', tl: 39.99 },
-  { id: 'cip_250bin', ad: '250 Bin Çip', ac: 'Oyunda kullanmak için 250.000 çip', tl: 89.99 },
+  { id: 'cip_250bin_2', ad: '250 Bin Çip', ac: 'Oyunda kullanmak için 250.000 çip', tl: 89.99 },
   { id: 'cip_500bin', ad: '500 Bin Çip', ac: 'Oyunda kullanmak için 500.000 çip', tl: 169.99 },
   { id: 'cip_1_5mn', ad: '1,5 Milyon Çip', ac: 'Oyunda kullanmak için 1.500.000 çip', tl: 349.99 },
   { id: 'cip_5mn', ad: '5 Milyon Çip', ac: 'Oyunda kullanmak için 5.000.000 çip', tl: 719.99 },
@@ -52,7 +52,13 @@ const ozet = (p) => { const o = (p.purchaseOptions || [])[0] || {}, tr = (o.regi
     let p = once.get(u.id);
     if (!p) p = await api('GET', '/oneTimeProducts/' + u.id).catch(e => { if (!/ 404 /.test(e.message)) console.log('BAKILAMADI', u.id, e.message); return null; });   // taslak ürün listede görünmeyebilir
     if (process.env.AYRINTI === 'evet' && p) { const k = JSON.parse(JSON.stringify(p)); (k.purchaseOptions || []).forEach(o => { o.regionalPricingAndAvailabilityConfigs = (o.regionalPricingAndAvailabilityConfigs || []).filter(x => x.regionCode === 'TR'); }); console.log('AYRINTI', JSON.stringify(k)); }
-    if (p) { const o = ozet(p); console.log('VAR ', u.id, '|', o.ad, '|', yaz(o.tr), '|', o.durum, oku(o.tr) === u.tl ? '' : '<< FİYAT FARKLI, olması gereken ' + u.tl, o.durum === 'ACTIVE' ? '' : '<< ETKİN DEĞİL'); continue; }
+    if (p) { const o = ozet(p); console.log('VAR ', u.id, '|', o.ad, '|', yaz(o.tr), '|', o.durum, oku(o.tr) === u.tl ? '' : '<< FİYAT FARKLI, olması gereken ' + u.tl, o.durum === 'ACTIVE' ? '' : '<< ETKİN DEĞİL');
+      const l = (p.listings || [])[0] || {};
+      if (l.title !== u.ad || l.description !== u.ac) {
+        console.log('AD FARKLI', u.id, JSON.stringify(l.title), '->', JSON.stringify(u.ad));
+        if (UYGULA) { await api('PATCH', '/onetimeproducts/' + u.id + '?updateMask=listings&regionsVersion.version=' + encodeURIComponent((p.regionsVersion || {}).version || '2026/01'), { packageName: PAKET, productId: u.id, listings: [{ languageCode: 'tr-TR', title: u.ad, description: u.ac }] }); console.log('AD DÜZELTİLDİ', u.id); }
+      }
+      continue; }
     const c = await api('POST', '/pricing:convertRegionPrices', { price: para(u.tl) });
     const bolge = Object.values(c.convertedRegionPrices || {}).map(x => ({ regionCode: x.regionCode, price: x.regionCode === 'TR' ? para(u.tl) : x.price, availability: 'AVAILABLE' }));
     if (!bolge.some(x => x.regionCode === 'TR')) throw new Error('Türkiye fiyatı gelmedi');
