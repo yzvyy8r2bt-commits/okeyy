@@ -8,7 +8,23 @@
 
 **Gizlilik politikası adresi:** https://yzvyy8r2bt-commits.github.io/okeyy/gizlilik.html
 
-**Uygulama gizliliği (App Privacy):** "Veri toplanmıyor" (Data Not Collected)
+**Uygulama gizliliği (App Privacy):** 1.0.1 gönderilmeden önce App Store Connect'te "Veri toplanmıyor" yerine şunlar işaretlenecek (gizlilik metniyle aynı):
+
+| Apple'daki ad | Bizde ne | Neden | Kimliğe bağlı | Takip |
+|---|---|---|---|---|
+| E-posta Adresi | Hesap bağlama | Uygulama işlevi | Evet | Hayır |
+| Fotoğraflar | Profil resmi | Uygulama işlevi | Evet | Hayır |
+| Oyun İçeriği | Çip, seviye, istatistik, görev | Uygulama işlevi | Evet | Hayır |
+| Diğer Kullanıcı İçeriği | Sohbet, mesaj | Uygulama işlevi | Evet | Hayır |
+| Müşteri Desteği | Hata / öneri, oyuncu bildirme | Uygulama işlevi | Evet | Hayır |
+| Kullanıcı Kimliği | Oyuncu numarası, oyuncu adı | Uygulama işlevi | Evet | Hayır |
+| Satın Alma Geçmişi | Çip alımı | Uygulama işlevi | Evet | Hayır |
+| Cihaz Kimliği | AdMob reklam kimliği | Üçüncü taraf reklam | Evet | Evet (izin verirse) |
+| Yaklaşık Konum | AdMob (IP'den) | Üçüncü taraf reklam | Evet | Hayır |
+| Ürün Etkileşimi, Reklam Verileri | AdMob | Üçüncü taraf reklam | Evet | Evet (izin verirse) |
+| Çökme, Performans Verileri | AdMob | Üçüncü taraf reklam, analiz | Hayır | Hayır |
+
+Gizlilik metninin tek kaynağı `mobil/src/gizlilik.json`; internet sayfası `node sunucu/gizlilik.js` ile üretilir.
 
 **Tanıtım metni (en fazla 170):**
 Kahvehanedeki 101 keyfi cebinde! Seri ya da çift aç, okeyi çal, işlek taşa dikkat et. Klasik veya katlamalı, tek veya eşli, istediğin kurallarla oyna.

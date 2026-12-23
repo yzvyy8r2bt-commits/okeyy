@@ -24,7 +24,7 @@ function LoginBtn({ u, tur, icon, label, onPress }) {
   );
 }
 
-export default function LoginScreen({ u, ins, onGuest, onOffline, onHelp, onOnline, onHesap }) {
+export default function LoginScreen({ u, ins, onGuest, onOffline, onHelp, onGizlilik, onOnline, onHesap }) {
   const [msg, setMsg] = useState(null);
   const t = useRef(null);
   useEffect(() => () => clearTimeout(t.current), []);
@@ -93,6 +93,10 @@ export default function LoginScreen({ u, ins, onGuest, onOffline, onHelp, onOnli
       {/* internetsiz oyun: altta küçük yazı */}
       <Pressable onPress={() => { bump(); onOffline(); }} hitSlop={10} style={{ position: 'absolute', left: 0, right: 0, bottom: Math.max(ins.bottom, 2 * u) + 1.4 * u, alignItems: 'center' }}>
         <Text allowFontScaling={false} style={{ color: '#ffe9b8', fontWeight: '800', fontSize: 2.5 * u, textShadowColor: '#000', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } }}>İnternetin yok mu? <Text style={{ color: '#ffd23f', textDecorationLine: 'underline' }}>Çevrimdışı oyna</Text></Text>
+      </Pressable>
+      {/* gizlilik metni: sağ altta küçük yazı */}
+      <Pressable onPress={() => { tick(); onGizlilik && onGizlilik(); }} hitSlop={10} style={{ position: 'absolute', right: padX + 2 * u, bottom: Math.max(ins.bottom, 2 * u) + 1.4 * u }}>
+        <Text allowFontScaling={false} style={{ color: '#ffd23f', fontWeight: '800', fontSize: 2.5 * u, textDecorationLine: 'underline', textShadowColor: '#000', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } }}>Gizlilik</Text>
       </Pressable>
 
       <Bildirim u={u} ins={ins} msg={msg} tur="uyari" />

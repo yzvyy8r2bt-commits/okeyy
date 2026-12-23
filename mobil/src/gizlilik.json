@@ -1,0 +1,76 @@
+{
+  "tarih": "23 Aralık 2026",
+  "adres": "https://yzvyy8r2bt-commits.github.io/okeyy/gizlilik.html",
+  "giris": "Bu metin, Kahve Usulü 101 Okey uygulamasının hangi bilgileri neden kullandığını ve haklarını anlatır. Kısaca: oyunu oynatmak için gereken bilgileri toplarız, bilgilerini satmayız, hesabını oyunun içinden silebilirsin.",
+  "bolum": [
+    { "t": "Bilgilerinden kim sorumlu?", "i": [
+      "Veri sorumlusu, oyunu App Store'da yayınlayan geliştiricidir. Adı mağaza sayfasında yazar.",
+      "Bize oyundan ulaşırsın: Ayarlar › Hata / Öneri Bildir.",
+      "Oyuna giremiyorsan: github.com/yzvyy8r2bt-commits/okeyy/issues. Orası herkese açıktır, özel bilgini yazma."
+    ] },
+    { "t": "Hangi bilgileri topluyoruz?", "i": [
+      "Hesap: Misafir girişinde sana rastgele bir oyuncu numarası ve oyuncu adı verilir. Gerçek adını, telefon numaranı ya da kimlik bilgini istemeyiz.",
+      "E-posta: Hesabını e-postana bağlarsan adresini saklarız. Giriş kodu göndermek ve hesabını kaybetmemen için kullanırız.",
+      "Apple ile giriş: Apple'ın bu oyuna özel verdiği kullanıcı kodunu saklarız. Apple'ın paylaşabileceği adını ve e-postanı kaydetmeyiz.",
+      "Oyun bilgileri: Çipin, seviyen, oyun ve galibiyet sayın, görevlerin, hediyelerin ve son görülme zamanın.",
+      "Arkadaşlık ve yazışma: Arkadaşların, engellediklerin, davetlerin, arkadaşlarınla mesajların ve masada yazdıkların.",
+      "Profil resmi: Eklersen yalnız seçtiğin resim. Galerindeki diğer resimlere bakmayız.",
+      "Şikâyet ve öneri: Bir oyuncuyu bildirirsen yazdıkların ve aranızdaki son 30 mesaj. Hata ya da öneri yazarsan yazdıkların, oyuncu adın, oyun sürümün ve telefonunun sistem sürümü.",
+      "Satın alma: Mağazanın işlem numarası, aldığın ürün, tarih ve oyuncu adın. Kart bilgilerini görmeyiz, ödemeyi Apple ya da Google alır.",
+      "Bağlantı bilgileri: IP adresin, telefonunun türü ve bağlantı zamanların.",
+      "Apple ile giriş, profil resmi, satın alma ve reklam izleme senin sürümünde henüz olmayabilir. Olmayan özellik için bilgi de toplanmaz."
+    ] },
+    { "t": "Nasıl ve neden topluyoruz?", "i": [
+      "Bilgiler, sen oyunda yazdıkça ve oynadıkça internet üzerinden otomatik olarak toplanır.",
+      "Oyunu sana sunmak, hesabını korumak ve satın aldığını teslim etmek için kullanırız (sözleşmenin yerine getirilmesi).",
+      "Hileyi ve kötü davranışı önlemek, hataları bulup düzeltmek için kullanırız (meşru menfaat).",
+      "Reklam kimliğin iPhone'da yalnız sen izin verirsen kullanılır (açık rıza). Verdiğin izni telefonunun ayarlarından geri alabilirsin."
+    ] },
+    { "t": "Diğer oyuncular ne görür?", "i": [
+      "Oyuncu adın, profil resmin, seviyen, çipin, oyun ve galibiyet sayın, üyelik tarihin ve çevrimiçi olup olmadığın diğer oyunculara görünür.",
+      "Masada yazdıklarını masadakiler görür. Adında, resminde ve yazılarında özel bilgi paylaşma."
+    ] },
+    { "t": "Bilgisayar oyuncuları", "i": [
+      "Masalarda gerçek oyuncuların yanında bilgisayarın yönettiği oyuncular (botlar) da oturur. Botlar gerçek kişi değildir; adları, görünüşleri ve yazıları oyuna aittir."
+    ] },
+    { "t": "Çipler", "i": [
+      "Çipler sanaldır. Satılamaz, paraya ya da ödüle çevrilemez. Oyunda gerçek parayla bahis yoktur.",
+      "Çipler, uygulama mağazası üzerinden gerçek parayla satın alınabilir."
+    ] },
+    { "t": "Reklamlar", "i": [
+      "Reklam izlemek isteğe bağlıdır, karşılığında çip verilir. Reklamları Google AdMob gösterir.",
+      "Google; IP adresini, bundan çıkan yaklaşık konumunu, reklam kimliğini ve reklamla ne yaptığını işleyebilir. İzin vermesen de reklam izleyip çip kazanabilirsin.",
+      "Ödülün doğru hesaba yazılsın diye oyuncu numaran Google'a iletilir.",
+      "Google'ın bu bilgileri nasıl kullandığı: policies.google.com/technologies/partner-sites"
+    ] },
+    { "t": "Kimlerle paylaşıyoruz?", "i": [
+      "Bilgilerini satmayız. Oyunu çalıştırmak için şu hizmetleri kullanırız:",
+      "Supabase: hesaplar ve oyun kayıtları (Almanya).",
+      "Render: canlı oyun sunucusu (Almanya).",
+      "Google: giriş kodu e-postaları, reklamlar ve Android satın almaları.",
+      "Apple: Apple ile giriş ve iPhone satın almaları.",
+      "Expo: oyun güncellemeleri.",
+      "GitHub: gizlilik sayfası ve güncelleme bilgisi.",
+      "Bu hizmetler yurt dışındadır, bilgilerin orada işlenir. Kanun gerektirirse yetkili makamlara bilgi veririz."
+    ] },
+    { "t": "Ne kadar saklıyoruz?", "i": [
+      "Hesap, oyun ve bağlantı bilgilerin hesabını silene kadar durur.",
+      "Biten masalar ve masada yazılanlar 2 gün sonra silinir.",
+      "Oyunu telefonundan kaldırmak hesabını silmez."
+    ] },
+    { "t": "Hesabını nasıl silersin?", "i": [
+      "Ayarlar › Hesabını Koru › Hesabımı kalıcı olarak sil. Hesabın, çiplerin, arkadaşların, mesajların, görevlerin ve istatistiklerin hemen silinir. Geri alınamaz.",
+      "Satın alma kayıtları kanun gereği saklanabilir. Eklediğin profil resmi ya da bize yazdıkların kaldıysa söyle, onları da sileriz."
+    ] },
+    { "t": "Çocuklar", "i": [
+      "Oyun çocuklara yönelik değildir. Yaş sınırı mağaza sayfasında yazar. Bir çocuğun hesap açtığını düşünüyorsan bize yaz, hesabı sileriz."
+    ] },
+    { "t": "Hakların", "i": [
+      "Hangi bilgilerini sakladığımızı sorabilir, düzeltilmesini ya da silinmesini isteyebilir, kullanılmasına itiraz edebilirsin (KVKK 11. madde). Bize yaz, en geç 30 gün içinde cevap veririz.",
+      "Cevabı yetersiz bulursan Kişisel Verileri Koruma Kurulu'na başvurabilirsin."
+    ] },
+    { "t": "Değişiklikler", "i": [
+      "Bu metin değişirse yukarıdaki tarih de değişir. Güncel hâli hem oyunda hem internet sayfasında durur."
+    ] }
+  ]
+}

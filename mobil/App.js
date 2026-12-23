@@ -1,7 +1,7 @@
 // Kahve Usulü 101 Okey — App Store / Play Store sürümü (Expo)
 // Masa düzeni web sürümüyle birebir: tüm ölçüler u = ekran yüksekliği / 100
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Pressable, StyleSheet, ScrollView, useWindowDimensions, Modal, Animated, Easing, AppState, TextInput, Platform, Image, Alert, BackHandler } from 'react-native';
+import { View, Pressable, StyleSheet, ScrollView, useWindowDimensions, Modal, Animated, Easing, AppState, TextInput, Platform, Image, Alert, BackHandler, Linking } from 'react-native';
 import { Text } from './src/Yazi';
 import { DOKU, AMCA, SIMGE } from './src/media';
 import { StatusBar } from 'expo-status-bar';
@@ -10,6 +10,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { FEEL, tick, bump, warn, err, buzz } from './src/feel';
 import { SOUND, sfx, setMusic, musicActive, musicInGame } from './src/sound';
 import { HOWTO, RULES, TIPS } from './src/content';
+import GIZLILIK from './src/gizlilik.json';
 import { checkUpdate, downloadUpdate, restartNow, fmtMB, surumYazi } from './src/updater';
 import { appleVar, appleJeton } from './src/apple';
 import * as L from './src/lobby';
@@ -985,7 +986,7 @@ function SesAnahtar({ u, set, saveSet, masada }) {
     </View>
   );
 }
-function SettingsModal({ u, visible, set, saveSet, onClose, onRules, onHowto, onLogout }) {
+function SettingsModal({ u, visible, set, saveSet, onClose, onRules, onHowto, onGizlilik, onLogout }) {
   const q = qpOf(set);
   const putQ = (k, v) => saveSet({ ...set, qp: { ...q, [k]: v } });
   const tri = [undefined, true, false];   // fark etmez → olsun → olmasın
@@ -1212,6 +1213,7 @@ function SettingsModal({ u, visible, set, saveSet, onClose, onRules, onHowto, on
           <View style={{ flexDirection: 'row', gap: 1.2 * u, marginTop: 1 * u }}>
             {L.MODE.offline ? null : <Btn u={u} icon={SIMGE.kilit} label="Hesabını Koru" onPress={hkAc} style={{ flex: 1, borderColor: 'rgba(143,227,154,0.7)' }} />}
             <Btn u={u} icon={SIMGE.bocek} label="Hata / Öneri Bildir" onPress={() => setGb({ tur: 'hata', metin: '' })} style={{ flex: 1, borderColor: 'rgba(255,214,120,0.7)' }} />
+            <Btn u={u} label="Gizlilik" onPress={onGizlilik} style={{ flex: 1 }} />
             {yonetici ? <Btn u={u} icon={SIMGE.kutu} label="Gelen Bildirimler" onPress={async () => { const r = await N.geriBildirimler(); setGbList(Array.isArray(r) ? r : []); }} style={{ flex: 1 }} /> : null}
           </View>
         </View>
@@ -1219,15 +1221,37 @@ function SettingsModal({ u, visible, set, saveSet, onClose, onRules, onHowto, on
     </Sheet>
   );
 }
-function RulesModal({ u, visible, onClose, howto }) {
+// gizlilik metni: tek kaynak src/gizlilik.json (internet sayfası da ondan üretilir)
+function GizlilikMetni({ u }) {
+  const madde = (t) => {   // "Başlık: açıklama" biçimindeki maddelerin başlığı koyu
+    const m = /^([^.:]{2,28}): (.+)$/.exec(t);
+    return m && !/\/|›/.test(m[1]) ? <><Text style={{ fontWeight: '900', color: '#ffe39a' }}>{m[1]}: </Text>{m[2]}</> : t;
+  };
+  return (
+    <View>
+      <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2 * u, textAlign: 'center' }}>Son güncelleme: {GIZLILIK.tarih}</Text>
+      <Text allowFontScaling={false} style={[styles.ruleLi, { fontSize: 2.2 * u, marginTop: 1 * u }]}>{GIZLILIK.giris}</Text>
+      {GIZLILIK.bolum.map((b, k) => (
+        <View key={k}>
+          <Text allowFontScaling={false} style={[styles.stH, { fontSize: 2.6 * u, marginTop: 1.6 * u }]}>{b.t}</Text>
+          {b.i.map((t, j) => <Text key={j} allowFontScaling={false} style={[styles.ruleLi, { fontSize: 2.2 * u, marginTop: 0.6 * u }]}>• {madde(t)}</Text>)}
+        </View>
+      ))}
+      <Pressable onPress={() => Linking.openURL(GIZLILIK.adres).catch(() => {})} hitSlop={8} style={{ alignSelf: 'center', marginTop: 2 * u, marginBottom: u }}>
+        <Text allowFontScaling={false} style={{ color: '#9fd0ff', fontSize: 2.2 * u, textDecorationLine: 'underline' }}>İnternet sayfasında aç</Text>
+      </Pressable>
+    </View>
+  );
+}
+function RulesModal({ u, visible, onClose, howto, giz }) {
   return (
       <Sheet visible={visible}>
         <View style={styles.modalBg}>
           <View style={[styles.modal, { width: '86%', maxHeight: '92%', borderRadius: 2.4 * u, padding: 3.2 * u }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
             <KapatX u={u} onPress={onClose} />
-            <Text allowFontScaling={false} style={[styles.modalT, { fontSize: 4.2 * u }]}>{howto ? 'Nasıl Oynanır?' : 'Kurallar'}</Text>
+            <Text allowFontScaling={false} style={[styles.modalT, { fontSize: 4.2 * u }]}>{giz ? 'Gizlilik Politikası' : howto ? 'Nasıl Oynanır?' : 'Kurallar'}</Text>
             <ScrollView>
-              {howto ? HOWTO.map((t, k) => <Text key={'h' + k} allowFontScaling={false} style={[styles.ruleLi, { fontSize: 2.4 * u, marginTop: 0.9 * u }]}>• {t}</Text>)
+              {giz ? <GizlilikMetni u={u} /> : howto ? HOWTO.map((t, k) => <Text key={'h' + k} allowFontScaling={false} style={[styles.ruleLi, { fontSize: 2.4 * u, marginTop: 0.9 * u }]}>• {t}</Text>)
                 : RULES.map((sec, k) => (
                 <View key={k}>
                   <Text allowFontScaling={false} style={[styles.stH, { fontSize: 2.6 * u, marginTop: 1.6 * u }]}>{sec.t}</Text>
@@ -1236,7 +1260,7 @@ function RulesModal({ u, visible, onClose, howto }) {
               ))}
             </ScrollView>
             <View style={{ alignItems: 'center', marginTop: 1.6 * u }}>
-              <Btn u={u} pri label={howto ? 'Geri' : 'Kapat'} onPress={onClose} />
+              <Btn u={u} pri label={howto || giz ? 'Geri' : 'Kapat'} onPress={onClose} />
             </View>
           </View>
         </View>
@@ -2588,8 +2612,8 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
         </View>
       </Sheet>
 
-      <SettingsModal u={u} visible={setOpen} set={set} saveSet={saveSet} onClose={() => setSetOpen(false)} onRules={() => { setSetOpen(false); setRulesOpen('rules'); }} onHowto={() => { setSetOpen(false); setRulesOpen('howto'); }} />
-      <RulesModal u={u} visible={!!rulesOpen} howto={rulesOpen === 'howto'} onClose={() => { const h = rulesOpen === 'howto'; setRulesOpen(false); if (h) setSetOpen(true); }} />
+      <SettingsModal u={u} visible={setOpen} set={set} saveSet={saveSet} onClose={() => setSetOpen(false)} onRules={() => { setSetOpen(false); setRulesOpen('rules'); }} onHowto={() => { setSetOpen(false); setRulesOpen('howto'); }} onGizlilik={() => { setSetOpen(false); setRulesOpen('gizlilik'); }} />
+      <RulesModal u={u} visible={!!rulesOpen} howto={rulesOpen === 'howto'} giz={rulesOpen === 'gizlilik'} onClose={() => { const h = rulesOpen === 'howto' || rulesOpen === 'gizlilik'; setRulesOpen(false); if (h) setSetOpen(true); }} />
       <Sheet visible={menuOpen}>
         <View style={styles.modalBg}>
           {table ? (
@@ -2775,12 +2799,12 @@ function Root() {
     return (
       <>
         <StatusBar hidden />
-        <LoginScreen u={u} ins={ins} onHelp={() => setRulesOpen('howto')}
+        <LoginScreen u={u} ins={ins} onHelp={() => setRulesOpen('howto')} onGizlilik={() => setRulesOpen('gizlilik')}
           onGuest={() => { L.MODE.offline = false; AsyncStorage.setItem(LOGIN_KEY, 'guest').catch(() => {}); setScreen('lobby'); }}
           onOffline={() => { L.MODE.offline = true; AsyncStorage.setItem(LOGIN_KEY, 'offline').catch(() => {}); setScreen('lobby'); }}
           onHesap={() => { L.MODE.offline = false; AsyncStorage.setItem(LOGIN_KEY, 'guest').catch(() => {}); const w = L.wallet(); w.onl = null; L.saveWallet(); }}
           onOnline={() => { onlineFrom.current = 'login'; setScreen('online'); }} />
-        <RulesModal u={u} visible={!!rulesOpen} howto={rulesOpen === 'howto'} onClose={() => setRulesOpen(false)} />
+        <RulesModal u={u} visible={!!rulesOpen} howto={rulesOpen === 'howto'} giz={rulesOpen === 'gizlilik'} onClose={() => setRulesOpen(false)} />
       </>
     );
   }
@@ -2864,7 +2888,7 @@ function Root() {
       </Sheet>
       <LobbyScreen u={u} ins={ins} set={set} saveSet={saveSet} onStart={start} flash={flash} openSettings={() => setSetOpen(true)} onNetStart={netBasla} onBekle={(masa, t) => { setBekle({ masa, t: t || { salon: 0, bet: 0, pen: {} } }); setScreen('bekle'); }} onOnline={(sal, hizli) => { onlineFrom.current = 'lobby'; onlineAc.current = { salon: Number.isInteger(sal) ? sal : undefined, hizli: !!hizli }; setScreen('online'); }}
         onLogout={() => { setSetOpen(false); AsyncStorage.removeItem(LOGIN_KEY).catch(() => {}); setTimeout(() => setScreen('login'), 400); }} />
-      <SettingsModal u={u} visible={setOpen} set={set} saveSet={saveSet} onClose={() => setSetOpen(false)} onRules={() => { setSetOpen(false); setRulesOpen('rules'); }} onHowto={() => { setSetOpen(false); setRulesOpen('howto'); }} 
+      <SettingsModal u={u} visible={setOpen} set={set} saveSet={saveSet} onClose={() => setSetOpen(false)} onRules={() => { setSetOpen(false); setRulesOpen('rules'); }} onHowto={() => { setSetOpen(false); setRulesOpen('howto'); }} onGizlilik={() => { setSetOpen(false); setRulesOpen('gizlilik'); }} 
         onLogout={() => { setSetOpen(false); AsyncStorage.removeItem(LOGIN_KEY).catch(() => {}); setTimeout(() => setScreen('login'), 400); }} />
       {hosgeldin && screen === 'lobby' ? (
         <View style={{ position: 'absolute', zIndex: 900, elevation: 90, top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.8)', alignItems: 'center', justifyContent: 'center' }}>
@@ -2883,7 +2907,7 @@ function Root() {
           </View>
         </View>
       ) : null}
-      <RulesModal u={u} visible={!!rulesOpen} howto={rulesOpen === 'howto'} onClose={() => { const h = rulesOpen === 'howto'; setRulesOpen(false); if (h) setSetOpen(true); }} />
+      <RulesModal u={u} visible={!!rulesOpen} howto={rulesOpen === 'howto'} giz={rulesOpen === 'gizlilik'} onClose={() => { const h = rulesOpen === 'howto' || rulesOpen === 'gizlilik'; setRulesOpen(false); if (h) setSetOpen(true); }} />
     </>
   );
 }
