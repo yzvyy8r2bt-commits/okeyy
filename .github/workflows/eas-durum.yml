@@ -17,7 +17,7 @@ jobs:
         with:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
-      - run: npm install --silent
+      - run: npm ci --silent
       - run: |
           eas build:list --platform ios --limit 1 --json --non-interactive > /tmp/b.json
           ID=$(node -e "console.log(require('/tmp/b.json')[0].id)")

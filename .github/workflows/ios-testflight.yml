@@ -29,8 +29,8 @@ jobs:
           token: ${{ secrets.EXPO_TOKEN }}
       - name: Paketleri kur
         run: |
-          npm install
-          npx expo install --fix
+          # sürümler package-lock.json ile sabit: denenmiş paketler, kendiliğinden değişmez (yükseltmek için package.json + lock birlikte yenilenir)
+          npm ci
       - name: API anahtarını dosyaya yaz
         run: |
           # telefondan kopyalanınca satırlar bozulabiliyor: anahtarı düzgün PEM biçimine getir

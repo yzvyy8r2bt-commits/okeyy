@@ -35,8 +35,8 @@ jobs:
         with:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
-      - run: npm install
-      - run: npx expo install --fix || true
+      # sürümler package-lock.json ile sabit: denenmiş paketler, kendiliğinden değişmez (yükseltmek için package.json + lock birlikte yenilenir)
+      - run: npm ci
       - run: eas update --channel "${{ github.event.inputs.kanal }}" --message "${{ github.event.inputs.mesaj }}" --non-interactive
       # deneme (APK) paketi yüklü telefonlar da aynı güncellemeyi alsın
       - name: Deneme kanalı da aynı güncellemeyi görsün

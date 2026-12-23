@@ -22,8 +22,8 @@ jobs:
           token: ${{ secrets.EXPO_TOKEN }}
       - name: Paketleri kur
         run: |
-          npm install
-          npx expo install --fix
+          # sürümler package-lock.json ile sabit: denenmiş paketler, kendiliğinden değişmez (yükseltmek için package.json + lock birlikte yenilenir)
+          npm ci
           npx expo-doctor || true
       - name: Expo projesini bağla (ilk seferde)
         run: |
