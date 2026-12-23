@@ -21,7 +21,7 @@ import { GIFT_CATS, GiftIcon, curGift, giftBlock, placeGift, loadPerm } from './
 import { C, Btn, Toggle, Pick, cyc, Coin, Sheet, tone, SlotBox, ArrowBtn, Frame9, Skin, VSkin, KapatX, Bildirim, Simge, Nabiz } from './src/ui';
 import { GestureHandlerRootView, Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
-import Rack, { rackGeom, slotAt } from './src/Rack';
+import Rack, { rackGeom, slotAt, grupYerlestir } from './src/Rack';
 import TileFace, { TileBack, EmptyTile, NUM_FONT } from './src/Tile';
 const E = require('./src/engine');
 const GM = require('./src/game');
@@ -1793,6 +1793,12 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
 
   const onGost = useCallback(() => { feedback(act('announceGost', 0)); }, [feedback]);
   const onDrop = useCallback((from, to, after) => { GM.hInsert(from, to, after); sfx('place'); bumpRack(); }, [bumpRack]);
+  // perin tamamı taşındı (son taşının sağ üst köşesinden tutulunca)
+  const onGrup = useCallback((from, bas) => {
+    const g0 = G(), ok = !!g0 && grupYerlestir(g0.players[0].slots, from, bas);
+    if (ok) { sfx('place'); bumpRack(); } else feedback({ ok: false, msg: 'Bu sırada yer yok, önce yer aç.' });
+    return ok;
+  }, [bumpRack]);
   const inRect = (r, x, y) => r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
   const measure = (ref) => new Promise(res => {
     if (!ref || !ref.current) return res(null);
@@ -2068,7 +2074,10 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
   const prevOf = i => { const d = g.players[i].discards; return d[d.length - 2]; };   // sürüklerken alttaki taş görünür
   const an = E.rackAnalysis(P.slots);
   const hard = !!g.cfg.hard;
-  // yardımlı: işlek taşlar (atarsan 101 ceza) kırmızı çerçeve ve ünlemle görünür (perlerin altında işaret yok: işlek sanılıyordu)
+  // perlerin son taşı → perin bütün taşları (soldan sağa): sağ üst köşesinden tutulunca hepsi birlikte taşınır
+  const grupSon = {};
+  an.melds.forEach(m => { const ids = m.items.map(x => x.t.id), l = P.slots.filter(t => t && ids.includes(t.id)); if (l.length === ids.length) grupSon[l[l.length - 1].id] = l.map(t => t.id).join(','); });
+  // yardımlı: işlek taşlar (atarsan 101 ceza) kırmızı çerçeve ve mor ünlemle görünür (perlerin altında işaret yok: işlek sanılıyordu)
   const hwIds = !hard && g.table.length ? new Set(GM.handOf(P).filter(t => E.isWrongDiscard(t, g.table)).map(t => t.id)) : null;
   const pd = P.pend;
   // puan rozeti: açmadan önce per toplamı; 5+ çift dizildiyse kalan taşların 2 katı (okey 101);
@@ -2313,7 +2322,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
             <View style={{ flex: 1, minWidth: 0 }} />
           </View>
           <View ref={rackRef} collapsable={false}>
-            <Rack slots={P.slots} geom={geom} ver={rackVer} freshId={g.freshId} gbId={gbId} gbShow={!hard} hwIds={hwIds} hedefIds={parlak.tas} hedefGoz={parlak.goz}
+            <Rack slots={P.slots} geom={geom} ver={rackVer} freshId={g.freshId} gbId={gbId} gbShow={!hard} hwIds={hwIds} hedefIds={parlak.tas} hedefGoz={parlak.goz} grupSon={grupSon} onGrup={onGrup}
               myTurn={g.turn === 0 && g.phase !== 'over'} onDrop={onDrop} onDropOut={onDropOut} onGost={onGost} onHoverOut={onHoverOut} />
           </View>
         </View>
@@ -2501,6 +2510,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
             );
           })() : infoFor !== null ? (() => {
             const i = infoFor, P = g.players[i], st = L.botStats(P.name), pr = infoProf && infoProf.ad === P.name ? infoProf : null, lv = pr ? L.levelInfo(pr.xp || 0).lv : L.seviye(P.name);
+            const bilg = /^Bot\d$/.test(P.name) && !pr;   // kahvehaneye kurucunun çağırdığı bot: uydurma istatistik, arkadaş ekleme, şikâyet yok
             const fr = social.friends.includes(P.name), bl = social.blocked.includes(P.name);
             const tog = key => { const n = L.toggleSocial(key, P.name); setSocial({ ...n }); toast(key === 'friends' ? (n.friends.includes(P.name) ? P.name + ' arkadaşlarına eklendi' : P.name + ' arkadaşlıktan çıkarıldı') : (n.blocked.includes(P.name) ? P.name + ' engellendi: hediyelerini ve mesajlarını görmeyeceksin' : P.name + ' oyuncusunun engeli kaldırıldı'), 'sonuc'); };
             // çevrimiçi masada istek ve engel sunucuya gider (lobideki Arkadaşlar penceresiyle aynı)
@@ -2524,16 +2534,16 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
                   <Avatar u={u} i={i} name={P.name} size={9} />
                   <View style={{ flex: 1 }}>
                     <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={{ color: C.ink, fontWeight: '900', fontSize: 4.2 * u }}>{P.name}</Text>
-                    <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.6 * u }}>Seviye {lv}{g.cfg.team ? (i === 2 ? ' · Eşin' : ' · Rakip') : ''}{arkadas ? ' · Arkadaşın' : ''}</Text>
+                    <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.6 * u }}>{bilg ? 'Bilgisayar oyuncusu' : 'Seviye ' + lv}{g.cfg.team ? (i === 2 ? ' · Eşin' : ' · Rakip') : ''}{arkadas ? ' · Arkadaşın' : ''}</Text>
                   </View>
                 </View>
-                <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '800', fontSize: 2.6 * u, letterSpacing: 0.3 * u, marginTop: 1.8 * u, marginBottom: 0.8 * u }}>İSTATİSTİKLER</Text>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: u }}>
+                {bilg ? null : <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '800', fontSize: 2.6 * u, letterSpacing: 0.3 * u, marginTop: 1.8 * u, marginBottom: 0.8 * u }}>İSTATİSTİKLER</Text>}
+                {bilg ? null : <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: u }}>
                   {pr ? <>{row('Çip', L.chipShort(pr.cip || 0))}{row('Oyun', L.chipFmt(pr.oyun || 0))}{row('Galibiyet', L.chipFmt(pr.galibiyet || 0))}{row('Kazanma', '%' + ((pr.oyun || 0) ? Math.round(100 * (pr.galibiyet || 0) / pr.oyun) : 0))}</>
                     : <>{row('Oyun', L.chipFmt(st.games))}{row('Kazanma', '%' + st.winPct)}{row('El bitirme', L.chipFmt(st.finish))}{row('Okey atma', L.chipFmt(st.okey))}{row('En yüksek açış', st.best)}</>}
-                </View>
+                </View>}
                 <View style={{ flexDirection: 'row', gap: 1.2 * u, marginTop: 2 * u }}>
-                  {arkadas ? null : <Btn u={u} pri disabled={istendi} label={istendi ? 'İstek Gönderildi ✓' : '+ Arkadaş Ekle'} style={{ flex: 1 }} onPress={ekle} />}
+                  {arkadas || bilg ? null : <Btn u={u} pri disabled={istendi} label={istendi ? 'İstek Gönderildi ✓' : '+ Arkadaş Ekle'} style={{ flex: 1 }} onPress={ekle} />}
                   <Btn u={u} label="Hediye Yolla" style={{ flex: 1 }} onPress={() => { setInfoFor(null); setTimeout(() => setGiftFor(i), 350); }} />
                   {pr ? <Btn u={u} label="Hediye Çip Satın Al" style={{ flex: 1.25 }} onPress={() => {
                     if (!ST.magazaVar()) { toast('Çip satın alma yeni sürümle gelecek.', 'bad'); return; }
@@ -2541,8 +2551,8 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
                   }} /> : null}
                 </View>
                 <View style={{ flexDirection: 'row', gap: 1.2 * u, marginTop: 1 * u }}>
-                  <Btn u={u} label={bl ? 'Engeli Kaldır' : 'Engelle'} style={{ flex: 1 }} onPress={engel} />
-                  <Btn u={u} label="Bildir" style={{ flex: 1 }} onPress={() => { setInfoFor(null); setTimeout(() => setRepFor(i), 350); }} />
+                  {bilg ? null : <Btn u={u} label={bl ? 'Engeli Kaldır' : 'Engelle'} style={{ flex: 1 }} onPress={engel} />}
+                  {bilg ? null : <Btn u={u} label="Bildir" style={{ flex: 1 }} onPress={() => { setInfoFor(null); setTimeout(() => setRepFor(i), 350); }} />}
                   <Btn u={u} label="Kapat" style={{ flex: 1 }} onPress={() => setInfoFor(null)} />
                 </View>
               </Pressable>

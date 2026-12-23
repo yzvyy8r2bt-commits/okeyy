@@ -474,16 +474,24 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   // çevrimiçi görün + gelen kahvehane davetlerini yokla
   useEffect(() => {
     if (L.MODE.offline) return;
-    let dead = false;
-    const yokla = async () => {
-      const [r, a] = await Promise.all([N.davetler(), N.arkadaslar()]);
-      if (dead) return;
+    let dead = false, son = 0, mesgul = false, birDaha = false;
+    // davetler: haber gelince hemen okunur; bağlantı açıkken yedek olarak 5 sn'de, kapalıyken 2 sn'de bir bakılır
+    const davetBak = async () => {
+      if (mesgul) { birDaha = true; return; }
+      mesgul = true; son = Date.now();
+      const r = await N.davetler();
+      mesgul = false; if (dead) return;
       if (Array.isArray(r)) {
         // yeni davet geldi: sesli ve titreşimli haber ver (arkadaşın masada bekliyor)
         const yeni = r.filter(d => !davetGordu.current.has(d.id)); r.forEach(d => davetGordu.current.add(d.id));
         if (yeni.length) { sfx('mesaj'); buzz(); }
-        setDavet(r);
+        setDavet(d => (JSON.stringify(d) === JSON.stringify(r) ? d : r));
       }
+      if (birDaha) { birDaha = false; davetBak(); }
+    };
+    const yokla = async () => {
+      const a = await N.arkadaslar();
+      if (dead) return;
       if (Array.isArray(a)) {
         setArkList(a);
         // yeni mesaj geldiyse sesli bildir (ilk yüklemede çalmaz)
@@ -492,9 +500,11 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         okunmamisRef.current = n;
       }
     };
-    N.buradayim(); yokla();
+    const dinle = N.davetDinle(davetBak);
+    N.buradayim(); yokla(); davetBak();
     const a = setInterval(yokla, 12000), b = setInterval(() => N.buradayim(), 120000);
-    return () => { dead = true; clearInterval(a); clearInterval(b); };
+    const c = setInterval(() => { if (Date.now() - son >= (dinle.canli() ? 5000 : 1900)) davetBak(); }, 500);
+    return () => { dead = true; clearInterval(a); clearInterval(b); clearInterval(c); dinle(); };
   }, []);
   // online masa: sunucudan masa durumu (kim oturdu, botlar ne zaman gelecek, oyun başladı mı)
   const netMasa = wait && wait.net;
@@ -1451,12 +1461,15 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
 
       {/* gelen kahvehane daveti */}
       {davet.length && !wait ? (
-        <View style={{ position: 'absolute', top: 10 * u + ins.top, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 1.4 * u, paddingVertical: 1.6 * u, paddingHorizontal: 2.6 * u, zIndex: 1400, elevation: 140 }}>
+        <View style={{ position: 'absolute', top: 12 * u + ins.top, alignSelf: 'center', width: 58 * u, alignItems: 'center', gap: 1.6 * u, paddingVertical: 3.2 * u, paddingHorizontal: 3.4 * u, zIndex: 1400, elevation: 140 }}>
           <Frame9 src={DOKU.ipucu} k={3 * u} />
-          <Simge src={SIMGE.cay} s={6 * u} />
-          <Text allowFontScaling={false} numberOfLines={2} style={{ color: '#fff', fontWeight: '900', fontSize: 2.6 * u, maxWidth: 60 * u }}>{davet[0].kimden} {davet[0].ozel ? 'seni kahvehanesine çağırıyor!' : 'seni masasına çağırıyor' + (davet[0].bahis ? ' (' + L.chipShort(davet[0].bahis) + ')' : '') + '!'}</Text>
-          <Btn u={u} pri sm label="Katıl" onPress={() => davetKatil(davet[0])} />
-          <Btn u={u} sm label="Kapat" onPress={() => { N.davetKapat(davet[0].id); setDavet(x => x.slice(1)); }} />
+          <Simge src={SIMGE.cay} s={9 * u} />
+          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: GOLD, fontWeight: '900', fontSize: 4 * u, maxWidth: 50 * u }}>{davet[0].kimden}</Text>
+          <Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 2.8 * u, lineHeight: 3.8 * u, textAlign: 'center' }}>{davet[0].ozel ? 'seni kahvehanesine çağırıyor!' : 'seni masasına çağırıyor' + (davet[0].bahis ? ' (' + L.chipShort(davet[0].bahis) + ')' : '') + '!'}</Text>
+          <View style={{ flexDirection: 'row', gap: 1.6 * u, marginTop: 0.6 * u }}>
+            <Btn u={u} label="Kapat" onPress={() => { N.davetKapat(davet[0].id); setDavet(x => x.slice(1)); }} style={{ minWidth: 20 * u }} />
+            <Btn u={u} pri label="Katıl" onPress={() => davetKatil(davet[0])} style={{ minWidth: 26 * u }} />
+          </View>
         </View>
       ) : null}
 

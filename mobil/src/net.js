@@ -275,7 +275,47 @@ export const bildir = (kim, sebep, aciklama) => rpc('oyuncu_bildir', { kim_: kim
 export const bildirAd = (ad, sebep, aciklama) => rpc('oyuncu_bildir_ad', { ad_: ad, sebep_: sebep, aciklama_: aciklama || null });
 export const engelle = kim => rpc('oyuncu_engelle', { kim_: kim });
 export const profil = ad => rpc('oyuncu_profili', { ad_: ad });
-export const davetGonder = (kime, masa, koltuk) => rpc('davet_gonder', Number.isInteger(koltuk) ? { kime_: kime, masa_: masa, koltuk_: koltuk } : { kime_: kime, masa_: masa });
+export const davetGonder = async (kime, masa, koltuk) => {
+  const r = await rpc('davet_gonder', Number.isInteger(koltuk) ? { kime_: kime, masa_: masa, koltuk_: koltuk } : { kime_: kime, masa_: masa });
+  if (r && r.ok) davetHaber(kime);
+  return r;
+};
+// davet edilene "davetin var" haberi: telefonu daveti hemen okusun (haberde bilgi yok; davetin kendisi her zaman veritabanından okunur)
+async function davetHaber(kime) {
+  try {
+    await fetch(SB_URL + '/realtime/v1/api/broadcast', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + await token(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: [{ topic: 'davet-' + kime, event: 'davet', payload: {} }] }) });
+  } catch { /* haber gitmezse lobi yoklaması yakalar */ }
+}
+// lobide dinle: haber gelince onHaber çağrılır. Dönen fonksiyon dinlemeyi bitirir; .canli() bağlantı açık mı söyler
+export function davetDinle(onHaber) {
+  let ws = null, dead = false, hb = null, ref = 1, retry = null, joined = false;
+  const send = o => { try { ws && ws.readyState === 1 && ws.send(JSON.stringify(o)); } catch { /* kapandı */ } };
+  const ac = async () => {
+    if (dead) return;
+    let tok; try { tok = await token(); } catch { retry = setTimeout(ac, 5000); return; }
+    if (dead || !S.uid) return;
+    const topic = 'realtime:davet-' + S.uid;
+    const w = ws = new WebSocket(SB_URL.replace('https://', 'wss://') + '/realtime/v1/websocket?apikey=' + KEY + '&vsn=1.0.0');
+    w.onopen = () => {
+      send({ topic, event: 'phx_join', ref: String(ref++), join_ref: '1', payload: { config: { broadcast: { self: false }, presence: { key: '' }, postgres_changes: [] }, access_token: tok } });
+      clearInterval(hb); hb = setInterval(() => send({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(ref++) }), 25000);
+    };
+    w.onmessage = (m) => {
+      let o; try { o = JSON.parse(m.data); } catch { return; }
+      if (o.topic !== topic) return;
+      if (o.event === 'phx_reply' && o.payload && o.payload.status === 'ok') { if (!joined) { joined = true; onHaber(); } }
+      else if (o.event === 'broadcast' && o.payload && o.payload.event === 'davet') onHaber();
+      else if (o.event === 'phx_close' || o.event === 'phx_error') { try { w.close(); } catch { /* yok */ } }   // oturum anahtarının süresi doldu: yeniden bağlan
+    };
+    w.onclose = () => { if (ws !== w) return; joined = false; clearInterval(hb); if (!dead) { clearTimeout(retry); retry = setTimeout(ac, 3000); } };
+    w.onerror = () => { try { w.close(); } catch { /* yok */ } };
+  };
+  ac();
+  const stop = () => { dead = true; clearTimeout(retry); clearInterval(hb); try { ws && ws.close(); } catch { /* yok */ } };
+  stop.canli = () => joined && !!ws && ws.readyState === 1;
+  return stop;
+}
 export const botDavet = (ad, masa, koltuk) => rpc('bot_davet', Number.isInteger(koltuk) ? { ad_: ad, masa_: masa, koltuk_: koltuk } : { ad_: ad, masa_: masa });
 export const gorevlerim = () => rpc('gorevlerim', {});
 export const davetler = () => rpc('davetlerim', {});

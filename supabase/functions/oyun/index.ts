@@ -392,12 +392,10 @@ Deno.serve(async (req) => {
         if (!m.ozel || m.kurucu !== uid) return no('Bot ekleme sadece masayı kurana açık.');
         if (m.durum !== 'bekliyor') return no('Oyun başlamış.');
         const isim = m.isim.slice(), kac = Math.max(1, Math.min(3, +b.kac || 3));
-        // başka masalarda oturan botlarla aynı ad olmasın
-  const { data: akt } = await db.from('masalar').select('isim').in('durum', ['bekliyor', 'oynaniyor']);
-  const kullanilan = new Set<string>(); for (const r of akt || []) for (const a of (r.isim || [])) if (a) kullanilan.add(a);
-  const adlar = BOT_ADLARI.filter(a => !isim.includes(a) && !kullanilan.has(a)).sort(() => Math.random() - 0.5);
+        // kahvehanede botlar açıkça bot diye görünür: Bot1, Bot2, Bot3
+        const adlar = ['Bot1', 'Bot2', 'Bot3'].filter(a => !isim.includes(a));
         let eklenen = 0;
-        for (let k = 0; k < 4 && eklenen < kac; k++) if (!m.koltuk[k] && !isim[k]) { isim[k] = adlar.pop() || ('Oyuncu ' + (k + 1)); eklenen++; }
+        for (let k = 0; k < 4 && eklenen < kac; k++) if (!m.koltuk[k] && !isim[k]) { isim[k] = adlar.shift() || ('Bot' + (k + 1)); eklenen++; }
         if (!eklenen) return no('Boş koltuk yok.');
         const { data: up } = await db.from('masalar').update({ isim, surum: m.surum + 1 }).eq('id', m.id).eq('surum', m.surum).select('*');
         if (!up || !up.length) return no('Masa az önce değişti, tekrar dene.');

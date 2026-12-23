@@ -21,14 +21,14 @@ function FakeIcon({ s }) {
   );
 }
 
-// işlek taş (yardımlı oyun): kırmızı–altın çerçeve, altta noktanın yerinde ünlem
+// işlek taş (yardımlı oyun): kırmızı–altın çerçeve, altta noktanın yerinde mor ünlem
 function Islek({ w, h, r }) {
   const q = Math.max(2, w * 0.075), d = h * 0.29;
   return (
     <>
       <View style={{ position: 'absolute', left: -1, right: -1, top: -1, bottom: -1, borderRadius: r, borderWidth: q, borderColor: '#d8261d' }} />
       <View style={{ position: 'absolute', left: q - 1, right: q - 1, top: q - 1, bottom: q - 1, borderRadius: r * 0.75, borderWidth: 1, borderColor: '#f3c14b' }} />
-      <View style={{ position: 'absolute', bottom: h * 0.03, width: d, height: d, borderRadius: d, backgroundColor: '#d8261d', borderWidth: Math.max(1, d * 0.1), borderColor: '#f3c14b', alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ position: 'absolute', bottom: h * 0.03, width: d, height: d, borderRadius: d, backgroundColor: '#7a2bd0', borderWidth: Math.max(1, d * 0.1), borderColor: '#f3c14b', alignItems: 'center', justifyContent: 'center' }}>
         <View style={{ width: d * 0.15, height: d * 0.32, borderRadius: d * 0.06, backgroundColor: '#fff' }} />
         <View style={{ width: d * 0.16, height: d * 0.16, borderRadius: d, backgroundColor: '#fff', marginTop: d * 0.07 }} />
       </View>
@@ -67,7 +67,7 @@ export default function TileFace({ tile, w, h, fs, mark, glow, gb, blank, hw }) 
             )}
             <View style={{
               width: fs * 0.3, height: fs * 0.3, borderRadius: fs, marginTop: fs * 0.12,
-              backgroundColor: color, borderWidth: Math.max(1, fs * 0.06), borderColor: 'rgba(255,255,255,0.55)',
+              backgroundColor: '#fffdf6', borderWidth: Math.max(1, fs * 0.05), borderColor: '#d3c6a4',   // nokta her taşta beyaz: işlek işareti (mor ünlem) hemen seçilsin
             }} />
           </>
         )}

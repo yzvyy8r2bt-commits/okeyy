@@ -39,9 +39,38 @@ export function slotAt(g, cx, cy) {
   return { to: row * COLS + col, after };
 }
 
+// per taşınırken: ilk taşın sol üst köşesine göre perin başlayacağı yuva; ıstakanın dışındaysa null
+export function grupAt(g, x, y, n) {
+  const cy = y + g.tileH / 2; if (cy < -g.tileH * 0.4 || cy > g.height + g.tileH * 0.4) return null;
+  const col = Math.max(0, Math.min(COLS - n, Math.round((x - g.ox - g.rpx) / (g.cellW + g.gap))));
+  return (cy < g.oy + g.rowH + g.rowGap / 2 ? 0 : 1) * COLS + col;
+}
+// peri topluca taşı: from = perin taşlarının yuvaları (soldan sağa), bas = ilk taşın gideceği yuva. Yer boşsa oraya konur;
+// doluysa oradaki gruplar bölünmeden sağa/sola açılır (araya boşluk kalır). Sığmazsa hiçbir şey değişmez, false döner.
+export function grupYerlestir(S, from, bas) {
+  const L = from.length, r = Math.floor(bas / COLS), lo = r * COLS, g = from.map(k => S[k]), s = Math.max(0, Math.min(COLS - L, bas - lo));
+  if (!L || L > COLS || g.some(t => !t)) return false;
+  const eski = from[0] - lo, ayni = Math.floor(from[0] / COLS) === r, bosta = new Set(from), sira = [];
+  for (let c = 0; c < COLS; c++) sira.push(bosta.has(lo + c) ? null : S[lo + c]);
+  const yaz = () => { from.forEach(k => { S[k] = null; }); for (let c = 0; c < COLS; c++) S[lo + c] = sira[c]; };
+  if (sira.slice(s, s + L).every(t => !t)) { g.forEach((t, k) => { sira[s + k] = t; }); yaz(); return true; }
+  const grup = [];   // bitişik duran taşlar bir arada kalır
+  for (let c = 0; c < COLS; c++) if (sira[c]) { if (c && sira[c - 1]) grup[grup.length - 1].t.push(sira[c]); else grup.push({ p: c, t: [sira[c]] }); }
+  const orta = s + L / 2, sol = [], sag = [];
+  for (const x of grup) { const o = x.p + x.t.length / 2; (o < orta || (o === orta && ayni && eski < s) ? sol : sag).push(x); }
+  const hep = [...sol, { p: s, t: g }, ...sag], top = hep.reduce((a, x) => a + x.t.length, 0);
+  const ara = top + hep.length - 1 <= COLS ? 1 : top <= COLS ? 0 : -1; if (ara < 0) return false;
+  for (let i = sol.length - 1; i >= 0; i--) hep[i].p = Math.min(hep[i].p, hep[i + 1].p - ara - hep[i].t.length);
+  for (let i = sol.length + 1; i < hep.length; i++) hep[i].p = Math.max(hep[i].p, hep[i - 1].p + hep[i - 1].t.length + ara);
+  for (let i = 0, en = 0; i < hep.length; i++) { hep[i].p = Math.max(hep[i].p, en); en = hep[i].p + hep[i].t.length + ara; }
+  for (let i = hep.length - 1, en = COLS; i >= 0; i--) { hep[i].p = Math.min(hep[i].p, en - hep[i].t.length); en = hep[i].p - ara; }
+  sira.fill(null); for (const x of hep) x.t.forEach((t, k) => { sira[x.p + k] = t; });
+  yaz(); return true;
+}
+
 const ND = true;   // animasyonlar telefonun kendi çizim katmanında (JavaScript'i beklemez)
 
-function DraggableTileBase({ tile, slot, geom, ver, fresh, gb, gbShow, hw, hedef, hover, onDrop, onDropOut, onGost }) {
+function DraggableTileBase({ tile, slot, geom, ver, fresh, gb, gbShow, hw, hedef, grup, kayit, hover, onDrop, onGrup, onDropOut, onGost }) {
   const p0 = slotXY(geom, slot);
   const pos = useRef(new Animated.ValueXY(p0)).current;
   const lift = useRef(new Animated.Value(0)).current;
@@ -50,7 +79,7 @@ function DraggableTileBase({ tile, slot, geom, ver, fresh, gb, gbShow, hw, hedef
   const [up, setUp] = useState(false);
   const dragging = useRef(false);
   const slotRef = useRef(slot); slotRef.current = slot;
-  const cb = useRef({ onDrop, onDropOut, onGost, hover }); cb.current = { onDrop, onDropOut, onGost, hover };
+  const cb = useRef({}); cb.current = { onDrop, onGrup, onDropOut, onGost, hover, grup };
   const gbRef = useRef(gb); gbRef.current = gb;
   // okey: basılı tutunca ters döner (beyaz yüz); 0,6 sn tutulursa ters kalır (web ile aynı)
   const [back, setBack] = useState(!!tile.mark && !!tile.wild);   // sadece okey ters durabilir
@@ -74,6 +103,19 @@ function DraggableTileBase({ tile, slot, geom, ver, fresh, gb, gbShow, hw, hedef
       : Animated.timing(pos, { toValue: p, duration: 85, easing: Easing.out(Easing.quad), useNativeDriver: ND })).start();
   };
 
+  // perin son taşının sağ üst köşesinden tutulunca bütün per birlikte gider: her taş hareketini buraya kaydeder
+  const kal = (on) => {
+    dragging.current = on;
+    if (on) { pos.stopAnimation(); st.current = { ...cur.current }; setUp(true); }
+    Animated.timing(lift, { toValue: on ? 1 : 0, duration: on ? 35 : 70, useNativeDriver: ND }).start(on ? undefined : () => setUp(false));
+  };
+  const git = (dx, dy) => { cur.current = { x: st.current.x + dx, y: st.current.y + dy }; pos.setValue(cur.current); };
+  useEffect(() => {
+    const o = { kal, git, don: () => goHome(true), yer: () => cur.current, yuva: () => slotRef.current };
+    kayit.set(tile.id, o);
+    return () => { if (kayit.get(tile.id) === o) kayit.delete(tile.id); };
+  });
+
   // yuva değişince (dizme, araya sokma, kayma) yumuşakça yerine git
   useEffect(() => { if (!dragging.current) goHome(false); }, [slot, geom, ver]);
 
@@ -82,9 +124,18 @@ function DraggableTileBase({ tile, slot, geom, ver, fresh, gb, gbShow, hw, hedef
     .minDistance(0)
     .maxPointers(1)
     .shouldCancelWhenOutside(false)
-    .onBegin(() => {
+    .onBegin((e) => {
+      const pr = press.current; pr.moved = false; pr.peeked = false; pr.grup = null; clearPress();
+      const ids = cb.current.grup;
+      if (ids && e && e.x >= geom.cellW * 0.52 && e.y <= geom.tileH * 0.5) {   // köşeden tutuldu: per topluca
+        const l = ids.split(',').map(id => kayit.get(+id));
+        if (l.every(Boolean)) {
+          pr.grup = l; l.forEach(x => x.kal(true));
+          cb.current.hover && cb.current.hover.begin(l.length);
+          tick(); return;
+        }
+      }
       dragging.current = true;
-      const pr = press.current; pr.moved = false; pr.peeked = false; clearPress();
       if (gbRef.current) {          // göstergeye basılı tutunca "Gösterge bende"
         pr.t1 = setTimeout(() => { if (!pr.moved) { pr.peeked = true; cb.current.onGost && cb.current.onGost(tile); } }, 350);
       } else if (tile.wild) {
@@ -100,6 +151,11 @@ function DraggableTileBase({ tile, slot, geom, ver, fresh, gb, gbShow, hw, hedef
     })
     .onUpdate((e) => {
       const pr = press.current;
+      if (pr.grup) {
+        pr.moved = true; pr.grup.forEach(x => x.git(e.translationX, e.translationY));
+        const y0 = pr.grup[0].yer(); cb.current.hover && cb.current.hover.grup(grupAt(geom, y0.x, y0.y, pr.grup.length), pr.grup.length);
+        return;
+      }
       if (!pr.moved && Math.hypot(e.translationX, e.translationY) > 4) {
         pr.moved = true; clearPress();
         if (pr.peeked && tile.wild && !tile.mark) flipTo(false);
@@ -114,6 +170,12 @@ function DraggableTileBase({ tile, slot, geom, ver, fresh, gb, gbShow, hw, hedef
       }
     })
     .onEnd(() => {
+      const l = press.current.grup;
+      if (l) {
+        const y0 = l[0].yer(), bas = grupAt(geom, y0.x, y0.y, l.length);
+        if (bas === null || bas === l[0].yuva() || !cb.current.onGrup(l.map(x => x.yuva()), bas)) l.forEach(x => x.don());
+        return;
+      }
       const { x, y } = cur.current;
       const cx = x + geom.cellW / 2, cy = y + geom.tileH / 2;
       const hit = slotAt(geom, cx, cy);
@@ -126,9 +188,10 @@ function DraggableTileBase({ tile, slot, geom, ver, fresh, gb, gbShow, hw, hedef
       else cb.current.onDrop(slotRef.current, hit.to, hit.after);
     })
     .onFinalize(() => {
-      dragging.current = false;
       cb.current.hover && cb.current.hover.end();
       const pr = press.current; clearPress();
+      if (pr.grup) { pr.grup.forEach(x => x.kal(false)); pr.grup = null; return; }
+      dragging.current = false;
       if (pr.peeked && tile.wild) { if (!tile.mark) flipTo(false); }
       pr.peeked = false; pr.marked = false;
       Animated.timing(lift, { toValue: 0, duration: 70, useNativeDriver: ND }).start(() => setUp(false));
@@ -160,20 +223,23 @@ function DraggableTileBase({ tile, slot, geom, ver, fresh, gb, gbShow, hw, hedef
 // sadece kendi bilgisi değişen taş yeniden çizilir (botlar oynarken ıstaka boşuna çizilmez)
 const DraggableTile = React.memo(DraggableTileBase, (a, b) =>
   a.tile === b.tile && a.slot === b.slot && a.geom === b.geom && a.ver === b.ver &&
-  a.fresh === b.fresh && a.gb === b.gb && a.gbShow === b.gbShow && a.hw === b.hw && a.hedef === b.hedef);
+  a.fresh === b.fresh && a.gb === b.gb && a.gbShow === b.gbShow && a.hw === b.hw && a.hedef === b.hedef && a.grup === b.grup);
 
+// grupSon: { perin son taşı: 'perin taşları' } — son taşın sağ üst köşesinden tutulunca bütün per taşınır
 // hedefIds / hedefGoz: eğitimde parlayan taşlar ve taşın bırakılacağı göz
-export default function Rack({ slots, geom, ver, freshId, gbId, gbShow, hwIds, hedefIds, hedefGoz, myTurn, onDrop, onDropOut, onGost, onHoverOut }) {
+export default function Rack({ slots, geom, ver, freshId, gbId, gbShow, hwIds, hedefIds, hedefGoz, grupSon, myTurn, onDrop, onGrup, onDropOut, onGost, onHoverOut }) {
   const g = geom;
   // sürüklerken taşın bırakılacağı yuva parlar
   const hlPos = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
   const hlOp = useRef(new Animated.Value(0)).current;
   const gRef = useRef(g); gRef.current = g;
   const outRef = useRef(onHoverOut); outRef.current = onHoverOut;
-  const hover = useRef(null);
+  const hover = useRef(null), kayit = useRef(new Map()).current;
+  const [hlN, setHlN] = useState(1);   // parlayan yuva sayısı (per taşınırken perin boyu)
   if (!hover.current) {
     const h = { cur: -1, out: false };
-    h.begin = () => { h.cur = -1; h.out = false; };
+    h.begin = (n = 1) => { h.cur = -1; h.out = false; setHlN(n); };
+    h.grup = (bas) => { if (bas === h.cur || (bas === null && h.cur === -1)) return; h.cur = bas === null ? -1 : bas; if (bas !== null) hlPos.setValue(slotXY(gRef.current, bas)); hlOp.setValue(bas === null ? 0 : 1); };
     h.at = (hit, cx, cy) => {
       if (hit) {
         if (h.out) { h.out = false; outRef.current && outRef.current(null); }
@@ -199,14 +265,14 @@ export default function Rack({ slots, geom, ver, freshId, gbId, gbShow, hwIds, h
     if (!t) return;
     tiles.push(
       <DraggableTile key={t.id} tile={t} slot={i} geom={g} ver={ver}
-        fresh={t.id === freshId} gb={t.id === gbId} gbShow={gbShow !== false} hw={!!(hwIds && hwIds.has(t.id))} hedef={!!(hedefIds && hedefIds.includes(t.id))} hover={hover.current} onDrop={onDrop} onDropOut={onDropOut} onGost={onGost} />,
+        fresh={t.id === freshId} gb={t.id === gbId} gbShow={gbShow !== false} hw={!!(hwIds && hwIds.has(t.id))} hedef={!!(hedefIds && hedefIds.includes(t.id))} grup={(grupSon && grupSon[t.id]) || null} kayit={kayit} hover={hover.current} onDrop={onDrop} onGrup={onGrup} onDropOut={onDropOut} onGost={onGost} />,
     );
   });
   return (
     <View style={[styles.rack, { width: g.width, height: g.height, borderRadius: 2.2 * g.u, borderWidth: 0.35 * g.u }, myTurn && styles.rackOn]}>
       <Image pointerEvents="none" source={DOKU.istaka} resizeMode="stretch" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', borderRadius: 1.9 * g.u }} />
       {holes}
-      <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: g.cellW, height: g.tileH + 0.6 * g.u, borderRadius: 0.8 * g.u,
+      <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: hlN * (g.cellW + g.gap) - g.gap, height: g.tileH + 0.6 * g.u, borderRadius: 0.8 * g.u,
         borderWidth: 0.35 * g.u, borderColor: '#ffbb33', backgroundColor: 'rgba(255,187,51,0.28)', opacity: hlOp, transform: hlPos.getTranslateTransform() }} />
       {hedefGoz !== null && hedefGoz !== undefined ? <View pointerEvents="none" style={{ position: 'absolute', left: slotXY(g, hedefGoz).x, top: slotXY(g, hedefGoz).y, width: g.cellW, height: g.tileH }}><Nabiz u={g.u} r={0.9} pay={0.1} /></View> : null}
       {tiles}
