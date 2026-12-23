@@ -43,7 +43,8 @@ function run(state: unknown, fn: () => unknown) {
   // son el bittiyse oyunu hemen bitir (sonuç beklemeden görünsün)
   const G0: any = M.getG();
   if (G0 && G0.phase === 'over' && !G0.finished && G0.hands.length >= G0.cfg.hands) M.nextHand();
-  return { r, G: M.getG() as any, state: JSON.parse(M.exportState()), ev };
+  const G2 = M.getG() as any;
+  return { r, G: G2, state: JSON.parse(M.exportState()), ev, ever: G2 && G2.finished ? M.everOpened() : null };   // elini açanlar motor başka masaya geçmeden alınır
 }
 
 // Masadan kalkan oyuncunun yerine geçen botun bir turu (bekleme yok; araya başka istek giremez: sadece mikro görevler)
@@ -71,6 +72,25 @@ async function appleDogrula(tok: string): Promise<string | null> {
     return okay && pay.sub ? String(pay.sub) : null;
   } catch { return null; }
 }
+// Apple kuralı: hesap silinince "Apple ile Giriş" izni de iptal edilir. Telefon silmeden önce Apple'dan taze bir kod alır (apple_kod).
+// Gereken anahtar (Apple geliştirici hesabı → Keys → Sign in with Apple) sunucu ayarlarında yoksa bu adım atlanır, hesap yine silinir.
+const APPLE_KID = Deno.env.get('APPLE_GIRIS_KID') || '', APPLE_P8 = Deno.env.get('APPLE_GIRIS_P8') || '';
+async function appleIptal(kod: string) {
+  if (!APPLE_KID || !APPLE_P8 || !kod) return false;
+  const b64u = (x: Uint8Array | string) => btoa(String.fromCharCode(...(typeof x === 'string' ? new TextEncoder().encode(x) : x))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const ham = Uint8Array.from(atob(APPLE_P8.replace(/-----[^-]+-----/g, '').replace(/\\n|\s+/g, '')), c => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey('pkcs8', ham, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  const sn = Math.floor(Date.now() / 1000), istemci = 'com.kahveusulu.okey101';
+  const govde = b64u(JSON.stringify({ alg: 'ES256', kid: APPLE_KID })) + '.' + b64u(JSON.stringify({ iss: '4PP3G8CF75', iat: sn, exp: sn + 300, aud: 'https://appleid.apple.com', sub: istemci }));
+  const imza = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(govde)));
+  const gizli = govde + '.' + b64u(imza);
+  const yolla = (yol: string, o: Record<string, string>) => fetch('https://appleid.apple.com/auth/' + yol, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ client_id: istemci, client_secret: gizli, ...o }) });
+  const t = await (await yolla('token', { grant_type: 'authorization_code', code: kod })).json();
+  if (!t.refresh_token) { console.error('apple iptal', t.error); return false; }
+  const r = await yolla('revoke', { token: t.refresh_token, token_type_hint: 'refresh_token' });
+  if (!r.ok) console.error('apple iptal HTTP', r.status);
+  return r.ok;
+}
 async function botOyna(state: unknown) {
   const ev: Olay[] = [];
   const H = M.H as Record<string, unknown>;
@@ -84,7 +104,8 @@ async function botOyna(state: unknown) {
   try { await M.botTurn(G.turn); } finally { H.wait = () => new Promise(() => {}); }
   const G1: any = M.getG(); G1.cfg.speed = sp;
   if (G1 && G1.phase === 'over' && !G1.finished && G1.hands.length >= G1.cfg.hands) M.nextHand();
-  return { G: M.getG() as any, state: JSON.parse(M.exportState()), ev };
+  const G2: any = M.getG();
+  return { G: G2, state: JSON.parse(M.exportState()), ev, ever: G2 && G2.finished ? M.everOpened() : null };
 }
 const botSira = (G: any) => G && !G.finished && G.phase !== 'over' && G.players[G.turn] && G.players[G.turn].bot;
 
@@ -141,6 +162,11 @@ async function cip(kim: string, miktar: number) {
   const { data, error } = await db.rpc('cip_degistir', { kim, miktar });
   if (error) throw new Error(error.message);
   return data as number;
+}
+// hesabını ilk kez e-postaya ya da Apple'a bağlayana bir kez çip hediyesi: mesajın sonuna eklenecek yazı
+async function koruma(uid: string) {
+  const { data } = await db.rpc('koruma_odulu', { p_oyuncu: uid });
+  return data > 0 ? ' Hediyen: +' + Number(data).toLocaleString('tr-TR') + ' çip!' : '';
 }
 async function oyuncu(uid: string) {
   const { data } = await db.from('oyuncular').select('*').eq('id', uid).maybeSingle();
@@ -220,7 +246,8 @@ async function baslat(m: any) {
     await db.from('davetler').update({ kapali: true }).eq('masa', m.id);
   }
   const cfg = { ...m.ayar, speed: 'normal', humans: m.koltuk.map((x: string | null) => !!x), names: m.isim };
-  const out = run(null, () => M.newGame(cfg));
+  const { data: hed } = await db.rpc('masa_hediyeleri', { p_koltuk: m.koltuk, p_isim: m.isim });   // oyuncuların üstünde kalan günlük / kalıcı hediyeler
+  const out = run(null, () => { M.newGame(cfg); if (hed && Object.keys(hed).length) (M.getG() as any)._hediye = hed; });
   const v0 = m.surum || 0;
   await db.from('masa_gizli').upsert({ masa: m.id, durum: { ...out.state, _v: v0, _ev: [], _evno: m.olay_no || 0 } });
   // masa dolunca 7 sn geri sayım (masanın özellikleri gösterilir): ilk hamlenin süresi 7 sn sonra başlar
@@ -229,24 +256,14 @@ async function baslat(m: any) {
 }
 
 // ---------- oyun bitti: çipleri dağıt ----------
-async function bitir(m: any, G: any) {
-  const { pay, fee } = m.ozel ? { pay: [0, 0, 0, 0], fee: 0 } : M.payouts(G.totals, m.bahis, !!m.ayar.team, M.everOpened());
+// Çip, DP, görevler ve masanın kapanması veritabanında TEK İŞLEM (oyun_bitir); ikinci kez çağrılsa da bir kez öder.
+async function bitir(m: any, G: any, ever: boolean[]) {
+  const o = M.oyunSonu(m, { totals: G.totals, ever, g: G });
   for (let k = 0; k < 4; k++) {
-    if (!m.koltuk[k]) {   // bot koltuğu: kendi çipi değişir (masadan kalkan oyuncunun yerindeki "(Bot)" hariç)
-      if (!m.ozel && m.isim[k] && !/\(Bot\)$/.test(m.isim[k])) await db.rpc('bot_odeme', { ad_: m.isim[k], fark: (pay[k] || 0) - m.bahis, kazandi: (pay[k] || 0) > m.bahis });
-      continue;
-    }
-    if (pay[k]) await cip(m.koltuk[k], pay[k]);
-    const p = await oyuncu(m.koltuk[k]);
-    if (p && !m.ozel) await db.from('oyuncular').update({ oyun: p.oyun + 1, galibiyet: p.galibiyet + (pay[k] > m.bahis ? 1 : 0), xp: p.xp + 20 + (pay[k] > m.bahis ? 30 : 0) }).eq('id', p.id);
-    else if (p) {   // Kendi Kahvehanen: çipsiz ama DP var (birinciye fazlası)
-      const v = [0, 1, 2, 3].map(i => m.ayar.team ? (G.totals[i] || 0) + (G.totals[(i + 2) % 4] || 0) : (G.totals[i] || 0));
-      await db.from('oyuncular').update({ xp: p.xp + 20 + (v[k] === Math.min(...v) ? 30 : 0) }).eq('id', p.id);
-    }
-    const net = m.ozel ? 0 : (pay[k] || 0) - m.bahis;   // görevler
-    await db.rpc('gorev_isle', { p_oyuncu: m.koltuk[k], p_artis: M.gorevOyunSonu(G, k, M.salonOf(m.salon).id, net, !!m.ozel), p_kazandi: m.ozel ? null : net > 0, p_diger: m.koltuk.filter((x: any, j: number) => x && j !== k) });
+    const { error } = await db.rpc('oyun_bitir', { p_masa: m.id, p_sonuc: o.sonuc, p_oyuncular: o.oyuncular, p_botlar: o.botlar });
+    if (!error) return;
+    console.error('ödeme', m.id, k, error.message); await new Promise(r => setTimeout(r, 400 * (k + 1)));   // olmazsa canlı sunucu dakikada bir tamamlar
   }
-  await db.from('masalar').update({ durum: 'bitti', sonuc: { toplam: G.totals, odeme: pay, ucret: fee }, son_tarih: null }).eq('id', m.id);
 }
 
 // ---------- süre doldu: sırası gelen yerine otomatik oyna ----------
@@ -264,6 +281,7 @@ async function sureIsle(masaId: number, cron = false) {
   const { m, g } = await masaOku(masaId);
   if (m && m.durum === 'bekliyor') return await botlaDoldur(m);
   if (!m || !g || m.durum !== 'oynaniyor') return false;
+  if (g.durum.finished) { M.importState(g.durum); await bitir(m, M.getG(), M.everOpened()); return true; }   // oyun bitmiş, ödemesi yarım kalmış
   const sonT = g.durum._dl || m.son_tarih;
   // canlı sunucu (Render) açıksa süreyi o işler; burası ancak o 6 sn içinde işlemezse yedek olarak devreye girer
   // (ikisi aynı anda işlerse sürüm çakışıp oyun bir an takılıyordu)
@@ -275,7 +293,7 @@ async function sureIsle(masaId: number, cron = false) {
   const m2 = at ? { ...m, koltuk: m.koltuk.map((x: any, k: number) => k === at.atildi ? null : x), isim: m.isim.map((x: any, k: number) => k === at.atildi ? at.ad : x) } : m;
   if (!(await kaydet(m2, v, out.state, out.G, out.ev))) return false;
   if (at) await db.from('masalar').update({ koltuk: m2.koltuk, isim: m2.isim }).eq('id', m.id);
-  if (out.G.finished) await bitir(m, out.G);
+  if (out.G.finished) await bitir(m2, out.G, out.ever);
   return true;
 }
 let cronKey: string | null = null;
@@ -502,7 +520,7 @@ Deno.serve(async (req) => {
         });
         if (!(await kaydet(m, v, { ...out.state, _prevKey: k0 }, out.G, out.ev))) return no('Masa az önce değişti, tekrar dene.');
         const r: any = out.r || {};
-        if (out.G.finished) await bitir(m, out.G);
+        if (out.G.finished) await bitir(m, out.G, out.ever!);
         return ok({ r: { ok: r.ok !== false, msg: r.msg || '', kind: r.kind }, tile: r.tile ? r.tile.id : undefined, gorunum: M.viewFor(out.G, seat), surum: v + 1 });
       }
       case 'hazir': {   // el sonu: herkes "Sonraki El" dediyse yeni el hemen başlar
@@ -565,7 +583,7 @@ Deno.serve(async (req) => {
         const { error } = await db.auth.admin.updateUserById(hedef, { email, email_confirm: true });   // şifre yok: girişler e-postaya gelen kodla
         if (error) return no('Bağlanamadı: ' + error.message);
         await db.from('hesap_eposta').upsert({ uid: hedef, email, dogrulandi: true, guncelleme: new Date().toISOString() });
-        return ok({ email, msg: 'Hesabın bu e-postaya bağlandı ve onaylandı.' });
+        return ok({ email, msg: 'Hesabın bu e-postaya bağlandı ve onaylandı.' + await koruma(hedef) });
       }
       case 'eposta_onay': {   // telefon e-postaya gelen kodla girdi (Supabase kodu doğruladı): e-posta onaylı sayılır
         const { data: kul } = await db.auth.admin.getUserById(uid);
@@ -575,8 +593,13 @@ Deno.serve(async (req) => {
         await db.from('hesap_eposta').upsert({ uid, email: email.toLowerCase(), dogrulandi: true, guncelleme: new Date().toISOString() });
         return ok({ msg: 'E-postan onaylandı.' });
       }
+      case 'apple_iptal_var': {   // silmeden önce telefon Apple kodu istesin mi (Apple'a bağlı hesap ve anahtar varsa)
+        const { data: x } = await db.from('hesap_baglanti').select('uid').eq('tur', 'apple').eq('uid', uid).limit(1);
+        return ok({ gerek: !!(APPLE_KID && APPLE_P8 && x && x.length) });
+      }
       case 'hesap_sil': {   // oyuncu hesabını ve bütün verisini kalıcı siler (App Store kuralı: uygulama içinden silinebilmeli)
         if (b.onay !== 'SİL') return no('Onay yazısı hatalı.');
+        if (b.apple_kod) { try { await appleIptal(String(b.apple_kod)); } catch (e) { console.error('apple iptal', (e as Error).message); } }   // olmazsa da hesap silinir
         const { error } = await db.auth.admin.deleteUser(uid);
         if (error) return no('Hesap silinemedi: ' + error.message);
         return ok({ msg: 'Hesabın silindi.' });
@@ -598,13 +621,13 @@ Deno.serve(async (req) => {
         if (!var_) {
           const { data: zaten } = await db.from('hesap_baglanti').select('anahtar').eq('tur', 'apple').eq('uid', uid).maybeSingle();
           if (zaten && b.a === 'apple_bagla') return no('Bu hesap zaten başka bir Apple hesabına bağlı.');
-          if (!zaten) await db.from('hesap_baglanti').insert({ tur: 'apple', anahtar: sub, uid });
+          if (!zaten) { await db.from('hesap_baglanti').insert({ tur: 'apple', anahtar: sub, uid }); return ok({ msg: 'Hesabın Apple hesabına bağlandı.' + await koruma(uid) }); }
         }
         return ok({ msg: 'Hesabın Apple hesabına bağlandı.' });
       }
       case 'sure': { await sureIsle(+b.masa); return ok({}); }
       case 'sohbet': {   // masa sohbeti (canlı sunucu kapalıysa yedek yol): satır herkese olay olarak gider
-        const metin = String(b.metin || '').replace(/\s+/g, ' ').trim().slice(0, 80); if (!metin) return no('Mesaj boş.');
+        const metin = M.kufurTemizle(String(b.metin || '').replace(/\s+/g, ' ').trim().slice(0, 80)); if (!metin) return no('Mesaj boş.');   // küfür yıldızlanır
         const { m, g } = await masaOku(+b.masa); if (!m || !g || m.durum !== 'oynaniyor') return no('Oyun sürmüyor.');
         const from = m.koltuk.indexOf(uid); if (from < 0) return no('Bu masada değilsin.');
         const v = g.durum._v;
@@ -616,17 +639,22 @@ Deno.serve(async (req) => {
       }
       case 'hediye_gonder': {   // masadaki birine hediye: çip gönderenden düşer, hediye bu oyun boyunca görünür
         const it = (M.HEDIYELER as any)[b.ad]; if (!it) return no('Hediye bulunamadı.');
-        if (it.perm) return no('Bu hediye çevrimiçinde yakında açılacak.');
         const { m, g } = await masaOku(+b.masa); if (!m || !g || m.durum !== 'oynaniyor') return no('Oyun sürmüyor.');
         const from = m.koltuk.indexOf(uid), to = +b.kime; if (from < 0 || !(to >= 0 && to < 4)) return no('Bu masada değilsin.');
-        const cur = (g.durum._hediye || {})[to];
-        if (cur && it.p <= cur.p) return no('Oyuncunun üzerindeki hediyeden daha pahalı bir hediye seçmelisin.');
-        try { await cip(uid, -it.p); } catch { return no('Bu hediye için yeterli çipin yok.'); }
+        const engel = M.hediyeEngel((g.durum._hediye || {})[to], it); if (engel) return no(engel);
+        if (it.perm) {   // günlük (24 saat) ve kalıcı: çip ve hediye veritabanında tek işlem, sonraki oyunlarda da görünür
+          const kisi = m.koltuk[to], { data: r } = await db.rpc('hediye_tak', { p_kimden: uid, p_kime: kisi || null, p_bot: kisi ? null : m.isim[to], p_ad: b.ad, p_fiyat: it.p, p_kalici: !!it.forever });
+          if (!r || !r.ok) return no((r && r.msg) || 'Hediye gönderilemedi, tekrar dene.');
+        } else { try { await cip(uid, -it.p); } catch { return no('Bu hediye için yeterli çipin yok.'); } }
+        const h = { ad: b.ad, p: it.p, from, ...(it.perm ? { tur: it.forever ? 'kalici' : 'gun' } : {}) };
         const v = g.durum._v;
         const k0 = [g.durum.handNo, g.durum.turnNo, g.durum.clk || 0, g.durum.phase === 'over' ? 1 : 0, g.durum.finished ? 1 : 0].join(':');
-        const out = run(g.durum, () => { const G: any = M.getG(); G._hediye = { ...(G._hediye || {}), [to]: { ad: b.ad, p: it.p, from } }; });
+        const out = run(g.durum, () => { const G: any = M.getG(); G._hediye = { ...(G._hediye || {}), [to]: h }; });
         out.ev.push({ t: 'gift', args: [{ from, to, ad: b.ad }] });
-        if (!(await kaydet(m, v, { ...out.state, _prevKey: k0 }, out.G, out.ev))) { await cip(uid, it.p); return no('Masa az önce değişti, tekrar dene.'); }
+        if (!(await kaydet(m, v, { ...out.state, _prevKey: k0 }, out.G, out.ev))) {
+          if (it.perm) return ok({ cip: (await oyuncu(uid))?.cip });   // hediye hesaba işlendi, sonraki oyunda görünür
+          await cip(uid, it.p); return no('Masa az önce değişti, tekrar dene.');
+        }
         await db.rpc('gorev_isle', { p_oyuncu: uid, p_artis: { gift_sent: 1 } });
         return ok({ cip: (await oyuncu(uid))?.cip });
       }

@@ -45,4 +45,25 @@ function cleanCfg(salon, a) {
   if (pen.herTas) pen.yanAc = true;
   return { mode: a.mode === 'klasik' ? 'klasik' : 'katlamali', hands: s.hands.includes(+a.hands) ? +a.hands : s.hands[0], team: !!a.team, hard: !!a.hard, pen };
 }
-if (typeof module !== 'undefined' && module.exports) module.exports = { SALONS, KAHVE, KAHVE_SALON, salonOf, START_CHIPS, TABLE_FEE, DAILY_STREAK, TURN_SEC, HAND_GAP_SEC, payouts, cleanCfg };
+// oyun sonunda kime ne yazılacağı: veritabanındaki oyun_bitir işlemine tek seferde gider (iki sunucu da bunu kullanır)
+// m: masa satırı; s: { totals, ever: elini en az bir kez açanlar, g: görev sayımı için oyun }
+function oyunSonu(m, s) {
+  const team = !!(m.ayar && m.ayar.team), T = s.totals;
+  const { pay, fee } = m.ozel ? { pay: [0, 0, 0, 0], fee: 0 } : payouts(T, m.bahis, team, s.ever);   // Kendi Kahvehanen çipsiz ama DP var
+  const v = [0, 1, 2, 3].map(i => team ? (T[i] || 0) + (T[(i + 2) % 4] || 0) : (T[i] || 0)), en = Math.min(...v);   // çipsiz masada birinci: en az puan
+  const oyuncular = [], botlar = [];
+  for (let k = 0; k < 4; k++) {
+    const net = m.ozel ? 0 : (pay[k] || 0) - m.bahis, birinci = m.ozel ? v[k] === en : net > 0;
+    if (m.koltuk[k]) oyuncular.push({ id: m.koltuk[k], cip: pay[k] || 0, xp: 20 + (birinci ? 30 : 0), oyun: m.ozel ? 0 : 1, galibiyet: !m.ozel && birinci ? 1 : 0,
+      kazandi: m.ozel ? null : net > 0, artis: gorevOyunSonu(s.g, k, salonOf(m.salon).id, net, !!m.ozel), diger: m.koltuk.filter((x, j) => x && j !== k) });
+    else if (!m.ozel && m.isim[k] && !/\(Bot\)$/.test(m.isim[k])) botlar.push({ ad: m.isim[k], fark: net, kazandi: net > 0 });   // masadan kalkanın yerindeki "(Bot)" sayılmaz
+  }
+  return { sonuc: { toplam: T, odeme: pay, ucret: fee }, oyuncular, botlar };
+}
+// masadaki hediyenin üstüne yenisi konabilir mi (telefondaki giftBlock ile aynı): '' ya da nedeni
+function hediyeEngel(cur, it) {
+  if (!cur || it.forever) return '';
+  if (cur.tur === 'kalici') return 'Bu oyuncunun üzerinde kalıcı hediye var. Sadece Kalıcı bölümünden hediye gönderebilirsin.';
+  return it.p > cur.p ? '' : 'Oyuncunun üzerindeki hediyeden daha pahalı bir hediye seçmelisin.';
+}
+if (typeof module !== 'undefined' && module.exports) module.exports = { SALONS, KAHVE, KAHVE_SALON, salonOf, START_CHIPS, TABLE_FEE, DAILY_STREAK, TURN_SEC, HAND_GAP_SEC, payouts, cleanCfg, oyunSonu, hediyeEngel };

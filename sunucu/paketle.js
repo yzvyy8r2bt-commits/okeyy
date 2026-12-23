@@ -8,20 +8,21 @@ const strip = s => s
   .replace(/\nif \(typeof module !== 'undefined' && module\.exports\) \{\n  module\.exports = \{[\s\S]*?\};\n\}\s*$/, '\n');
 const eng = strip(src('engine.js')), game = strip(src('game.js'));
 const own = f => fs.readFileSync(path.join(__dirname, f), 'utf8').replace(/\nif \(typeof module !== 'undefined' && module\.exports\) module\.exports = \{[^\n]*\};\s*$/, '\n');
-const gor = own('gorunum.js'), kur = own('kurallar.js');
+const gor = own('gorunum.js'), kur = own('kurallar.js'), kuf = own('kufur.js');
 // hediye fiyatları (telefondaki listeyle aynı): ad → { p: fiyat, cat: kategori, perm }
 const gd = fs.readFileSync(path.join(__dirname, '../mobil/src/giftData.js'), 'utf8');
 const cats = JSON.parse(gd.slice(gd.indexOf('GIFT_CATS = ') + 12).replace(/;\s*$/, '').trim().replace(/;[\s\S]*$/, ''));
-const HED = {}; for (const c of cats) for (const it of c.items) HED[it[0]] = { p: it[2], cat: c.id, perm: !!c.perm };
+const HED = {}; for (const c of cats) for (const it of c.items) HED[it[0]] = { p: it[2], cat: c.id, perm: !!c.perm, ...(c.forever ? { forever: true } : {}) };
 if (/module\.exports/.test(eng + game + gor + kur)) throw new Error('module.exports temizlenemedi');
-if (/module\.exports/.test(gor + kur)) throw new Error('module.exports temizlenemedi (gorunum/kurallar)');
+if (/module\.exports/.test(gor + kur + kuf)) throw new Error('module.exports temizlenemedi (gorunum/kurallar)');
 const out = `// OTOMATİK ÜRETİLDİ (sunucu/paketle.js) — elle değiştirme. Kaynak: mobil/src/engine.js + game.js
 ${eng}
 ${game}
 ${gor}
 ${kur}
+${kuf}
 const HEDIYELER = ${JSON.stringify(HED)};
-export { HEDIYELER, viewFor, eventFor, SALONS, KAHVE, KAHVE_SALON, salonOf, START_CHIPS, DAILY_STREAK, TURN_SEC, HAND_GAP_SEC, payouts, cleanCfg, H, everOpened, setMe, exportState, importState, newGame, nextHand, setRng, mulberry, handOf, seriesNeed, pairsNeed, tileName, isGostTwin, canAnnounce, announceGost, canPairLay,
+export { HEDIYELER, viewFor, eventFor, SALONS, KAHVE, KAHVE_SALON, salonOf, START_CHIPS, DAILY_STREAK, TURN_SEC, HAND_GAP_SEC, payouts, cleanCfg, oyunSonu, hediyeEngel, kufurTemizle, kufurVar, H, everOpened, setMe, exportState, importState, newGame, nextHand, setRng, mulberry, handOf, seriesNeed, pairsNeed, tileName, isGostTwin, canAnnounce, announceGost, canPairLay,
   hDraw, hOpen, hProcess, hSwap, hProcessPairs, hProcessAll, hLay, hRegather, hReturnSide, hDiscard, hArrange, hMove, hInsert, scoreHand, botTurn, otoHamle, otoSec, sureSn, gorevSay, gorevOyunSonu };
 export const getG = () => G;
 `;

@@ -6,6 +6,7 @@
 alter table public.satin_alimlar add column if not exists oyuncu uuid;
 alter table public.satin_alimlar add column if not exists hediye_kime uuid;
 alter table public.satin_alimlar add column if not exists hediye_bot text;
+alter table public.satin_alimlar add column if not exists hesaba boolean not null default false;   -- çip çevrimiçi hesaba mı eklendi (iade olursa oradan düşülür)
 create or replace function public.satin_al_isle(p_id text, p_platform text, p_urun text, p_cip bigint, p_cihaz text, p_ortam text,
   p_uid uuid, p_online boolean, p_kime uuid, p_bot text)
 returns json language plpgsql security definer set search_path to 'public' as $$
@@ -18,8 +19,8 @@ begin
   end if;
   if p_kime is not null or not exists (select 1 from bot_oyuncu where ad = p_bot) then p_bot := null; end if;
 
-  insert into satin_alimlar (id, platform, urun, cip, cihaz, ortam, oyuncu, hediye_kime, hediye_bot)
-    values (p_id, p_platform, p_urun, p_cip, p_cihaz, p_ortam, p_uid, p_kime, p_bot) on conflict (id) do nothing;
+  insert into satin_alimlar (id, platform, urun, cip, cihaz, ortam, oyuncu, hediye_kime, hediye_bot, hesaba)
+    values (p_id, p_platform, p_urun, p_cip, p_cihaz, p_ortam, p_uid, p_kime, p_bot, p_uid is not null and coalesce(p_online, false)) on conflict (id) do nothing;
   if not found then   -- bu makbuz daha önce işlendi: aynı telefonsa yeniden onayla (çip ikinci kez eklenmez), başka telefonsa reddet
     select * into eski from satin_alimlar where id = p_id;
     if eski.cihaz is distinct from p_cihaz then return json_build_object('ok', false, 'msg', 'Bu satın alma daha önce kullanılmış'); end if;

@@ -232,7 +232,7 @@ function uygula(t, out, extra, tekrar, enAz) {
   const durum = t.d, m = { ...t.m }, G = out.G, bitti = !!G.finished && !onceBitti;   // çipler yalnız oyunun bittiği hamlede bir kez dağıtılır
   const views = [0, 1, 2, 3].filter(k => m.koltuk[k] && !(G.players[k] && G.players[k].bot)).map(k => ({ koltuk: k, oyuncu: m.koltuk[k], gorunum: M.viewFor(G, k) }));
   const head = { olaylar, olay_no: no, son_tarih: dl, ...(extra || {}) };
-  const sonucG = bitti ? { totals: G.totals.slice(), ever: M.everOpened(), g: { cfg: G.cfg, hands: G.hands, totals: G.totals.slice(), _gs: t.d._gs } } : null;
+  const sonucG = bitti ? ozet(G, t.d._gs) : null;
   const nesil = t.nesil; t.bekleyen.push({ surum, tekrar });
   t.kayit = t.kayit.then(async () => {
     if (t.nesil !== nesil) return;                                             // bu dal bırakıldı (uzlas yeniden oynadı)
@@ -250,39 +250,36 @@ async function haberVer(masa, payload) {
     await fetch(SB + '/realtime/v1/api/broadcast', { method: 'POST', headers: { ...BAS(), Authorization: 'Bearer ' + KEY }, body: JSON.stringify({ messages: [{ topic: 'masa-' + masa, event: 'surum', payload }] }) });
   } catch { /* yedek yollar var */ }
 }
-// çipsiz masada birinci(ler): en az puan (eşlide takım toplamı)
-function ozelBirinci(tot, team) {
-  const v = [0, 1, 2, 3].map(i => team ? (tot[i] || 0) + (tot[(i + 2) % 4] || 0) : (tot[i] || 0)), en = Math.min(...v);
-  return [0, 1, 2, 3].filter(i => v[i] === en);
-}
+// Oyun bitti: çipler, DP, görevler ve masanın kapanması veritabanında TEK İŞLEM (oyun_bitir). İkinci kez çağrılsa da bir kez öder,
+// bu yüzden hata olursa güvenle yeniden denenir. Sunucu tam bu sırada kapanırsa yarimKalanlar() açılışta tamamlar.
 async function bitir(t, m, s) {
-  const { pay, fee } = m.ozel ? { pay: [0, 0, 0, 0], fee: 0 } : M.payouts(s.totals, m.bahis, !!m.ayar.team, s.ever);   // Kendi Kahvehanen çipsiz
-  for (let k = 0; k < 4; k++) {
-    if (!m.koltuk[k]) {   // bot koltuğu: kendi çipi değişir (masadan kalkan oyuncunun yerindeki "(Bot)" hariç)
-      if (!m.ozel && m.isim[k] && !/\(Bot\)$/.test(m.isim[k])) {
-        try { await rest('POST', 'rpc/bot_odeme', { ad_: m.isim[k], fark: (pay[k] || 0) - m.bahis, kazandi: (pay[k] || 0) > m.bahis }); } catch (e) { console.error('bot ödeme', t.id, k, e.message); }
-      }
-      continue;
-    }
-    try {
-      if (pay[k]) await cip(m.koltuk[k], pay[k]);
-      const p = await oyuncu(m.koltuk[k]);
-      if (p && !m.ozel) await rest('PATCH', 'oyuncular?id=eq.' + p.id, { oyun: p.oyun + 1, galibiyet: p.galibiyet + (pay[k] > m.bahis ? 1 : 0), xp: p.xp + 20 + (pay[k] > m.bahis ? 30 : 0) });
-      else if (p) await rest('PATCH', 'oyuncular?id=eq.' + p.id, { xp: p.xp + 20 + (ozelBirinci(s.totals, !!m.ayar.team).includes(k) ? 30 : 0) });   // Kendi Kahvehanen: çipsiz ama DP var
-    } catch (e) { console.error('ödeme', t.id, k, e.message); }
-    try {   // görevler: sayaçlar sunucuda tutulur, aşama ödülleri orada verilir
-      const net = m.ozel ? 0 : (pay[k] || 0) - m.bahis;
-      await rpc('gorev_isle', { p_oyuncu: m.koltuk[k], p_artis: M.gorevOyunSonu(s.g, k, M.salonOf(m.salon).id, net, !!m.ozel), p_kazandi: m.ozel ? null : net > 0, p_diger: m.koltuk.filter((x, j) => x && j !== k) });
-    } catch (e) { console.error('görev', t.id, k, e.message); }
+  const o = M.oyunSonu(m, s);
+  for (let k = 0; ; k++) {
+    try { await rpc('oyun_bitir', { p_masa: t.id, p_sonuc: o.sonuc, p_oyuncular: o.oyuncular, p_botlar: o.botlar }); break; }
+    catch (e) { console.error('ödeme', t.id, k, e.message); if (k >= 7) return; await new Promise(r => setTimeout(r, Math.min(10000, 400 * 2 ** k))); }
   }
-  const sonuc = { toplam: s.totals, odeme: pay, ucret: fee };
-  await rest('PATCH', 'masalar?id=eq.' + t.id, { durum: 'bitti', sonuc, son_tarih: null });
-  t.m.durum = 'bitti'; t.m.sonuc = sonuc;
+  t.m.durum = 'bitti'; t.m.sonuc = o.sonuc;
   const ms = JSON.stringify({ t: 'h', masa: t.id, head: bas(t) });
   for (const set of t.izleyen.values()) for (const c of set) c.send(ms);
-  haberVer(t.id, { head: { durum: 'bitti', sonuc } });
+  haberVer(t.id, { head: { durum: 'bitti', sonuc: o.sonuc } });
   clearTimeout(t.zaman);
   setTimeout(() => { if (MASALAR.get(t.id) === t) MASALAR.delete(t.id); }, 120e3);
+}
+// oyunun ödeme için gereken özeti (motor o an bu masadayken alınır)
+const ozet = (G, gs) => ({ totals: G.totals.slice(), ever: M.everOpened(), g: { cfg: G.cfg, hands: G.hands, totals: G.totals.slice(), _gs: gs } });
+// Bitmiş ama ödemesi yapılamamış masalar (sunucu tam o anda kapandıysa): açılışta ve dakikada bir bakılır
+async function yarimKalanlar() {
+  try {
+    const r = await rest('GET', 'masalar?select=id&durum=eq.oynaniyor&son_tarih=is.null&guncelleme=lt.' + new Date(Date.now() - 100e3).toISOString() + '&limit=20');
+    for (const { id } of r || []) {
+      const t = MASALAR.get(id); if (t && !t.d.finished) continue;                // oyun sürüyor
+      const { m, g } = await masaOku(id); if (!m || !g || m.durum !== 'oynaniyor' || !g.durum.finished) continue;
+      M.importState(JSON.stringify(g.durum));
+      const s = ozet(M.getG(), g.durum._gs);                                      // araya başka masa girmeden alınır
+      console.warn('masa', id, 'bitmiş ama ödenmemiş: tamamlanıyor');
+      await bitir(t || { id, m, d: g.durum, izleyen: new Map() }, m, s);
+    }
+  } catch (e) { console.error('yarım kalan masalar', e.message); }
 }
 
 // ---------- MASA SOHBETİ ve İNSAN GİBİ BOTLAR ----------
@@ -494,7 +491,7 @@ async function isle(conn, o) {
         return { ok: true, bot: true };
       }
       case 'sohbet': {
-        const metin = String(o.metin || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+        const metin = M.kufurTemizle(String(o.metin || '').replace(/\s+/g, ' ').trim().slice(0, 80));   // küfür yıldızlanır
         if (!metin) return { ok: false, msg: 'Mesaj boş.' };
         conn.sohbetT = conn.sohbetT || [];
         conn.sohbetT = conn.sohbetT.filter(x => Date.now() - x < 10000);
@@ -506,12 +503,14 @@ async function isle(conn, o) {
       }
       case 'hediye_gonder': {
         const it = M.HEDIYELER[o.ad]; if (!it) return { ok: false, msg: 'Hediye bulunamadı.' };
-        if (it.perm) return { ok: false, msg: 'Bu hediye çevrimiçinde yakında açılacak.' };
         const to = +o.kime; if (!(to >= 0 && to < 4)) return { ok: false, msg: 'Bu masada değilsin.' };
-        const cur = (d._hediye || {})[to];
-        if (cur && it.p <= cur.p) return { ok: false, msg: 'Oyuncunun üzerindeki hediyeden daha pahalı bir hediye seçmelisin.' };
-        try { await cip(conn.uid, -it.p); } catch { return { ok: false, msg: 'Bu hediye için yeterli çipin yok.' }; }
-        yap(t, x => { const out = run(x, () => { const G = M.getG(); G._hediye = { ...(G._hediye || {}), [to]: { ad: o.ad, p: it.p, from: seat } }; }); out.ev.push({ t: 'gift', args: [{ from: seat, to, ad: o.ad }] }); return out; });
+        const engel = M.hediyeEngel((d._hediye || {})[to], it); if (engel) return { ok: false, msg: engel };
+        if (it.perm) {   // günlük (24 saat) ve kalıcı: çip ve hediye veritabanında tek işlem, sonraki oyunlarda da görünür
+          const kisi = t.m.koltuk[to], r = await rpc('hediye_tak', { p_kimden: conn.uid, p_kime: kisi || null, p_bot: kisi ? null : t.m.isim[to], p_ad: o.ad, p_fiyat: it.p, p_kalici: !!it.forever });
+          if (!r || !r.ok) return { ok: false, msg: (r && r.msg) || 'Hediye gönderilemedi, tekrar dene.' };
+        } else { try { await cip(conn.uid, -it.p); } catch { return { ok: false, msg: 'Bu hediye için yeterli çipin yok.' }; } }
+        const h = { ad: o.ad, p: it.p, from: seat, ...(it.perm ? { tur: it.forever ? 'kalici' : 'gun' } : {}) };
+        yap(t, x => { const out = run(x, () => { const G = M.getG(); G._hediye = { ...(G._hediye || {}), [to]: h }; }); out.ev.push({ t: 'gift', args: [{ from: seat, to, ad: o.ad }] }); return out; });
         if (botKoltuk(t).includes(to) && Math.random() < 0.55) {   // bota hediye gelince bazen teşekkür eder
           if (t.bs) t.bs.son = 0;
           botKonus(t, to, rastgele(['Teşekkürler 😊', 'Sağ ol', 'Eyvallah', 'Çok naziksin', 'Teşekkür ederim']), 2000 + Math.random() * 2500, true);
@@ -593,6 +592,7 @@ setInterval(() => {
   const now = Date.now();
   for (const c of BAGLAR) if (now - c.canli > 90e3) { c.kapat(); try { c.sock.destroy(); } catch { /* yok */ } }
 }, 30e3);
+setTimeout(yarimKalanlar, 20e3); setInterval(yarimKalanlar, 60e3);
 // güvenlik: süresi geçtiği hâlde ilerlemeyen masa olursa zamanlayıcıyı yeniden kur
 setInterval(() => {
   const now = Date.now();
