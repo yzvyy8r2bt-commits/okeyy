@@ -3,6 +3,7 @@ import { ac, kapat, oyunuYap, masaYap, sayac, BOY } from './h.mjs';
 const S = sayac(), bek = ms => new Promise(r => setTimeout(r, ms)); const sec = process.argv.slice(2), v = a => !sec.length || sec.includes(a);
 const ben = o => ({ id: 'ben', ad: 'ismail', cip: 125000, xp: 1450, oyun: 63, galibiyet: 19, isim_hakki: 1, kahvehane_hakki: 2, hediye_gun: null, hediye_seri: 0, oyun_sure: 1500, pt_got: 1, foto: null, online_test: true, ...o });
 const yeniOyuncu = o => ben({ koruma_odul: null, seviye_odul: 5, hediye: null, ...o });
+const bagsiz = ad => ad === 'rpc/hesap_durumu' ? { eposta: null, dogrulandi: false, apple: false } : null;
 if (v('odul')) {
   console.log('Birikmiş seviye ödülü'); let kez = 0;
   const p = await ac('and_kucuk', { bekle: 200, S: { me: yeniOyuncu(), yanit: ad => ad === 'rpc/haberlerim' ? { o: kez++ ? [] : [{ tur: 'seviye_birikmis', deger: 12, cip: 77000 }] } : null } });
@@ -11,11 +12,11 @@ if (v('odul')) {
 }
 if (v('koru')) {
   console.log('Hesabını koru hatırlatması');
-  const p = await ac('i15', { bekle: 200, S: { me: yeniOyuncu() } }); await bek(4200); let y = await p.yazi();
+  const p = await ac('i15', { bekle: 200, S: { me: yeniOyuncu(), yanit: bagsiz } }); await bek(4200); let y = await p.yazi();
   S.ok(/Hesabını koruyalım/.test(y) && /10\.000 çip hediye/.test(y), '5 oyundan fazla oynamış, bağlı değil: çıkar', y.slice(-300)); await p.cek('koru');
   await p.bas('Hesabımı Koru'); await bek(900); y = await p.yazi(); S.ok(/E-posta Bağla/.test(y), '"Hesabımı Koru" doğrudan bağlama penceresini açar', y.slice(-300)); await p.cek('koru2');
   await p.reload(); await p.waitForFunction(() => window.__R); await p.evaluate(() => { window.__R.egitimGec(); window.__R.skip(); }); await bek(5000); S.ok(!/Hesabını koruyalım/.test(await p.yazi()), 'ikinci açılışta yeniden çıkmaz'); await p.context().close();
-  const q = await ac('and_kucuk', { bekle: 200, S: { me: yeniOyuncu({ oyun: 4 }) } }); await bek(4200); S.ok(!/Hesabını koruyalım/.test(await q.yazi()), '4 oyunda çıkmaz'); await q.context().close();
+  const q = await ac('and_kucuk', { bekle: 200, S: { me: yeniOyuncu({ oyun: 4 }), yanit: bagsiz } }); await bek(4200); S.ok(!/Hesabını koruyalım/.test(await q.yazi()), '4 oyunda çıkmaz'); await q.context().close();
   const r = await ac('and_kucuk', { bekle: 200, S: { me: yeniOyuncu(), yanit: ad => ad === 'rpc/hesap_durumu' ? { eposta: 'a@b.c', dogrulandi: true, apple: false } : null } }); await bek(4200); S.ok(!/Hesabını koruyalım/.test(await r.yazi()), 'e-postası bağlı olana çıkmaz'); await r.context().close();
 }
 if (v('hediye')) {

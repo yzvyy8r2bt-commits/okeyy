@@ -60,7 +60,7 @@ export async function ac(boy = 'and_kucuk', opt = {}) {
     if (ad === 'rpc/oyuncu_profili') { if (S.profilBekle) await new Promise(r => setTimeout(r, S.profilBekle)); return ver(b.ad_ in PROFIL ? PROFIL[b.ad_] : null); }
     if (ad === 'rpc/gorevlerim') return ver({ c: {}, stage: {}, gunluk: [], bonus: false, kalan: 5000, msgs: [] });
     if (ad === 'rpc/geri_bildirimler') return ver(S.bildirimler || []);
-    if (ad === 'rpc/hesap_durumu') return ver({ eposta: null, dogrulandi: false, apple: false });
+    if (ad === 'rpc/hesap_durumu') return ver({ eposta: 'a@b.c', dogrulandi: true, apple: false });
     if (ad === 'rpc/reklam_durum') return ver({ sinir: 10, bugun: 0, miktar: 2500 });
     if (ad === 'rpc/sure_odul_al') return ver({ ok: true, odul: 1500, cip: S.me.cip + 1500 });
     if (/^rpc\//.test(ad)) return ver([]);
