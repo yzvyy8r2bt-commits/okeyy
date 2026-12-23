@@ -22,7 +22,7 @@ export const RULES = [
    "Seri: en az 3 taşlı perlerle (aynı renk ardışık ya da farklı renkte aynı sayı) en az 101 puan. 1 taşı yalnızca başta (1-2-3) kullanılır ve 1 puandır; 12-13-1 per olmaz.",
    "Çift: en az 5 çift. Çift açan hem çift hem seri perlere işleyebilir; ama bir turda bir perin her ucuna (sağ ve sol) en fazla 2 taş işleyebilir, okey çalabilir.",
    "Katlamalı modda masadaki en yüksek açılışı geçmek gerekir (seri puanı ya da çift sayısı). Eşli oyunda eşinin açılışı sayılmaz, yalnız rakiplerin açılışını geçmen yeterlidir. Elini açtığın turda, taş atmadan sonradan indirdiğin per ve çiftler de açılışına eklenir ve limit buna göre yükselir. O turda okey ya da gösterge çaldıktan sonra indirdiklerin eklenmez.",
-   "Istakada yan yana (boşluksuz) duran taşlar bir per sayılır. Yeşil çizgi per, altın çizgi çift demektir."
+   "Istakada yan yana (boşluksuz) duran taşlar bir per sayılır. Yardımlı oyunda işlek taşların kenarı kırmızı yanar, altında ünlem olur: onları atarsan 101 ceza yersin."
   ]
  },
  {
@@ -95,7 +95,7 @@ export const RULES = [
  {
   "t": "Yardımsız mod",
   "i": [
-   "Ayarlardan açılır, Katlamasız ve Katlamalı ile birlikte oynanır. Istakadaki per ve çift çizgileri görünmez, taş seçince işleyeceği perler parlamaz, işlek taş ipucu çalışmaz. Perleri kendin dizmelisin."
+   "Ayarlardan açılır, Katlamasız ve Katlamalı ile birlikte oynanır. Taş seçince işleyeceği perler parlamaz, işlek taşlar işaretlenmez. Perleri kendin dizmelisin."
   ]
  },
  {

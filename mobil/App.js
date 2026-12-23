@@ -2068,8 +2068,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
   const prevOf = i => { const d = g.players[i].discards; return d[d.length - 2]; };   // sürüklerken alttaki taş görünür
   const an = E.rackAnalysis(P.slots);
   const hard = !!g.cfg.hard;
-  const marks = hard ? { meld: new Set(), pair: new Set() } : { meld: an.meldIds, pair: an.pairIds };
-  // yardımlı: işlek taşlar (atarsan 101 ceza) kırmızı ünlemle görünür
+  // yardımlı: işlek taşlar (atarsan 101 ceza) kırmızı çerçeve ve ünlemle görünür (perlerin altında işaret yok: işlek sanılıyordu)
   const hwIds = !hard && g.table.length ? new Set(GM.handOf(P).filter(t => E.isWrongDiscard(t, g.table)).map(t => t.id)) : null;
   const pd = P.pend;
   // puan rozeti: açmadan önce per toplamı; 5+ çift dizildiyse kalan taşların 2 katı (okey 101);
@@ -2314,7 +2313,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
             <View style={{ flex: 1, minWidth: 0 }} />
           </View>
           <View ref={rackRef} collapsable={false}>
-            <Rack slots={P.slots} geom={geom} ver={rackVer} marks={marks} freshId={g.freshId} gbId={gbId} gbShow={!hard} hwIds={hwIds} hedefIds={parlak.tas} hedefGoz={parlak.goz}
+            <Rack slots={P.slots} geom={geom} ver={rackVer} freshId={g.freshId} gbId={gbId} gbShow={!hard} hwIds={hwIds} hedefIds={parlak.tas} hedefGoz={parlak.goz}
               myTurn={g.turn === 0 && g.phase !== 'over'} onDrop={onDrop} onDropOut={onDropOut} onGost={onGost} onHoverOut={onHoverOut} />
           </View>
         </View>
