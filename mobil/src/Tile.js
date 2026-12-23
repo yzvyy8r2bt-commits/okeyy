@@ -44,6 +44,12 @@ export default function TileFace({ tile, w, h, fs, mark, glow, gb, blank, hw }) 
   const color = TILE_COLORS[tile.c] || '#15151c';
   // Android'de iki haneli sayılar taşa sığsın diye biraz küçültülür
   const nf = AND && tile.n >= 10 ? fs * 0.86 : fs;
+  const nokta = (
+    <View style={{
+      width: fs * 0.3, height: fs * 0.3, borderRadius: fs, marginTop: fs * 0.12,
+      backgroundColor: '#fffdf6', borderWidth: Math.max(1, fs * 0.05), borderColor: '#d3c6a4',   // nokta her taşta beyaz: işlek işareti (mor ünlem) hemen seçilsin
+    }} />
+  );
   return (
     <View style={{ width: w, height: h }}>
       <View style={[styles.lip, { borderRadius: r, top: lip }]} />
@@ -51,7 +57,7 @@ export default function TileFace({ tile, w, h, fs, mark, glow, gb, blank, hw }) 
         {/* fildişi parlaklık: üstte açık, altta hafif gölge */}
         <View pointerEvents="none" style={styles.sheen} />
         <View pointerEvents="none" style={styles.shade} />
-        {blank ? null : tile.fake ? <FakeIcon s={fs * 0.9} /> : (
+        {blank ? null : tile.fake ? <><FakeIcon s={fs * 0.74} />{nokta}</> : (   // sahte okey de sayılar gibi yukarıda durur, altında nokta
           <>
             {/* yazı tipinin doğal satır yüksekliği korunur; üst/alt boşluk eksi kenar boşluğuyla
                 kırpılır, böylece kutu sadece rakamın kendisi kadar olur ve tam ortalanır */}
@@ -65,10 +71,7 @@ export default function TileFace({ tile, w, h, fs, mark, glow, gb, blank, hw }) 
             ) : (
               <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={[styles.num, { fontSize: nf, marginTop: -nf * DIGIT_TOP, marginBottom: -nf * DIGIT_BOT, color }]}>{tile.n}</Text>
             )}
-            <View style={{
-              width: fs * 0.3, height: fs * 0.3, borderRadius: fs, marginTop: fs * 0.12,
-              backgroundColor: '#fffdf6', borderWidth: Math.max(1, fs * 0.05), borderColor: '#d3c6a4',   // nokta her taşta beyaz: işlek işareti (mor ünlem) hemen seçilsin
-            }} />
+            {nokta}
           </>
         )}
         {gb ? <Text style={[styles.gb, { fontSize: fs * 0.26 }]}>G</Text> : null}
