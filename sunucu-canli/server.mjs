@@ -66,23 +66,33 @@ function run(state, fn) {
 // İNSAN GİBİ BOT: sunucu botun turunu tek seferde değil ADIM ADIM oynatır: önce taş çeker (kaydedilir, ekranda görünür),
 // sonra düşünür; el açma / işleme ayrı adım, en son taşı atar. Her adım arasında rastgele, insana benzer bekleme olur.
 // Adım: botTurn çalışır; bir değişiklik olduktan sonraki ilk beklemede donar (o hal kaydedilir). Sonraki adım kaldığı yerden devam eder.
-async function botOyna(state) {
+// ÖNEMLİ: motorun tek bir "açık masa"sı vardır. Bot oynarken araya başka masanın işi GİRMEMELİ, yoksa iki masa birbirine karışır.
+// Bu yüzden beklemeler sadece mikro görevle (await null) yapılır; sonunda masa hâlâ aynı mı diye bakılır, değilse kayıtlı halden baştan oynanır.
+// takildi: bot hata verdi ya da hiç ilerleyemedi. kukla: takılan botun yerine en basit hamle (çek, en küçük işlek olmayan taşı at) → masa asla donmaz
+async function botOyna(state, dene = 0, kukla = false) {
   const ev = []; hazirla(ev);
   M.importState(JSON.stringify(state));
-  const G = M.getG(), i = G.turn, P = G.players[i], sp = G.cfg.speed;
-  G.cfg.speed = 'fast';
+  const G = M.getG(), i = G.turn, P = G.players[i], sp = G.cfg.speed, kukla0 = P.kukla;
+  G.cfg.speed = 'fast'; if (kukla) P.kukla = true;
   const elSay = () => M.handOf(P).length;
   const imza = () => [G.phase, G.turn, elSay(), G.table.length, G.table.reduce((a, m) => a + m.items.length, 0), P.opened ? 1 : 0, G.deck.length, G.hands.length, P.sideUsed ? 1 : 0].join(':');
   const s0 = imza(), faz0 = G.phase, el0 = elSay();
-  let dondu = false, bitti = false;
+  let dondu = false, bitti = false, hata = null;
   M.H.wait = () => {
     if (M.getG() !== G) return new Promise(() => {});
     if (imza() !== s0) { dondu = true; return new Promise(() => {}); }
     return Promise.resolve();
   };
-  M.botTurn(i).then(() => { bitti = true; }, () => { bitti = true; });
-  for (let k = 0; k < 200 && !bitti && !dondu; k++) await new Promise(r => setImmediate(r));
+  M.botTurn(i).then(() => { bitti = true; }, e => { bitti = true; hata = e; });
+  for (let k = 0; k < 5000 && !bitti && !dondu; k++) await null;   // setImmediate YOK: araya başka masa giriyordu
   M.H.wait = () => new Promise(() => {});
+  if (M.getG() !== G || (!bitti && !dondu)) {   // emniyet: masa değişmiş ya da adım tamamlanmamış → kayıtlı halden yeniden
+    if (dene < 5) return botOyna(state, dene + 1, kukla);
+    throw new Error('bot adımı karıştı');
+  }
+  if (hata) console.error('bot hatası', P.name, hata.message);
+  const takildi = !!hata || (bitti && imza() === s0);
+  if (kukla && !kukla0) delete P.kukla;
   const G1 = M.getG(); G1.cfg.speed = sp;
   if (G1 && G1.phase === 'over' && !G1.finished && G1.hands.length >= G1.cfg.hands) M.nextHand();
   const G2 = M.getG();
@@ -91,7 +101,7 @@ async function botOyna(state) {
     if (faz0 === 'draw') G2._botMs = Math.round(tm * (Math.random() < 0.12 ? 7000 + Math.random() * 5000 : 1500 + Math.random() * 3500));   // çekti, düşünüyor
     else G2._botMs = Math.round(tm * Math.max(1, el0 - elSay()) * (700 + Math.random() * 800));   // açtı/işledi: taş başına 0,7–1,5 sn
   }
-  return { G: G2, state: JSON.parse(M.exportState()), ev };
+  return { G: G2, state: JSON.parse(M.exportState()), ev, takildi };
 }
 // her botun kendi temposu (adından): 0,6 hızlı … 1,5 ağır
 function tempo(ad) { let h = 7; for (const ch of String(ad || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return 0.6 + (h % 1000) / 1000 * 0.9; }
@@ -373,7 +383,12 @@ function zamanla(t) {
     if (!botSira(t.d) && Date.now() - t.taze > 3000 && await tazele(t)) return;   // oyuncu yedek yoldan oynamış olabilir: süresi dolmuş sanma
     if (MASALAR.get(t.id) !== t || t.m.durum !== 'oynaniyor') return;
     const once = anahtar(t.d), bot = botSira(t.d);
-    const out = bot ? await botOyna(t.d) : run(t.d, () => M.otoHamle());
+    let out = null;
+    if (bot) {
+      try { out = await botOyna(t.d, 0, (t.botTakil || 0) >= 2); } catch (e) { console.error('bot adımı', t.id, e.message); }
+      t.botTakil = !out || out.takildi ? (t.botTakil || 0) + 1 : 0;
+      if (!out) { clearTimeout(t.zaman); t.zaman = setTimeout(() => zamanla(t), 450); return; }   // aynı adım az sonra yeniden denenir
+    } else out = run(t.d, () => M.otoHamle());
     if (process.env.OKEY_DEBUG) console.log('zaman', t.id, bot ? 'bot' : 'oto', once, '→', anahtar(out.G), 'ph', out.G.phase, 'turn', out.G.turn);
     const at = out.r && out.r.atildi !== undefined ? out.r : null;
     if (at) {   // 4 kez süresi dolan oyuncu masadan atıldı: koltuğu boşalır, yerine kukla bot oynar

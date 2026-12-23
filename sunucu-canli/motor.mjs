@@ -3053,7 +3053,9 @@ async function botTurn(i) {
     await H.wait(botDelay()); if (!alive()) return;
     if (G.phase === 'draw') { if (!G.deck.length) { endHandDraw(); return; } drawFromDeck(i); H.sfx('draw'); H.render(); }
     if (G.phase !== 'discard' || G.turn !== i) return;
-    const t = otoSec(P.hand); if (t) doDiscard(i, t);
+    const t = otoSec(P.hand); if (!t || doDiscard(i, t) === 'finish') return;
+    H.sfx('discard'); H.render();
+    advanceTurn();   // sıra mutlaka geçer: geçmezse kukla bütün taşlarını atıp eli kazanıyordu
     return;
   }
   // normal hızda: taş atma ~3 sn sürer; işlenen/indirilen her taş +0,5 sn, el açınca +1 sn
