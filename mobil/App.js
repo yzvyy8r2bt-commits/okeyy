@@ -2967,7 +2967,7 @@ function Root() {
         <DayiKart u={u} w={136} baslik={haber.tur === 'iade' ? 'Satın alman iade edildi' : 'Birikmiş ödülün geldi!'} dugmeler={<Btn u={u} pri label="Tamam" onPress={() => setHaber(null)} />}>
           <Text allowFontScaling={false} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: '#2b1a10', fontWeight: '800', fontSize: 2.8 * u, lineHeight: 3.9 * u, marginTop: 1 * u }}>
             {haber.tur === 'iade' ? 'Mağaza paranı geri verdiği için ' + L.chipFmt(haber.cip) + ' çip hesabından düşüldü.'
-              : 'Seviye ödülleri yazıyor ama hesabına eklenmiyordu. Düzelttik. ' + haber.deger + '. seviyeye kadar birikmiş ödülün:'}
+              : 'Seviye atladıkça yazan ödüller hesabına geçmiyordu, düzelttik. ' + haber.deger + '. seviyeye kadar birikmiş ödülün:'}
           </Text>
           {haber.tur === 'iade' ? null : <Text allowFontScaling={false} style={{ color: '#1b7a2f', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 5.4 * u, marginTop: 0.8 * u }}>+{L.chipFmt(haber.cip)} çip</Text>}
         </DayiKart>
