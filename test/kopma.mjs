@@ -32,6 +32,10 @@ const fake = http.createServer(async (req, res) => {
   if (p === '/rest/v1/oyuncular') { const o = DB.oyuncular.get(q.get('id').replace('eq.', '')); if (req.method === 'PATCH') Object.assign(o, j); return send(o ? [o] : []); }
   if (p === '/rest/v1/rpc/gorunum_yaz') { const e = DB.gorunum.get(j.p_masa); if (!e || j.p_surum > e.p_surum) DB.gorunum.set(j.p_masa, j); const m = DB.masalar.get(j.p_masa); if (j.p_surum > m.surum) Object.assign(m, j.p_head, { surum: j.p_surum }); return send(null); }
   if (p === '/rest/v1/rpc/cip_degistir') { DB.cip += j.miktar; return send(0); }
+  if (p === '/rest/v1/rpc/oyun_bitir') {   // ödeme tek işlem: masa kapanır, çipler dağıtılır; ikinci çağrı bir şey yapmaz
+    const m = DB.masalar.get(j.p_masa); if (m.durum !== 'oynaniyor') return send({ ok: true, zaten: true });
+    m.durum = 'bitti'; m.sonuc = j.p_sonuc; for (const o of j.p_oyuncular) DB.cip += o.cip; return send({ ok: true });
+  }
   send(null);
 });
 await new Promise(r => fake.listen(PORT + 1, r));

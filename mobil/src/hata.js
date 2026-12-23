@@ -18,7 +18,7 @@ export function hataMetni(e, nerede) {
   return ('[otomatik] ' + nerede + (ekran ? ', ' + ekran + ' ekranı' : '') + ': ' + ad + (yol ? '\n' + yol : '')).slice(0, 900);
 }
 export function hataKaydet(e, nerede) {
-  const m = hataMetni(e, nerede), ozet = (nerede + String((e && e.message) || e)).slice(0, 120);
+  let m, ozet; try { m = hataMetni(e, nerede); ozet = (nerede + String((e && e.message) || e)).slice(0, 120); } catch { return sira; }
   sira = sira.then(async () => {
     const k = await oku(), gun = new Date().toISOString().slice(0, 10);
     if (k.gun !== gun) { k.gun = gun; k.giden = []; }

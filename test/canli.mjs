@@ -38,6 +38,11 @@ const fake = http.createServer(async (req, res) => {
   if (p === '/rest/v1/oyuncular' && req.method === 'GET') { const o = DB.oyuncular.get(q.get('id').replace('eq.', '')); return send(o ? [o] : []); }
   if (p === '/rest/v1/oyuncular' && req.method === 'PATCH') { const o = DB.oyuncular.get(q.get('id').replace('eq.', '')); Object.assign(o, j); return send([o]); }
   if (p === '/rest/v1/rpc/gorunum_yaz') { DB.gorunum.set(j.p_masa, j); const m = DB.masalar.get(j.p_masa); Object.assign(m, j.p_head, { surum: j.p_surum }); return send(null); }
+  if (p === '/rest/v1/rpc/oyun_bitir') {
+    const m = DB.masalar.get(j.p_masa); if (m.durum !== 'oynaniyor') return send({ ok: true, zaten: true });
+    m.durum = 'bitti'; m.sonuc = j.p_sonuc; for (const x of j.p_oyuncular) { const o = DB.oyuncular.get(x.id); if (o) { o.cip += x.cip; o.xp += x.xp; o.oyun += x.oyun; o.galibiyet += x.galibiyet; } DB.cipLog.push({ kim: x.id, miktar: x.cip }); }
+    return send({ ok: true });
+  }
   if (p === '/rest/v1/rpc/cip_degistir') { const o = DB.oyuncular.get(j.kim); if (o.cip + j.miktar < 0) return send({ message: 'yetersiz' }, 400); o.cip += j.miktar; DB.cipLog.push(j); return send(o.cip); }
   send({ message: 'yok ' + p }, 404);
 });
