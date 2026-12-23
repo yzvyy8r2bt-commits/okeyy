@@ -1,6 +1,6 @@
 // Ortak arayüz parçaları (masa ve lobi)
 import React, { useEffect, useRef } from 'react';
-import { View, Pressable, StyleSheet, Animated, Image, PixelRatio } from 'react-native';
+import { View, Pressable, StyleSheet, Animated, Easing, Image, PixelRatio } from 'react-native';
 import { Text } from './Yazi';
 import { NUM_FONT } from './Tile';
 import { DOKU } from './media';
@@ -186,6 +186,22 @@ export function Bildirim({ u, ins, msg, bad, tur, sag }) {   // sag: sağda aç�
 }
 // Pencere katmanı: iOS'un yerel Modal'ı yerine ekranın üstüne binen katman.
 // Yerel Modal'larda biri kapanırken diğeri açılırsa iOS ikincisini gösteremiyor ve oyun kilitleniyordu.
+// eğitimde "buraya dokun" halkası: hedefin çevresinde yavaşça yanıp söner, dokunmayı engellemez
+export function Nabiz({ u, r = 1.4, pay = 0.5 }) {
+  const a = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const git = v => Animated.timing(a, { toValue: v, duration: 560, easing: Easing.inOut(Easing.quad), useNativeDriver: true });
+    const l = Animated.loop(Animated.sequence([git(1), git(0)])); l.start();
+    return () => l.stop();
+  }, []);
+  const yer = { position: 'absolute', left: -pay * u, right: -pay * u, top: -pay * u, bottom: -pay * u, borderRadius: (r + pay) * u };
+  return (
+    <Animated.View pointerEvents="none" style={[yer, { zIndex: 20, borderWidth: 0.75 * u, borderColor: '#fff27a', shadowColor: '#ffe14d', shadowOpacity: 1, shadowRadius: 2.2 * u, shadowOffset: { width: 0, height: 0 }, opacity: a.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }),
+      transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [1, 1.05] }) }] }]}>
+      <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: r * u, backgroundColor: 'rgba(255,235,110,0.16)' }} />
+    </Animated.View>
+  );
+}
 export function Sheet({ visible, children }) {
   const a = useRef(new Animated.Value(0)).current;
   useEffect(() => { if (visible) { a.setValue(0); Animated.timing(a, { toValue: 1, duration: 160, useNativeDriver: true }).start(); } }, [visible]);

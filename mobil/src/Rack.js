@@ -6,6 +6,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { tick } from './feel';
 import TileFace, { TileBack } from './Tile';
 import { DOKU } from './media';
+import { Nabiz } from './ui';
 
 export const COLS = 15;
 export const ROWS = 2;
@@ -40,7 +41,7 @@ export function slotAt(g, cx, cy) {
 
 const ND = true;   // animasyonlar telefonun kendi çizim katmanında (JavaScript'i beklemez)
 
-function DraggableTileBase({ tile, slot, geom, ver, mark, fresh, gb, gbShow, hw, hover, onDrop, onDropOut, onGost }) {
+function DraggableTileBase({ tile, slot, geom, ver, mark, fresh, gb, gbShow, hw, hedef, hover, onDrop, onDropOut, onGost }) {
   const p0 = slotXY(geom, slot);
   const pos = useRef(new Animated.ValueXY(p0)).current;
   const lift = useRef(new Animated.Value(0)).current;
@@ -151,6 +152,7 @@ function DraggableTileBase({ tile, slot, geom, ver, mark, fresh, gb, gbShow, hw,
         <Animated.View style={{ transform: [{ scaleX: flipV }] }}>
           {tile.hidden ? <TileBack w={geom.cellW} h={geom.tileH} fs={geom.fs} /> : <TileFace tile={tile} w={geom.cellW} h={geom.tileH} fs={geom.fs} mark={back ? null : mark} glow={fresh} gb={gb && gbShow && !back} blank={back} hw={hw} />}
         </Animated.View>
+        {hedef ? <Nabiz u={geom.u} r={0.9} pay={0.45} /> : null}
       </Animated.View>
     </GestureDetector>
   );
@@ -158,9 +160,10 @@ function DraggableTileBase({ tile, slot, geom, ver, mark, fresh, gb, gbShow, hw,
 // sadece kendi bilgisi değişen taş yeniden çizilir (botlar oynarken ıstaka boşuna çizilmez)
 const DraggableTile = React.memo(DraggableTileBase, (a, b) =>
   a.tile === b.tile && a.slot === b.slot && a.geom === b.geom && a.ver === b.ver &&
-  a.mark === b.mark && a.fresh === b.fresh && a.gb === b.gb && a.gbShow === b.gbShow && a.hw === b.hw);
+  a.mark === b.mark && a.fresh === b.fresh && a.gb === b.gb && a.gbShow === b.gbShow && a.hw === b.hw && a.hedef === b.hedef);
 
-export default function Rack({ slots, geom, ver, marks, freshId, gbId, gbShow, hwIds, myTurn, onDrop, onDropOut, onGost, onHoverOut }) {
+// hedefIds / hedefGoz: eğitimde parlayan taşlar ve taşın bırakılacağı göz
+export default function Rack({ slots, geom, ver, marks, freshId, gbId, gbShow, hwIds, hedefIds, hedefGoz, myTurn, onDrop, onDropOut, onGost, onHoverOut }) {
   const g = geom;
   // sürüklerken taşın bırakılacağı yuva parlar
   const hlPos = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
@@ -197,7 +200,7 @@ export default function Rack({ slots, geom, ver, marks, freshId, gbId, gbShow, h
     tiles.push(
       <DraggableTile key={t.id} tile={t} slot={i} geom={g} ver={ver}
         mark={marks.meld.has(t.id) ? 'meld' : marks.pair.has(t.id) ? 'pair' : null}
-        fresh={t.id === freshId} gb={t.id === gbId} gbShow={gbShow !== false} hw={!!(hwIds && hwIds.has(t.id))} hover={hover.current} onDrop={onDrop} onDropOut={onDropOut} onGost={onGost} />,
+        fresh={t.id === freshId} gb={t.id === gbId} gbShow={gbShow !== false} hw={!!(hwIds && hwIds.has(t.id))} hedef={!!(hedefIds && hedefIds.includes(t.id))} hover={hover.current} onDrop={onDrop} onDropOut={onDropOut} onGost={onGost} />,
     );
   });
   return (
@@ -206,6 +209,7 @@ export default function Rack({ slots, geom, ver, marks, freshId, gbId, gbShow, h
       {holes}
       <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: g.cellW, height: g.tileH + 0.6 * g.u, borderRadius: 0.8 * g.u,
         borderWidth: 0.35 * g.u, borderColor: '#ffbb33', backgroundColor: 'rgba(255,187,51,0.28)', opacity: hlOp, transform: hlPos.getTranslateTransform() }} />
+      {hedefGoz !== null && hedefGoz !== undefined ? <View pointerEvents="none" style={{ position: 'absolute', left: slotXY(g, hedefGoz).x, top: slotXY(g, hedefGoz).y, width: g.cellW, height: g.tileH }}><Nabiz u={g.u} r={0.9} pay={0.1} /></View> : null}
       {tiles}
     </View>
   );

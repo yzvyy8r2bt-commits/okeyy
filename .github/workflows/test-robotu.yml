@@ -19,3 +19,4 @@ jobs:
       - run: node test/fuzz.js ${{ github.event.inputs.oyun || 500 }} ${{ github.run_number }}
       - run: node test/sunucu.js ${{ github.event.inputs.oyun || 300 }} ${{ github.run_number }}
       - run: node test/kopma.mjs ${{ github.run_number }} 6
+      - run: node test/senaryo.js
