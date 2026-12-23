@@ -30,6 +30,8 @@ import * as N from './src/net';
 import Magaza from './src/Magaza';
 import * as ST from './src/store';
 import Bekleme from './src/Bekleme';
+import { useEkranAcik } from './src/ekran';
+import { useGeri, geriBas } from './src/geri';
 import OnlineLobby from './src/OnlineLobby';
 
 const G = () => GM.getG();
@@ -263,7 +265,7 @@ function PtPill({ u, onPress, onClaim }) {
 // online süre ödülü: süreyi sunucu sayar (dakikada bir); arada telefon saniye saniye ilerletir
 function NetPtPill({ u, onPress, onDone }) {
   const [d, setD] = useState(null), base = useRef(0);
-  const yenile = useCallback(() => { N.me().then(p => { if (p && p.oyun_sure != null) { base.current = Date.now(); setD({ sure: p.oyun_sure, got: p.pt_got || 0 }); } }); }, []);
+  const yenile = useCallback(() => { N.me().then(p => { if (p) L.benimYaz(p); if (p && p.oyun_sure != null) { base.current = Date.now(); NET.pt = { sec: p.oyun_sure, got: p.pt_got || 0, t: Date.now() }; setD({ sure: p.oyun_sure, got: p.pt_got || 0 }); } }); }, []);
   const [, setT] = useState(0);
   useEffect(() => { yenile(); const a = setInterval(yenile, 30000), b = setInterval(() => setT(t => t + 1), 1000); return () => { clearInterval(a); clearInterval(b); }; }, []);
   if (!d) return null;
@@ -337,6 +339,7 @@ function ChatBubble({ u, text, kutu, w, h, dar }) {   // dar: yan oyuncunun dar 
   );
 }
 function ChatPanel({ u, ins, msgs, names, onSend, onClose }) {
+  useGeri(true, onClose);
   const [txt, setTxt] = useState('');
   const sv = useRef(null);
   const send = (t) => { const v = (t || '').trim(); if (!v) return; onSend(v.slice(0, 80)); setTxt(''); };
@@ -512,7 +515,7 @@ function ElKagidi({ u, g, rec, last, onNext }) {
   const Y = { od: [0.09, 0.215], ad: [0.235, 0.315], ka: [0.335, 0.465], ce: [0.485, 0.80], el: [0.815, 0.885], ge: [0.885, 0.955] };
   const lines = [0.225, 0.325, 0.475];
   const fs = ph * 0.04;
-  const etiket = (t, y) => <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[yaz, { position: 'absolute', left: 0, width: cx(0), top: ph * y[0], height: ph * (y[1] - y[0]), textAlign: 'center', textAlignVertical: 'center', lineHeight: ph * (y[1] - y[0]), color: soft, fontSize: ph * 0.022 }]}>{t}</Text>;
+  const etiket = (t, y) => <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[yaz, { position: 'absolute', left: pw * 0.02, width: cx(0) - pw * 0.024, top: ph * y[0], height: ph * (y[1] - y[0]), textAlign: 'center', textAlignVertical: 'center', lineHeight: ph * (y[1] - y[0]), color: soft, fontSize: ph * 0.022 }]}>{t}</Text>;
   const kalemler = (list, y, renk) => order.map((i, k) => {
     const gl = ekGrupla(list(i)); if (!gl.length) return null;
     const H = ph * (y[1] - y[0]), eh = Math.min(ph * 0.075, H / gl.length);
@@ -1155,7 +1158,7 @@ function SettingsModal({ u, visible, set, saveSet, onClose, onRules, onHowto, on
                 {gbList.length ? gbList.map(x => (
                   <View key={x.id} style={{ backgroundColor: x.durum === 'yeni' ? 'rgba(255,214,120,0.12)' : 'rgba(0,0,0,0.25)', borderRadius: 1.2 * u, padding: 1.2 * u, marginBottom: 0.8 * u }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: u }}>
-                      <Text allowFontScaling={false} style={{ color: x.tur === 'hata' ? '#ff8f7a' : '#8fe39a', fontSize: 2.4 * u }}>{x.tur === 'hata' ? 'Hata' : 'Öneri'}</Text>
+                      <Text allowFontScaling={false} style={{ color: x.tur === 'hata' ? '#ff8f7a' : x.tur === 'sikayet' ? '#ffb347' : '#8fe39a', fontSize: 2.4 * u }}>{x.tur === 'hata' ? 'Hata' : x.tur === 'sikayet' ? 'Şikâyet' : 'Öneri'}</Text>
                       <Text allowFontScaling={false} style={{ color: '#ffe6a6', fontSize: 2.4 * u, flex: 1 }}>{(x.ad || '?') + ' · ' + new Date(x.zaman).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</Text>
                       {x.durum === 'yeni' ? <Btn u={u} sm label="Okundu" onPress={async () => { await N.geriBildirimIsaretle(x.id, 'okundu'); setGbList(l => l.map(y => y.id === x.id ? { ...y, durum: 'okundu' } : y)); }} /> : <Text allowFontScaling={false} style={{ color: '#9d8a6a', fontSize: 2 * u }}>okundu</Text>}
                     </View>
@@ -1457,6 +1460,7 @@ function Rehber({ u, ins, raf, g, k, adim, uyari, gizle, onAdim, onDers, onLeave
   );
 }
 function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
+  useEkranAcik('masa');
   // profil fotoğrafları: kendi fotoğrafım her masada; online masada diğerlerininki sunucudan
   const [, setFotoT] = useState(0);
   useEffect(() => {
@@ -1570,11 +1574,13 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
     setInfoProf(null);
     if (infoFor === null || infoFor === 0 || !table || !table.net) return;
     const g0 = G(), ad = g0 && g0.players[infoFor] && g0.players[infoFor].name; if (!ad) return;
-    let ok = true; N.profil(ad).then(r => { if (ok && r && r.ad) setInfoProf(r); }).catch(() => {});
+    let ok = true; N.profil(ad).then(r => { if (ok) setInfoProf(r && r.ad ? r : { yok: true }); }).catch(() => { if (ok) setInfoProf({ yok: true }); });
     return () => { ok = false; };
   }, [infoFor]);
   const [ptOpen, setPtOpen] = useState(false);      // süre ödülleri listesi
   const [repFor, setRepFor] = useState(null);       // bildir (şikayet) penceresi
+  // Android geri tuşu masada oyunu kapatmaz: "Masa" penceresi açılır (el ve oyun sonunda bir şey yapmaz)
+  useGeri(true, () => { if (!settle && !handEnd) setMenuOpen(true); });
   const [social, setSocial] = useState(() => L.social());
   const [arkSet, setArkSet] = useState(() => new Set());   // çevrimiçi arkadaşlarımın adları
   const [istek, setIstek] = useState({});                  // bu masada gönderdiğim arkadaşlık istekleri
@@ -1713,7 +1719,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
       try {
         const h = await N.tableHead(NET.masa);
         if (dead || !h) return;
-        NET.deadline = h.son_tarih ? Date.parse(h.son_tarih) : 0;
+        NET.deadline = N.telZaman(h.son_tarih) || 0;
         NET.total = G() && G().phase === 'over' ? 10000 : 45000;
         if (h.surum !== NET.surum && !NET.busy) {
           const v = await N.myView(NET.masa);
@@ -1738,20 +1744,14 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
     NET.takeView = takeView; NET.yenile = () => poll();
     const takeHead = (h) => {
       if (dead || !h) return;
-      NET.deadline = h.son_tarih ? Date.parse(h.son_tarih) : 0;
+      NET.deadline = N.telZaman(h.son_tarih) || 0;
       if (Array.isArray(h.olaylar) && h.olay_no > NET.evNo) playEvents(h.olaylar);
       if (h.durum === 'bitti' && h.sonuc && !NET.result) { NET.result = h.sonuc; if (!handEndRef.current || NET.wantSettle) showNetSettle(h.sonuc); }
     };
     GM.H.sohbet = (d) => { if (d && d.i !== 0 && d.t) say(d.i, String(d.t)); };   // masadakilerin yazdıkları (kendi yazdığım zaten görünüyor)
     GM.H.gift = (d) => { if (d && d.to === NET.seat && d.from !== NET.seat) { const gg = G(); const nm = gg ? gg.players[(d.from - NET.seat + 4) % 4].name : ''; sfx('tap'); bump(); toast(nm + ' sana ' + d.ad + ' gönderdi', 'alert'); } };
-    // sunucudan hızlı haber: yeni sürüm var → başlığı hemen işle, kendi görünümünü hemen oku
-    const takeFast = async (d) => {
-      if (dead || !d) return;
-      if (d.head) takeHead(d.head);
-      if (!d.surum || d.surum <= NET.surum || NET.busy) return;
-      const v = await N.myView(NET.masa);
-      if (v) takeView(v);
-    };
+    // yedek yoldan haber: "masada değişiklik var" → içine güvenme, hemen sunucuya bak
+    const takeFast = (d) => { if (!dead && d && !(d.surum && d.surum <= NET.surum)) poll(); };
     const stop = N.listen(NET.masa, takeView, takeHead, takeFast);
     // canlı bağlantı açıkken yoklama seyrek (6 sn), koptuysa sık (2 sn): sunucuya gereksiz istek gitmesin
     let pn = 0;
@@ -2438,7 +2438,9 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
       <Sheet visible={ptOpen}>
         <Pressable style={styles.modalBg} onPress={() => setPtOpen(false)}>
           {ptOpen ? (() => {
-            const pt = L.ptState(), gl = L.PT_GOALS[pt.got], ptPct = gl ? Math.min(100, Math.floor(pt.sec * 100 / gl[0])) : 0;
+            const o = table && table.net ? NET.pt || { sec: 0, got: 0, t: Date.now() } : null, hedef = o && L.PT_GOALS[o.got];   // çevrimiçinde süreyi sunucu sayar
+            const pt = o ? { got: o.got, sec: Math.min(hedef ? hedef[0] : o.sec, o.sec + (g.phase === 'over' ? 0 : (Date.now() - o.t) / 1000)) } : L.ptState();
+            const gl = L.PT_GOALS[pt.got], ptPct = gl ? Math.min(100, Math.floor(pt.sec * 100 / gl[0])) : 0;
             return (
               <Pressable onPress={() => {}} style={[styles.modal, { width: '88%', maxHeight: '92%', borderRadius: 2.4 * u, padding: 3.2 * u }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
                 <KapatX u={u} onPress={() => setPtOpen(false)} />
@@ -2450,9 +2452,9 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
                       const done = k < pt.got, cur = k === pt.got, pc = cur ? ptPct : done ? 100 : 0;
                       return (
                         <View key={k} style={{ width: '49.4%', flexDirection: 'row', alignItems: 'center', gap: u, minHeight: 5.2 * u, paddingHorizontal: 1.2 * u, borderRadius: u, backgroundColor: 'rgba(0,0,0,0.3)', borderWidth: cur ? 0.4 * u : 0, borderColor: C.amber }}>
-                          <Text allowFontScaling={false} style={{ width: 13 * u, color: done ? C.muted : C.ink, fontWeight: '700', fontSize: 2.2 * u }}>{L.ptLabel(gg[0])}</Text>
+                          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ width: 12 * u, color: done ? C.muted : C.ink, fontWeight: '700', fontSize: 2.2 * u }}>{L.ptLabel(gg[0])}</Text>
                           <View style={{ flex: 1, height: 1 * u, borderRadius: 9, backgroundColor: 'rgba(255,255,255,0.12)', overflow: 'hidden' }}><View style={{ width: pc + '%', height: '100%', backgroundColor: done ? '#b07a2a' : C.amber }} /></View>
-                          <View style={{ flexDirection: 'row', alignItems: 'center', width: 10 * u, opacity: done ? 0.6 : 1 }}><Coin s={2.2 * u} /><Text allowFontScaling={false} style={{ color: C.ink, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2.1 * u }}>{L.chipShort(gg[1])}</Text></View>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', width: 12 * u, opacity: done ? 0.6 : 1 }}><Coin s={2.2 * u} /><Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ flex: 1, color: C.ink, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2.1 * u }}>{L.chipShort(gg[1])}</Text></View>
                           <Text allowFontScaling={false} style={{ width: 8 * u, textAlign: 'right', color: C.good, fontWeight: '700', fontSize: 1.8 * u }}>{done ? 'Alındı ✓' : cur ? pc + '%' : ''}</Text>
                         </View>
                       );
@@ -2476,7 +2478,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
       <Sheet visible={infoFor !== null}>
         <Pressable style={styles.modalBg} onPress={() => setInfoFor(null)}>
           {infoFor === 0 ? (() => {   // kendi profilim
-            const w = L.wallet(), lv = L.levelInfo(w.st.xp), pct = w.st.games ? Math.round(w.st.wins * 100 / w.st.games) : 0;
+            const w = L.wallet(), st = table.net ? L.benim() : w.st, lv = L.levelInfo(st.xp), pct = st.games ? Math.round(st.wins * 100 / st.games) : 0;   // çevrimiçinde sunucudaki gerçek değerler
             const nm = table.net ? g.players[0].name : w.name;
             const box = (k, v) => (
               <View key={k} style={{ flex: 1, minWidth: 18 * u, alignItems: 'center', paddingVertical: u, borderRadius: 1.4 * u, backgroundColor: 'rgba(0,0,0,0.3)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' }}>
@@ -2491,26 +2493,26 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
                   <Avatar u={u} i={0} name={nm} size={9} />
                   <View style={{ flex: 1 }}>
                     <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={{ color: C.ink, fontWeight: '900', fontSize: 4.2 * u }}>{nm}</Text>
-                    {!table.net ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: u, marginTop: 0.4 * u }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: u, marginTop: 0.4 * u }}>
                       <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.6 * u }}>Seviye {lv.lv}</Text>
                       <View style={{ flex: 1, maxWidth: 24 * u, height: 1.2 * u, borderRadius: u, backgroundColor: 'rgba(255,255,255,0.12)', overflow: 'hidden' }}><View style={{ width: Math.round(lv.rest * 100 / lv.need) + '%', height: '100%', backgroundColor: C.amber }} /></View>
                       <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2 * u }}>{lv.rest}/{lv.need} DP</Text>
-                    </View> : null}
+                    </View>
                   </View>
                   {(table.net ? NET.chips : !L.MODE.offline) ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 0.6 * u }}><Coin s={3.4 * u} /><Text allowFontScaling={false} style={{ color: GOLD, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3.6 * u }}>{L.chipFmt(table.net ? (NET.chips || 0) : w.chips)}</Text></View> : null}
                 </View>
-                {!table.net ? <>
-                  <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '800', fontSize: 2.6 * u, letterSpacing: 0.3 * u, marginTop: 1.8 * u, marginBottom: 0.8 * u }}>İSTATİSTİKLER</Text>
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: u }}>
-                    {box('Oyun', L.chipFmt(w.st.games))}{box('Kazanılan', L.chipFmt(w.st.wins))}{box('Kazanma', '%' + pct)}{box('En büyük kazanç', L.chipShort(w.st.best))}
-                  </View>
-                </> : null}
+                <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '800', fontSize: 2.6 * u, letterSpacing: 0.3 * u, marginTop: 1.8 * u, marginBottom: 0.8 * u }}>İSTATİSTİKLER</Text>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: u }}>
+                  {box('Oyun', L.chipFmt(st.games))}{box('Kazanılan', L.chipFmt(st.wins))}{box('Kazanma', '%' + pct)}{table.net ? null : box('En büyük kazanç', L.chipShort(w.st.best))}
+                </View>
                 <Btn u={u} pri label="Kapat" style={{ marginTop: 2 * u }} onPress={() => setInfoFor(null)} />
               </Pressable>
             );
           })() : infoFor !== null ? (() => {
             const i = infoFor, P = g.players[i], st = L.botStats(P.name), pr = infoProf && infoProf.ad === P.name ? infoProf : null, lv = pr ? L.levelInfo(pr.xp || 0).lv : L.seviye(P.name);
-            const bilg = /^Bot\d$/.test(P.name) && !pr;   // kahvehaneye kurucunun çağırdığı bot: uydurma istatistik, arkadaş ekleme, şikâyet yok
+            const kukla = !!table.net && /\(Bot\)$/.test(P.name);   // masadan kalkan oyuncunun yerinde bilgisayar oynuyor
+            const yok = !!table.net && !pr && !kukla, lvYaz = pr || !table.net || L.seviyeVar(P.name) ? 'Seviye ' + lv : '';   // bilgi gelene kadar uydurma sayı gösterme
+            const bilg = kukla || (/^Bot\d$/.test(P.name) && !pr);   // kahvehaneye kurucunun çağırdığı bot: uydurma istatistik, arkadaş ekleme, şikâyet yok
             const fr = social.friends.includes(P.name), bl = social.blocked.includes(P.name);
             const tog = key => { const n = L.toggleSocial(key, P.name); setSocial({ ...n }); toast(key === 'friends' ? (n.friends.includes(P.name) ? P.name + ' arkadaşlarına eklendi' : P.name + ' arkadaşlıktan çıkarıldı') : (n.blocked.includes(P.name) ? P.name + ' engellendi: hediyelerini ve mesajlarını görmeyeceksin' : P.name + ' oyuncusunun engeli kaldırıldı'), 'sonuc'); };
             // çevrimiçi masada istek ve engel sunucuya gider (lobideki Arkadaşlar penceresiyle aynı)
@@ -2534,17 +2536,17 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
                   <Avatar u={u} i={i} name={P.name} size={9} />
                   <View style={{ flex: 1 }}>
                     <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={{ color: C.ink, fontWeight: '900', fontSize: 4.2 * u }}>{P.name}</Text>
-                    <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.6 * u }}>{bilg ? 'Bilgisayar oyuncusu' : 'Seviye ' + lv}{g.cfg.team ? (i === 2 ? ' · Eşin' : ' · Rakip') : ''}{arkadas ? ' · Arkadaşın' : ''}</Text>
+                    <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.6 * u }}>{kukla ? 'Oyuncu masadan kalktı, yerine bilgisayar oynuyor' : bilg ? 'Bilgisayar oyuncusu' : lvYaz}{g.cfg.team ? (i === 2 ? ' · Eşin' : ' · Rakip') : ''}{arkadas ? ' · Arkadaşın' : ''}</Text>
                   </View>
                 </View>
                 {bilg ? null : <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '800', fontSize: 2.6 * u, letterSpacing: 0.3 * u, marginTop: 1.8 * u, marginBottom: 0.8 * u }}>İSTATİSTİKLER</Text>}
-                {bilg ? null : <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: u }}>
+                {bilg ? null : yok ? <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.6 * u, textAlign: 'center', paddingVertical: 1.6 * u }}>{infoProf && infoProf.yok ? 'Bilgiler alınamadı. İnternetini kontrol et.' : 'Bilgiler yükleniyor…'}</Text> : <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: u }}>
                   {pr ? <>{row('Çip', L.chipShort(pr.cip || 0))}{row('Oyun', L.chipFmt(pr.oyun || 0))}{row('Galibiyet', L.chipFmt(pr.galibiyet || 0))}{row('Kazanma', '%' + ((pr.oyun || 0) ? Math.round(100 * (pr.galibiyet || 0) / pr.oyun) : 0))}</>
                     : <>{row('Oyun', L.chipFmt(st.games))}{row('Kazanma', '%' + st.winPct)}{row('El bitirme', L.chipFmt(st.finish))}{row('Okey atma', L.chipFmt(st.okey))}{row('En yüksek açış', st.best)}</>}
                 </View>}
                 <View style={{ flexDirection: 'row', gap: 1.2 * u, marginTop: 2 * u }}>
                   {arkadas || bilg ? null : <Btn u={u} pri disabled={istendi} label={istendi ? 'İstek Gönderildi ✓' : '+ Arkadaş Ekle'} style={{ flex: 1 }} onPress={ekle} />}
-                  <Btn u={u} label="Hediye Yolla" style={{ flex: 1 }} onPress={() => { setInfoFor(null); setTimeout(() => setGiftFor(i), 350); }} />
+                  {kukla ? null : <Btn u={u} label="Hediye Yolla" style={{ flex: 1 }} onPress={() => { setInfoFor(null); setTimeout(() => setGiftFor(i), 350); }} />}
                   {pr ? <Btn u={u} label="Hediye Çip Satın Al" style={{ flex: 1.25 }} onPress={() => {
                     if (!ST.magazaVar()) { toast('Çip satın alma yeni sürümle gelecek.', 'bad'); return; }
                     setInfoFor(null); setTimeout(() => setHedShop({ oyuncu: pr.oyuncu || null, bot: pr.oyuncu ? null : pr.ad, ad: pr.ad, foto: pr.foto }), 350);
@@ -2581,7 +2583,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
       <Sheet visible={giftFor !== null}>
         <View style={styles.modalBg}>
           {giftFor !== null ? (() => {
-            const i = giftFor, P = g.players[i], cur = giftOf(i), cat = GIFT_CATS.find(c => c.id === gcat) || GIFT_CATS[0];
+            const i = giftFor, P = g.players[i], cur = giftOf(i), cat = GIFT_CATS.find(c => c.id === gcat && (!NET.on || !c.perm)) || GIFT_CATS[0];
             const curName = cur ? cur.em : '';
             const mp = !cur ? '' : cur.kind === 'oz' ? 'Üzerinde kalıcı hediye var (' + curName + '). Bu oyuncuya sadece Kalıcı bölümünden hediye gönderebilirsin.'
               : 'Üzerinde ' + L.chipFmt(cur.p) + ' çiplik bir hediye var (' + curName + '). Ondan daha pahalı bir hediye ya da Kalıcı hediye gönderebilirsin.';
@@ -2604,7 +2606,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
                   <>
                     {mpTxt ? <Text allowFontScaling={false} style={{ color: '#ffe39a', fontSize: 1.9 * u, marginTop: u }}>{mpTxt}</Text> : null}
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 0.6 * u, marginTop: 1.2 * u }}>
-                      {GIFT_CATS.map(c => (
+                      {GIFT_CATS.filter(c => !NET.on || !c.perm).map(c => (
                         <Pressable key={c.id} onPress={() => setGcat(c.id)} style={{ paddingHorizontal: 2.4 * u, height: 5.4 * u, justifyContent: 'center' }}>
                           <Skin src={c.id === cat.id ? DOKU.sekmesec : DOKU.sekme} />
                           <Text allowFontScaling={false} style={{ fontWeight: '900', fontSize: 2.3 * u, color: c.id === cat.id ? '#3a1d00' : '#f6e7c8' }}>{c.name}</Text>
@@ -2737,6 +2739,7 @@ function Root() {
     const w = L.wallet(); w.egitim = true; w.egitimGiris = true; w.egitimDers = 0; L.saveWallet(); setHosgeldin(false);
     if (egit) { const d = SN.dersKur(0); start(d.table, d.cfg); }
   };
+  useGeri(hosgeldin && screen === 'lobby', () => hosKapat(false));
   const [bekle, setBekle] = useState(null);   // online masa bekleme: { masa, t }
   const [setOpen, setSetOpen] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
@@ -2763,7 +2766,7 @@ function Root() {
   // ekran testi robotu (yalnız web'de, telefonda hiç çalışmaz)
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
-    window.__R = { GM, L, setScreen, skip: () => { setSplashDone(true); setUpd(null); }, egitimGec: () => { L.wallet().egitim = true; },
+    window.__R = { GM, L, geri: geriBas, setScreen, skip: () => { setSplashDone(true); setUpd(null); }, egitimGec: () => { L.wallet().egitim = true; },
       play: (cfg) => { L.MODE.offline = !cfg.cipli; const t = L.tablesOf(0)[0]; start(t, { ...L.tableCfg(t, 'C03031903'), speed: 'fast', ...cfg }); } };
   });
 
@@ -2835,7 +2838,7 @@ function Root() {
   // online masa başladı: ağ durumunu kur, oyun ekranına geç (online lobiden ya da online deneme lobisinden)
   const netBasla = ({ masa, seat, view, surum, head }) => {
           onlineAc.current = { salon: head.salon, hizli: false };
-          Object.assign(NET, { on: true, masa, seat, bet: head.bahis, salon: head.salon, surum: -1, evNo: head.olay_no || 0, deadline: head.son_tarih ? Date.parse(head.son_tarih) : 0, result: null, wantSettle: false, busy: false, drop: null, chips: 0, yanki: [], bekV: null, siraK: null, dizi: null });
+          Object.assign(NET, { on: true, masa, seat, bet: head.bahis, salon: head.salon, surum: -1, evNo: head.olay_no || 0, deadline: N.telZaman(head.son_tarih) || 0, result: null, wantSettle: false, busy: false, drop: null, chips: 0, yanki: [], bekV: null, siraK: null, dizi: null });
           N.me().then(p => { if (p) NET.chips = p.cip; });
           applyView(view, surum);
           CLK.tOut = 0; CLK.cKey = null;
@@ -2906,7 +2909,6 @@ function Root() {
             )}
             {updErr ? <Text allowFontScaling={false} style={{ color: '#ffaaa2', fontSize: 2.4 * u, marginTop: 1 * u }}>İndirilemedi. İnternetini kontrol edip tekrar dene.</Text> : null}
             {updHata >= 2 ? <Pressable onPress={updGec} style={{ marginTop: 1.2 * u }}><Text allowFontScaling={false} style={{ color: '#ffd77a', fontSize: 2.4 * u, textDecorationLine: 'underline' }}>Şimdilik güncellemeden devam et</Text></Pressable> : null}
-          {updHata >= 2 ? <Pressable onPress={updGec} style={{ marginTop: 1.2 * u }}><Text allowFontScaling={false} style={{ color: '#ffd77a', fontSize: 2.4 * u, textDecorationLine: 'underline' }}>Şimdilik güncellemeden devam et</Text></Pressable> : null}
           </View>
         </View>
       </Sheet>

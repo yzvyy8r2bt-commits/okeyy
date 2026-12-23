@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Pressable, ScrollView, StyleSheet, Image, useWindowDimensions } from 'react-native';
 import { Text } from './Yazi';
 import { C, Btn, Toggle, Coin, NUM_FONT, Sheet, cyc, tone, KapatX } from './ui';
+import { useGeri } from './geri';
 import * as L from './lobby';
 import * as N from './net';
 import { DOKU } from './media';
@@ -29,6 +30,7 @@ export default function OnlineLobby({ u, ins, onBack, onStart, set, initSalon, a
   const [lid, setLid] = useState(false);
   const mt = useRef(null);
   const say = (m, bad) => { clearTimeout(mt.current); setMsg({ m, bad }); mt.current = setTimeout(() => setMsg(null), 3500); };
+  useGeri(true, () => { if (!seated) onBack(); });   // Android geri tuşu
 
   // giriş: misafir hesap (ilk seferde açılır), oturduğun masa varsa oraya dön
   useEffect(() => {
@@ -61,10 +63,11 @@ export default function OnlineLobby({ u, ins, onBack, onStart, set, initSalon, a
     const look = async () => {
       const h = await N.tableHead(seated);
       if (dead) return;
+      if (h === null) return;   // cevap gelmedi: masa kapandı sanma
       if (!h) { setSeated(null); return; }
       setWait(h);
       // masa boş kalınca süre dolar: sunucu boş koltuklara bot oturtup oyunu başlatır
-      if (h.durum === 'bekliyor' && h.son_tarih && Date.now() > Date.parse(h.son_tarih) + 800) N.timeUp(seated);
+      if (h.durum === 'bekliyor' && h.son_tarih && Date.now() > N.telZaman(h.son_tarih) + 800) N.timeUp(seated);
       if (h.durum === 'oynaniyor') {
         const v = await N.myView(seated);
         if (!dead && v) onStart({ masa: h.id, seat: v.koltuk, view: v.gorunum, surum: v.surum, head: h });

@@ -15,6 +15,7 @@ const SN = require('./senaryo');
 import * as ST from './store';
 import Liderlik from './Liderlik';
 import { Av, ArkBtn, ArkKart } from './Profil';
+import { useGeri } from './geri';
 import * as N from './net';
 import * as R from './reklam';
 import { fotoSec } from './foto';
@@ -433,6 +434,13 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   const w = L.wallet(), ben = L.benim(), lv = L.levelInfo(ben.xp);
 
   const say = (m, bad) => { clearTimeout(msgT.current); setMsg({ m, bad }); msgT.current = setTimeout(() => setMsg(null), 3500); };
+  // Android geri tuşu: salondan salonlara döner; salonlarda iki kez basınca oyundan çıkar
+  const cikT = useRef(0);
+  useGeri(true, () => {
+    if (view === 'salon') { setView('home'); return true; }
+    if (Date.now() - cikT.current < 2500) return false;
+    cikT.current = Date.now(); say('Çıkmak için bir daha geri bas.'); return true;
+  });
   useEffect(() => { if (flash) say(flash.m, flash.bad); }, [flash]);
 
   // reklam bekleme süresi geri saysın (lobi ve reklam penceresi)
@@ -510,10 +518,11 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   const netMasa = wait && wait.net;
   useEffect(() => {
     if (!netMasa) return;
-    let dead = false;
+    let dead = false, mesgul = false;
     const bak = async () => {
-      const h = await N.tableHead(netMasa);
-      if (dead) return;
+      if (mesgul) return; mesgul = true;
+      let h; try { h = await N.tableHead(netMasa); } finally { mesgul = false; }
+      if (dead || h === null) return;   // cevap gelmediyse masa kapandı sanma
       if (!h || h.durum === 'bitti') { setWait(null); return; }
       if (h.durum === 'oynaniyor') {
         const v = await N.myView(netMasa);
@@ -522,9 +531,9 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       }
       const ben = wait.uid ? h.koltuk.indexOf(wait.uid) : -1;
       const sira = [0, 1, 2, 3].map(k => (k + Math.max(0, ben)) % 4);
-      const left = h.son_tarih ? Math.max(0, Math.ceil((Date.parse(h.son_tarih) - Date.now()) / 1000)) : null;
+      const left = h.son_tarih ? Math.max(0, Math.ceil((N.telZaman(h.son_tarih) - Date.now()) / 1000)) : null;
       setWait(x => x && x.net === netMasa ? { ...x, left, ozel: !!h.ozel, kod: h.kod, kurucu: h.kurucu, cfg: { ...x.cfg, names: sira.map((k, j) => j === 0 ? w.name : (h.isim[k] || '…')) } } : x);
-      if (h.son_tarih && Date.now() > Date.parse(h.son_tarih) + 800) N.timeUp(netMasa);
+      if (h.son_tarih && Date.now() > N.telZaman(h.son_tarih) + 800) N.timeUp(netMasa);
     };
     bak(); const id = setInterval(bak, 1500);
     return () => { dead = true; clearInterval(id); };
@@ -711,6 +720,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
     Object.keys(filter.pen).every(k => filter.pen[k] === undefined || penOn(t.pen, k) === filter.pen[k]);
   const list = (L.onlAcik() ? (onlTab || []) : L.tablesOf(salon)).filter(t => t.seats.some(x => !x) && fit(t));
   const fCount = ['team', 'mode', 'hands', 'hard'].filter(k => filter[k] !== 'all').length + Object.values(filter.pen).filter(v => v !== undefined).length;
+  const onlYuk = L.onlAcik() && onlTab === null;   // çevrimiçi masalar henüz gelmedi
   const tableCard = (t) => {
     const ok = L.canSit(t.bet);
     const seat = (i, pos) => t.seats[i]
@@ -883,8 +893,8 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         </GestureDetector>
       ) : <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
         <View style={{ backgroundColor: 'rgba(20,10,4,0.82)', borderWidth: 0.35 * u, borderColor: GOLD, borderRadius: 2 * u, paddingHorizontal: 4 * u, paddingVertical: 2.2 * u, alignItems: 'center', gap: 0.6 * u, maxWidth: '80%' }}>
-          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: '#fff', fontWeight: '900', fontSize: 3.6 * u, textAlign: 'center', textShadowColor: '#000', textShadowRadius: 3 }}>Filtrelediğin seçeneklerde masa bulunamadı</Text>
-          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: '#ffe39a', fontWeight: '700', fontSize: 2.4 * u, textAlign: 'center' }}>Filtreyi değiştirebilir ya da kendin masa açabilirsin.</Text>
+          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: '#fff', fontWeight: '900', fontSize: 3.6 * u, textAlign: 'center', textShadowColor: '#000', textShadowRadius: 3 }}>{fCount ? 'Filtrelediğin seçeneklerde masa bulunamadı' : onlYuk ? 'Masalar yükleniyor…' : 'Bu salonda şu an boş masa yok'}</Text>
+          {onlYuk && !fCount ? null : <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: '#ffe39a', fontWeight: '700', fontSize: 2.4 * u, textAlign: 'center' }}>{fCount ? 'Filtreyi değiştirebilir ya da kendin masa açabilirsin.' : 'Kendin masa açabilir ya da başka salona bakabilirsin.'}</Text>}
         </View>
       </View>}
       <View style={[styles.bottom, { gap: 1.4 * u }]}>
@@ -1070,7 +1080,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       {/* çıkış onayı */}
       <Dlg u={u} visible={logoutAsk} onClose={() => setLogoutAsk(false)}>
         <H2 u={u}>Çıkış Yap</H2>
-        <Sub u={u}>Giriş ekranına dönülecek. Oradan başka bir hesapla (Apple, Facebook, Email) ya da misafir olarak girebilirsin.</Sub>
+        <Sub u={u}>Giriş ekranına dönülecek. Oradan başka bir hesapla (Apple, e-posta) ya da misafir olarak girebilirsin.</Sub>
         <Sub u={u} style={{ color: C.ink }}>Misafir hesabındaki çiplerin ve ilerlemen bu telefonda saklı kalır, silinmez.</Sub>
         <View style={[styles.mrow, { marginTop: 2 * u }]}>
           <Btn u={u} pri label="Çıkış Yap" onPress={() => { setLogoutAsk(false); setTimeout(() => onLogout && onLogout(), 400); }} />

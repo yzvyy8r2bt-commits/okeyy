@@ -12,7 +12,7 @@ export const RULES = [
   "t": "Taşlar",
   "i": [
    "1-13 arası 4 renk, ikişer takım ve 2 sahte okey: 106 taş.",
-   "Gösterge açılır, bir üstü Okey olur (13 ise 1). Gerçek okey her taşın yerine geçer. Sahte okey üzerinde halka ve yıldız işareti olan bir taştır; okey taşının yüzü yerine geçen sıradan bir taş gibi davranır, joker değildir. Gerçek okey ise sıradan taş gibi görünür; basılı tutunca hafifçe kalkıp ters döner (beyaz yüz), 0,6 saniye tutarsan ters kalır.",
+   "Gösterge açılır, bir üstü Okey olur (13 ise 1). Gerçek okey her taşın yerine geçer. Sahte okey, üzerinde sayı yerine renkli halkalar olan taştır; okey taşının kendi sayısı ve rengi yerine geçer, joker değildir. Gerçek okey ise sıradan taş gibi görünür; basılı tutunca hafifçe kalkıp ters döner (beyaz yüz), 0,6 saniye tutarsan ters kalır.",
    "Başlayana 22, diğerlerine 21 taş verilir. Başlayan çekmeden taş atar."
   ]
  },
@@ -29,15 +29,16 @@ export const RULES = [
  {
   "t": "İşleme ve okey çalma",
   "i": [
-   "Elini açtıysan yerdeki perlere taş işleyebilirsin: taşı seçip pere dokun ya da sürükle. Yardımsız mod kapalıyken Tümünü İşle düğmesi işlenebilen tüm taşları işler.",
+   "Elini açtıysan yerdeki perlere taş işleyebilirsin: taşı perin ucuna sürükle. Yardımlı oyunda Taşları İşle düğmesi, işlenebilen bütün taşları işler ve alınabilen okeyi alır.",
    "Yandan aldığın taşı mutlaka kullanmalısın: elin kapalıysa onunla el açarsın, açıksa pere işler ya da yeni per (çift açtıysan çift) indirirsin. Kullanamayacağını anlarsan taşı Yan kutusuna geri sürükle: ceza yok, ama o turda desteden çekersin.",
-   "Yandan aldığın taşla yanlış el açmaya çalışırsan (puan yetmiyor, Katlamalıda rakibi geçemiyorsun) +101 ceza yersin ve taş geri gider. Yandan taş almadan başarısız el açmaya çalışmak da +101 cezadır.",
-   "Masada hem seri hem çift açan varsa, seri açan oyuncu da elindeki çiftleri Çift Aç düğmesiyle indirebilir. Yandan aldığı taşla çift indirirse taşı atana ×10 ceza yazılır (çift açan çift indirirse ×20).",
-   "Her taş ceza: elini açtıktan sonra yandan aldığın taşla yeni per ya da çift indirirsen o taşı atan oyuncu taş sayısı ×10 (çiftte ×20) ceza yer. Yandan aldığın taşı elindeki taşla bağlayıp (örneğin yerde kırmızı 3-4-5, elinde 6, yandan 7) pere işlersen de ceza yazılır; çift açan bunu yaparsa ×10, çift indirirse ×20 yazılır.",
-   "Yandan aldığın taşla el açarsan o taşı atan oyuncu, taş sayısı ×10 (çift açtıysan ×20) ceza yer.",
+   "Yandan aldığın taşla açmaya başlayıp limiti tamamlayamazsan taş geri gider ve +101 ceza yersin. Istakada hiç per ya da çift dizili değilken Seri Aç'a ya da Çift Aç'a basmak da yanlış el açmadır: +101.",
+   "Yandan aldığın taşı, aynı turda yerden aldığın okeyle birlikte per ya da çift yapamazsın. Okeyi önceki bir turda aldıysan yapabilirsin.",
+   "Masada hem seri hem çift açan varsa, seri açan oyuncu da elindeki çiftleri Çift Aç düğmesiyle indirebilir. Her taş cezalı masada, yandan aldığı taşla çift indirirse taşı atana ×10 ceza yazılır (çift açan çift indirirse ×20).",
+   "Her taş cezalı masada: elini açtıktan sonra yandan aldığın taşla yeni per ya da çift indirirsen o taşı atan oyuncu taş sayısı ×10 (çiftte ×20) ceza yer. Yandan aldığın taşı elindeki taşla bağlayıp (örneğin yerde kırmızı 3-4-5, elinde 6, yandan 7) pere işlersen de ceza yazılır; çift açan bunu yaparsa ×10, çift indirirse ×20 yazılır.",
+   "Yandan açma cezalı masada: yandan aldığın taşla el açarsan o taşı atan oyuncu, taş sayısı ×10 (çift açtıysan ×20) ceza yer. Her taş cezalı masada bu ceza da her zaman vardır.",
    "Yandan aldığın taşı kullandığın turda, elinde o taşın aynısı varsa onu sağına atamazsın (örneğin yandan sarı 7 alıp açtıysan elindeki diğer sarı 7'yi o tur atamazsın).",
    "Yan oyuncu işlek taş atıp 101 ceza yediyse ve o taşı yandan alan oyuncu onunla elini açarsa, yeni per indirirse ya da çift açarsa: atanın 101 cezası durur, üstüne yandan açma cezası da yazılır (seri ×10, çift ×20). Taşı sadece masadaki pere işlerse ya da hiç kullanmazsa atanın 101 cezası olduğu gibi kalır (silinmez).",
-   "Bir oyuncunun perde bıraktığı okeyi çalarsan okeyi bırakan oyuncuya 101 ceza yazılır (kendi okeyini alırsan ceza yok).",
+   "Okey çalma cezalı masada: bir oyuncunun perde bıraktığı okeyi çalarsan ona 101 ceza yazılır. Kendi okeyini ya da eşinin okeyini alırsan ceza yoktur.",
    "Perdeki okeyi almak için yerine tam olarak temsil ettiği taşı koymalısın; okey ıstakana gelir. Çiftteki okey de, çiftin eşi olan taşla alınabilir (eşin değilse okeyi bırakana 101 ceza).",
    "Aynı sayı perinde (küt) 1 okey varsa okeyin rengi belli değildir: örneğin siyah 13, mavi 13 ve okey perinde okeyi almak için sarı 13 ve kırmızı 13 birlikte konmalı. Tek taş konursa okey alınmaz, taş sadece pere işlenir. 4'lü kütte (rengi belli) tek taş yeter.",
    "1 taş ve 2 okeyle per indirirken taşın yeri perin türünü belirler. Taş en soldaysa yukarı doğru seri olur (siyah 10, okey, okey = siyah 10-11-12): okeyleri siyah 11 ve siyah 12 alır. Taş ortada ya da sağdaysa küt olur (10'lu): ilk konan farklı renk 10 bir okeyi alır, kalan okey için kalan iki renk birlikte konmalı.",
@@ -49,15 +50,17 @@ export const RULES = [
   "i": [
    "Yanlışa taş atma: attığın taş masadaki bir pere işleniyorsa +101 ceza.",
    "El sonunda eli açmamış oyuncuya 202. Eli açan, kalan taşlarının toplamını yazar; elinde kalan okey 101 sayılır (okeyin yüz değeri eklenmez).",
-   "Bitiren −101 alır. Kafa (kimse el açmamışken eli açıp aynı turda son taşı atarak bitirmek) ×2, okey atarak bitme ×2, ikisi birlikte (okey kafa) ×4 çarpan uygular. Başkası açtıktan sonra aynı turda açıp bitirmek normal bitiştir. Çift açıp bitiren −202 alır, rakiplerin kalan puanı ×2 olur. Eli ortada okey atmak 101 cezadır.",
+   "Bitiren −101 alır. Kafa (kimse el açmamışken eli açıp aynı turda son taşı atarak bitirmek) ×2, okey atarak bitme ×2, ikisi birlikte (okey kafa) ×4 çarpan uygular. Başkası açtıktan sonra aynı turda açıp bitirmek normal bitiştir. Çift açıp bitiren −202 alır, rakiplerin kalan puanı ×2 olur. Eli bitirmeden okey atmak 101 cezadır. Bu çarpanlar rakiplerin kalan puanına da uygulanır (açamayanın 202'si dahil).",
    "Dört oyuncu da çift açarsa kimse bitemez (çift açan seriye işlemeden bitemez): el deste bitene kadar oynanır, sonra herkesin elinde kalan puan yazılır; en az puanı kalan kazançlı çıkar.",
-   "Deste biterse el berabere biter, herkes kalan taşına göre yazılır."
+   "Deste biterse el berabere biter: açan kalan taşını (çift açan 2 katını), açamayan 202 yazar."
   ]
  },
  {
   "t": "Oyun modları",
   "i": [
-   "Ayarlardaki Oyun modları bölümünden Rekorlu, Okey çalma cezası, Her taş cezalı, Yandan açma cezalı ve Yardımsız seçenekleri tek tek açılıp kapatılabilir. Kapalı olan kural uygulanmaz. Değişiklik yeni oyunda geçerli olur."
+   "Rekorlu, Okey çalma cezası, Her taş cezalı, Yandan açma cezalı, Gösterge ve Yardımsız seçenekleri masa açılırken seçilir. Kapalı olan kural o masada uygulanmaz.",
+   "Her masanın kuralları salonda masanın üstünde yazar: ✓ açık, ✕ kapalı. Oyun sırasında Masa penceresinden de bakabilirsin. Masa Filtrele ile yalnız istediğin kurallardaki masaları görürsün.",
+   "Her taş cezalı açıksa yandan açma cezası da kendiliğinden açıktır."
   ]
  },
  {
@@ -75,17 +78,16 @@ export const RULES = [
  {
   "t": "Eşli oyun",
   "i": [
-   "Ayarlardan Eşli seçilirse Sen ile Mehmet (karşılıklı oturanlar) bir takım, Ahmet ile Ayşe rakip takım olur.",
-   "Eli bitiren oyuncunun eşine o el için puan yazılmaz (0), ama eş bitirmeden önce ceza yediyse o ceza yazılır. Eşe katlama yoktur. Rakiplere olağan puanlar yazılır.",
+   "Eşli masada karşılıklı oturan iki oyuncu bir takımdır.",
    "Eşinin perde bıraktığı okeyi çalarsan eşine ceza yazılmaz.",
-   "Eşin eli bitirince senin el puanın 0 yazılır ve o elde yediğin cezalar da silinir (rekor gibi ödüllerin kalır).",
-   "Oyun sonunda iki oyuncunun toplamı takım puanıdır; düşük olan takım kazanır. El sayısı 1, 2, 4 ya da 8 seçilebilir (Tek oyunda da)."
+   "Eşin eli bitirince senin o elki puanın 0 yazılır, o elde yediğin cezalar da silinir; rekor gibi ödüllerin kalır. Rakiplere olağan puanlar yazılır.",
+   "Oyun sonunda iki oyuncunun toplamı takım puanıdır; düşük olan takım kazanır. El sayısı masa açılırken seçilir; salon büyüdükçe daha uzun oyunlar açılabilir (Tek oyunda da)."
   ]
  },
  {
   "t": "Gösterge",
   "i": [
-   "Oyun modlarında Gösterge açıksa, ortadaki göstergenin eşi elinde olan oyuncu elin başında, ilk taşını çekmeden önce o taşa basılı tutarak (başlayan oyuncu ilk taşını attıktan sonra da, çekmeden önce söyleyebilir) \"Gösterge bende\" der. Herkese bildirim gider. 4 el ve üstü oyunlarda göstergeyi söyleyene göstergenin 10 katı silme yazılır (ör. gösterge 4 ise −40); 1 ve 2 ellik oyunlarda bu ödül yoktur.",
+   "Gösterge açık masada, ortadaki göstergenin eşi elinde olan oyuncu elin başında, ilk taşını çekmeden önce o taşa basılı tutarak (başlayan oyuncu ilk taşını attıktan sonra da, çekmeden önce söyleyebilir) \"Gösterge bende\" der. Herkese bildirim gider. 4 el ve üstü oyunlarda göstergeyi söyleyene göstergenin 10 katı silme yazılır (ör. gösterge 4 ise −40); 1 ve 2 ellik oyunlarda bu ödül yoktur.",
    "Söylenen gösterge yalnızca çiftte joker gibidir: her taşla çift olur. Seri perde sıradan taş olarak kullanılır.",
    "Seri açtıysan ve masada çift açan varsa, çift indirirken göstergeyi kullanabilirsin.",
    "Gösterge yalnızca elindeki taşlarla çift olur: yandan alınan taşı göstergeyle çift yapamazsın (okeyle yapabilirsin).",
@@ -96,16 +98,16 @@ export const RULES = [
  {
   "t": "Yardımsız mod",
   "i": [
-   "Ayarlardan açılır, Katlamasız ve Katlamalı ile birlikte oynanır. Taş seçince işleyeceği perler parlamaz, işlek taşlar işaretlenmez. Perleri kendin dizmelisin."
+   "Masa açılırken seçilir, Katlamasız ve Katlamalı ile birlikte oynanır. Dizme düğmeleri ve Taşları İşle yoktur, işlek taşlar işaretlenmez. Perleri kendin dizer, işleyeceğin taşı kendin bulursun."
   ]
  },
  {
   "t": "Tur süresi",
   "i": [
-   "Her turda 45 saniyen var; süre ıstakanın üstünde görünür, son 10 saniyede kırmızıya döner, son 5 saniyede telefon her saniye titrer.",
+   "Her turda 45 saniyen var; süre ıstakanın üstünde görünür. Son 10 saniyede kırmızıya döner, 10 ve 5 kala ses gelir, son saniyelerde telefon titrer.",
    "El açtığında, taş işlediğinde, per ya da çift indirdiğinde veya okey/gösterge aldığında süre baştan başlar. Bu hak her turda yalnızca bir kezdir: aynı turda sonraki işlemlerde süre yenilenmez.",
-   "Süre dolarsa senin yerine desteden taş çekilir ve bir taş atılır (önce okey ve işlek olmayan taşlar seçilir). Ceza yazılmaz. Menü ya da yazboz açıkken süre durur.",
-   "Üst üste 2 tur süresi dolan oyuncunun süresi 5 saniyeye düşer. Bir turu kendisi oynayınca süresi yeniden 45 saniye olur."
+   "Süre dolarsa senin yerine desteden taş çekilir ve elindeki en küçük taş atılır; işlek taş ve okey atılmaz (başka taş yoksa atılır). Çevrimiçi oyunda menü, yazboz ya da sohbet açıkken de süre işler.",
+   "Süren üst üste 2 kez dolarsa sonraki sıran 10 saniye, 3 kez dolarsa 5 saniye olur. 4. kez de dolarsa masadan kaldırılırsın: yerine bilgisayar oynar, ortaya koyduğun çip geri gelmez. Bir turu kendin oynayınca süren yeniden 45 saniye olur."
   ]
  },
  {

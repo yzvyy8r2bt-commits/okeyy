@@ -1,6 +1,8 @@
 // Online masa bekleme ekranı: masaya oturunca doğrudan masa görünür (oyun ekranı gibi).
 // Boş koltuklarda "DAVET ET", ortada masa bilgisi ve bekleme durumu, solda "MASADAN AYRIL".
 // "Davet Et"e basınca sağdan panel açılır: Arkadaşlarım / Lobidekiler.
+import { useEkranAcik } from './ekran';
+import { useGeri } from './geri';
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Pressable, ScrollView, Image, Share, Alert } from 'react-native';
 import { Text } from './Yazi';
@@ -23,7 +25,7 @@ function Yuz({ u, ad, foto, size }) {
 }
 const once = (t) => {
   if (!t) return '';
-  const dk = Math.floor((Date.now() - Date.parse(t)) / 60000);
+  const dk = Math.floor((Date.now() - N.telZaman(t)) / 60000);
   if (dk < 3) return 'Çevrimiçi';
   if (dk < 60) return dk + ' dk önce';
   if (dk < 1440) return Math.floor(dk / 60) + ' saat önce';
@@ -31,6 +33,7 @@ const once = (t) => {
 };
 
 export default function Bekleme({ u, ins, win, masa, t: t0, ben, onStart, onLeave }) {
+  useEkranAcik('bekleme');
   const [h, setH] = useState(null);
   const [panel, setPanel] = useState(null);       // 'ark' | 'lobi' | null
   const [hedefK, setHedefK] = useState(null);     // davet edilen kişinin oturacağı koltuk (dokunulan DAVET ET)
@@ -58,14 +61,17 @@ export default function Bekleme({ u, ins, win, masa, t: t0, ben, onStart, onLeav
     dead.current = false;
     if (!uid) N.me().then(p => { if (!dead.current && p) setUid(p.id); }).catch(() => {});
     N.buradayim();
+    let mesgul = false;
     const bak = async () => {
-      const x = await N.tableHead(masa);
+      if (mesgul) return; mesgul = true;   // önceki soru cevaplanmadan yenisi gitmesin (sunucu yavaşken istekler yığılıyordu)
+      let x; try { x = await N.tableHead(masa); } finally { mesgul = false; }
       if (dead.current) return;
-      if (!x || x.durum === 'bitti') { onLeave(x ? 'Masa kapandı.' : 'Masa kapandı.'); return; }
+      if (x === null) return;   // cevap gelmedi: masa kapandı sanma, bir saniye sonra yine sor
+      if (!x || x.durum === 'bitti') { onLeave('Masa kapandı.'); return; }
       if (x.durum === 'oynaniyor') {
         // masa yeni dolduysa 7 sn geri sayım (masanın özellikleri ve oturanlar görünür), sonra oyun açılır
         if (!baslaRef.current) {
-          const gecen = x.guncelleme ? Date.now() - Date.parse(x.guncelleme) : 99999;
+          const gecen = x.guncelleme ? Date.now() - N.telZaman(x.guncelleme) : 99999;
           const kalan = Math.min(7000, Math.max(0, 7000 - gecen));
           baslaRef.current = { at: Date.now() + kalan }; setH(x); setPanel(null);
           if (kalan > 300) { setBasla(baslaRef.current); return; }
@@ -76,7 +82,7 @@ export default function Bekleme({ u, ins, win, masa, t: t0, ben, onStart, onLeav
         return;
       }
       setH(x);
-      if (x.son_tarih && Date.now() > Date.parse(x.son_tarih) + 800) N.timeUp(masa);
+      if (x.son_tarih && Date.now() > N.telZaman(x.son_tarih) + 800) N.timeUp(masa);
     };
     bak();
     const a = setInterval(bak, 1000), b = setInterval(() => tick(k => k + 1), 500), c = setInterval(() => N.buradayim(), 90000);
@@ -100,13 +106,15 @@ export default function Bekleme({ u, ins, win, masa, t: t0, ben, onStart, onLeav
   const ozel = !!(h && h.ozel), kurucu = h && h.kurucu && h.kurucu === uid;
   const benK = h && uid ? h.koltuk.indexOf(uid) : 0;
   const koltukAt = (rel) => (Math.max(0, benK) + rel) % 4;   // 0 ben (alt), 1 sağ, 2 üst, 3 sol
-  const left = h && h.son_tarih ? Math.max(0, Math.ceil((Date.parse(h.son_tarih) - Date.now()) / 1000)) : null;
+  const left = h && h.son_tarih ? Math.max(0, Math.ceil((N.telZaman(h.son_tarih) - Date.now()) / 1000)) : null;
 
   const kalk = async () => {
     dead.current = true;
     const r = await N.leave(masa).catch(() => null);
     onLeave(r && r.kapandi ? 'Kahvehaneni kapattın.' : 'Masadan kalktın, çipin gitmedi.');
   };
+  // Android geri tuşu: davet panelini kapatır; masadan kaldırmaz
+  useGeri(true, () => { if (panel) setPanel(null); else say('Masadan ayrılmak için soldaki düğmeye bas.', true); });
   const davetEt = async (kisi) => {
     const r = kisi.bot ? await N.botDavet(kisi.ad, masa, hedefK) : await N.davetGonder(kisi.oyuncu, masa, hedefK);
     if (r && r.ok) setGonderildi(g => ({ ...g, [kisi.oyuncu || kisi.ad]: true }));

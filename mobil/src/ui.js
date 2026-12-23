@@ -4,6 +4,7 @@ import { View, Pressable, StyleSheet, Animated, Easing, Image, PixelRatio } from
 import { Text } from './Yazi';
 import { NUM_FONT } from './Tile';
 import { DOKU } from './media';
+import { useGeri } from './geri';
 export { NUM_FONT };
 
 export const C = {
@@ -159,6 +160,7 @@ const styles = StyleSheet.create({
 
 // Pencerelerin sağ üst köşesindeki kapatma (X) düğmesi: altın çerçeveli, her pencerede aynı; köşenin dışına taşar
 export function KapatX({ u, onPress, top, right }) {
+  useGeri(!!onPress, onPress);   // Android geri tuşu da pencereyi kapatır
   if (!onPress) return null;
   return (
     <Pressable onPress={onPress} hitSlop={12} style={({ pressed }) => ({ position: 'absolute', top: top !== undefined ? top : -3.2 * u, right: right !== undefined ? right : -3.2 * u, zIndex: 60, elevation: 60, width: 10 * u, height: 10 * u, transform: [{ scale: pressed ? 0.92 : 1 }] })}>

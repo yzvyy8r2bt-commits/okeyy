@@ -7,8 +7,24 @@ const KEY = 'sb_publishable_Rfg2quKE6-4_Zz8qF-_bvw_SMQFsxQv';
 const SKEY = 'okey101.oturum';
 const S = { tok: null, ref: null, exp: 0, uid: null };
 
+// ---------- saat ----------
+// Telefonun saati yanlış olabilir (eski Android'ler Türkiye'yi 1 saat ileri/geri gösteriyor). Süreler sunucunun saatiyle gelir;
+// aradaki fark sunucu cevaplarından öğrenilir, geri sayım telefonun saatinden bağımsız doğru çıkar.
+const SAAT = { fark: 0 };   // sunucu saati - telefon saati (ms)
+function saatYaz(sunucuMs, telefonMs, esik) {
+  if (!(sunucuMs > 0)) return;
+  const f = sunucuMs - telefonMs;
+  if (Math.abs(f - SAAT.fark) > esik) SAAT.fark = Math.abs(f) < esik ? 0 : f;
+}
+function saatBak(r, t0) {   // HTTP cevabındaki Date başlığı (saniye hassasiyetinde)
+  try { const h = r && r.headers && r.headers.get && r.headers.get('date'); if (h) saatYaz(Date.parse(h) + 500, (t0 + Date.now()) / 2, 2000); } catch { /* başlık yok */ }
+  return r;
+}
+export const telZaman = iso => (iso ? Date.parse(iso) - SAAT.fark : null);   // sunucudaki bir anın telefon saatindeki karşılığı
+
 async function authPost(path, body) {
-  const r = await fetch(SB_URL + '/auth/v1/' + path, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+  const t0 = Date.now();
+  const r = saatBak(await fetch(SB_URL + '/auth/v1/' + path, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) }), t0);
   const j = await r.json().catch(() => ({}));
   if (!j.access_token) { const e = new Error(j.msg || j.error_description || 'Giriş yapılamadı'); e.durum = r.status; e.kod = j.error_code || j.error; throw e; }
   // önceki hesap başka bir hesapla değişiyorsa eskisinin anahtarı yedekte kalsın (hesap kaybolmasın)
@@ -22,6 +38,7 @@ async function authPost(path, body) {
 // ÖNEMLİ: yenileme internet yüzünden olmazsa YENİ HESAP AÇILMAZ (eskiden açılıyordu, oyuncu hesabını kaybediyordu).
 // Aynı anda gelen istekler tek bir yenilemeyi bekler (iki ayrı yenileme/kayıt yarışmasın).
 let tokSoz = null, oturumDustuFn = null;
+const reddedildi = e => !!e && (e.durum === 400 || e.durum === 401 || e.durum === 403);   // anahtar gerçekten geçersiz; 5xx ve 429 sunucunun geçici derdi
 export function oturumDustuAyarla(fn) { oturumDustuFn = fn; }
 async function token() {
   if (S.tok && Date.now() < S.exp) return S.tok;
@@ -35,9 +52,9 @@ async function tokenAl() {
     let son = null;
     for (let k = 0; k < 3; k++) {
       try { await authPost('token?grant_type=refresh_token', { refresh_token: S.ref }); return S.tok; }
-      catch (e) { son = e; if (e.durum) break; await new Promise(r => setTimeout(r, 800 * (k + 1))); }   // internet hatası: tekrar dene
+      catch (e) { son = e; if (reddedildi(e)) break; await new Promise(r => setTimeout(r, 800 * (k + 1))); }   // internet hatası ya da sunucu takıldı: tekrar dene
     }
-    if (son && son.durum && oturumDustuFn) { try { oturumDustuFn(); } catch { /* yok */ } }   // oturum kapanmış (şifre değişti / silindi): giriş ekranına
+    if (reddedildi(son) && oturumDustuFn) { try { oturumDustuFn(); } catch { /* yok */ } }   // oturum kapanmış (şifre değişti / silindi): giriş ekranına
     throw son || new Error('Sunucuya bağlanılamadı');   // hesap anahtarı reddedilse bile yeni hesap açma: Ayarlar > Hesap Kurtar
   }
   await authPost('signup', {});
@@ -153,13 +170,13 @@ function canliBekle(ms) {
 function canliGonder(o) { try { if (CANLI.ws && CANLI.ws.readyState === 1) { CANLI.ws.send(JSON.stringify(o)); return true; } } catch { /* kapandı */ } return false; }
 function canliIste(o, ms = 5000) {
   return new Promise(res => {
-    const id = ++CANLI.id;
+    const id = ++CANLI.id, t0 = Date.now();
     const tm = setTimeout(() => {
       CANLI.bek.delete(id); res(null);
       // cevap gelmediyse bağlantı yarı kopmuş olabilir (telefon uyudu, internet değişti): kapatıp hemen yeniden bağlan
       const ws = CANLI.ws; if (ws) { try { ws.close(); } catch { /* yok */ } if (CANLI.ws === ws) { CANLI.ws = null; CANLI.girdi = false; clearTimeout(CANLI.retry); if (CANLI.masa) CANLI.retry = setTimeout(canliAc, 300); } }
     }, ms);
-    CANLI.bek.set(id, j => { clearTimeout(tm); res(j); });
+    CANLI.bek.set(id, j => { clearTimeout(tm); if (j && j.t === 'pong' && j.z) saatYaz(j.z, (t0 + Date.now()) / 2, 400); res(j); });
     if (!canliGonder({ ...o, id })) { clearTimeout(tm); CANLI.bek.delete(id); res(null); }
   });
 }
@@ -177,10 +194,12 @@ async function canliAc() {
     const m = CANLI.masa;
     const z = m ? await canliIste({ t: 'izle', masa: m }) : null;
     if (CANLI.ws === ws && z && z.ok && CANLI.masa === m) { CANLI.girdi = true; CANLI.olmadi = 0; }
+    canliIste({ t: 'ping' });   // sunucunun saatini öğren
   };
   ws.onmessage = (e) => {
     let o; try { o = JSON.parse(e.data); } catch { return; }
     if (o.t === 'c' || (o.t === 'pong' && o.id)) { const f = CANLI.bek.get(o.id); CANLI.bek.delete(o.id); if (f) f(o); return; }
+    if (o.z) saatYaz(o.z, Date.now(), 1500);
     if ((o.t === 'v' || o.t === 'h') && o.masa === CANLI.masa && CANLI.onPush) CANLI.onPush(o);
   };
   const kapandi = () => {
@@ -230,8 +249,8 @@ export async function call(a, body, tries = 2) {
   }
   for (let k = 0; k < tries; k++) {
     try {
-      const tok = await token();
-      const r = await fetch(SB_URL + '/functions/v1/oyun', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json', 'x-region': 'eu-central-1' }, body: JSON.stringify({ a, ...(body || {}) }) });
+      const tok = await token(), t0 = Date.now();
+      const r = saatBak(await fetch(SB_URL + '/functions/v1/oyun', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json', 'x-region': 'eu-central-1' }, body: JSON.stringify({ a, ...(body || {}) }) }), t0);
       if (r.status === 401 && k + 1 < tries) { S.exp = 0; continue; }
       const j = await r.json().catch(() => null);
       if (j) return belirsiz && a === 'hamle' && !(j.ok && j.r && j.r.ok) ? { ...j, belirsiz: true } : j;   // ilk yoldan yapılmış hamleye "zaten çektin" denmesin
@@ -239,11 +258,11 @@ export async function call(a, body, tries = 2) {
   }
   return { ok: false, msg: 'Sunucuya bağlanılamadı.', net: true };
 }
-// veritabanından oku (yalnızca izin verilen satırlar gelir)
+// veritabanından oku (yalnızca izin verilen satırlar gelir). null: cevap gelmedi (internet ya da sunucu), [] : kayıt yok
 export async function read(path) {
   try {
-    const tok = await token();
-    const r = await fetch(SB_URL + '/rest/v1/' + path, { headers: { apikey: KEY, Authorization: 'Bearer ' + tok } });
+    const tok = await token(), t0 = Date.now();
+    const r = saatBak(await fetch(SB_URL + '/rest/v1/' + path, { headers: { apikey: KEY, Authorization: 'Bearer ' + tok } }), t0);
     if (!r.ok) return null;
     return await r.json();
   } catch { return null; }
@@ -329,7 +348,7 @@ export const timeUp = masa => call('sure', { masa }, 1);
 export const ready = masa => call('hazir', { masa }, 1);
 export const me = async () => { const r = await read('oyuncular?select=*'); return r && r[0]; };
 export const tablesIn = salon => read('masalar?select=id,salon,bahis,ayar,durum,isim,koltuk&durum=eq.bekliyor&ozel=eq.false&salon=eq.' + salon + '&order=bahis.asc&limit=40');
-export const tableHead = id => read('masalar?select=id,durum,surum,son_tarih,olay_no,isim,koltuk,bahis,ayar,salon,sonuc,ozel,kod,kurucu,guncelleme&id=eq.' + id).then(r => r && r[0]);
+export const tableHead = id => read('masalar?select=id,durum,surum,son_tarih,olay_no,isim,koltuk,bahis,ayar,salon,sonuc,ozel,kod,kurucu,guncelleme&id=eq.' + id).then(r => (r === null ? null : (r && r[0]) || false));   // null: cevap gelmedi, false: masa yok
 export const tableEvents = id => read('masalar?select=olaylar,olay_no&id=eq.' + id).then(r => r && r[0]);
 export const myView = id => read('masa_gorunum?select=koltuk,gorunum,surum&masa=eq.' + id).then(r => r && r[0]);
 
@@ -345,49 +364,43 @@ export function eventFor(e, seat) {
   return o;
 }
 
-// ---------- canlı bağlantı (Supabase Realtime): masadaki her değişiklik anında telefona gelir ----------
-// Kendi görünümün (masa_gorunum) ve masa başlığı (masalar: süre, duyurular, sonuç) dinlenir.
+// ---------- canlı bağlantı ----------
+// Asıl yol canlı sunucu (canliIzle): görünüm ve başlık doğrudan gelir. O bağlı değilken yedek olarak Supabase Realtime'dan
+// "yeni sürüm var" haberi dinlenir; haberin İÇİNE güvenilmez (kanala herkes yazabilir), sadece "sunucuya bak" işaretidir.
+// Veritabanı tablolarını dinlemek (postgres_changes) kaldırıldı: veritabanının yükünün yarıdan fazlası oydu.
 export function listen(masa, onView, onHead, onFast) {
-  let ws = null, dead = false, hb = null, ref = 1, retry = null, joined = false;
-  const send = o => { try { ws && ws.readyState === 1 && ws.send(JSON.stringify(o)); } catch { /* kapandı */ } };
-  const open = async () => {
-    if (dead) return;
-    let tok; try { tok = await token(); } catch { retry = setTimeout(open, 3000); return; }
-    const host = SB_URL.replace('https://', 'wss://');
-    ws = new WebSocket(host + '/realtime/v1/websocket?apikey=' + KEY + '&vsn=1.0.0');
-    ws.onopen = () => {
-      const topic = 'realtime:masa-' + masa;
-      send({ topic, event: 'phx_join', ref: String(ref++), join_ref: '1', payload: {
-        config: { broadcast: { self: false }, presence: { key: '' }, postgres_changes: [
-          { event: '*', schema: 'public', table: 'masa_gorunum', filter: 'masa=eq.' + masa },
-          { event: 'UPDATE', schema: 'public', table: 'masalar', filter: 'id=eq.' + masa },
-        ] },
-        access_token: tok,
-      } });
-      hb = setInterval(() => send({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(ref++) }), 25000);
+  let ws = null, dead = false, hb = null, ref = 1, joined = false, aciliyor = false, kopuk = 0;
+  const kapat = () => { const w = ws; ws = null; joined = false; clearInterval(hb); hb = null; try { w && w.close(); } catch { /* yok */ } };
+  const ac = async () => {   // yedek haber kanalı
+    if (dead || ws || aciliyor || CANLI.girdi) return;
+    aciliyor = true;
+    let tok = null; try { tok = await token(); } catch { /* bekçi yeniden dener */ } finally { aciliyor = false; }
+    if (!tok || dead || ws || CANLI.girdi) return;
+    const w = ws = new WebSocket(SB_URL.replace('https://', 'wss://') + '/realtime/v1/websocket?apikey=' + KEY + '&vsn=1.0.0');
+    const send = o => { try { w.readyState === 1 && w.send(JSON.stringify(o)); } catch { /* kapandı */ } };
+    w.onopen = () => {
+      if (ws !== w) return;
+      send({ topic: 'realtime:masa-' + masa, event: 'phx_join', ref: String(ref++), join_ref: '1', payload: { config: { broadcast: { self: false }, presence: { key: '' }, postgres_changes: [] }, access_token: tok } });
+      clearInterval(hb); hb = setInterval(() => send({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(ref++) }), 25000);
     };
-    ws.onmessage = (m) => {
+    w.onmessage = (m) => {
+      if (ws !== w) return;
       let o; try { o = JSON.parse(m.data); } catch { return; }
       if (o.event === 'phx_reply' && o.payload && o.payload.status === 'ok' && String(o.topic).startsWith('realtime:masa-')) joined = true;
-      if (o.event === 'broadcast' && o.payload && o.payload.event === 'surum') { if (onFast) onFast(o.payload.payload || {}); return; }
-      if (o.event !== 'postgres_changes' || !o.payload || !o.payload.data) return;
-      const d = o.payload.data, rec = d.record;
-      if (!rec) return;
-      if (d.table === 'masa_gorunum' && rec.oyuncu === S.uid && rec.gorunum) onView(rec);
-      else if (d.table === 'masalar') onHead(rec);
+      if (o.event === 'broadcast' && o.payload && o.payload.event === 'surum' && !CANLI.girdi && onFast) onFast(o.payload.payload || {});
     };
-    const again = () => { joined = false; clearInterval(hb); hb = null; if (!dead) retry = setTimeout(open, 2000); };
-    ws.onclose = again;
-    ws.onerror = () => { try { ws.close(); } catch { /* yok */ } };
+    w.onclose = () => { if (ws === w) kapat(); };   // gerekirse bekçi yeniden açar
+    w.onerror = () => { if (ws === w) kapat(); };
   };
-  open();
+  // bekçi: canlı sunucu 3 saniyeden uzun bağlı değilse yedek haberi aç, bağlanınca kapat
+  const bekci = setInterval(() => { if (CANLI.girdi) { kopuk = 0; if (ws) kapat(); } else if (++kopuk >= 3) ac(); }, 1000);
   // gerçek zamanlı sunucu: görünüm ve başlık doğrudan gelir
   canliIzle(masa, (o) => {
     if (dead) return;
     if (o.t === 'v' && o.gorunum) onView({ surum: o.surum, gorunum: o.gorunum, oyuncu: S.uid });
     if (o.head) onHead(o.head);
   });
-  const stop = () => { dead = true; clearTimeout(retry); clearInterval(hb); try { ws && ws.close(); } catch { /* yok */ } canliBirak(masa); };
+  const stop = () => { dead = true; clearInterval(bekci); kapat(); canliBirak(masa); };
   stop.canli = () => (joined && ws && ws.readyState === 1) || CANLI.girdi;   // canlı bağlantı açık ve masaya katıldı mı
   return stop;
 }
@@ -397,8 +410,8 @@ export function listen(masa, onView, onHead, onFast) {
 export async function oturum() { try { return await token(); } catch (e) { return null; } }
 async function rpc(ad, body) {
   try {
-    const tok = await token();
-    const r = await fetch(SB_URL + '/rest/v1/rpc/' + ad, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+    const tok = await token(), t0 = Date.now();
+    const r = saatBak(await fetch(SB_URL + '/rest/v1/rpc/' + ad, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) }), t0);
     return await r.json().catch(() => null);
   } catch (e) { return null; }
 }
