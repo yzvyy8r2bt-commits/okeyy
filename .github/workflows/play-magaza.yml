@@ -1,0 +1,17 @@
+# Google Play mağaza sayfasını yalnızca okur (hiçbir şey değiştirmez)
+name: play-magaza
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  oku:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      PLAY_SERVIS_JSON: ${{ secrets.PLAY_SERVIS_JSON }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node .github/araclar/play_magaza.js
