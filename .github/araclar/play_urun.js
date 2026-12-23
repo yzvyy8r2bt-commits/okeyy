@@ -47,8 +47,11 @@ const ozet = (p) => { const o = (p.purchaseOptions || [])[0] || {}, tr = (o.regi
 (async () => {
   T = await jeton(); console.log(UYGULA ? 'UYGULANIYOR' : 'YALNIZCA GÖSTERİLİYOR (değişiklik yok)');
   const once = await liste(); console.log("Play'deki ürün sayısı:", once.size);
-  for (const u of URUNLER) {
-    const p = once.get(u.id);
+  let aksayan = 0;
+  for (const u of URUNLER) try {
+    let p = once.get(u.id);
+    if (!p) p = await api('GET', '/oneTimeProducts/' + u.id).catch(e => { if (!/ 404 /.test(e.message)) console.log('BAKILAMADI', u.id, e.message); return null; });   // taslak ürün listede görünmeyebilir
+    if (process.env.AYRINTI === 'evet' && p) { const k = JSON.parse(JSON.stringify(p)); (k.purchaseOptions || []).forEach(o => { o.regionalPricingAndAvailabilityConfigs = (o.regionalPricingAndAvailabilityConfigs || []).filter(x => x.regionCode === 'TR'); }); console.log('AYRINTI', JSON.stringify(k)); }
     if (p) { const o = ozet(p); console.log('VAR ', u.id, '|', o.ad, '|', yaz(o.tr), '|', o.durum, oku(o.tr) === u.tl ? '' : '<< FİYAT FARKLI, olması gereken ' + u.tl, o.durum === 'ACTIVE' ? '' : '<< ETKİN DEĞİL'); continue; }
     const c = await api('POST', '/pricing:convertRegionPrices', { price: para(u.tl) });
     const bolge = Object.values(c.convertedRegionPrices || {}).map(x => ({ regionCode: x.regionCode, price: x.regionCode === 'TR' ? para(u.tl) : x.price, availability: 'AVAILABLE' }));
@@ -60,7 +63,8 @@ const ozet = (p) => { const o = (p.purchaseOptions || [])[0] || {}, tr = (o.regi
     await api('PATCH', '/onetimeproducts/' + u.id + '?updateMask=listings,purchaseOptions&allowMissing=true&regionsVersion.version=' + encodeURIComponent(sur), urun);
     await api('POST', '/oneTimeProducts/' + u.id + '/purchaseOptions:batchUpdateStates', { requests: [{ activatePurchaseOptionRequest: { packageName: PAKET, productId: u.id, purchaseOptionId: SECENEK } }] });
     console.log('EKLENDİ', u.id);
-  }
+  } catch (e) { aksayan++; console.log('EKLENEMEDİ', u.id, e.message); }
+  if (aksayan) console.log('eklenemeyen:', aksayan);
   if (!UYGULA) return;
   const son = await liste(); let hata = 0;
   for (const u of URUNLER) { const p = son.get(u.id), o = p ? ozet(p) : {}, ok = p && oku(o.tr) === u.tl && o.durum === 'ACTIVE'; if (!ok) hata++; console.log(ok ? 'TAMAM' : 'SORUN', u.id, '|', o.ad, '|', yaz(o.tr), '|', o.durum); }

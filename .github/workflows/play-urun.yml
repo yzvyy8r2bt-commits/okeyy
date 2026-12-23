@@ -7,6 +7,9 @@ on:
       uygula:
         description: "evet: eksik ürünleri oluştur; hayir: sadece göster"
         default: "hayir"
+      ayrinti:
+        description: "evet: var olan ürünlerin bütün ayarlarını da yaz"
+        default: "hayir"
 permissions:
   contents: read
 jobs:
@@ -15,6 +18,7 @@ jobs:
     timeout-minutes: 10
     env:
       UYGULA: ${{ inputs.uygula }}
+      AYRINTI: ${{ inputs.ayrinti }}
       PLAY_SERVIS_JSON: ${{ secrets.PLAY_SERVIS_JSON }}
     steps:
       - uses: actions/checkout@v4
