@@ -1,0 +1,21 @@
+# Her gece 04.17'de (Türkiye): Google Play'de iade edilen satın almaların çipi / hakkı geri alınır.
+# Depo herkese açık: günlüğe sipariş numarası ya da oyuncu bilgisi yazılmaz, yalnız sayılar.
+name: gece
+on:
+  schedule:
+    - cron: '17 1 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  iade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node .github/araclar/play_iade.js
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PLAY_SERVIS_JSON: ${{ secrets.PLAY_SERVIS_JSON }}

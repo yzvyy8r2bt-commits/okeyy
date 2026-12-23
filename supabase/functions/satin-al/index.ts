@@ -3,6 +3,7 @@
 // kaç çip verileceğini söyler. Aynı makbuz ikinci kez (başka cihazdan) kullanılamaz.
 //  - iPhone: StoreKit 2 makbuzu (JWS) — Apple'ın sertifika zinciriyle imza kontrolü, anahtar gerekmez
 //  - Android: Google Play satın alma verisi + imzası — Play Console'daki lisans anahtarıyla kontrol
+// İade: Apple bildirimi bu adrese gelir (signedPayload); Google'ınki her gece .github/workflows/gece.yml ile sorulur.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import * as x509 from 'npm:@peculiar/x509@1';
 
@@ -31,7 +32,8 @@ async function appleKok() {
   return KOK;
 }
 
-async function appleDogrula(jws: string) {
+// Apple'ın imzaladığı veriyi (makbuz ya da mağaza bildirimi) sertifika zinciriyle doğrulayıp açar
+async function appleAc(jws: string) {
   const [h, p, s] = jws.split('.');
   const head = JSON.parse(new TextDecoder().decode(b64u(h)));
   if (head.alg !== 'ES256' || !Array.isArray(head.x5c) || head.x5c.length < 3) throw new Error('makbuz biçimi');
@@ -49,10 +51,29 @@ async function appleDogrula(jws: string) {
   const key = await crypto.subtle.importKey('spki', new Uint8Array(zincir[0].publicKey.rawData), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
   const ok = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, b64u(s), new TextEncoder().encode(h + '.' + p));
   if (!ok) throw new Error('imza');
-  const t = JSON.parse(new TextDecoder().decode(b64u(p)));
+  return JSON.parse(new TextDecoder().decode(b64u(p)));
+}
+async function appleDogrula(jws: string) {
+  const t = await appleAc(jws);
   if (t.bundleId !== PAKET) throw new Error('paket');
   if (t.revocationDate) throw new Error('iade edilmiş');
   return { id: 'ios:' + t.transactionId, urun: String(t.productId), ortam: String(t.environment || '') };
+}
+
+// Apple'ın sunucu bildirimi (App Store Server Notifications V2): para iade edilince verilen çip ya da hak geri alınır.
+// Apple 200 almazsa aynı bildirimi yeniden yollar; iade_isle aynı makbuzu ikinci kez işlemez.
+async function appleBildirim(imzali: string) {
+  const n = await appleAc(imzali), d = n.data || {};
+  if (n.notificationType === 'TEST') return cevap({ ok: true, test: true });
+  if (d.bundleId !== PAKET) throw new Error('paket');
+  if ((n.notificationType === 'REFUND' || n.notificationType === 'REVOKE') && d.signedTransactionInfo) {
+    const t = await appleAc(String(d.signedTransactionInfo));
+    if (t.bundleId !== PAKET) throw new Error('paket');
+    const { data, error } = await db.rpc('iade_isle', { p_id: 'ios:' + t.transactionId });
+    if (error) { console.error('iade', error.message); return cevap({ ok: false }, 500); }
+    console.log('iade', n.notificationType, JSON.stringify(data));
+  }
+  return cevap({ ok: true });
 }
 
 async function googleDogrula(data: string, imza: string) {
@@ -71,6 +92,7 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return cevap({});
   try {
     const b = await req.json();
+    if (typeof b.signedPayload === 'string') { try { return await appleBildirim(b.signedPayload); } catch (e) { console.error('apple bildirimi', (e as Error).message); return cevap({ ok: false }, 400); } }
     const cihaz = String(b.cihaz || '').slice(0, 40);
     if (!cihaz) return cevap({ ok: false, msg: 'cihaz' });
     const m = b.platform === 'ios' ? await appleDogrula(String(b.token || '')) : await googleDogrula(String(b.data || ''), String(b.imza || ''));
