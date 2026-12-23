@@ -46,6 +46,7 @@ async function kimlik(tok) {
   if (uid) kimlikler.set(tok, { uid, t: Date.now() + 10 * 60e3 });
   return uid || null;
 }
+const BAGLAR = new Set();   // açık bağlantılar
 
 // ---------- motoru bir masa durumunda çalıştır (Supabase sunucusundakiyle aynı) ----------
 function hazirla(ev) {
@@ -204,7 +205,7 @@ function bas(t) { return { olaylar: t.d._ev || [], olay_no: t.d._evno || 0, son_
 function gorunumGonder(t, k, conn) {
   try {
     M.importState(t.d);
-    const msg = JSON.stringify({ t: 'v', masa: t.id, surum: t.d._v, gorunum: M.viewFor(M.getG(), k), head: bas(t) });
+    const msg = JSON.stringify({ t: 'v', z: Date.now(), masa: t.id, surum: t.d._v, gorunum: M.viewFor(M.getG(), k), head: bas(t) });
     if (conn) conn.send(msg); else for (const c of t.izleyen.get(k) || []) c.send(msg);
   } catch (e) { console.error('görünüm', e); }
 }
@@ -570,27 +571,35 @@ const server = http.createServer((req, res) => {
   res.end(JSON.stringify({ ok: true, ad: 'okey-canli', masalar: MASALAR.size, baglanti: SAY.acik, giris: SAY.giris, girisHata: SAY.girisHata, izle: SAY.izle, izleHata: SAY.izleHata, sonHata: SAY.sonHata, zaman: new Date().toISOString() }));
 });
 wsUpgrade(server, (conn) => {
-  conn.uid = null; conn.masa = null; conn.canli = Date.now(); SAY.acik++;
+  conn.uid = null; conn.masa = null; conn.canli = Date.now(); SAY.acik++; BAGLAR.add(conn);
   conn.onmessage = async (metin) => {
     conn.canli = Date.now();
     let o; try { o = JSON.parse(metin); } catch { return; }
-    if (o.t === 'ping') { conn.send({ t: 'pong', id: o.id }); return; }
+    if (o.t === 'ping') { conn.send({ t: 'pong', id: o.id, z: Date.now() }); return; }
     let cevap;
     try { cevap = await isle(conn, o); } catch (e) { console.error('işlem', o.t, e); cevap = { ok: false, msg: 'Sunucu hatası: ' + e.message }; }
     if (o.id !== undefined) conn.send({ t: 'c', id: o.id, ...cevap });
   };
-  conn.onclose = () => { SAY.acik--; birak(conn); };
+  conn.onclose = () => { SAY.acik--; BAGLAR.delete(conn); birak(conn); };
 });
 // sessiz bağlantıları kapat, uzun süre hareketsiz masaları hafızadan at (veritabanında zaten kayıtlı)
 setInterval(() => {
   const now = Date.now();
   for (const t of MASALAR.values()) if (!t.izleyen.size && now - t.son > 10 * 60e3) kapatMasa(t);
+  for (const [k, c] of kimlikler) if (c.t < now) kimlikler.delete(k);   // süresi geçen oturum kayıtları birikmesin
 }, 60e3);
+// telefon 20 sn'de bir "ping" yollar: 90 sn hiç ses gelmeyen bağlantı kopmuştur (telefon kapandı, internet gitti)
+setInterval(() => {
+  const now = Date.now();
+  for (const c of BAGLAR) if (now - c.canli > 90e3) { c.kapat(); try { c.sock.destroy(); } catch { /* yok */ } }
+}, 30e3);
 // güvenlik: süresi geçtiği hâlde ilerlemeyen masa olursa zamanlayıcıyı yeniden kur
 setInterval(() => {
   const now = Date.now();
   for (const t of MASALAR.values()) if (t.m.durum === 'oynaniyor' && t.d._dl && now - Date.parse(t.d._dl) > 4000 && now - t.son > 4000) { console.warn('masa', t.id, 'takıldı, yeniden zamanlanıyor'); zamanla(t); }
 }, 3000);
+// beklenmedik bir hata bütün masaları düşürmesin: kaydet, çalışmaya devam et
+process.on('unhandledRejection', e => console.error('beklenmedik hata', e));
 // yeni sürüm kurulurken sunucu kapatılır: önce bekleyen kayıtlar bitsin (son hamle kaybolmasın)
 process.on('SIGTERM', async () => {
   try { await Promise.race([Promise.all([...MASALAR.values()].map(t => t.kayit)), new Promise(r => setTimeout(r, 5000))]); } catch { /* yok */ }

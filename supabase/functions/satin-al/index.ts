@@ -76,61 +76,18 @@ Deno.serve(async (req) => {
     const m = b.platform === 'ios' ? await appleDogrula(String(b.token || '')) : await googleDogrula(String(b.data || ''), String(b.imza || ''));
     const cip = URUNLER[m.urun];
     if (cip === undefined) return cevap({ ok: false, msg: 'bilinmeyen ürün' });
-    // isim kartı online hesaba işlenir: kim olduğunu oturum anahtarından öğren
+    const hediyeKime = b.hediye_kime && /^[0-9a-f-]{36}$/i.test(String(b.hediye_kime)) && cip > 0 ? String(b.hediye_kime) : null;
+    const hediyeBot = !hediyeKime && b.hediye_bot && cip > 0 ? String(b.hediye_bot).slice(0, 40) : null;   // masadaki bota hediye çip: botun çipine eklenir
+    // çip, isim kartı ve kahvehane hakkı online hesaba işlenir: kim olduğunu oturum anahtarından öğren
     let uid: string | null = null;
-    let hediyeKime = b.hediye_kime && /^[0-9a-f-]{36}$/i.test(String(b.hediye_kime)) && cip > 0 ? String(b.hediye_kime) : null;
-    // masadaki bota hediye çip: botun çipine eklenir
-    let hediyeBot = !hediyeKime && b.hediye_bot && cip > 0 ? String(b.hediye_bot).slice(0, 40) : null;
-    if (hediyeBot) { const { data: bt } = await db.from('bot_oyuncu').select('ad').eq('ad', hediyeBot).maybeSingle(); if (!bt) hediyeBot = null; }
-    {   // çip, isim kartı ve kahvehane hakkı online hesaba işlenir: kim olduğunu oturum anahtarından öğren
-      const jwt = (req.headers.get('Authorization') || '').replace('Bearer ', '');
-      if (jwt) { const { data: au } = await db.auth.getUser(jwt).catch(() => ({ data: null } as any)); uid = au?.user?.id || null; }
-      if (!uid && (m.urun === 'isim_karti' || m.urun === 'kahvehane_3' || hediyeKime || b.online)) return cevap({ ok: false, msg: 'Hesaba bağlanılamadı, tekrar denenecek.' });
-    }
-    // arkadaşa hediye çip: sadece kabul edilmiş arkadaşa; çip alıcının "Topla" bekleyen hediyesine yazılır
-    let hediyeDogrudan = false;
-    if (hediyeKime) {
-      const { data: ar } = await db.from('arkadaslar').select('id').eq('durum', 'kabul')
-        .or(`and(kimden.eq.${uid},kime.eq.${hediyeKime}),and(kimden.eq.${hediyeKime},kime.eq.${uid})`).limit(1);
-      hediyeDogrudan = !ar || !ar.length;   // arkadaş değil (oyun içi profilden): çip doğrudan o oyuncunun hesabına geçer
-      if (hediyeDogrudan) {
-        const { data: al } = await db.from('oyuncular').select('id').eq('id', hediyeKime).maybeSingle();
-        if (!al || hediyeKime === uid) { hediyeKime = null; hediyeDogrudan = false; }   // oyuncu yoksa para boşa gitmesin: alana eklenir
-      }
-    }
-    const { error } = await db.from('satin_alimlar').insert({ id: m.id, platform: b.platform, urun: m.urun, cip, cihaz, ortam: m.ortam });
-    if (error) {
-      // aynı makbuz daha önce geldiyse: aynı cihazsa tekrar onayla (çip telefonda bir kez eklenir), başka cihazsa reddet
-      const { data: eski } = await db.from('satin_alimlar').select('cihaz').eq('id', m.id).maybeSingle();
-      if (!eski || eski.cihaz !== cihaz) return cevap({ ok: false, msg: 'Bu satın alma daha önce kullanılmış' });
-      const bak = uid ? (await db.from('oyuncular').select('cip').eq('id', uid).maybeSingle()).data : null;
-      return cevap({ ok: true, id: m.id, urun: m.urun, cip, tekrar: true, hediye: !!hediyeKime || !!hediyeBot, hesap: !!uid && !!b.online, bakiye: bak ? bak.cip : null });
-    }
-    if (hediyeBot) {
-      await db.rpc('bot_cip', { ad_: hediyeBot, fark: cip });
-      return cevap({ ok: true, id: m.id, urun: m.urun, cip, hediye: true, dogrudan: true });
-    }
-    if (hediyeKime) {
-      if (hediyeDogrudan) {
-        await db.rpc('cip_degistir', { kim: hediyeKime, miktar: cip });
-        await db.from('cip_hediyeleri').insert({ kimden: uid, kime: hediyeKime, miktar: cip, tur: 'satin', toplandi: new Date().toISOString() });
-      } else await db.from('cip_hediyeleri').insert({ kimden: uid, kime: hediyeKime, miktar: cip, tur: 'satin' });
-      return cevap({ ok: true, id: m.id, urun: m.urun, cip, hediye: true, dogrudan: hediyeDogrudan });
-    }
-    if (uid && m.urun === 'isim_karti') {
-      const { data: o } = await db.from('oyuncular').select('isim_hakki').eq('id', uid).maybeSingle();
-      await db.from('oyuncular').update({ isim_hakki: ((o && o.isim_hakki) || 0) + 1 }).eq('id', uid);
-    }
-    if (uid && m.urun === 'kahvehane_3') {
-      const { data: o } = await db.from('oyuncular').select('kahvehane_hakki').eq('id', uid).maybeSingle();
-      await db.from('oyuncular').update({ kahvehane_hakki: ((o && o.kahvehane_hakki) || 0) + 3 }).eq('id', uid);
-    }
-    if (uid && b.online && cip > 0) {   // çevrimiçi hesap: çip sunucudaki hesaba eklenir
-      const { data: yeni, error: ce } = await db.rpc('cip_degistir', { kim: uid, miktar: cip });
-      if (ce) return cevap({ ok: false, msg: 'Çip eklenemedi, tekrar denenecek.' });
-      return cevap({ ok: true, id: m.id, urun: m.urun, cip, hesap: true, bakiye: yeni });
-    }
-    return cevap({ ok: true, id: m.id, urun: m.urun, cip });
+    const jwt = (req.headers.get('Authorization') || '').replace('Bearer ', '');
+    if (jwt) { const { data: au } = await db.auth.getUser(jwt).catch(() => ({ data: null } as any)); uid = au?.user?.id || null; }
+    if (!uid && (m.urun === 'isim_karti' || m.urun === 'kahvehane_3' || hediyeKime || b.online)) return cevap({ ok: false, msg: 'Hesaba bağlanılamadı, tekrar denenecek.' });
+    // makbuz ve çip TEK İŞLEMDE (veritabanındaki satin_al_isle): ya ikisi birden olur ya hiçbiri; hata olursa telefon yeniden dener
+    const { data, error } = await db.rpc('satin_al_isle', { p_id: m.id, p_platform: String(b.platform), p_urun: m.urun, p_cip: cip, p_cihaz: cihaz, p_ortam: m.ortam,
+      p_uid: uid, p_online: !!b.online, p_kime: hediyeKime, p_bot: hediyeBot });
+    if (error || !data) { console.error('satın alma', m.id, error?.message); return cevap({ ok: false, msg: 'Çip eklenemedi, tekrar denenecek.' }); }
+    return cevap(data);
   } catch (e) {
     return cevap({ ok: false, msg: String((e as Error).message || e) });
   }

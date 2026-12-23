@@ -17,6 +17,14 @@ M.setRng(() => { const a = new Uint32Array(1); crypto.getRandomValues(a); return
 
 const HAMLELER = new Set(['hDraw', 'hOpen', 'hProcess', 'hSwap', 'hProcessPairs', 'hProcessAll', 'hLay', 'hRegather', 'hReturnSide', 'hDiscard', 'announceGost']);
 const today = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);   // Türkiye günü
+// bu oturum e-postaya gelen kodla mı açıldı? (oturum anahtarının içindeki giriş yöntemi; imzayı Supabase zaten doğruladı)
+function koduGirdi(req: Request) {
+  try {
+    const t = (req.headers.get('Authorization') || '').split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const p = JSON.parse(atob(t + '==='.slice((t.length + 3) % 4)));
+    return Array.isArray(p.amr) && p.amr.some((x: any) => (x?.method || x) === 'otp');
+  } catch { return false; }
+}
 const yesterday = () => new Date(Date.now() + 3 * 3600e3 - 86400e3).toISOString().slice(0, 10);
 const guestName = () => 'C' + String(Math.floor(10000000 + Math.random() * 90000000));
 
@@ -356,14 +364,12 @@ Deno.serve(async (req) => {
         const { data: mas } = await db.from('masalar').select('id,durum').contains('koltuk', [uid]).in('durum', ['bekliyor', 'oynaniyor']).limit(1);
         return ok({ oyuncu: p, masa: mas && mas[0] ? mas[0].id : null });
       }
-      case 'hediye': {
-        const p = await oyuncu(uid); if (!p) return no('Oyuncu yok.');
-        if (p.hediye_gun === today()) return no('Bugünün hediyesini aldın.');
-        const gun = p.hediye_gun === yesterday() ? (p.hediye_seri % 7) + 1 : 1, amt = M.DAILY_STREAK[gun - 1];
-        await db.from('oyuncular').update({ hediye_gun: today(), hediye_seri: gun }).eq('id', uid);
-        const cipYeni = await cip(uid, amt);
+      case 'hediye': {   // günlük hediye: veritabanında tek işlem (aynı anda gelen iki istek iki hediye almasın)
+        const { data: h, error } = await db.rpc('gunluk_hediye_al', { p_oyuncu: uid, p_miktar: M.DAILY_STREAK });
+        if (error || !h) return no('Bağlantı sorunu, tekrar dene.');
+        if (!h.ok) return no(h.msg);
         await db.rpc('gorev_isle', { p_oyuncu: uid, p_artis: { gift: 1 } });
-        return ok({ gun, amt, cip: (await oyuncu(uid))?.cip ?? cipYeni });
+        return ok({ gun: h.gun, amt: h.amt, cip: (await oyuncu(uid))?.cip ?? h.cip });
       }
       case 'masa_ac': {
         if (+b.salon === M.KAHVE_SALON) return await kahveAc(uid, b.ayar);
@@ -565,6 +571,7 @@ Deno.serve(async (req) => {
         const { data: kul } = await db.auth.admin.getUserById(uid);
         const email = kul?.user?.email;
         if (!email) return no('E-posta yok.');
+        if (!koduGirdi(req)) return no('E-postana gelen kodla girmen gerekiyor.');   // yalnız e-postaya gelen kodla açılmış oturum onay sayılır
         await db.from('hesap_eposta').upsert({ uid, email: email.toLowerCase(), dogrulandi: true, guncelleme: new Date().toISOString() });
         return ok({ msg: 'E-postan onaylandı.' });
       }
