@@ -1,0 +1,23 @@
+# Google Play'deki satın alma ürünlerini gösterir ya da eksikleri ekler.
+# Gizli anahtar: PLAY_SERVIS_JSON (Google Cloud hizmet hesabının JSON dosyasının tamamı)
+name: play-urun
+on:
+  workflow_dispatch:
+    inputs:
+      uygula:
+        description: "evet: eksik ürünleri oluştur; hayir: sadece göster"
+        default: "hayir"
+permissions:
+  contents: read
+jobs:
+  urun:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      UYGULA: ${{ inputs.uygula }}
+      PLAY_SERVIS_JSON: ${{ secrets.PLAY_SERVIS_JSON }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node .github/araclar/play_urun.js
