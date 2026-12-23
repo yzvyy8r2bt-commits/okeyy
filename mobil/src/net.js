@@ -132,13 +132,23 @@ export async function hasSession() { try { const j = JSON.parse(await AsyncStora
 // ---------- gerçek zamanlı sunucu (sürekli açık bağlantı) ----------
 // Oyun sürerken hamleler bu hattan gider; masa sunucunun hafızasında durur, cevap ~0,1 sn.
 // Sunucu adresi veritabanındaki ayarlardan okunur; yoksa ya da bağlantı kurulamazsa eski yol (tek tek istek) kullanılır.
-const CANLI = { url: undefined, urlT: 0, ws: null, girdi: false, masa: null, onPush: null, bek: new Map(), id: 0, retry: null, ping: null };
+const CANLI = { url: undefined, urlT: 0, ws: null, girdi: false, masa: null, onPush: null, bek: new Map(), id: 0, retry: null, ping: null, olmadi: 0, arka: false };   // olmadi: üst üste kurulamayan bağlantı sayısı, arka: uygulama arka plana gitti mi
 const CANLI_ISLER = { hamle: 'hamle', hazir: 'hazir', kalk: 'kalk', sure: 'sure', hediye_gonder: 'hediye_gonder', sohbet: 'sohbet' };
 async function canliUrl() {
   if (CANLI.url !== undefined && Date.now() < CANLI.urlT) return CANLI.url;
   const r = await read('ayarlar?select=deger&ad=eq.ws_url');
   CANLI.url = (r && r[0] && r[0].deger) || null; CANLI.urlT = Date.now() + (CANLI.url ? 5 * 60e3 : 30e3);   // adres yoksa 30 sn sonra yine bak
   return CANLI.url;
+}
+// Bağlantı o an yeniden kuruluyorsa (uygulamaya dönünce, internet değişince ~1 sn) hamle onu bekler;
+// yedek yola hemen gidince iki sunucu ayrı ayrı yazıyor, "taş çektim ama önce taş çek dedi" hatası çıkıyordu.
+function canliBekle(ms) {
+  if (!CANLI.ws && CANLI.masa && CANLI.olmadi < 2) { clearTimeout(CANLI.retry); canliAc(); }   // sıradaki denemeyi bekleme, hemen bağlan
+  return new Promise(res => {
+    const son = Date.now() + ms;
+    const bak = () => { if (CANLI.girdi) return res(true); if (!CANLI.masa || CANLI.olmadi >= 2 || Date.now() > son) return res(false); setTimeout(bak, 40); };
+    bak();
+  });
 }
 function canliGonder(o) { try { if (CANLI.ws && CANLI.ws.readyState === 1) { CANLI.ws.send(JSON.stringify(o)); return true; } } catch { /* kapandı */ } return false; }
 function canliIste(o, ms = 5000) {
@@ -156,9 +166,9 @@ function canliIste(o, ms = 5000) {
 async function canliAc() {
   if (CANLI.ws || !CANLI.masa) return;
   const url = await canliUrl().catch(() => null);
-  if (!url) { clearTimeout(CANLI.retry); if (CANLI.masa) CANLI.retry = setTimeout(canliAc, 31000); return; }   // oyun sürerken canlı sunucu açılırsa ona geçilsin
+  if (!url) { CANLI.olmadi = 9; clearTimeout(CANLI.retry); if (CANLI.masa) CANLI.retry = setTimeout(canliAc, 31000); return; }   // oyun sürerken canlı sunucu açılırsa ona geçilsin
   if (!CANLI.masa || CANLI.ws) return;
-  let ws; try { ws = new WebSocket(url); } catch { return; }
+  let ws; try { ws = new WebSocket(url); } catch { CANLI.olmadi++; return; }
   CANLI.ws = ws; CANLI.girdi = false;
   ws.onopen = async () => {
     let tok; try { tok = await token(); } catch { tok = null; }
@@ -166,15 +176,16 @@ async function canliAc() {
     if (!g || !g.ok || CANLI.ws !== ws) { try { ws.close(); } catch { /* yok */ } return; }
     const m = CANLI.masa;
     const z = m ? await canliIste({ t: 'izle', masa: m }) : null;
-    if (CANLI.ws === ws && z && z.ok && CANLI.masa === m) CANLI.girdi = true;
+    if (CANLI.ws === ws && z && z.ok && CANLI.masa === m) { CANLI.girdi = true; CANLI.olmadi = 0; }
   };
   ws.onmessage = (e) => {
     let o; try { o = JSON.parse(e.data); } catch { return; }
-    if (o.t === 'c') { const f = CANLI.bek.get(o.id); CANLI.bek.delete(o.id); if (f) f(o); return; }
+    if (o.t === 'c' || (o.t === 'pong' && o.id)) { const f = CANLI.bek.get(o.id); CANLI.bek.delete(o.id); if (f) f(o); return; }
     if ((o.t === 'v' || o.t === 'h') && o.masa === CANLI.masa && CANLI.onPush) CANLI.onPush(o);
   };
   const kapandi = () => {
     if (CANLI.ws !== ws) return;
+    if (!CANLI.girdi) CANLI.olmadi++;   // hiç bağlanamadan kapandı
     CANLI.ws = null; CANLI.girdi = false;
     for (const f of CANLI.bek.values()) f(null); CANLI.bek.clear();
     clearTimeout(CANLI.retry);
@@ -185,7 +196,7 @@ async function canliAc() {
   clearInterval(CANLI.ping);
   CANLI.ping = setInterval(() => canliGonder({ t: 'ping' }), 20000);
 }
-function canliIzle(masa, onPush) { CANLI.masa = +masa; CANLI.onPush = onPush; if (CANLI.ws) { CANLI.girdi = false; canliIste({ t: 'izle', masa: +masa }).then(z => { if (z && z.ok && CANLI.masa === +masa) CANLI.girdi = true; }); } else canliAc(); }
+function canliIzle(masa, onPush) { CANLI.masa = +masa; CANLI.olmadi = 0; CANLI.onPush = onPush; if (CANLI.ws) { CANLI.girdi = false; canliIste({ t: 'izle', masa: +masa }).then(z => { if (z && z.ok && CANLI.masa === +masa) CANLI.girdi = true; }); } else canliAc(); }
 function canliBirak(masa) {
   if (CANLI.masa !== +masa) return;
   CANLI.masa = null; CANLI.onPush = null; CANLI.girdi = false;
@@ -196,7 +207,11 @@ export const canliAcik = () => CANLI.girdi;
 // uygulama arka plandan dönünce: eski bağlantı çoğu zaman ölüdür, hemen yenisi açılsın
 try {
   require('react-native').AppState.addEventListener('change', st => {
+    if (st === 'background') { CANLI.arka = true; return; }
     if (st !== 'active' || !CANLI.masa) return;
+    // kısa kesinti (bildirim perdesi, denetim merkezi): bağlantı sağlamsa dokunma, sadece yokla
+    if (!CANLI.arka && CANLI.girdi) { canliIste({ t: 'ping' }, 1500); return; }
+    CANLI.arka = false; CANLI.olmadi = 0;
     const ws = CANLI.ws; CANLI.ws = null; CANLI.girdi = false;
     try { ws && ws.close(); } catch { /* yok */ }
     clearTimeout(CANLI.retry); CANLI.retry = setTimeout(canliAc, 100);
@@ -205,10 +220,13 @@ try {
 
 // sunucu fonksiyonuna istek
 export async function call(a, body, tries = 2) {
-  // oyun sürerken: gerçek zamanlı sunucu (bağlıysa); "oyun sürmüyor" derse eski yola düşer
-  if (CANLI_ISLER[a] && CANLI.girdi && body && +body.masa === CANLI.masa) {
-    const j = await canliIste({ t: CANLI_ISLER[a], ...body }, a === 'hamle' ? 3000 : 5000);   // hamle uzun beklemesin: 3 sn'de cevap yoksa yedek yoldan gider
+  // oyun sürerken: gerçek zamanlı sunucu (bağlıysa; yeniden bağlanıyorsa kısa süre beklenir); "oyun sürmüyor" derse eski yola düşer
+  let belirsiz = false;
+  if (CANLI_ISLER[a] && body && +body.masa === CANLI.masa && (CANLI.girdi || await canliBekle(2200))) {
+    const j = await canliIste({ t: CANLI_ISLER[a], ...body }, a === 'hamle' ? 3000 : 5000);   // hamle uzun beklemesin: 3 sn'de cevap yoksa bağlantı yenilenir
     if (j && !j.yok) return j;
+    // cevap gelmedi: hamle yapılmış da olabilir. Bağlantı hemen geri gelirse aynı hamleyi bir daha yollama, ekranı sunucudan tazele
+    if (!j) { belirsiz = true; if (a === 'hamle' && await canliBekle(2200)) return { ok: false, belirsiz: true }; }
   }
   for (let k = 0; k < tries; k++) {
     try {
@@ -216,7 +234,7 @@ export async function call(a, body, tries = 2) {
       const r = await fetch(SB_URL + '/functions/v1/oyun', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json', 'x-region': 'eu-central-1' }, body: JSON.stringify({ a, ...(body || {}) }) });
       if (r.status === 401 && k + 1 < tries) { S.exp = 0; continue; }
       const j = await r.json().catch(() => null);
-      if (j) return j;
+      if (j) return belirsiz && a === 'hamle' && !(j.ok && j.r && j.r.ok) ? { ...j, belirsiz: true } : j;   // ilk yoldan yapılmış hamleye "zaten çektin" denmesin
     } catch (e) { if (k + 1 >= tries) return { ok: false, msg: 'Sunucuya bağlanılamadı. İnternetini kontrol et.', net: true }; }
   }
   return { ok: false, msg: 'Sunucuya bağlanılamadı.', net: true };

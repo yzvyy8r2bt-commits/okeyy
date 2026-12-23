@@ -1,6 +1,7 @@
 // Lobi ekranı: salonlar, masalar, masa açma, bekleme, günlük hediye, profil (web sürümünün düzeni)
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { sfx } from './sound';
+import { sfx, sesHazirla, musicAd } from './sound';
+import { buzz } from './feel';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { View, Pressable, StyleSheet, ScrollView, Modal, TextInput, Image, useWindowDimensions, Animated, Easing, Keyboard, Platform, Share } from 'react-native';
 import { Text } from './Yazi';
@@ -272,6 +273,8 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   const [hediyeIcin, setHediyeIcin] = useState(null);   // çip mağazası hediye modunda: arkadaş ya da 'sec'
   const [arkAd, setArkAd] = useState('');
   const [davet, setDavet] = useState([]);             // bana gelen kahvehane davetleri
+  const davetGordu = useRef(new Set());               // sesi çalınmış davetler
+  useEffect(() => { const t = setTimeout(sesHazirla, 1500); return () => clearTimeout(t); }, []);
   const arkYukle = useCallback(async () => { const r = await N.arkadaslar(); setArkList(Array.isArray(r) ? r : []); }, []);
   // hediye çip: topla (çevrimdışı cüzdan ya da online hesap), gönder (günde bir, ücretsiz 500)
   const topla = async (kimden) => {
@@ -443,7 +446,9 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   const [adYuk, setAdYuk] = useState(false);
   const reklamIzle = async () => {
     setAdYuk(true);
+    musicAd(true);   // reklam oynarken lobi müziği susar
     const r = await R.izlet(N.myId(), !!L.wallet().yonetici).catch(() => 'yok');
+    musicAd(false);
     setAdYuk(false); setAdOpen(false);
     if (r === 'odul') {
       const st = L.adState(); st.n++; st.last = Date.now(); L.saveWallet();
@@ -473,7 +478,12 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
     const yokla = async () => {
       const [r, a] = await Promise.all([N.davetler(), N.arkadaslar()]);
       if (dead) return;
-      if (Array.isArray(r)) setDavet(r);
+      if (Array.isArray(r)) {
+        // yeni davet geldi: sesli ve titreşimli haber ver (arkadaşın masada bekliyor)
+        const yeni = r.filter(d => !davetGordu.current.has(d.id)); r.forEach(d => davetGordu.current.add(d.id));
+        if (yeni.length) { sfx('mesaj'); buzz(); }
+        setDavet(r);
+      }
       if (Array.isArray(a)) {
         setArkList(a);
         // yeni mesaj geldiyse sesli bildir (ilk yüklemede çalmaz)

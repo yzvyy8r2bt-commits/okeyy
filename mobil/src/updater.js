@@ -35,5 +35,13 @@ export async function downloadUpdate() {
 
 export const fmtMB = (mb) => (Math.max(0.1, Math.round(mb * 10) / 10)).toFixed(1).replace('.', ',') + ' MB';
 
+// hata bildiriminde görünecek sürüm: telefondaki mağaza sürümü + güncellemenin tarihi
+export function surumYazi() {
+  try {
+    const d = U && U.createdAt ? new Date(U.createdAt) : null;
+    return String((U && U.runtimeVersion) || '') + (d ? ' · güncelleme ' + d.toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
+  } catch (e) { return ''; }
+}
+
 // indirilen sürümle oyunu kendisi yeniden açar (oyuncunun uygulamayı kapatmasına gerek kalmaz)
 export async function restartNow() { if (U) await U.reloadAsync(); }

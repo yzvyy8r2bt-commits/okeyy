@@ -29,7 +29,7 @@ const fake = http.createServer(async (req, res) => {
   if (p === '/realtime/v1/api/broadcast') return send({});
   if (p === '/rest/v1/masalar' && req.method === 'GET') { const m = DB.masalar.get(idOf(q.get('id'))); return send(m ? [m] : []); }
   if (p === '/rest/v1/masalar' && req.method === 'PATCH') { const m = DB.masalar.get(idOf(q.get('id'))); Object.assign(m, j); return send([m]); }
-  if (p === '/rest/v1/masa_gizli' && req.method === 'GET') { const g = DB.gizli.get(idOf(q.get('masa'))); return send(g ? [g] : []); }
+  if (p === '/rest/v1/masa_gizli' && req.method === 'GET') { const g = DB.gizli.get(idOf(q.get('masa'))); if (!g) return send([]); return send([(q.get('select') || '*').startsWith('*') ? g : { v: String(g.durum._v), y: g.durum._yz || null }]); }   // canlı sunucu sürümü sorar (select=v,y)
   if (p === '/rest/v1/masa_gizli' && req.method === 'PATCH') {
     const g = DB.gizli.get(idOf(q.get('masa'))), v = q.get('durum->>_v');
     if (!g || String(g.durum._v) !== v.replace('eq.', '')) return send([]);
@@ -41,17 +41,18 @@ const fake = http.createServer(async (req, res) => {
   if (p === '/rest/v1/rpc/cip_degistir') { const o = DB.oyuncular.get(j.kim); if (o.cip + j.miktar < 0) return send({ message: 'yetersiz' }, 400); o.cip += j.miktar; DB.cipLog.push(j); return send(o.cip); }
   send({ message: 'yok ' + p }, 404);
 });
-await new Promise(r => fake.listen(54321, r));
+const PORT = +(process.env.P || 54322), SURE = 600000;   // botlar insan hızında oynuyor: iki el birkaç dakika sürer
+await new Promise(r => fake.listen(PORT - 1, r));
 
 // ---------- canlı sunucuyu başlat ----------
-const srv = spawn(process.execPath, ['sunucu-canli/server.mjs'], { env: { ...process.env, PORT: '54322', SUPABASE_URL: 'http://127.0.0.1:54321', SUPABASE_SERVICE_ROLE_KEY: 'eyJtest', OKEY_DEBUG: '1' }, stdio: ['ignore', 'pipe', 'pipe'] });
+const srv = spawn(process.execPath, ['sunucu-canli/server.mjs'], { env: { ...process.env, PORT: String(PORT), SUPABASE_URL: 'http://127.0.0.1:' + (PORT - 1), SUPABASE_SERVICE_ROLE_KEY: 'eyJtest', OKEY_DEBUG: '1' }, stdio: ['ignore', 'pipe', 'pipe'] });
 let log = ''; srv.stdout.on('data', d => { log += d; }); srv.stderr.on('data', d => { log += d; });
 await new Promise(r => setTimeout(r, 600));
 const bitir = (kod, msg) => { console.log(msg); if (kod) console.log(log.slice(-3000)); srv.kill(); fake.close(); process.exit(kod); };
 
 // ---------- telefon ----------
 function telefon(uid) {
-  const ws = new WebSocket('ws://127.0.0.1:54322');
+  const ws = new WebSocket('ws://127.0.0.1:' + PORT);
   const bek = new Map(); let id = 0; const tel = { son: null, sure: [] };
   ws.onmessage = (m) => {
     const o = JSON.parse(m.data);
@@ -75,7 +76,7 @@ async function oyna(masa, insanlar, hands, kalkan) {
     tels.push(t);
   }
   const t0 = Date.now(); let hamle = 0; const sureler = [];
-  while (Date.now() - t0 < 120000) {
+  while (Date.now() - t0 < SURE) {
     await new Promise(r => setTimeout(r, 30));
     const m = DB.masalar.get(masa);
     if (m.durum === 'bitti') break;

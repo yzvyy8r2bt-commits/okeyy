@@ -1178,7 +1178,7 @@ function hOpen(prefer, strict) {
       if (!P.sideTile || P.sideUsed) {
         if (!penOn('yanlisAcma')) return '';
         addPenalty(P, 'badopen', 'Yanlış el açma', 101);
-        H.toast('Yanlış el açma! +101 ceza', 'bad');
+        H.toast(youTxt(P, 'Yanlış el açma! +101 ceza', P.name + ' yanlış el açtı: +101 ceza'), 'bad');
         H.banner(ozne(G.players[ME], 'ELİNİ YANLIŞ AÇTI', 'ELİNİ YANLIŞ AÇTIN'), '+101 ceza', 'bad', { i: ME }); H.sfx('penalty');
         logEv(ME, 'yanlış el açtı (+101 ceza)');
         return ' Yanlış el açtığın için +101 ceza yedin.';
@@ -1187,7 +1187,7 @@ function hOpen(prefer, strict) {
       returnSide(P);
       if (!penOn('yanlisAcma')) return ' Yandan aldığın taş geri bırakıldı.';
       addPenalty(P, 'badopen', 'Yanlış el açma', 101);
-      H.toast('Yanlış el açma! Yandan aldığın taş geri gitti, +101 ceza', 'bad');
+      H.toast(youTxt(P, 'Yanlış el açma! Yandan aldığın taş geri gitti, +101 ceza', P.name + ' yanlış el açtı: +101 ceza'), 'bad');
       H.banner(ozne(G.players[ME], 'ELİNİ YANLIŞ AÇTI', 'ELİNİ YANLIŞ AÇTIN'), '+101 ceza', 'bad', { i: ME }); H.sfx('penalty');
       logEv(ME, 'yanlış el açtı (+101 ceza), ' + nm + ' geri bırakıldı');
       return ' Yandan aldığın taşla yanlış el açtığın için +101 ceza yedin, taş geri bırakıldı.';
@@ -1437,6 +1437,7 @@ function otoHamle() {
     }
   } finally { G._oto = false; }
   P.sureSay = (P.sureSay || 0) + 1;
+  if (P.human && G.cfg.humans && P.sureSay < 4) H.toast(youTxt(P, 'Süren doldu, senin yerine oynandı (' + P.sureSay + '/4).' + (P.sureSay === 3 ? ' Bir daha dolarsa masadan kalkarsın!' : ' 4 kez dolarsa masadan kalkarsın.'), ''), 'bad');   // yalnız süresi dolana görünür
   if (P.sureSay >= 4 && P.human) {
     const ad = (P.name || 'Oyuncu') + ' (Bot)';
     if (P.slots) { P.hand = P.slots.filter(Boolean); P.slots = null; }
@@ -1471,7 +1472,7 @@ function hDiscard(tileId) {
       returnSide(P); H.render();
       return fail('Açılışını tamamlamadan taş atamazsın' + (pen ? ': +101 ceza yedin' : '') + '. Yandan aldığın taş geri bırakıldı, desteden çekmelisin.');
     }
-    H.toast('Açılış tamamlanmadı' + (pen ? ': +101 ceza' : ''), 'bad');
+    H.toast(youTxt(P, 'Açılış tamamlanmadı' + (pen ? ': +101 ceza' : ''), pen ? P.name + ' açılışını tamamlayamadı: +101 ceza' : ''), 'bad');
     t = P.slots.find(x => x && x.id === tileId);
     if (!t) { H.render(); return fail('Taş bulunamadı.'); }
   }
@@ -1484,7 +1485,7 @@ function hDiscard(tileId) {
   if (yanEsiYasak(P, t)) return fail(YAN_ESI_MSG(t));
   if (P.regathered && !P.opened && penOn('yanlisAcma')) {
     addPenalty(P, 'badopen', 'Yanlış el açma', 101);
-    H.toast('Elini geri toplayıp yeniden açamadın: +101 ceza', 'bad'); H.sfx('penalty');
+    H.toast(youTxt(P, 'Elini geri toplayıp yeniden açamadın: +101 ceza', P.name + ' elini geri toplayıp açamadı: +101 ceza'), 'bad'); H.sfx('penalty');
     logEv(ME, 'geri topladığı eli yeniden açamadı (+101 ceza)');
     P.regathered = false;
   }

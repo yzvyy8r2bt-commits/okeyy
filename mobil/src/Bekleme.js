@@ -8,6 +8,8 @@ import { C, Btn, Coin, NUM_FONT, Frame9, KapatX, tone, Bildirim } from './ui';
 import * as L from './lobby';
 import * as N from './net';
 import { DOKU } from './media';
+import { sfx, sesHazirla } from './sound';
+import { bump, buzz } from './feel';
 
 const GOLD = '#ffe39a';
 
@@ -40,6 +42,16 @@ export default function Bekleme({ u, ins, win, masa, t: t0, ben, onStart, onLeav
   const dead = useRef(false);
   const [basla, setBasla] = useState(null);   // masa doldu: { at: oyunun başlayacağı an (yerel saat) }
   const baslaRef = useRef(null);
+  // masaya biri oturunca hafif, masa dolup oyun başlarken belirgin ses ve titreşim (telefona bakmıyor olabilirsin)
+  const oturan = useRef(null);
+  useEffect(() => {
+    if (!h) return;
+    const n = (h.isim || []).filter(Boolean).length;
+    if (oturan.current !== null && n > oturan.current && !basla) { sfx('place'); bump(); }
+    oturan.current = n;
+  }, [h, basla]);
+  useEffect(() => { if (basla) { sfx('turn'); buzz(); } }, [basla]);
+  useEffect(() => { sesHazirla(); }, []);
   const say = (m, bad) => { setMsg({ m, bad }); setTimeout(() => setMsg(x => (x && x.m === m ? null : x)), 2600); };
 
   useEffect(() => {

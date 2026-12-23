@@ -57,7 +57,7 @@ function hazirla(ev) {
 function run(state, fn) {
   const ev = []; hazirla(ev);
   M.H.wait = () => new Promise(() => {});
-  if (state) M.importState(state);
+  if (state) M.importState(JSON.stringify(state));   // kopya üstünde: eski hal bozulmasın (bot tepkileri eskiyle yeniyi karşılaştırır)
   const r = fn();
   const G0 = M.getG();
   if (G0 && G0.phase === 'over' && !G0.finished && G0.hands.length >= G0.cfg.hands) M.nextHand();
@@ -68,7 +68,7 @@ function run(state, fn) {
 // Adım: botTurn çalışır; bir değişiklik olduktan sonraki ilk beklemede donar (o hal kaydedilir). Sonraki adım kaldığı yerden devam eder.
 async function botOyna(state) {
   const ev = []; hazirla(ev);
-  M.importState(state);
+  M.importState(JSON.stringify(state));
   const G = M.getG(), i = G.turn, P = G.players[i], sp = G.cfg.speed;
   G.cfg.speed = 'fast';
   const elSay = () => M.handOf(P).length;
@@ -112,7 +112,9 @@ const anahtar = x => x ? [x.handNo, x.turnNo, x.clk || 0, x.phase === 'over' ? 1
 // süre dolunca: motor en küçük işlek olmayan taşı atar; 4. kez dolan oyuncu masadan atılır (M.otoHamle → { atildi, ad })
 
 // ---------- hafızadaki masalar ----------
-// masa: { id, m (masalar satırı), d (gizli durum), izleyen: Map<koltuk, Set<baglanti>>, kuyruk, zaman, kayit }
+// masa: { id, m (masalar satırı), d (gizli durum), izleyen: Map<koltuk, Set<baglanti>>, kuyruk, zaman, kayit,
+//         nesil (hafızadaki dal numarası), bekleyen: kaydı kesinleşmemiş işler [{ surum, tekrar }],
+//         zincir: bizim yazdığımız kayıtların damgaları (damga → sürüm); veritabanındaki kayıt bunlardan değilse yedek yol yazmıştır }
 const MASALAR = new Map();
 function sira(t, fn) {   // aynı masadaki işler sırayla
   const p = t.kuyruk.then(fn, fn);
@@ -125,17 +127,66 @@ async function masaAl(id) {
   const { m, g } = await masaOku(id);
   if (!m || !g || m.durum !== 'oynaniyor') return null;
   t = MASALAR.get(id); if (t) return t;   // bu arada başkası yükledi
-  t = { id, m, d: g.durum, izleyen: new Map(), kuyruk: Promise.resolve(), zaman: null, kayit: Promise.resolve(), son: Date.now() };
+  t = { id, m, d: g.durum, izleyen: new Map(), kuyruk: Promise.resolve(), zaman: null, kayit: Promise.resolve(), son: Date.now(), nesil: 0, bekleyen: [], taze: Date.now(), zincir: new Map([[g.durum._yz || null, +g.durum._v || 0]]) };
   MASALAR.set(id, t);
   zamanla(t);
   return t;
 }
-async function yenidenYukle(t) {
-  const { m, g } = await masaOku(t.id);
+// ---------- iki yazan (canlı sunucu + yedek yol) aynı masayı bozmasın ----------
+// Bir telefonun canlı bağlantısı o an koparsa hamlesi yedek yoldan (Supabase) doğrudan veritabanına yazılır.
+// Buradaki hafıza bunu bilmezse eski hale göre cevap verir: "taş çektim, atarken önce taş çek dedi" hatası buydu.
+async function dbSurum(id) {
+  let r;
+  try { r = await rest('GET', 'masa_gizli?select=v:durum->>_v,y:durum->>_yz&masa=eq.' + id); }   // yalnız iki küçük alan
+  catch { r = (await rest('GET', 'masa_gizli?select=durum&masa=eq.' + id) || []).map(x => ({ v: x.durum._v, y: x.durum._yz })); }
+  return r && r[0] ? { v: +r[0].v || 0, y: r[0].y || null } : null;
+}
+const bizimMi = (t, s) => t.zincir.get(s.y) === s.v;   // veritabanındaki kayıt bu sunucunun yazdığı bir kayıt mı
+// durumu yaz: 'tamam' | 'baska' (yedek yol bizden önce yazmış) | 'yok'. Geçici hatada tekrar dener, hamle kaybolmaz.
+async function durumYaz(t, eski, eskiYz, durum, dene = 5) {
+  let son = null, v = eski, y = eskiYz; const id = t.id;
+  for (let k = 0; k < dene; k++) {
+    try {
+      const up = await rest('PATCH', 'masa_gizli?select=masa&masa=eq.' + id + '&durum->>_v=eq.' + v + (y ? '&durum->>_yz=eq.' + y : ''), { durum }, 'return=representation');
+      if (up && up.length) return 'tamam';
+      const s = await dbSurum(id); if (!s) return 'yok';
+      if (s.y === durum._yz) return 'tamam';                                  // yazılmış, yalnız cevabı kaybolmuş
+      if (s.v < v && bizimMi(t, s) && k + 1 < dene) { v = s.v; y = s.y; continue; }   // önceki kaydımız hiç yazılamamış: son hali onun üstüne yaz
+      return 'baska';
+    } catch (e) { son = e; await new Promise(r => setTimeout(r, Math.min(3000, 200 * (k + 1)))); }
+  }
+  throw son || new Error('yazılamadı');
+}
+// Veritabanındaki hali al; kaydı kesinleşmemiş hamleleri onun üstüne yeniden oyna (masanın kuyruğunda çalışır)
+async function uzlas(t) {
+  let oku = null;
+  for (let k = 0; !oku; k++) { try { oku = await masaOku(t.id); } catch (e) { if (k >= 3) throw e; await new Promise(r => setTimeout(r, 200 * (k + 1))); } }
+  const { m, g } = oku, enb = t.d._v, enbEv = t.d._evno || 0;
+  const yazili = g && bizimMi(t, { v: +g.durum._v || 0, y: g.durum._yz || null }) ? +g.durum._v : -1;   // bu numaraya kadar olan işlerimiz zaten kayıtlı
+  const isler = t.bekleyen.filter(x => x.tekrar && x.surum > yazili);
+  t.bekleyen = []; t.nesil++;
   if (!m || !g) { kapatMasa(t); return; }
-  t.m = m; t.d = g.durum;
-  if (m.durum !== 'oynaniyor') { herkeseGonder(t, true); kapatMasa(t); return; }
-  herkeseGonder(t); zamanla(t);
+  t.m = m; t.d = g.durum; t.taze = Date.now(); t.zincir = new Map([[t.d._yz || null, +t.d._v || 0]]);
+  if (m.durum !== 'oynaniyor') { herkeseGonder(t); kapatMasa(t); return; }
+  t.d._evno = Math.max(t.d._evno || 0, enbEv);                                // telefonlar bu numaraya kadar olanları çaldı
+  let yapildi = false;
+  for (const x of isler) {
+    const y = x.tekrar(t.d); if (!y || (y.out.r && y.out.r.ok === false)) continue;
+    uygula(t, y.out, y.extra, x.tekrar, enb + 1); yapildi = true;
+  }
+  if (yapildi) return;
+  if (enb >= t.d._v) {                                                         // telefonlar daha büyük numara gördü: doğru hal yeni numarayla gitsin
+    const k0 = anahtar(t.d), out = run(t.d, () => {});
+    uygula(t, { ...out, state: { ...out.state, _prevKey: k0 } }, null, null, enb + 1);
+  } else { herkeseGonder(t); zamanla(t); }
+}
+// Yedek yol araya girdiyse veritabanındaki hali al (telefon yeniden bağlanınca ve kural dışı görünen hamlede sorulur). Masanın kuyruğunda çağrılır.
+async function tazele(t) {
+  let s = null;
+  try { s = await Promise.race([dbSurum(t.id), new Promise(r => setTimeout(() => r(null), 1500))]); } catch { return false; }
+  if (!s || bizimMi(t, s)) return false;                                       // bizim yazdığımız kayıt: hafıza güncel
+  console.warn('masa', t.id, 'yedek yoldan ilerlemiş', t.d._v, '→', s.v);
+  await uzlas(t); return true;
 }
 function kapatMasa(t) { clearTimeout(t.zaman); MASALAR.delete(t.id); }
 
@@ -150,9 +201,10 @@ function gorunumGonder(t, k, conn) {
 function herkeseGonder(t) { for (const k of t.izleyen.keys()) gorunumGonder(t, k); }
 
 // yeni durumu uygula: önce hafızaya + telefonlara (anında), sonra veritabanına (arkadan, sırayla)
-function uygula(t, out, extra) {
+// tekrar(durum) → { out, extra }: kayıt çakışırsa aynı işi yeni halin üstünde yeniden yapar
+function uygula(t, out, extra, tekrar, enAz) {
   try { botTepki(t, t.d, out.G); } catch (e) { console.error('bot tepki', e.message); }
-  const eski = t.d._v, surum = eski + 1, prevKey = out.state._prevKey; delete out.state._prevKey;
+  const onceBitti = !!t.d.finished, eski = t.d._v, eskiYz = t.d._yz, surum = Math.max(eski + 1, enAz || 0), prevKey = out.state._prevKey; delete out.state._prevKey;
   let olaylar = (t.d._ev || []).slice(), no = t.d._evno || 0;
   for (const e of out.ev) olaylar.push({ no: ++no, ...e });
   olaylar = olaylar.slice(-40);
@@ -160,19 +212,24 @@ function uygula(t, out, extra) {
   // telefonda büyük duyuru (1,5 sn) çıkarken süre durur: sıradakinin süresine her duyuru için 1,5 sn eklenir (en fazla 3)
   const duyuru = Math.min(3, out.ev.filter(e => e.t === 'banner').length);
   if (duyuru && dl && !(prevKey && prevKey === anahtar(out.G))) dl = new Date(Date.parse(dl) + duyuru * 1500).toISOString();
-  t.d = { ...out.state, _v: surum, _ev: olaylar, _evno: no, _dl: dl, _gs: M.gorevSay(out.state._gs, out.ev) };
+  t.d = { ...out.state, _v: surum, _yz: crypto.randomBytes(5).toString('hex'), _ev: olaylar, _evno: no, _dl: dl, _gs: M.gorevSay(out.state._gs, out.ev) };
+  t.zincir.set(t.d._yz, surum); if (t.zincir.size > 60) t.zincir.delete(t.zincir.keys().next().value);
   t.son = Date.now();
   if (extra) Object.assign(t.m, extra);
   herkeseGonder(t);
   zamanla(t);
-  const durum = t.d, m = { ...t.m }, G = out.G, bitti = !!G.finished;
+  const durum = t.d, m = { ...t.m }, G = out.G, bitti = !!G.finished && !onceBitti;   // çipler yalnız oyunun bittiği hamlede bir kez dağıtılır
   const views = [0, 1, 2, 3].filter(k => m.koltuk[k] && !(G.players[k] && G.players[k].bot)).map(k => ({ koltuk: k, oyuncu: m.koltuk[k], gorunum: M.viewFor(G, k) }));
   const head = { olaylar, olay_no: no, son_tarih: dl, ...(extra || {}) };
   const sonucG = bitti ? { totals: G.totals.slice(), ever: M.everOpened(), g: { cfg: G.cfg, hands: G.hands, totals: G.totals.slice(), _gs: t.d._gs } } : null;
+  const nesil = t.nesil; t.bekleyen.push({ surum, tekrar });
   t.kayit = t.kayit.then(async () => {
-    const up = await rest('PATCH', 'masa_gizli?masa=eq.' + t.id + '&durum->>_v=eq.' + eski, { durum }, 'return=representation');
-    if (!up || !up.length) { console.warn('masa', t.id, 'sürüm çakıştı, yeniden yükleniyor'); await yenidenYukle(t); return; }
-    await rpc('gorunum_yaz', { p_masa: t.id, p_surum: surum, p_views: views, p_head: head });
+    if (t.nesil !== nesil) return;                                             // bu dal bırakıldı (uzlas yeniden oynadı)
+    const s = await durumYaz(t, eski, eskiYz, durum, bitti ? 20 : 5);         // oyun bittiyse çipler dağıtılacak: daha uzun dene
+    if (t.nesil !== nesil) return;
+    if (s !== 'tamam') { console.warn('masa', t.id, 'sürüm çakıştı', eski, '→', surum, s); sira(t, () => (t.nesil === nesil ? uzlas(t) : null)); return; }
+    t.bekleyen = t.bekleyen.filter(x => x.surum > surum);
+    try { await rpc('gorunum_yaz', { p_masa: t.id, p_surum: surum, p_views: views, p_head: head }); } catch (e) { console.error('görünüm kaydı', t.id, e.message); }   // yazılamazsa oyun sonu yine de işlensin
     haberVer(t.id, { surum, head: { ...head, durum: m.durum } });
     if (sonucG) await bitir(t, m, sonucG);
   }).catch(e => console.error('kayıt', t.id, e.message));
@@ -220,10 +277,12 @@ async function bitir(t, m, s) {
 // ---------- MASA SOHBETİ ve İNSAN GİBİ BOTLAR ----------
 // Sohbet satırı herkese olay olarak gider (oyun durumu değişmez, süre aynı kalır).
 function sohbetYay(t, i, metin) {
-  const d = t.d, k0 = anahtar(d);
-  const out = run(d, () => {});
-  out.ev.push({ t: 'sohbet', args: [{ i, t: metin }] });
-  uygula(t, { ...out, state: { ...out.state, _prevKey: k0 } });
+  yap(t, d => { const out = run(d, () => {}); out.ev.push({ t: 'sohbet', args: [{ i, t: metin }] }); return out; });
+}
+// süreyi değiştirmeyen iş (sohbet, hediye, hazır): uygular; kayıt çakışırsa yeniden yapılabilir
+function yap(t, fn) {
+  const is = d => { const k0 = anahtar(d), out = fn(d); return { out: { ...out, state: { ...out.state, _prevKey: k0 } } }; };
+  uygula(t, is(t.d).out, null, is);
 }
 const rastgele = a => a[Math.floor(Math.random() * a.length)];
 // masadaki botlar (masadan kalkan oyuncunun yerine geçen "(Bot)" hariç)
@@ -246,10 +305,7 @@ function botHediye(t, from, to, ad, gecikme) {
   setTimeout(() => sira(t, async () => {
     if (MASALAR.get(t.id) !== t || t.m.durum !== 'oynaniyor' || !botKoltuk(t).includes(from)) return;
     const d = t.d, cur = (d._hediye || {})[to]; if (cur && it.p <= cur.p) return;
-    const k0 = anahtar(d);
-    const out = run(d, () => { const G = M.getG(); G._hediye = { ...(G._hediye || {}), [to]: { ad, p: it.p, from } }; });
-    out.ev.push({ t: 'gift', args: [{ from, to, ad }] });
-    uygula(t, { ...out, state: { ...out.state, _prevKey: k0 } });
+    yap(t, x => { const out = run(x, () => { const G = M.getG(); G._hediye = { ...(G._hediye || {}), [to]: { ad, p: it.p, from } }; }); out.ev.push({ t: 'gift', args: [{ from, to, ad }] }); return out; });
     rest('POST', 'rpc/bot_cip', { ad_: t.m.isim[from], fark: -it.p }).catch(() => {});
   }), gecikme);
 }
@@ -314,6 +370,8 @@ function zamanla(t) {
   t.zaman = setTimeout(() => sira(t, async () => {
     if (MASALAR.get(t.id) !== t || t.m.durum !== 'oynaniyor') return;
     if (!t.d._dl || Date.now() < Date.parse(t.d._dl) - 300) { zamanla(t); return; }
+    if (!botSira(t.d) && Date.now() - t.taze > 3000 && await tazele(t)) return;   // oyuncu yedek yoldan oynamış olabilir: süresi dolmuş sanma
+    if (MASALAR.get(t.id) !== t || t.m.durum !== 'oynaniyor') return;
     const once = anahtar(t.d), bot = botSira(t.d);
     const out = bot ? await botOyna(t.d) : run(t.d, () => M.otoHamle());
     if (process.env.OKEY_DEBUG) console.log('zaman', t.id, bot ? 'bot' : 'oto', once, '→', anahtar(out.G), 'ph', out.G.phase, 'turn', out.G.turn);
@@ -333,6 +391,9 @@ function zamanla(t) {
 }
 
 // ---------- telefondan gelen işler ----------
+// iki durum farklı mı (ıstaka dizilişi ve iç alanlar sayılmaz)
+const izi = d => JSON.stringify(d, (k, v) => (k === '_prevKey' ? undefined : k === 'slots' && Array.isArray(v) ? v.filter(Boolean).map(x => x.id).sort((a, b) => a - b) : v));
+const degisti = (a, b) => izi(a) !== izi(b);
 async function isle(conn, o) {
   if (o.t === 'giris') { conn.uid = await kimlik(o.token); if (conn.uid) SAY.giris++; return { ok: !!conn.uid }; }
   if (!conn.uid) return { ok: false, msg: 'Giriş yapılmamış.' };
@@ -347,6 +408,8 @@ async function isle(conn, o) {
     conn.masa = t; conn.koltuk = seat;
     if (!t.izleyen.has(seat)) t.izleyen.set(seat, new Set());
     t.izleyen.get(seat).add(conn);
+    if (Date.now() - t.taze > 400) await sira(t, () => tazele(t));   // bağlantısı kopukken yedek yoldan hamle yapmış olabilir
+    if (conn.masa !== t || MASALAR.get(t.id) !== t) return { ok: false, yok: true, msg: 'Oyun sürmüyor.' };
     gorunumGonder(t, seat, conn);
     return { ok: true };
   }
@@ -357,36 +420,46 @@ async function isle(conn, o) {
     switch (o.t) {
       case 'hamle': {
         if (!HAMLELER.has(o.ad)) return { ok: false, msg: 'Geçersiz hamle.' };
-        const out = run(d, () => {
-          M.setMe(seat);
-          const G = M.getG(), P = G.players[seat];
-          if (Array.isArray(o.raf) && P.slots && o.raf.length === P.slots.length) {
-            const byId = new Map(P.slots.filter(Boolean).map(x => [x.id, x]));
-            const ids = o.raf.filter(x => x !== null);
-            if (ids.length === byId.size && ids.every(id => byId.has(id)) && new Set(ids).size === ids.length) P.slots = o.raf.map(id => id === null ? null : byId.get(id));
-          }
-          if (o.ad === 'announceGost') return M.announceGost(seat);
-          return M[o.ad](...(Array.isArray(o.args) ? o.args : []));
-        });
-        uygula(t, { ...out, state: { ...out.state, _prevKey: k0 } });
-        const r = out.r || {};
+        const is = x => {
+          const k = anahtar(x);
+          const out = run(x, () => {
+            M.setMe(seat);
+            const G = M.getG(), P = G.players[seat];
+            if (Array.isArray(o.raf) && P.slots && o.raf.length === P.slots.length) {
+              const byId = new Map(P.slots.filter(Boolean).map(x => [x.id, x]));
+              const ids = o.raf.filter(x => x !== null);
+              if (ids.length === byId.size && ids.every(id => byId.has(id)) && new Set(ids).size === ids.length) P.slots = o.raf.map(id => id === null ? null : byId.get(id));
+            }
+            if (o.ad === 'announceGost') return M.announceGost(seat);
+            return M[o.ad](...(Array.isArray(o.args) ? o.args : []));
+          });
+          return { out: { ...out, state: { ...out.state, _prevKey: k } } };
+        };
+        let y = is(t.d);
+        // kural dışı görünüyorsa önce bak: bu oyuncu ya da bir önceki, bağlantısı kopukken yedek yoldan oynamış olabilir
+        if (y.out.r && y.out.r.ok === false && await tazele(t)) {
+          if (MASALAR.get(t.id) !== t || t.m.durum !== 'oynaniyor') return { ok: false, yok: true, msg: 'Oyun sürmüyor.' };
+          y = is(t.d);
+        }
+        const out = y.out, r = out.r || {};
+        if (r.ok !== false || degisti(t.d, out.state)) uygula(t, out, null, is);   // kural dışı hamle bir şey değiştirmediyse yeni sürüm yazılmaz
         M.importState(t.d);
         return { ok: true, r: { ok: r.ok !== false, msg: r.msg || '', kind: r.kind }, tile: r.tile ? r.tile.id : undefined, gorunum: M.viewFor(M.getG(), seat), surum: t.d._v };
       }
       case 'hazir': {
         if (d.phase !== 'over' || d.finished) return { ok: true };
-        const out = run(d, () => {
+        yap(t, x => run(x, () => {
           const G = M.getG();
+          if (G.phase !== 'over' || G.finished) return { ok: false };
           G._hazir = Array.from(new Set([...(G._hazir || []), seat, ...G.players.filter(p => p.bot).map(p => p.i)]));
           if (G._hazir.length >= 4) { G._hazir = []; M.nextHand(); }
-        });
-        uygula(t, { ...out, state: { ...out.state, _prevKey: k0 } });
+        }));
         return { ok: true };
       }
       case 'sure': return { ok: true };   // süreyi bu sunucu kendisi takip eder
       case 'kalk': {
         const k = seat, botAd = (t.m.isim[k] || 'Oyuncu') + ' (Bot)';
-        const out = run(d, () => {
+        const is = x => ({ out: run(x, () => {
           const G = M.getG(), P = G.players[k];
           if (G.turn === k && G.phase !== 'over') { M.setMe(k); if (P.pend || (P.sideTile && !P.sideUsed)) M.hRegather(); if (P.sideTile && !P.sideUsed) M.hReturnSide(); }
           if (P.human) { P.hand = (P.slots || []).filter(Boolean); P.slots = null; }
@@ -394,12 +467,12 @@ async function isle(conn, o) {
           G.cfg.humans = (G.cfg.humans || [true, true, true, true]).slice(); G.cfg.humans[k] = false;
           G.cfg.names = (G.cfg.names || []).slice(); G.cfg.names[k] = botAd;
           G._hazir = (G._hazir || []).filter(x => x !== k);
-        });
-        const koltuk = t.m.koltuk.slice(), isim = t.m.isim.slice(); koltuk[k] = null; isim[k] = botAd;
+        }), extra: (() => { const koltuk = t.m.koltuk.slice(), isim = t.m.isim.slice(); koltuk[k] = null; isim[k] = botAd; return { koltuk, isim }; })() });
+        const { out, extra } = is(t.d), { koltuk, isim } = extra;
         const hepsiBos = koltuk.every(x => !x);
         for (const c of t.izleyen.get(k) || []) { c.masa = null; }
         t.izleyen.delete(k);
-        uygula(t, out, { koltuk, isim });
+        uygula(t, out, extra, is);
         t.kayit = t.kayit.then(() => rest('PATCH', 'masalar?id=eq.' + t.id, hepsiBos ? { koltuk, isim, durum: 'bitti', son_tarih: null } : { koltuk, isim })).catch(e => console.error('kalk', e.message));
         if (hepsiBos) { t.m.durum = 'bitti'; kapatMasa(t); }
         return { ok: true, bot: true };
@@ -422,9 +495,7 @@ async function isle(conn, o) {
         const cur = (d._hediye || {})[to];
         if (cur && it.p <= cur.p) return { ok: false, msg: 'Oyuncunun üzerindeki hediyeden daha pahalı bir hediye seçmelisin.' };
         try { await cip(conn.uid, -it.p); } catch { return { ok: false, msg: 'Bu hediye için yeterli çipin yok.' }; }
-        const out = run(d, () => { const G = M.getG(); G._hediye = { ...(G._hediye || {}), [to]: { ad: o.ad, p: it.p, from: seat } }; });
-        out.ev.push({ t: 'gift', args: [{ from: seat, to, ad: o.ad }] });
-        uygula(t, { ...out, state: { ...out.state, _prevKey: k0 } });
+        yap(t, x => { const out = run(x, () => { const G = M.getG(); G._hediye = { ...(G._hediye || {}), [to]: { ad: o.ad, p: it.p, from: seat } }; }); out.ev.push({ t: 'gift', args: [{ from: seat, to, ad: o.ad }] }); return out; });
         if (botKoltuk(t).includes(to) && Math.random() < 0.55) {   // bota hediye gelince bazen teşekkür eder
           if (t.bs) t.bs.son = 0;
           botKonus(t, to, rastgele(['Teşekkürler 😊', 'Sağ ol', 'Eyvallah', 'Çok naziksin', 'Teşekkür ederim']), 2000 + Math.random() * 2500, true);
@@ -505,4 +576,9 @@ setInterval(() => {
   const now = Date.now();
   for (const t of MASALAR.values()) if (t.m.durum === 'oynaniyor' && t.d._dl && now - Date.parse(t.d._dl) > 4000 && now - t.son > 4000) { console.warn('masa', t.id, 'takıldı, yeniden zamanlanıyor'); zamanla(t); }
 }, 3000);
+// yeni sürüm kurulurken sunucu kapatılır: önce bekleyen kayıtlar bitsin (son hamle kaybolmasın)
+process.on('SIGTERM', async () => {
+  try { await Promise.race([Promise.all([...MASALAR.values()].map(t => t.kayit)), new Promise(r => setTimeout(r, 5000))]); } catch { /* yok */ }
+  process.exit(0);
+});
 server.listen(PORT, () => console.log('okey canlı sunucu dinliyor:', PORT));

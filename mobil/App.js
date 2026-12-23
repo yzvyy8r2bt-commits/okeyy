@@ -10,7 +10,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { FEEL, tick, bump, warn, err, buzz } from './src/feel';
 import { SOUND, sfx, setMusic, musicActive, musicInGame } from './src/sound';
 import { HOWTO, RULES, TIPS } from './src/content';
-import { checkUpdate, downloadUpdate, restartNow, fmtMB } from './src/updater';
+import { checkUpdate, downloadUpdate, restartNow, fmtMB, surumYazi } from './src/updater';
 import { appleVar, appleJeton } from './src/apple';
 import * as L from './src/lobby';
 import LobbyScreen from './src/LobbyScreen';
@@ -37,14 +37,16 @@ GM.H.wait = sleep;   // masa ekranı açılmadan da botlar acele etmesin
 
 // ---------- çevrimiçi masa: hamleler sunucuya gider, ekran sunucudan gelen görünümle yenilenir ----------
 const GOLD = '#ffe39a';
-const NET = { on: false, masa: null, seat: 0, bet: 0, salon: 0, surum: -1, evNo: 0, deadline: 0, total: 45000, busy: false, onResult: null, onView: null, tAsk: 0 };
+const NET = { on: false, masa: null, seat: 0, bet: 0, salon: 0, surum: -1, evNo: 0, deadline: 0, total: 45000, busy: false, onResult: null, onView: null, tAsk: 0, yanki: [], bekV: null, siraK: null, yenile: null, dizi: null };
 // sunucudan gelen görünümü yükle; ıstakadaki dizilişini koru (yeni gelen taş boş yere oturur)
 function applyView(view, surum) {
   if (surum !== undefined && surum < NET.surum) return;
   if (surum !== undefined) NET.surum = surum;
   // aynı oyunun aynı eli mi? (tekrar oyna'da yeni oyun da 1. elden başlar: tur sayısı geriye gider, kimlik aynı taşa denk gelmeyebilir)
   const g0 = G();
-  const old = g0 && g0.net && g0.handNo === view.handNo && g0.epoch === view.epoch && (view.turnNo || 0) >= (g0.turnNo || 0) ? g0.players[0].slots : null;
+  const ayniEl = g0 && g0.net && g0.handNo === view.handNo && g0.epoch === view.epoch;
+  // hamle geri dönerse (tur sayısı geriye gider) ıstaka, hamleden önceki dizilişiyle kalsın
+  const old = ayniEl && (view.turnNo || 0) >= (g0.turnNo || 0) ? g0.players[0].slots : ayniEl && NET.dizi && NET.dizi.el === g0.handNo + ':' + g0.epoch ? NET.dizi.slots : null;
   GM.importState(view);
   const g = G(), S = g.players[0].slots;
   if (old && S) {
@@ -59,6 +61,9 @@ function applyView(view, surum) {
     g.players[0].slots = out;
   }
 }
+// kendi hamlemin sesi dokunur dokunmaz çalar; sunucudan dönen aynı ses ikinci kez çalınmasın diye not edilir
+function kendiSesim(k) { sfx(k); bump(); NET.yanki.push({ k, t: Date.now() }); if (NET.yanki.length > 6) NET.yanki.shift(); }
+function yankiMi(k) { const i = NET.yanki.findIndex(x => x.k === k && Date.now() - x.t < 8000); if (i < 0) return false; NET.yanki.splice(i, 1); return true; }
 // hamle: çevrimdışında motor hemen çalışır; çevrimiçinde sunucuya gider, sonucu NET.onResult'a gelir
 function act(name, ...args) {
   if (!NET.on) return GM[name](...args);
@@ -66,26 +71,32 @@ function act(name, ...args) {
   const g = G(); if (!g) return null;
   NET.busy = true;
   const raf = g.players[0].slots.map(t => (t ? t.id : null));
+  NET.dizi = { el: g.handNo + ':' + g.epoch, slots: g.players[0].slots.slice() };
   // desteden çekme: taş sunucudan gelene kadar ıstakada kapalı bir taş görünür (hangi taş olduğu sonra açılır)
   if (name === 'hDraw' && args[0] === 'deck' && g.phase === 'draw' && g.turn === 0 && g.deck.length) {
     const S = g.players[0].slots, ph = { id: -777, c: 0, n: 0, fake: false, wild: false, hidden: true };
     let at = NET.drop && !S[NET.drop.to] ? NET.drop.to : -1;
     if (at < 0) { let last = -1; S.forEach((t, k) => { if (t) last = k; }); for (const k of [last + 2, last + 1]) if (at < 0 && k >= 0 && k < S.length && !S[k]) at = k; if (at < 0) at = S.findIndex(x => !x); }
-    if (at >= 0) { S[at] = ph; g.phase = 'discard'; g.deck.pop(); NET.drop = null; NET.onView && NET.onView(); }
+    if (at >= 0) { S[at] = ph; g.phase = 'discard'; g.deck.pop(); NET.drop = null; kendiSesim('draw'); NET.onView && NET.onView(); }
   }
   // taş atma ve yandan alma ekranda hemen görünsün (sunucu cevabı gelince kesin hali yüklenir)
   if ((name === 'hDiscard' && GM.handOf(g.players[0]).length > 1 && !g.players[0].pend) || (name === 'hDraw' && args[0] === 'side')) {
     const keep = Object.assign({}, GM.H);
     for (const k of ['render', 'log', 'toast', 'banner', 'sfx', 'handEnd', 'gameEnd', 'handStart', 'discarded', 'ev', 'turn']) GM.H[k] = () => {};
-    try { const snap = GM.exportState(); const r0 = GM[name](...args); if (!r0 || r0.ok === false) GM.importState(snap); } catch (x) { /* sunucu karar verir */ }
+    let oldu = false;
+    try { const snap = GM.exportState(); const r0 = GM[name](...args); if (!r0 || r0.ok === false) GM.importState(snap); else oldu = true; } catch (x) { /* sunucu karar verir */ }
     Object.assign(GM.H, keep);
-    if (name === 'hDiscard') sfx('discard');
+    if (oldu) kendiSesim(name === 'hDiscard' ? 'discard' : 'draw');
     NET.onView && NET.onView();
   }
   N.move(NET.masa, name, args, raf).then(res => {
     NET.busy = false;
     if (res && res.ok && res.gorunum) { applyView(res.gorunum, res.surum); NET.onView && NET.onView(); }
     else if (!(res && res.ok)) NET.surum = -1;   // hamle olmadı ya da cevap gelmedi: ekrandaki geçici hali (kapalı taş vb.) sunucudaki gerçek hale döndür
+    if (!(res && res.ok && res.r && res.r.ok !== false)) NET.yanki = [];
+    // hamle sürerken canlı hattan gelen daha yeni görünüm beklemişse şimdi yükle
+    const bv = NET.bekV; NET.bekV = null; if (bv && bv.surum > NET.surum && NET.takeView) NET.takeView(bv);
+    if (res && res.belirsiz) { NET.drop = null; NET.yenile && NET.yenile(); return; }   // bağlantı koptu, hamle yapılmış da olabilir: hata gösterme, ekranı sunucudan tazele
     NET.onResult && NET.onResult(res && res.ok ? res.r : { ok: false, msg: (res && res.msg) || 'Sunucuya ulaşılamadı.' }, name, args, res);
     bekleyenCek();
   });
@@ -191,7 +202,7 @@ function ClockPill({ u, who, style }) {
       const n = clockState(who);
       setSt(o => {
         if (o && n && o.s === n.s) return o;
-        if (who === 'me' && n && !CLK.paused) {   // 10 ve 5: titreşim + ses; 4-3-2-1: sadece titreşim
+        if (who === 'me' && n && (NET.on || !CLK.paused)) {   // 10 ve 5: titreşim + ses; 4-3-2-1: sadece titreşim (çevrimiçinde pencere açıkken de süre işler)
           if (n.s === 10 || n.s === 5) { buzz(); sfx('sure'); } else if (n.s >= 1 && n.s <= 4) buzz();
         }
         return n;
@@ -954,6 +965,26 @@ function StPick({ u, title, val, onPrev, onNext, pen }) {
   );
 }
 // ---------- ayarlar ve kurallar pencereleri (lobi ve masa ortak) — web'deki düzen ----------
+// Müzik / Ses / Titreşim anahtarları: Ayarlar'da üçü, oyundaki Masa penceresinde Ses ve Titreşim (müzik masada çalmaz). Açınca örnek ses / titreşim verir.
+function SesAnahtar({ u, set, saveSet, masada }) {
+  const ses = set.sound !== false, tit = set.vibrate !== false;
+  const l = [
+    [SIMGE.nota, 'Müzik', !!set.music, () => saveSet({ ...set, music: !set.music })],
+    [SIMGE.hoparlor, 'Ses', ses, () => { saveSet({ ...set, sound: !ses }); if (!ses) sfx('turn'); }],
+    [SIMGE.titresim, 'Titreşim', tit, () => { saveSet({ ...set, vibrate: !tit }); if (!tit) buzz(); }],
+  ];
+  return (
+    <View style={[{ flexDirection: 'row', gap: 1.4 * u }, masada ? { alignSelf: 'center', marginTop: 1.8 * u } : { marginBottom: 0.7 * u }]}>
+      {(masada ? l.slice(1) : l).map(([ic, ad, on, bas]) => (
+        <Pressable key={ad} onPress={bas} style={[{ height: 8 * u, flexDirection: 'row', alignItems: 'center', gap: 0.8 * u, paddingHorizontal: 1.6 * u, borderRadius: 1.6 * u, borderWidth: 1, borderColor: 'rgba(255,215,122,0.35)', backgroundColor: 'rgba(0,0,0,0.3)' }, masada ? { width: 36 * u } : { flex: 1 }]}>
+          <Simge src={ic} s={5.4 * u} />
+          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ flex: 1, color: C.ink, fontWeight: '800', fontSize: 3 * u }}>{ad}</Text>
+          <Switch u={u} on={on} onPress={bas} />
+        </Pressable>
+      ))}
+    </View>
+  );
+}
 function SettingsModal({ u, visible, set, saveSet, onClose, onRules, onHowto, onLogout }) {
   const q = qpOf(set);
   const putQ = (k, v) => saveSet({ ...set, qp: { ...q, [k]: v } });
@@ -1004,7 +1035,7 @@ function SettingsModal({ u, visible, set, saveSet, onClose, onRules, onHowto, on
     const m = (gb.metin || '').trim();
     if (m.length < 3) { setGb(k => ({ ...k, msg: 'Biraz daha ayrıntı yaz.' })); return; }
     setGb(k => ({ ...k, bekle: true, msg: '' }));
-    let surum = ''; try { surum = require('./app.json').expo.version; } catch (e) {}
+    const surum = surumYazi();
     const r = await N.geriBildirim(gb.tur, m, surum, Platform.OS + ' ' + (Platform.Version || ''));
     setGb(k => ({ ...k, bekle: false, tamam: !!(r && r.ok), msg: (r && r.msg) || 'Gönderilemedi, internetini kontrol et.' }));
   };
@@ -1146,15 +1177,8 @@ function SettingsModal({ u, visible, set, saveSet, onClose, onRules, onHowto, on
           <Text allowFontScaling={false} style={{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 6 * u, letterSpacing: 0.3 * u, marginBottom: u }}>AYARLAR</Text>
           <ScrollView>
             {/* genel ayarlar en üstte: müzik, ses, titreşim */}
-            <View style={{ flexDirection: 'row', gap: 1.4 * u, marginBottom: 1.6 * u }}>
-              {[[SIMGE.nota, 'Müzik', !!set.music, () => saveSet({ ...set, music: !set.music })], [SIMGE.hoparlor, 'Ses', set.sound !== false, () => saveSet({ ...set, sound: !(set.sound !== false) })], [SIMGE.titresim, 'Titreşim', set.vibrate !== false, () => saveSet({ ...set, vibrate: !(set.vibrate !== false) })]].map(([ic, ad, on, bas]) => (
-                <Pressable key={ad} onPress={bas} style={{ flex: 1, height: 8 * u, flexDirection: 'row', alignItems: 'center', gap: 0.8 * u, paddingHorizontal: 1.6 * u, borderRadius: 1.6 * u, borderWidth: 1, borderColor: 'rgba(255,215,122,0.35)', backgroundColor: 'rgba(0,0,0,0.3)' }}>
-                  <Simge src={ic} s={5.4 * u} />
-                  <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ flex: 1, color: C.ink, fontWeight: '800', fontSize: 3 * u }}>{ad}</Text>
-                  <Switch u={u} on={on} onPress={bas} />
-                </Pressable>
-              ))}
-            </View>
+            <SesAnahtar u={u} set={set} saveSet={saveSet} />
+            <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: C.muted, fontSize: 2 * u, textAlign: 'center', marginBottom: 1.2 * u }}>Müzik yalnız lobide çalar.{Platform.OS === 'ios' ? ' iPhone sessiz moddayken oyunun sesi de çıkmaz.' : ' Telefonun medya sesi kısıksa oyunun sesi çıkmaz.'}</Text>
             <Text allowFontScaling={false} style={[styles.stBoxH, { fontSize: 3 * u, marginBottom: 0.2 * u }]}>HEMEN OYNA AYARLARI</Text>
             <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.1 * u, textAlign: 'center', marginBottom: u }}>Hemen Oyna dediğinde masa bu özelliklerle seçilir ya da açılır.</Text>
             <View style={{ flexDirection: 'row', gap: 2 * u }}>
@@ -1471,7 +1495,6 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
     setBubbles(b => ({ ...b, [i]: t }));
     clearTimeout(bubT.current[i]);
     bubT.current[i] = setTimeout(() => setBubbles(b => ({ ...b, [i]: null })), 3500);
-    if (i !== 0) sfx('tap');
   }, []);
   useEffect(() => () => Object.values(bubT.current).forEach(clearTimeout), []);
   const botSay = (i, t, delay) => setTimeout(() => { const gg = G(); if (gg) say(i, t); }, delay);
@@ -1593,28 +1616,32 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
       render: rerender,
       toast: (m, k) => toast(m, k),
       banner: (t, sub, tone, o) => { const gg = G(); if (gg && gg.cfg.egitim) return; duyEkle(t, sub, tone, o); },   // büyük duyuru (2 sn, süre durur)
-      sfx: (k) => { sfx(k); if (k === 'penalty') warn(); },
+      sfx: (k) => { if (!(NET.on && yankiMi(k))) sfx(k); },
       wait: async (ms) => { await sleep(ms); while (DUY.aktif) await sleep(120); },   // duyuru ekrandayken botlar da bekler
       ev: (name, d) => {
         if (NET.on) { /* çevrimiçi: bot tepkisi yok */ } else if (name === 'penalty' && d && d.amt >= 101) giftReact('penalty', d.i); else if (name === 'finish' && d) giftReact('win', d.i);
         if (!NET.on && name === 'finish' && d && Math.random() < 0.6) { const o = [1, 2, 3].filter(k => k !== d.i); botSay(o[Math.floor(Math.random() * o.length)], d.i === 0 ? 'Tebrikler!' : 'Tebrikler ' + G().players[d.i].name, 1200); }
+        if (name === 'penalty' && d && d.i === 0 && d.amt > 0) warn();   // ceza titreşimi yalnız cezayı yiyene
         if (name === 'start') katEsli();
         if (name === 'start' && d && d.i === 0) setBig({ t: 'Fazla taş sizde', sub: 'Taş çekmeden taş atın.', short: true, hold: 2150, k: Date.now() });
+        if (name === 'start' && d && d.i === 0 && !NET.on) { buzz(); sfx('turn'); }
         if (name === 'gost' && d) setBig({ t: d.i === 0 ? 'Gösterge bende!' : 'Gösterge ' + locName(G().players[d.i].name), k: Date.now() });
         if (!NET.on && !G().cfg.egitim) L.taskEv(name, d).forEach(m => toast(m, 'task'));   // görevler (çevrimiçinde sunucu sayar)
       },
       handEnd: (rec, last) => { setTimeout(() => { const gg = G(); setHandEnd({ rec: rec || (gg && gg.hands[gg.hands.length - 1]), last }); }, 900); },
-      turn: () => { const gg = G(); if (gg && gg.turn === 0) { buzz(); sfx('turn'); if (!gg.cfg.egitim) setSiraK(Date.now()); } },   // sıra sende: ayrı ses
+      turn: () => { const gg = G(); if (gg && gg.turn === 0) { buzz(); sfx('turn'); if (!gg.cfg.egitim && !(gg.turnNo === 1 && gg.phase === 'discard')) setSiraK(Date.now()); } },   // sıra sende: ayrı ses (22 taşla başlarken "Fazla taş sizde" yazısı çıkar)
     });
     bumpRack();
   }, []);
 
   // ---------- çevrimiçi: sunucuyu dinle (sürüm değişince görünümü ve duyuruları al) ----------
+  const kazandimMi = (tot, pay) => { if (NET.bet > 0) return pay[0] > NET.bet; const g = G(); if (!tot || !g) return false; const v = [0, 1, 2, 3].map(i => g.cfg.team ? tot[i % 2] + tot[i % 2 + 2] : tot[i]); return v[0] === Math.min(...v); };
   const showNetSettle = (res) => {
     const rot = a => [0, 1, 2, 3].map(k => (a || [0, 0, 0, 0])[(k + NET.seat) % 4]);
     const pay = rot(res.odeme), fee = rot(res.ucret);
     setHandEnd(null);
     setSettle({ r: { pay, fee }, net: pay[0] - NET.bet, up: null });
+    if (kazandimMi(res.toplam ? rot(res.toplam) : null, pay)) { sfx('okey'); buzz(); }   // oyunu kazanan kutlanır
     N.me().then(p => { if (p) setSettle(st => (st ? { ...st, bal: p.cip } : st)); });
     // görevler sunucuda sayıldı: tamamlananları bildir
     setTimeout(() => N.gorevlerim().then(d => { if (!d) return; const m = L.gorevFark(L.GSRV, d); L.setGSRV(d); m.forEach(x => toast(x, 'task')); }).catch(() => {}), 1200);
@@ -1624,6 +1651,9 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
     if (!L.GSRV) N.gorevlerim().then(d => L.setGSRV(d)).catch(() => {});   // oyun sonu karşılaştırması için
     let dead = false, busy = false;
     NET.onView = () => bumpRack();
+    // sıra bana geçince (yeni elde ve oyunun ilk elinde de) bir kez ses + titreşim
+    const siraBak = () => { const gg = G(), k = gg && gg.turn === 0 && gg.phase !== 'over' ? gg.handNo + ':' + gg.turnNo : null; if (k && k !== NET.siraK) { NET.siraK = k; GM.H.turn(); } };
+    const ilkSira = setTimeout(() => { if (!dead) siraBak(); }, 700);
     NET.onResult = (r, name, args, res) => {
       if (name === 'hDraw' && r && r.ok && res && res.tile && NET.drop) {
         const S = G().players[0].slots, from = S.findIndex(t => t && t.id === res.tile);
@@ -1634,9 +1664,14 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
       feedback(r);
     };
     const playEvents = (list) => {
-      for (const e0 of list) {
-        if (!e0 || e0.no <= NET.evNo) continue;
+      const yeni = list.filter(e => e && e.no > NET.evNo);
+      // uygulamaya dönünce ya da bağlantı gelince birkaç turun olayı birden gelir: sesleri üst üste çalma, eski duyuruları sıraya dizme
+      const birikti = yeni.filter(e => e.t === 'sfx' && e.args && e.args[0] === 'discard').length > 1, sonDuyuru = birikti ? yeni.filter(e => e.t === 'banner').pop() : null;
+      const banaYazi = birikti ? yeni.filter(e => e.t === 'toast' && e.args && e.args[0] && e.args[0].s === NET.seat).pop() : null;   // bana ait son uyarı kalsın ("Süren doldu, senin yerine oynandı (2/4)")
+      if (birikti) NET.yanki = [];
+      for (const e0 of yeni) {
         NET.evNo = e0.no;
+        if (birikti && (e0.t === 'sfx' || (e0.t === 'toast' && e0 !== banaYazi) || (e0.t === 'banner' && e0 !== sonDuyuru))) continue;
         const e = N.eventFor(e0, NET.seat);
         try { if (e.t === 'handEnd') GM.H.handEnd(null, e.args[0]); else if (GM.H[e.t]) GM.H[e.t](...(e.args || [])); } catch (x) { /* duyuru gösterilemedi */ }
       }
@@ -1651,9 +1686,8 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
         if (h.surum !== NET.surum && !NET.busy) {
           const v = await N.myView(NET.masa);
           if (!dead && v && v.surum >= NET.surum && !NET.busy) {
-            const prevTurn = G() ? G().turn : -1;
             applyView(v.gorunum, v.surum); bumpRack();
-            if (G().turn === 0 && prevTurn !== 0 && G().phase !== 'over') GM.H.turn();
+            siraBak();
             bekleyenCek();
           }
         }
@@ -1663,12 +1697,13 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
     };
     // canlı bağlantı: değişiklik olur olmaz gelir; yoklama yedek olarak 2 sn'de bir çalışır
     const takeView = (v) => {
-      if (dead || NET.busy || !v || v.surum <= NET.surum) return;
-      const prevTurn = G() ? G().turn : -1;
+      if (dead || !v || v.surum <= NET.surum) return;
+      if (NET.busy) { if (!NET.bekV || v.surum > NET.bekV.surum) NET.bekV = v; return; }   // kendi hamlemin cevabı beklenirken gelen görünüm: cevap gelince bakılır
       applyView(v.gorunum, v.surum); bumpRack();
-      if (G().turn === 0 && prevTurn !== 0 && G().phase !== 'over') GM.H.turn();
+      siraBak();
       bekleyenCek();
     };
+    NET.takeView = takeView; NET.yenile = () => poll();
     const takeHead = (h) => {
       if (dead || !h) return;
       NET.deadline = h.son_tarih ? Date.parse(h.son_tarih) : 0;
@@ -1676,7 +1711,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
       if (h.durum === 'bitti' && h.sonuc && !NET.result) { NET.result = h.sonuc; if (!handEndRef.current || NET.wantSettle) showNetSettle(h.sonuc); }
     };
     GM.H.sohbet = (d) => { if (d && d.i !== 0 && d.t) say(d.i, String(d.t)); };   // masadakilerin yazdıkları (kendi yazdığım zaten görünüyor)
-    GM.H.gift = (d) => { if (d && d.to === NET.seat && d.from !== NET.seat) { const gg = G(); const nm = gg ? gg.players[(d.from - NET.seat + 4) % 4].name : ''; toast(nm + ' sana ' + d.ad + ' gönderdi', 'alert'); } };
+    GM.H.gift = (d) => { if (d && d.to === NET.seat && d.from !== NET.seat) { const gg = G(); const nm = gg ? gg.players[(d.from - NET.seat + 4) % 4].name : ''; sfx('tap'); bump(); toast(nm + ' sana ' + d.ad + ' gönderdi', 'alert'); } };
     // sunucudan hızlı haber: yeni sürüm var → başlığı hemen işle, kendi görünümünü hemen oku
     const takeFast = async (d) => {
       if (dead || !d) return;
@@ -1689,7 +1724,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
     // canlı bağlantı açıkken yoklama seyrek (6 sn), koptuysa sık (2 sn): sunucuya gereksiz istek gitmesin
     let pn = 0;
     poll(); const id = setInterval(() => { pn++; if (!stop.canli || !stop.canli() || pn % 3 === 0) poll(); }, 2000);
-    return () => { dead = true; clearInterval(id); stop(); NET.onResult = null; NET.onView = null; };
+    return () => { dead = true; clearTimeout(ilkSira); clearInterval(id); stop(); NET.onResult = null; NET.onView = null; NET.takeView = null; NET.yenile = null; };
   }, []);
 
   // pencere açıkken süre durur; süre dolunca otomatik oyna
@@ -2091,7 +2126,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
       <ChatBubble u={u} text={bubbles[0]} w={36} h={10.5} kutu={{ bottom: 38 * u, left: Math.max(ins.left, 2 * u) + 24 * u }} />
 
       {/* ---- üst şerit ---- */}
-      <View style={[styles.top, { height: 8.2 * u, gap: 1.5 * u }]}>
+      <View style={[styles.top, { height: 8.2 * u, gap: 1.5 * u, zIndex: betFx ? 5 : 0 }]}>
         <View style={[styles.brand, { gap: 0.8 * u, alignItems: 'center', flexDirection: 'row' }]}>
           {table && !L.MODE.offline && !table.egitim && table.bet ? (   // sol üst: masanın bahsi, yanında süre ödülü
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 0.6 * u, paddingHorizontal: 1.2 * u, paddingVertical: 0.3 * u, borderRadius: 2 * u, backgroundColor: 'rgba(0,0,0,0.45)', borderWidth: 1, borderColor: 'rgba(255,201,60,0.45)' }}>
@@ -2567,7 +2602,8 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
                   <Text key={n} allowFontScaling={false} style={{ fontSize: 1.9 * u, fontWeight: '700', color: on ? '#7ef0b5' : '#ff9a9a', borderWidth: 1, borderColor: on ? 'rgba(126,240,181,0.55)' : 'rgba(255,120,120,0.45)', borderRadius: u, paddingHorizontal: u, paddingVertical: 0.4 * u }}>{on ? '✓ ' : '✕ '}{n}</Text>
                 ))}
               </View>
-              <Text allowFontScaling={false} style={{ color: C.muted, textAlign: 'center', fontSize: 2.1 * u, marginTop: 1.4 * u }}>{L.MODE.offline ? 'Masadan kalkarsan oyun biter.' : (NET.on ? 'Oyun bitmeden kalkarsan yerine bot geçer, ortaya koyduğun ' : 'Oyun bitmeden masadan kalkarsan ortaya koyduğun ') + L.chipFmt(table.bet) + ' çip geri gelmez.'}</Text>
+              <SesAnahtar u={u} set={set} saveSet={saveSet} masada />
+              <Text allowFontScaling={false} style={{ color: C.muted, textAlign: 'center', fontSize: 2.1 * u, marginTop: 1.4 * u }}>{L.MODE.offline ? 'Masadan kalkarsan oyun biter.' : NET.on && !table.bet ? 'Oyun bitmeden kalkarsan yerine bot geçer.' : (NET.on ? 'Oyun bitmeden kalkarsan yerine bot geçer, ortaya koyduğun ' : 'Oyun bitmeden masadan kalkarsan ortaya koyduğun ') + L.chipFmt(table.bet) + ' çip geri gelmez.'}</Text>
               <View style={{ flexDirection: 'row', justifyContent: 'center', gap: u, marginTop: 2 * u }}>
                 <Btn u={u} pri label="Oyuna Dön" onPress={() => setMenuOpen(false)} />
                 <Btn u={u} label="Ayarlar" onPress={() => { setMenuOpen(false); setSetOpen(true); }} />
@@ -2751,7 +2787,7 @@ function Root() {
   // online masa başladı: ağ durumunu kur, oyun ekranına geç (online lobiden ya da online deneme lobisinden)
   const netBasla = ({ masa, seat, view, surum, head }) => {
           onlineAc.current = { salon: head.salon, hizli: false };
-          Object.assign(NET, { on: true, masa, seat, bet: head.bahis, salon: head.salon, surum: -1, evNo: head.olay_no || 0, deadline: head.son_tarih ? Date.parse(head.son_tarih) : 0, result: null, wantSettle: false, busy: false, drop: null, chips: 0 });
+          Object.assign(NET, { on: true, masa, seat, bet: head.bahis, salon: head.salon, surum: -1, evNo: head.olay_no || 0, deadline: head.son_tarih ? Date.parse(head.son_tarih) : 0, result: null, wantSettle: false, busy: false, drop: null, chips: 0, yanki: [], bekV: null, siraK: null, dizi: null });
           N.me().then(p => { if (p) NET.chips = p.cip; });
           applyView(view, surum);
           CLK.tOut = 0; CLK.cKey = null;

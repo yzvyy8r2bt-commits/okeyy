@@ -1,7 +1,7 @@
 name: "Test robotu"
 on:
   push:
-    paths: ['mobil/src/**', 'test/**']
+    paths: ['mobil/src/**', 'sunucu-canli/**', 'test/**']
   workflow_dispatch:
     inputs:
       oyun:
@@ -18,3 +18,4 @@ jobs:
       - run: node test/sim.js ${{ github.event.inputs.oyun || 500 }} ${{ github.run_number }}
       - run: node test/fuzz.js ${{ github.event.inputs.oyun || 500 }} ${{ github.run_number }}
       - run: node test/sunucu.js ${{ github.event.inputs.oyun || 300 }} ${{ github.run_number }}
+      - run: node test/kopma.mjs ${{ github.run_number }} 6
