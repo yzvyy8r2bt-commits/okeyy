@@ -76,6 +76,28 @@ async function appleBildirim(imzali: string) {
   return cevap({ ok: true });
 }
 
+// Google Play iadeleri: GitHub'daki gece işi (gece.yml) iade edilen siparişleri Google hizmet hesabının anahtarıyla imzalayıp yollar.
+// İmza, Google'ın o hesap için yayınladığı açık anahtarla doğrulanır; hesabın adresi gizli_ayar'da (play_servis_eposta).
+async function googleIade(jwt: string) {
+  const [h, p, imza] = jwt.split('.'), oku = (x: string) => JSON.parse(new TextDecoder().decode(b64u(x)));
+  const bas = oku(h), g = oku(p), sn = Date.now() / 1000;
+  if (bas.alg !== 'RS256' || g.aud !== 'okey-iade' || !(g.exp > sn) || !(g.iat < sn + 60) || g.exp - g.iat > 900 || !Array.isArray(g.siparis)) throw new Error('jeton');
+  const { data: row } = await db.from('gizli_ayar').select('deger').eq('ad', 'play_servis_eposta').maybeSingle();
+  if (!row || !row.deger || row.deger !== g.iss) throw new Error('tanımsız hesap ' + String(g.iss).slice(0, 120));
+  const anahtarlar = await (await fetch('https://www.googleapis.com/service_accounts/v1/jwk/' + encodeURIComponent(g.iss))).json();
+  const jwk = (anahtarlar.keys || []).find((k: { kid: string }) => k.kid === bas.kid); if (!jwk) throw new Error('anahtar');
+  const key = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+  if (!(await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64u(imza), new TextEncoder().encode(h + '.' + p)))) throw new Error('imza');
+  let islenen = 0;
+  for (const id of g.siparis.slice(0, 500)) {
+    if (!/^[\w.:-]{5,400}$/.test(String(id))) continue;
+    const { data, error } = await db.rpc('iade_isle', { p_id: 'and:' + id });
+    if (error) { console.error('iade', error.message); return cevap({ ok: false }, 500); }
+    if (data && data.islendi) islenen++;
+  }
+  return cevap({ ok: true, islenen });
+}
+
 async function googleDogrula(data: string, imza: string) {
   const { data: row } = await db.from('gizli_ayar').select('deger').eq('ad', 'play_lisans_anahtari').maybeSingle();
   if (!row || !row.deger) throw new Error('Android anahtarı henüz girilmedi');
@@ -93,6 +115,7 @@ Deno.serve(async (req) => {
   try {
     const b = await req.json();
     if (typeof b.signedPayload === 'string') { try { return await appleBildirim(b.signedPayload); } catch (e) { console.error('apple bildirimi', (e as Error).message); return cevap({ ok: false }, 400); } }
+    if (typeof b.googleIade === 'string') { try { return await googleIade(b.googleIade); } catch (e) { console.error('google iadesi', (e as Error).message); return cevap({ ok: false }, 400); } }
     const cihaz = String(b.cihaz || '').slice(0, 40);
     if (!cihaz) return cevap({ ok: false, msg: 'cihaz' });
     const m = b.platform === 'ios' ? await appleDogrula(String(b.token || '')) : await googleDogrula(String(b.data || ''), String(b.imza || ''));

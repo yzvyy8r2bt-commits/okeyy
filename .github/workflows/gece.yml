@@ -17,5 +17,4 @@ jobs:
         with: { node-version: 22 }
       - run: node .github/araclar/play_iade.js
         env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           PLAY_SERVIS_JSON: ${{ secrets.PLAY_SERVIS_JSON }}
