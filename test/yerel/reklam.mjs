@@ -1,0 +1,15 @@
+import fs from 'node:fs'; import { createRequire } from 'node:module'; const require = createRequire(import.meta.url); const esb = require('/opt/npm-tools/node_modules/esbuild');
+const js = esb.transformSync(fs.readFileSync('/home/claude/hazir/mobil/src/reklam.js', 'utf8'), { loader: 'jsx', format: 'cjs' }).code;
+const kur = lib => { const m = { exports: {} }; new Function('require', 'module', 'exports', '__DEV__', js)(ad => ad === 'react-native' ? { Platform: { OS: 'android' }, NativeModules: { RNGoogleMobileAdsModule: {} }, TurboModuleRegistry: { get: () => ({}) } } : ad === 'react-native-google-mobile-ads' ? lib : {}, m, m.exports, false); return m.exports; };
+let h = 0; const ok = (m, a, b) => { const c = JSON.stringify(a) === JSON.stringify(b); console.log((c ? '  ✓ ' : '  HATA ') + m, c ? '' : a); if (!c) h++; };
+const R0 = kur({}); for (const [z, b] of [['Europe/Istanbul', false], ['Asia/Istanbul', false], ['Europe/Berlin', true], ['Europe/London', true], ['Europe/Zurich', true], ['Europe/Moscow', false], ['America/New_York', false], ['Atlantic/Canary', true], ['Asia/Nicosia', true], ['', false]]) ok(z || '(boş)', R0.avrupada(z), b);
+const C = o => ({ AdsConsent: { gatherConsent: async () => { if (o.hata) throw new Error('no form'); if (o.bekle) await new Promise(() => {}); return o; }, getConsentInfo: async () => ({ canRequestAds: !!o.eski }) } });
+const dene = (o, avr) => { const R = kur({}); return R.izinAl(C(o), avr).then(r => [r, R.izinGerek()]); };
+ok('Türkiye, gerek yok', await dene({ status: 'NOT_REQUIRED', canRequestAds: true, privacyOptionsRequirementStatus: 'NOT_REQUIRED' }, false), [true, false]);
+ok('Türkiye, AdMob\'da mesaj yok (hata)', await dene({ hata: 1 }, false), [true, false]);
+const t = Date.now(); ok('Türkiye, Google cevap vermiyor', await dene({ bekle: 1 }, false), [true, false]); ok('en çok 5 sn bekler', Math.round((Date.now() - t) / 1000), 5);
+ok('Almanya, izin verdi', await dene({ status: 'OBTAINED', canRequestAds: true, privacyOptionsRequirementStatus: 'REQUIRED' }, true), [true, true]);
+ok('Almanya, mesaj hazırlanmamış', await dene({ hata: 1 }, true), [false, false]); ok('Almanya, daha önce izin vermiş, internet yok', await dene({ hata: 1, eski: 1 }, true), [true, false]);
+ok('eski sürüm (izin modülü yok) Türkiye / Almanya', [await kur({}).izinAl({}, false), await kur({}).izinAl({}, true)], [true, false]);
+let acildi = 0; const tam = { ...C({ status: 'NOT_REQUIRED', canRequestAds: true }), MobileAds: () => ({ initialize: async () => { acildi++; } }), RewardedAd: {} }; ok('başlat', [await kur(tam).baslat(), acildi], [true, 1]);
+console.log(h ? 'SORUN ' + h : 'REKLAM İZNİ TESTİ SORUNSUZ'); process.exit(h ? 1 : 0);

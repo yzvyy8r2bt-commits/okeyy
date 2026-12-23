@@ -1,0 +1,22 @@
+// Apple iade bildirimi: gerçek SQL ile (imza zinciri yerine düz JSON)
+import fs from 'node:fs'; import { execSync } from 'node:child_process'; import { createRequire } from 'node:module'; import { rest, istemci } from './pgrest.mjs';
+const require = createRequire(import.meta.url), esb = require('/opt/npm-tools/node_modules/esbuild');
+execSync('/home/claude/vt/yeniden.sh iade 003 004', { stdio: 'ignore' }); const R = rest('iade');
+let src = fs.readFileSync('/home/claude/hazir/supabase/functions/satin-al/index.ts', 'utf8').replace(/import .* from 'npm:[^']+';\n/g, '').replace('x509.cryptoProvider.set(crypto);', '');
+const i = src.indexOf('async function appleAc(jws: string) {'), j = src.indexOf('async function appleDogrula'); src = src.slice(0, i) + "async function appleAc(jws: string) { if (jws === 'sahte') throw new Error('imza'); return JSON.parse(jws); }\n" + src.slice(j);
+const A = '11111111-1111-1111-1111-111111111111'; await R.q(`insert into auth.users(id) values ('${A}'); insert into oyuncular(id,ad,cip) values ('${A}','ali',1000)`);
+new Function('createClient', 'x509', 'Deno', esb.transformSync(src, { loader: 'ts', target: 'es2022' }).code)(() => istemci(R, { getUser: async j => ({ data: { user: j ? { id: j } : null } }) }), {}, { env: { get: () => 'x' }, serve: f => { globalThis.F = f; } });
+const iste = async (b, jwt) => { const r = await globalThis.F(new Request('http://x', { method: 'POST', headers: jwt ? { Authorization: 'Bearer ' + jwt } : {}, body: JSON.stringify(b) })); return [r.status, await r.json()]; };
+let h = 0; const ok = (m, a, b) => { const c = JSON.stringify(a) === JSON.stringify(b); console.log((c ? '  ✓ ' : '  HATA ') + m, c ? '' : JSON.stringify(a)); if (!c) h++; }; const cip = async () => +(await R.q(`select cip from oyuncular where id='${A}'`));
+const P = 'com.kahveusulu.okey101', mk = o => JSON.stringify({ bundleId: P, environment: 'Production', ...o });
+let r = await iste({ platform: 'ios', cihaz: 't', online: true, token: mk({ transactionId: '77', productId: 'cip_250bin' }) }, A); ok('satın alma', [r[1].ok, await cip()], [true, 251000]);
+const bild = (tur, o, paket = P) => iste({ signedPayload: JSON.stringify({ notificationType: tur, data: { bundleId: paket, signedTransactionInfo: mk(o) } }) });
+ok('deneme bildirimi', await bild('TEST', {}), [200, { ok: true, test: true }]);
+ok('başka tür: dokunmaz', [(await bild('CONSUMPTION_REQUEST', { transactionId: '77' }))[0], await cip()], [200, 251000]);
+ok('başka uygulama reddedilir', [(await bild('REFUND', { transactionId: '77' }, 'x.y'))[0], await cip()], [400, 251000]);
+ok('sahte imza reddedilir', [(await iste({ signedPayload: 'sahte' }))[0], await cip()], [400, 251000]);
+ok('iade: çip geri alındı', [(await bild('REFUND', { transactionId: '77' }))[0], await cip()], [200, 1000]);
+ok('aynı bildirim ikinci kez: değişmez', [(await bild('REFUND', { transactionId: '77' }))[0], await cip()], [200, 1000]);
+ok('bilinmeyen makbuz: 200, değişmez', [(await bild('REFUND', { transactionId: '99' }))[0], await cip()], [200, 1000]);
+ok('yöneticiye tek not', await R.q('select count(*) from geri_bildirim'), '1');
+console.log(h ? 'SORUN ' + h : 'İADE TESTİ SORUNSUZ'); R.kapat(); process.exit(h ? 1 : 0);
