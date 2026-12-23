@@ -12,7 +12,8 @@ import { SOUND, sfx, setMusic, musicActive, musicInGame } from './src/sound';
 import { HOWTO, RULES, TIPS } from './src/content';
 import GIZLILIK from './src/gizlilik.json';
 import { checkUpdate, downloadUpdate, restartNow, fmtMB, surumYazi } from './src/updater';
-import { appleVar, appleJeton } from './src/apple';
+import { appleVar, appleJeton, appleKod } from './src/apple';
+import { hataEkran, hataGonder } from './src/hata';
 import * as L from './src/lobby';
 import LobbyScreen from './src/LobbyScreen';
 import LoginScreen from './src/LoginScreen';
@@ -998,7 +999,7 @@ function SesAnahtar({ u, set, saveSet, masada }) {
     </View>
   );
 }
-function SettingsModal({ u, visible, set, saveSet, onClose, onRules, onHowto, onGizlilik, onLogout }) {
+function SettingsModal({ u, visible, koru, set, saveSet, onClose, onRules, onHowto, onGizlilik, onLogout }) {
   const q = qpOf(set);
   const putQ = (k, v) => saveSet({ ...set, qp: { ...q, [k]: v } });
   const tri = [undefined, true, false];   // fark etmez → olsun → olmasın
@@ -1010,6 +1011,7 @@ function SettingsModal({ u, visible, set, saveSet, onClose, onRules, onHowto, on
     const [d, a] = await Promise.all([N.hesapDurumu().catch(() => null), appleVar()]);
     setHk({ durum: d || {}, apple: a, email: '', sifre: '', sifre2: '' });
   };
+  useEffect(() => { if (visible && koru) hkAc(); }, [visible, koru]);   // hatırlatmadan gelindi: doğrudan "Hesabını Koru" açılır
   const hkEposta = async () => {
     const em = (hk.email || '').trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { setHk(k => ({ ...k, msg: 'Geçerli bir e-posta yaz.' })); return; }
@@ -1027,8 +1029,8 @@ function SettingsModal({ u, visible, set, saveSet, onClose, onRules, onHowto, on
   const hkKodDogrula = async () => {
     setHk(k => ({ ...k, bekle: true, msg: '' }));
     try {
-      if (hk.yeniBag) await N.epostaBaglaOnay(hk.kodIcin, hk.kod); else await N.epostaKodDogrula(hk.kodIcin, hk.kod);
-      setHk(k => ({ ...k, bekle: false, kodIcin: null, yeniBag: false, tamam: true, msg: 'E-postan bağlandı ve onaylandı. Hesabın güvende.', durum: { ...k.durum, eposta: k.kodIcin, dogrulandi: true } }));
+      const y = hk.yeniBag ? await N.epostaBaglaOnay(hk.kodIcin, hk.kod) : await N.epostaKodDogrula(hk.kodIcin, hk.kod), hed = (String(y || '').match(/Hediyen: .*$/) || [''])[0];
+      setHk(k => ({ ...k, bekle: false, kodIcin: null, yeniBag: false, tamam: true, msg: 'E-postan bağlandı ve onaylandı. Hesabın güvende.' + (hed ? ' ' + hed : ''), durum: { ...k.durum, eposta: k.kodIcin, dogrulandi: true } }));
     }
     catch (e) { setHk(k => ({ ...k, bekle: false, msg: e.message })); }
   };
@@ -1036,8 +1038,8 @@ function SettingsModal({ u, visible, set, saveSet, onClose, onRules, onHowto, on
     try {
       const j = await appleJeton(); if (!j) return;
       setHk(k => ({ ...k, bekle: true, msg: '' }));
-      await N.appleIle(j, true);
-      setHk(k => ({ ...k, bekle: false, tamam: true, msg: 'Hesabın Apple hesabına bağlandı. Başka telefondan "Apple ile Giriş" diyerek aynı hesaba girersin.', durum: { ...k.durum, apple: true } }));
+      const y = await N.appleIle(j, true), hed = (String(y || '').match(/Hediyen: .*$/) || [''])[0];
+      setHk(k => ({ ...k, bekle: false, tamam: true, msg: 'Hesabın Apple hesabına bağlandı. Başka telefondan "Apple ile Giriş" diyerek aynı hesaba girersin.' + (hed ? ' ' + hed : ''), durum: { ...k.durum, apple: true } }));
     } catch (e) { setHk(k => ({ ...k, bekle: false, msg: e.message })); }
   };
   const [gb, setGb] = useState(null);      // hata/öneri bildir: { tur, metin, msg, bekle, tamam }
@@ -1118,7 +1120,7 @@ function SettingsModal({ u, visible, set, saveSet, onClose, onRules, onHowto, on
                   <View style={{ marginTop: u, alignItems: 'center' }}>
                     <Text allowFontScaling={false} style={{ color: '#ffcf7a', fontSize: 2.3 * u, textAlign: 'center' }}>Çiplerin, seviyen, arkadaşların ve mesajların tamamen silinir, geri alınamaz. Emin misin?</Text>
                     <View style={{ flexDirection: 'row', gap: 1.4 * u, marginTop: 0.8 * u }}>
-                      <Btn u={u} label="Evet, hesabımı sil" onPress={async () => { try { await N.hesapSil(); try { await AsyncStorage.clear(); } catch (e) {} setHk(k => ({ ...k, silSor: false, tamam: true, msg: 'Hesabın silindi. Oyun yeniden açılıyor…' })); setTimeout(() => { if (Platform.OS === 'web') { try { window.location.reload(); } catch (e) {} } else restartNow(); }, 1500); } catch (e) { setHk(k => ({ ...k, msg: e.message })); } }} style={{ borderColor: 'rgba(255,107,94,0.8)' }} />
+                      <Btn u={u} label="Evet, hesabımı sil" onPress={async () => { try { await N.hesapSil(hk.durum.apple && await N.appleIptalGerek() ? await appleKod() : null); try { await AsyncStorage.clear(); } catch (e) {} setHk(k => ({ ...k, silSor: false, tamam: true, msg: 'Hesabın silindi. Oyun yeniden açılıyor…' })); setTimeout(() => { if (Platform.OS === 'web') { try { window.location.reload(); } catch (e) {} } else restartNow(); }, 1500); } catch (e) { setHk(k => ({ ...k, msg: e.message })); } }} style={{ borderColor: 'rgba(255,107,94,0.8)' }} />
                       <Btn u={u} label="Vazgeç" onPress={() => setHk(k => ({ ...k, silSor: false }))} />
                     </View>
                   </View>
@@ -1681,6 +1683,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
     setSettle({ r: { pay, fee }, net: pay[0] - NET.bet, up: null });
     if (kazandimMi(res.toplam ? rot(res.toplam) : null, pay)) { sfx('okey'); buzz(); }   // oyunu kazanan kutlanır
     N.me().then(p => { if (p) setSettle(st => (st ? { ...st, bal: p.cip } : st)); });
+    N.haberler(['seviye']).then(h => { if (h.length) setSettle(st => (st ? { ...st, up: { lv: Math.max(...h.map(x => x.deger || 0)), reward: h.reduce((a, x) => a + (x.cip || 0), 0) } } : st)); }).catch(() => {});   // seviye ödülünü sunucu ekler
     // görevler sunucuda sayıldı: tamamlananları bildir
     setTimeout(() => N.gorevlerim().then(d => { if (!d) return; const m = L.gorevFark(L.GSRV, d); L.setGSRV(d); m.forEach(x => toast(x, 'task')); }).catch(() => {}), 1200);
   };
@@ -1915,7 +1918,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
   // ---------- hediyeler ----------
   const nameOf = i => { const gg = G(); return gg ? gg.players[i].name : ''; };
   const giftOf = i => {
-    if (NET.on) { const h = ((G() || {})._hediye || {})[(i + NET.seat) % 4]; return h ? { kind: 'tmp', em: h.ad, p: h.p } : null; }   // çevrimiçi: sunucudaki hediye
+    if (NET.on) { const h = ((G() || {})._hediye || {})[(i + NET.seat) % 4]; return h ? { kind: h.tur === 'kalici' ? 'oz' : h.tur === 'gun' ? 'perm' : 'tmp', em: h.ad, p: h.p } : null; }   // çevrimiçi: sunucudaki hediye
     return curGift(nameOf(i), tmpRef.current[i]);
   };
   const putGift = (i, item, cat) => { const t = placeGift(nameOf(i), item, cat); setTmpGifts(o => ({ ...o, [i]: t })); };
@@ -1939,12 +1942,13 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
       }, 1200);
     } else if (kind === 'win' && who === 0 && Math.random() < 0.5) setTimeout(() => botGift(1 + Math.floor(Math.random() * 3), Math.random() < 0.5 ? 'kahve' : 'gonul'), 1500);
   }, [botGift]);
-  const sendGift = (i, cat, it) => {
+  const [kalOnay, setKalOnay] = useState(null);   // 1 milyonluk kalıcı hediye: göndermeden önce bir kez sorulur { cat, it }
+  const sendGift = (i, cat, it, onayli) => {
     if (NET.on) {   // çevrimiçi: sunucu çipi düşer, hediye masadaki herkese görünür
-      if (cat.perm) { toast('Günlük ve kalıcı hediyeler çevrimiçinde yakında açılacak.', 'bad'); return; }
       if (giftBlock(giftOf(i), cat, it[2])) { toast('Oyuncunun üzerindeki hediyeden daha pahalı bir hediye seçmelisin.', 'bad'); return; }
       if ((NET.chips || 0) < it[2]) { toast('Bu hediye için yeterli çipin yok.', 'bad'); return; }
-      setGiftFor(null);
+      if (cat.forever && !onayli) { setKalOnay({ cat, it }); return; }
+      setKalOnay(null); setGiftFor(null);
       N.call('hediye_gonder', { masa: NET.masa, kime: (i + NET.seat) % 4, ad: it[0] }, 1).then(r => {
         if (!r.ok) { toast(r.msg, 'bad'); return; }
         if (r.cip !== undefined) NET.chips = r.cip;
@@ -2583,7 +2587,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
       <Sheet visible={giftFor !== null}>
         <View style={styles.modalBg}>
           {giftFor !== null ? (() => {
-            const i = giftFor, P = g.players[i], cur = giftOf(i), cat = GIFT_CATS.find(c => c.id === gcat && (!NET.on || !c.perm)) || GIFT_CATS[0];
+            const i = giftFor, P = g.players[i], cur = giftOf(i), cat = GIFT_CATS.find(c => c.id === gcat && (!NET.on || !c.perm || L.ONL.kaliciHediye)) || GIFT_CATS[0];
             const curName = cur ? cur.em : '';
             const mp = !cur ? '' : cur.kind === 'oz' ? 'Üzerinde kalıcı hediye var (' + curName + '). Bu oyuncuya sadece Kalıcı bölümünden hediye gönderebilirsin.'
               : 'Üzerinde ' + L.chipFmt(cur.p) + ' çiplik bir hediye var (' + curName + '). Ondan daha pahalı bir hediye ya da Kalıcı hediye gönderebilirsin.';
@@ -2591,7 +2595,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
             const mpTxt = i === 0 ? mp.replace('Bu oyuncuya', 'Kendine') : mp;
             return (
               <View style={[styles.modal, { width: '88%', maxHeight: '92%', borderRadius: 2.4 * u, padding: 3.2 * u }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
-                <KapatX u={u} onPress={() => setGiftFor(null)} />
+                <KapatX u={u} onPress={() => (kalOnay ? setKalOnay(null) : setGiftFor(null))} />
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1.2 * u }}>
                   <Avatar u={u} i={i} name={nm} size={6} />
                   <View style={{ flex: 1 }}>
@@ -2602,11 +2606,21 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
                     <Coin s={2.4 * u} /><Text allowFontScaling={false} style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2.6 * u, color: '#ffe39a' }}>{L.chipFmt(NET.on ? NET.chips || 0 : L.wallet().chips)}</Text>
                   </View>
                 </View>
-                {(
+                {kalOnay ? (
+                  <View style={{ alignItems: 'center', marginTop: 1.4 * u }}>
+                    <GiftIcon name={kalOnay.it[0]} size={24 * u} />
+                    <Text allowFontScaling={false} style={{ color: C.ink, fontWeight: '900', fontSize: 3.4 * u, marginTop: 0.8 * u }}>{kalOnay.it[0]}</Text>
+                    <Text allowFontScaling={false} style={{ color: '#ffe39a', fontSize: 2.7 * u, textAlign: 'center', marginTop: 0.8 * u }}>{i === 0 ? 'Bunu kendine alıyorsun.' : nm + ' oyuncusuna gönderiyorsun.'} {L.chipFmt(kalOnay.it[2])} çipin gidecek. Yenisi gelene kadar her oyunda üzerinde görünür.</Text>
+                    <View style={{ flexDirection: 'row', gap: 1.4 * u, marginTop: 1.8 * u }}>
+                      <Btn u={u} label="Vazgeç" onPress={() => setKalOnay(null)} style={{ minWidth: 22 * u }} />
+                      <Btn u={u} pri label={i === 0 ? 'Evet, al' : 'Evet, gönder'} onPress={() => sendGift(i, kalOnay.cat, kalOnay.it, true)} style={{ minWidth: 26 * u }} />
+                    </View>
+                  </View>
+                ) : (
                   <>
                     {mpTxt ? <Text allowFontScaling={false} style={{ color: '#ffe39a', fontSize: 1.9 * u, marginTop: u }}>{mpTxt}</Text> : null}
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 0.6 * u, marginTop: 1.2 * u }}>
-                      {GIFT_CATS.filter(c => !NET.on || !c.perm).map(c => (
+                      {GIFT_CATS.filter(c => !NET.on || !c.perm || L.ONL.kaliciHediye).map(c => (
                         <Pressable key={c.id} onPress={() => setGcat(c.id)} style={{ paddingHorizontal: 2.4 * u, height: 5.4 * u, justifyContent: 'center' }}>
                           <Skin src={c.id === cat.id ? DOKU.sekmesec : DOKU.sekme} />
                           <Text allowFontScaling={false} style={{ fontWeight: '900', fontSize: 2.3 * u, color: c.id === cat.id ? '#3a1d00' : '#f6e7c8' }}>{c.name}</Text>
@@ -2615,7 +2629,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
                     </View>
                     <ScrollView style={{ marginTop: 1.2 * u }} contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap: u }}>
                       {cat.items.slice().sort((a, b) => a[2] - b[2]).map(it => {
-                        const why = giftBlock(cur, cat, it[2]), off = !!why || (NET.on ? (NET.chips || 0) < it[2] || !!cat.perm : L.wallet().chips < it[2]);
+                        const why = giftBlock(cur, cat, it[2]), off = !!why || (NET.on ? NET.chips || 0 : L.wallet().chips) < it[2];
                         return (
                           <Pressable key={it[0]} disabled={off} onPress={() => sendGift(i, cat, it)} style={({ pressed }) => [{ width: (cat.forever ? 23 : 18.5) * u, alignItems: 'center', paddingTop: 1.2 * u, paddingBottom: 1.4 * u, paddingHorizontal: 0.8 * u }, off && { opacity: 0.4 }, pressed && { transform: [{ scale: 0.96 }] }]}>
                             <Frame9 src={DOKU.kart} k={2.6 * u} />
@@ -2630,7 +2644,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
                     <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 1.8 * u, marginTop: u }}>{cat.forever ? 'Kalıcı hediyeler süresizdir: başka biri farklı bir kalıcı hediye gönderene kadar oyuncunun kutusunda kalır. Her biri 1 milyon çip.' : cat.perm ? 'Günlük hediyeler 24 saat boyunca oyuncunun kutusunda durur; aynı oyuncuyla başka masada karşılaşırsan da görünür.' : 'Hediye oyun bitene kadar oyuncunun kutusunda durur. Takılmalık hediyelerle dalga geçmek serbest!'}</Text>
                   </>
                 )}
-                <View style={{ alignItems: 'center', marginTop: 1.4 * u }}><Btn u={u} pri label="Kapat" onPress={() => setGiftFor(null)} /></View>
+                {kalOnay ? null : <View style={{ alignItems: 'center', marginTop: 1.4 * u }}><Btn u={u} pri label="Kapat" onPress={() => setGiftFor(null)} /></View>}
               </View>
             );
           })() : null}
@@ -2740,6 +2754,30 @@ function Root() {
     if (egit) { const d = SN.dersKur(0); start(d.table, d.cfg); }
   };
   useGeri(hosgeldin && screen === 'lobby', () => hosKapat(false));
+  // lobiye gelince: sunucunun notları (birikmiş seviye ödülü, iade) ve 5. oyundan sonra BİR KEZ "hesabını koru" hatırlatması
+  const [haber, setHaber] = useState(null);   // { tur: 'seviye_birikmis' | 'iade', cip, deger }
+  const [koru, setKoru] = useState(false);
+  useEffect(() => { hataEkran({ login: 'giriş', lobby: 'lobi', bekle: 'bekleme', game: 'oyun' }[screen] || screen); }, [screen]);
+  useEffect(() => {
+    if (screen !== 'lobby' || !ready || !splashDone || upd) return;
+    let dead = false;
+    const t = setTimeout(async () => {
+      if (dead || !L.onlAcik()) return;
+      hataGonder();
+      const hs = await N.haberler().catch(() => []); if (dead) return;
+      const sv = hs.filter(x => x.tur === 'seviye'), buyuk = hs.find(x => x.tur === 'seviye_birikmis') || hs.find(x => x.tur === 'iade');
+      if (sv.length) setFlash({ m: 'Seviye ' + Math.max(...sv.map(x => x.deger || 0)) + ' oldun! Ödülün: +' + L.chipFmt(sv.reduce((a, x) => a + (x.cip || 0), 0)) + ' çip', at: Date.now() });
+      if (buyuk) { setHaber(buyuk); return; }
+      const w = L.wallet(), ben = N.myId();
+      if (!ben || w.koruSor === ben || (L.benim().games || 0) < 5) return;
+      const d = await N.hesapDurumu().catch(() => null); if (dead || !d || !('eposta' in d)) return;
+      w.koruSor = ben; L.saveWallet();
+      if (!d.dogrulandi && !d.apple) setKoru(true);
+    }, 2600);
+    return () => { dead = true; clearTimeout(t); };
+  }, [screen, ready, splashDone, upd]);
+  useGeri(!!haber && screen === 'lobby', () => setHaber(null));
+  useGeri(koru && !haber && screen === 'lobby', () => setKoru(false));
   const [bekle, setBekle] = useState(null);   // online masa bekleme: { masa, t }
   const [setOpen, setSetOpen] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
@@ -2914,7 +2952,7 @@ function Root() {
       </Sheet>
       <LobbyScreen u={u} ins={ins} set={set} saveSet={saveSet} onStart={start} flash={flash} openSettings={() => setSetOpen(true)} onNetStart={netBasla} onBekle={(masa, t) => { setBekle({ masa, t: t || { salon: 0, bet: 0, pen: {} } }); setScreen('bekle'); }} onOnline={(sal, hizli) => { onlineFrom.current = 'lobby'; onlineAc.current = { salon: Number.isInteger(sal) ? sal : undefined, hizli: !!hizli }; setScreen('online'); }}
         onLogout={() => { setSetOpen(false); AsyncStorage.removeItem(LOGIN_KEY).catch(() => {}); setTimeout(() => setScreen('login'), 400); }} />
-      <SettingsModal u={u} visible={setOpen} set={set} saveSet={saveSet} onClose={() => setSetOpen(false)} onRules={() => { setSetOpen(false); setRulesOpen('rules'); }} onHowto={() => { setSetOpen(false); setRulesOpen('howto'); }} onGizlilik={() => { setSetOpen(false); setRulesOpen('gizlilik'); }} 
+      <SettingsModal u={u} visible={!!setOpen} koru={setOpen === 'koru'} set={set} saveSet={saveSet} onClose={() => setSetOpen(false)} onRules={() => { setSetOpen(false); setRulesOpen('rules'); }} onHowto={() => { setSetOpen(false); setRulesOpen('howto'); }} onGizlilik={() => { setSetOpen(false); setRulesOpen('gizlilik'); }}
         onLogout={() => { setSetOpen(false); AsyncStorage.removeItem(LOGIN_KEY).catch(() => {}); setTimeout(() => setScreen('login'), 400); }} />
       {hosgeldin && screen === 'lobby' ? (
         <DayiKart u={u} w={136} baslik="Kahvehaneme hoş geldiniz efendim!" dugmeler={<>
@@ -2922,6 +2960,23 @@ function Root() {
           <Btn u={u} pri label="Ceza/Ödül Eğitimleri" onPress={() => hosKapat(true)} /></>}>
           <Text allowFontScaling={false} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: '#2b1a10', fontWeight: '800', fontSize: 2.7 * u, lineHeight: 3.7 * u, marginTop: 1 * u }}>
             {'Eğer ceza/ödül modlarını bilmiyorsanız oyunda acemi kalabilirsiniz.\n\nİsterseniz sizin için eğitim modu yaptım. Buyurun, öğrenin.'}
+          </Text>
+        </DayiKart>
+      ) : null}
+      {haber && !hosgeldin && screen === 'lobby' ? (
+        <DayiKart u={u} w={136} baslik={haber.tur === 'iade' ? 'Satın alman iade edildi' : 'Birikmiş ödülün geldi!'} dugmeler={<Btn u={u} pri label="Tamam" onPress={() => setHaber(null)} />}>
+          <Text allowFontScaling={false} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: '#2b1a10', fontWeight: '800', fontSize: 2.8 * u, lineHeight: 3.9 * u, marginTop: 1 * u }}>
+            {haber.tur === 'iade' ? 'Mağaza paranı geri verdiği için ' + L.chipFmt(haber.cip) + ' çip hesabından düşüldü.'
+              : 'Seviye ödülleri yazıyor ama hesabına eklenmiyordu. Düzelttik. ' + haber.deger + '. seviyeye kadar birikmiş ödülün:'}
+          </Text>
+          {haber.tur === 'iade' ? null : <Text allowFontScaling={false} style={{ color: '#1b7a2f', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 5.4 * u, marginTop: 0.8 * u }}>+{L.chipFmt(haber.cip)} çip</Text>}
+        </DayiKart>
+      ) : koru && !hosgeldin && screen === 'lobby' ? (
+        <DayiKart u={u} w={136} baslik="Hesabını koruyalım" dugmeler={<>
+          <Btn u={u} label="Sonra" onPress={() => setKoru(false)} />
+          <Btn u={u} pri label="Hesabımı Koru" onPress={() => { setKoru(false); setSetOpen('koru'); }} /></>}>
+          <Text allowFontScaling={false} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: '#2b1a10', fontWeight: '800', fontSize: 2.7 * u, lineHeight: 3.7 * u, marginTop: 1 * u }}>
+            {'Hesabın şu an yalnız bu telefonda. Telefonun değişirse ya da oyunu silersen çiplerin ve arkadaşların kaybolur.\n\nE-postanı bağlarsan hesabına her yerden girersin.' + (L.ONL.korumaOdul ? ' Bağlayana 10.000 çip hediye!' : '')}
           </Text>
         </DayiKart>
       ) : null}

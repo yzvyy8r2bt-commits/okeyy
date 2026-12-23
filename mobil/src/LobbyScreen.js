@@ -1158,6 +1158,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
             : <Btn u={u} pri icon={adYuk ? null : DOKU.ikon.reklam} label={adYuk ? 'Reklam yükleniyor…' : 'Reklamı İzle'} disabled={adYuk} onPress={reklamIzle} />}
           <Btn u={u} label="Kapat" onPress={() => setAdOpen(false)} />
         </View>
+        {R.izinGerek() ? <Pressable onPress={() => R.izinPenceresi()} style={{ alignSelf: 'center', marginTop: 1.2 * u }}><Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.2 * u, textDecorationLine: 'underline' }}>Reklam izinlerimi değiştir</Text></Pressable> : null}
       </Dlg>
 
       {/* deneme reklamı (mağaza sürümünde gerçek reklam gelecek) */}

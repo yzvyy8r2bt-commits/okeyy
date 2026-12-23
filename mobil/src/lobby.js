@@ -97,7 +97,7 @@ export const ONL = { on: false, cip: 0 };
 export const onlAcik = () => ONL.on && !MODE.offline;   // çevrimdışı oynarken online deneme kapalı
 export const cips = () => (onlAcik() ? ONL.cip : wallet().chips);
 // kendi seviyem ve istatistiklerim: çevrimiçi hesapta sunucudaki gerçek değerler, yoksa telefondaki
-export const benimYaz = p => { if (!p) return; ONL.ben = { xp: p.xp || 0, oyun: p.oyun || 0, galibiyet: p.galibiyet || 0, uye: p.olusturma || p.uye || null }; };
+export const benimYaz = p => { if (!p) return; ONL.kaliciHediye = 'hediye' in p; ONL.korumaOdul = 'koruma_odul' in p && !p.koruma_odul; ONL.ben = { xp: p.xp || 0, oyun: p.oyun || 0, galibiyet: p.galibiyet || 0, uye: p.olusturma || p.uye || null }; };
 export const benim = () => {
   const w = wallet(), o = onlAcik() ? (ONL.ben || (w.onl && w.onl.ben)) : null;
   return o ? { xp: o.xp, games: o.oyun, wins: o.galibiyet, uye: o.uye } : { xp: w.st.xp, games: w.st.games, wins: w.st.wins, uye: null };

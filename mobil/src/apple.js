@@ -20,3 +20,8 @@ export async function appleJeton() {
     throw new Error('Apple girişi açılamadı.');
   }
 }
+// hesap silinirken: Apple bağlantısını iptal etmek için tek kullanımlık kod (vazgeçerse null, silme yine sürer)
+export async function appleKod() {
+  const A = modul(); if (!A) return null;
+  try { const r = await A.signInAsync({ requestedScopes: [] }); return (r && r.authorizationCode) || null; } catch { return null; }
+}

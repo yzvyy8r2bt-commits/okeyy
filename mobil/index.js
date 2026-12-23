@@ -3,6 +3,9 @@ import { registerRootComponent } from 'expo';
 import * as Font from 'expo-font';
 import App from './App';
 import { YAZI, yaziDosya } from './src/Yazi';
+import { HataKutusu, hataDinle } from './src/hata';
+
+hataDinle();   // çökme kaydı
 
 // yazı tipi yüklenmeden oyun açılmaz (en fazla 4 sn bekler; olmazsa telefonun yazısıyla açılır)
 function Kok() {
@@ -14,6 +17,6 @@ function Kok() {
     const t = setTimeout(ac, 4000);
     return () => clearTimeout(t);
   }, []);
-  return ok ? <App /> : null;
+  return ok ? <HataKutusu><App /></HataKutusu> : null;
 }
 registerRootComponent(Kok);

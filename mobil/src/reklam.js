@@ -20,10 +20,34 @@ function lib() {
 }
 export const reklamVar = () => { const x = lib(); return !!(x && x.RewardedAd); };
 
+// AVRUPA İZNİ: Avrupa Ekonomik Alanı, Birleşik Krallık ve İsviçre'de Google reklamdan önce izin penceresi ister (metni AdMob'da hazırlanır).
+// Türkiye gibi diğer ülkelerde pencere çıkmaz, reklam eskisi gibi çalışır. O bölgede izin alınamazsa reklam hiç gösterilmez.
+export function avrupada(bolge) {
+  let z = bolge; if (z === undefined) { try { z = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { z = ''; } }
+  if (/^Europe\//.test(z)) return !/(Istanbul|Moscow|Kiev|Kyiv|Minsk|Samara|Saratov|Volgograd|Kirov|Ulyanovsk|Astrakhan|Simferopol|Kaliningrad|Uzhgorod|Zaporozhye|Belgrade|Sarajevo|Skopje|Podgorica|Tirane|Chisinau|Tiraspol)$/.test(z);
+  return /^(Arctic\/Longyearbyen|Atlantic\/(Azores|Canary|Madeira|Reykjavik|Faroe|Faeroe)|Asia\/(Nicosia|Famagusta)|Africa\/Ceuta|America\/(Cayenne|Guadeloupe|Martinique)|Indian\/(Reunion|Mayotte))$/.test(z);
+}
+let ayarGerek = false;   // Google "izinleri değiştir" düğmesi istiyor mu (yalnız Avrupa'da)
+export async function izinAl(x, avr = avrupada()) {
+  const C = x.AdsConsent; if (!C || !C.gatherConsent) return !avr;
+  try {
+    const is = C.gatherConsent();   // gerekiyorsa izin penceresini kendisi açar
+    const r = avr ? await is : await Promise.race([is, new Promise((_, j) => setTimeout(() => j(new Error('süre')), 5000))]);   // Avrupa dışında Google cevap vermezse bekletme
+    ayarGerek = r.privacyOptionsRequirementStatus === 'REQUIRED';
+    return !!r.canRequestAds || (!avr && r.status !== 'REQUIRED');
+  } catch {
+    if (!avr) return true;
+    try { return !!(await C.getConsentInfo()).canRequestAds; } catch { return false; }
+  }
+}
+export const izinGerek = () => ayarGerek;
+export async function izinPenceresi() { const x = lib(); try { await x.AdsConsent.showPrivacyOptionsForm(); return true; } catch { return false; } }
+
 export function baslat() {
   if (hazir) return hazir;
   hazir = (async () => {
     const x = lib(); if (!x) return false;
+    if (!(await izinAl(x))) { hazir = null; return false; }   // izin yoksa reklam yok (sonraki denemede yine sorulur)
     if (Platform.OS === 'ios') {   // Apple: izin sorusu reklamdan önce sorulmalı
       try {
         const T = require('expo-tracking-transparency');

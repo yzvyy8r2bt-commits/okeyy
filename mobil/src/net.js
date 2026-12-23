@@ -126,11 +126,13 @@ export async function appleIle(jeton, sadeceBagla) {
   const j = await call(sadeceBagla ? 'apple_bagla' : 'apple_giris', { token: jeton }, 1);
   if (!j || !j.ok) throw new Error((j && j.msg) || 'Apple girişi yapılamadı.');
   if (j.email && j.sifre) { await authPost('token?grant_type=password', { email: j.email, password: j.sifre }); return true; }
-  return false;
+  return sadeceBagla ? j.msg : false;
 }
 export const hesapDurumu = () => rpc('hesap_durumu', {});
-export async function hesapSil() {
-  const j = await call('hesap_sil', { onay: 'SİL' }, 1);
+// Apple'a bağlı hesap silinirken Apple bağlantısının da iptali için telefondan taze Apple kodu gerekir mi
+export const appleIptalGerek = async () => { const j = await call('apple_iptal_var', {}, 1).catch(() => null); return !!(j && j.ok && j.gerek); };
+export async function hesapSil(appleKod) {
+  const j = await call('hesap_sil', { onay: 'SİL', ...(appleKod ? { apple_kod: appleKod } : {}) }, 1);
   if (!j || !j.ok) throw new Error((j && j.msg) || 'Hesap silinemedi.');
   S.tok = null; S.ref = null; S.exp = 0; S.uid = null;
   await AsyncStorage.removeItem(SKEY).catch(() => {});
@@ -336,6 +338,12 @@ export function davetDinle(onHaber) {
   return stop;
 }
 export const botDavet = (ad, masa, koltuk) => rpc('bot_davet', Number.isInteger(koltuk) ? { ad_: ad, masa_: masa, koltuk_: koltuk } : { ad_: ad, masa_: masa });
+// oyuncuya bir kez gösterilecek notlar (seviye ödülü, iade). Okununca sunucudan silinir; o an gösterilmeyen tür HABER'de bekler.
+let HABER = [];
+export async function haberler(turler) {
+  const r = await rpc('haberlerim', {}); if (Array.isArray(r)) HABER.push(...r);
+  const al = HABER.filter(x => !turler || turler.includes(x.tur)); HABER = HABER.filter(x => !al.includes(x)); return al;
+}
 export const gorevlerim = () => rpc('gorevlerim', {});
 export const davetler = () => rpc('davetlerim', {});
 export const davetKapat = id => rpc('davet_kapat', { id_: id });
