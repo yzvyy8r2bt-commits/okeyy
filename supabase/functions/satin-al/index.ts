@@ -122,7 +122,7 @@ Deno.serve(async (req) => {
     const cip = URUNLER[m.urun];
     if (cip === undefined) return cevap({ ok: false, msg: 'bilinmeyen ürün' });
     const hediyeKime = b.hediye_kime && /^[0-9a-f-]{36}$/i.test(String(b.hediye_kime)) && cip > 0 ? String(b.hediye_kime) : null;
-    const hediyeBot = !hediyeKime && b.hediye_bot && cip > 0 ? String(b.hediye_bot).slice(0, 40) : null;   // masadaki bota hediye çip: botun çipine eklenir
+    // bota paralı hediye çip kaldırıldı (24 Aralık 2026): eski sürümden gelirse para boşa gitmez, çip alanın kendi hesabına eklenir
     // çip, isim kartı ve kahvehane hakkı online hesaba işlenir: kim olduğunu oturum anahtarından öğren
     let uid: string | null = null;
     const jwt = (req.headers.get('Authorization') || '').replace('Bearer ', '');
@@ -130,7 +130,7 @@ Deno.serve(async (req) => {
     if (!uid && (m.urun === 'isim_karti' || m.urun === 'kahvehane_3' || hediyeKime || b.online)) return cevap({ ok: false, msg: 'Hesaba bağlanılamadı, tekrar denenecek.' });
     // makbuz ve çip TEK İŞLEMDE (veritabanındaki satin_al_isle): ya ikisi birden olur ya hiçbiri; hata olursa telefon yeniden dener
     const { data, error } = await db.rpc('satin_al_isle', { p_id: m.id, p_platform: String(b.platform), p_urun: m.urun, p_cip: cip, p_cihaz: cihaz, p_ortam: m.ortam,
-      p_uid: uid, p_online: !!b.online, p_kime: hediyeKime, p_bot: hediyeBot });
+      p_uid: uid, p_online: !!b.online, p_kime: hediyeKime, p_bot: null });
     if (error || !data) { console.error('satın alma', m.id, error?.message); return cevap({ ok: false, msg: 'Çip eklenemedi, tekrar denenecek.' }); }
     return cevap(data);
   } catch (e) {

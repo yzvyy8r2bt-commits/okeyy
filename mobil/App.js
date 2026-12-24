@@ -28,12 +28,11 @@ const E = require('./src/engine');
 const GM = require('./src/game');
 const SN = require('./src/senaryo');
 import * as N from './src/net';
-import Magaza from './src/Magaza';
-import * as ST from './src/store';
 import Bekleme from './src/Bekleme';
 import { useEkranAcik } from './src/ekran';
 import { useGeri, geriBas } from './src/geri';
 import { useGeriSay, KOD_ARA } from './src/say';
+import { FotoBuyuk, FotoBas } from './src/FotoBuyuk';
 import OnlineLobby from './src/OnlineLobby';
 
 const G = () => GM.getG();
@@ -732,7 +731,7 @@ function Chip({ u, kind, children, dar }) {
   const col = kind === 'ok' ? '#92f0c6' : kind === 'gold' ? C.amber : kind === 'bad' ? '#ffaaa2' : C.ink;
   return <Text allowFontScaling={false} style={{ fontSize: (dar ? 1.75 : 2.1) * u, fontWeight: '700', color: col, backgroundColor: bg, borderRadius: 99, overflow: 'hidden', paddingHorizontal: (dar ? 0.5 : 1.1) * u, paddingVertical: 0.3 * u }}>{children}</Text>;
 }
-// masadakilerin profil fotoğrafları (0: ben); online masada sunucudan gelir
+// masadakilerin profil fotoğrafları (0: ben); online masada sunucudan gelir. Koltukta fotoğrafa dokununca büyür (süre işlemeye devam eder), isme dokununca profil açılır
 const FOTO = { list: [null, null, null, null] };
 function Avatar({ u, i, name, size, foto }) {
   const s = size * u;
@@ -938,7 +937,7 @@ function SidePlate({ u, i, g, cur, onGift, onInfo, bet, say }) {
       {active ? <TimeFill u={u} who="bot" vertical r={2 * u} /> : null}
       <Pressable onPress={onInfo} hitSlop={6} style={{ alignItems: 'center', gap: 0.5 * u, alignSelf: 'stretch' }}>
         {active ? <ClockPill u={u} who="bot" style={{ minWidth: 8 * u }} /> : null}
-        <Avatar u={u} i={i} name={P.name} size={active ? 5.4 : 6.4} />
+        <FotoBas uri={onInfo && FOTO.list[i]}><Avatar u={u} i={i} name={P.name} size={active ? 5.4 : 6.4} /></FotoBas>
         <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.45} style={[styles.nm, { fontSize: 3 * u, marginVertical: -0.3 * u }]}>{P.name}</Text>
         {g.cfg.team ? <Text allowFontScaling={false} style={{ color: '#ffb3a8', fontWeight: '800', fontSize: 1.9 * u, marginTop: -0.6 * u, letterSpacing: 0.15 * u }}>RAKİP</Text> : null}
       </Pressable>
@@ -957,7 +956,7 @@ function MiniPlate({ u, i, g, onInfo, children }) {
     <View style={{ alignSelf: 'stretch', height: 12.6 * u, paddingLeft: 1 * u, paddingRight: 0.8 * u, paddingTop: 0.6 * u, paddingBottom: 0.5 * u }}>
       <Frame9 src={DOKU.deri} k={2.2 * u} />
       <Pressable onPress={onInfo} disabled={!onInfo} hitSlop={4} style={{ flexDirection: 'row', alignItems: 'center', height: 2.9 * u, gap: 0.5 * u }}>
-        <Avatar u={u} i={i} name={P.name} size={2.9} />
+        <FotoBas uri={onInfo && FOTO.list[i]}><Avatar u={u} i={i} name={P.name} size={2.9} /></FotoBas>
         <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.45} style={[styles.nm, { flex: 1, fontSize: 2.5 * u }]}>{P.name}</Text>
       </Pressable>
       <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 0.5 * u }}>
@@ -984,7 +983,7 @@ function TopPlate({ u, g, cur, onGift, onInfo, bet, say }) {
       <Frame9 src={DOKU.deri} k={3 * u} />
       {active ? <TimeFill u={u} who="bot" r={2.2 * u} /> : null}
       <Pressable onPress={onInfo} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 1.2 * u, flexShrink: 1, minWidth: 14 * u }}>
-        <Avatar u={u} i={2} name={P.name} size={7.2} />
+        <FotoBas uri={onInfo && FOTO.list[2]}><Avatar u={u} i={2} name={P.name} size={7.2} /></FotoBas>
         <View style={{ flexShrink: 1, minWidth: 0 }}>
           <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.45} style={[styles.nm, { fontSize: (g.cfg.team ? 3.4 : 3.8) * u, flexShrink: 1 }]}>{P.name}</Text>
           {g.cfg.team ? <Text allowFontScaling={false} numberOfLines={1} style={{ color: '#9ff0c0', fontWeight: '900', fontSize: 1.9 * u, letterSpacing: 0.15 * u, marginTop: -0.6 * u }}>EŞİN</Text> : null}
@@ -1738,12 +1737,6 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
   const [giftFor, setGiftFor] = useState(null);     // hediye penceresi açık olan oyuncu
   const [infoFor, setInfoFor] = useState(null);     // profil penceresi açık olan oyuncu
   // oyun içinde profilden hediye çip satın alma (mağaza hediye modunda açılır)
-  const [hedShop, setHedShop] = useState(null), [hedFiyat, setHedFiyat] = useState({}), [hedAlim, setHedAlim] = useState(null);
-  useEffect(() => {
-    if (!hedShop) return;
-    ST.fiyatlariAl().then(f => setHedFiyat({ ...f })).catch(() => {});
-    return ST.sonucDinle(r => { setHedAlim(null); if (r && !r.iptal && r.msg) toast(r.msg, r.ok ? 'sonuc' : 'bad'); if (r && r.ok) setHedShop(null); });
-  }, [hedShop]);
   const [infoProf, setInfoProf] = useState(null);   // online masada: oyuncunun sunucudaki gerçek bilgileri (çip, oyun, galibiyet)
   useEffect(() => {
     setInfoProf(null);
@@ -2347,7 +2340,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
   const ms = seriBox ? LV[mz.s] : 0.9, msP = pairBox ? LV[mz.p] : 0.9;
 
   // açık bir pencere varken bildirimler pencerenin önünde görünür
-  const pencere = giftFor !== null || infoFor !== null || repFor !== null || !!hedShop || menuOpen || setOpen || !!rulesOpen || scoreOpen || cezaOpen || ptOpen || chatOpen || !!settle || !!handEnd;
+  const pencere = giftFor !== null || infoFor !== null || repFor !== null || menuOpen || setOpen || !!rulesOpen || scoreOpen || cezaOpen || ptOpen || chatOpen || !!settle || !!handEnd;
   return (
     <View style={[styles.root, { paddingTop: pad.t, paddingRight: pad.r, paddingBottom: pad.b, paddingLeft: pad.l }]}>
       <StatusBar hidden />
@@ -2488,7 +2481,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
             <Pressable disabled={!!eg} onPress={() => setInfoFor(0)} style={[styles.meplate, { height: 6 * u, borderRadius: 3 * u, paddingLeft: 0.6 * u, paddingRight: 1.4 * u, gap: 0.9 * u, minWidth: 0, overflow: 'hidden' }]}>
               <Skin src={DOKU.bilgi} />
               {g.turn === 0 && g.phase !== 'over' ? <TimeFill u={u} who="me" r={3 * u} /> : null}
-              <Avatar u={u} i={0} name={P.name} size={4.8} />
+              <FotoBas uri={eg ? null : FOTO.list[0]}><Avatar u={u} i={0} name={P.name} size={4.8} /></FotoBas>
               <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={[styles.nm, { fontSize: 2.4 * u, flexShrink: 1 }]}>{table.net ? P.name : L.wallet().name}</Text>
               {stateChips(u, P)}
             </Pressable>
@@ -2654,14 +2647,6 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
           })() : null}
         </Pressable>
       </Sheet>
-      <Magaza u={u} visible={!!hedShop} onClose={() => setHedShop(null)} fiyat={hedFiyat} alim={hedAlim} hediyeIcin={hedShop}
-        buy={async pk => { if (!hedShop) return; setHedAlim(pk.id); const r = await ST.satinAl(pk.id, { kime: hedShop.oyuncu, bot: hedShop.bot, ad: hedShop.ad }); if (!r.ok) { setHedAlim(null); toast(r.msg, 'bad'); } }}
-        hediyeUst={hedShop ? (
-          <View style={{ alignItems: 'center', marginTop: 0.8 * u, gap: 0.4 * u }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 0.8 * u }}><Simge src={SIMGE.hediye} s={4.2 * u} /><Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ flexShrink: 1, color: '#ffd77a', fontWeight: '900', fontSize: 2.8 * u }}>{hedShop.ad} için hediye çip</Text></View>
-            <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: C.muted, fontSize: 1.9 * u }}>Aldığın paket {hedShop.ad} oyuncusunun hesabına gider.</Text>
-          </View>
-        ) : null} />
       <Sheet visible={infoFor !== null}>
         <Pressable style={styles.modalBg} onPress={() => setInfoFor(null)}>
           {infoFor === 0 ? (() => {   // kendi profilim
@@ -2677,7 +2662,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
               <Pressable onPress={() => {}} style={[styles.modal, { width: '70%', borderRadius: 2.4 * u, padding: 3.2 * u }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
                 <KapatX u={u} onPress={() => setInfoFor(null)} />
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1.6 * u }}>
-                  <Avatar u={u} i={0} name={nm} size={9} />
+                  <FotoBas uri={FOTO.list[0]}><Avatar u={u} i={0} name={nm} size={9} /></FotoBas>
                   <View style={{ flex: 1 }}>
                     <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={{ color: C.ink, fontWeight: '900', fontSize: 4.2 * u }}>{nm}</Text>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: u, marginTop: 0.4 * u }}>
@@ -2720,7 +2705,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
               <Pressable onPress={() => {}} style={[styles.modal, { width: '70%', borderRadius: 2.4 * u, padding: 3.2 * u }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
                 <KapatX u={u} onPress={() => setInfoFor(null)} />
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1.6 * u }}>
-                  <Avatar u={u} i={i} name={P.name} size={9} />
+                  <FotoBas uri={FOTO.list[i]}><Avatar u={u} i={i} name={P.name} size={9} /></FotoBas>
                   <View style={{ flex: 1 }}>
                     <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={{ color: C.ink, fontWeight: '900', fontSize: 4.2 * u }}>{P.name}</Text>
                     <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.6 * u }}>{kukla ? 'Oyuncu masadan kalktı, yerine bilgisayar oynuyor' : bilg ? 'Bilgisayar oyuncusu' : lvYaz}{g.cfg.team ? (i === 2 ? ' · Eşin' : ' · Rakip') : ''}{arkadas ? ' · Arkadaşın' : ''}</Text>
@@ -2734,10 +2719,6 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
                 <View style={{ flexDirection: 'row', gap: 1.2 * u, marginTop: 2 * u }}>
                   {arkadas || bilg ? null : <Btn u={u} pri disabled={istendi} label={istendi ? 'İstek Gönderildi ✓' : '+ Arkadaş Ekle'} style={{ flex: 1 }} onPress={ekle} />}
                   {kukla ? null : <Btn u={u} label="Hediye Yolla" style={{ flex: 1 }} onPress={() => { setInfoFor(null); setTimeout(() => setGiftFor(i), 350); }} />}
-                  {pr ? <Btn u={u} label="Hediye Çip Satın Al" style={{ flex: 1.25 }} onPress={() => {
-                    if (!ST.magazaVar()) { toast('Çip satın alma yeni sürümle gelecek.', 'bad'); return; }
-                    setInfoFor(null); setTimeout(() => setHedShop({ oyuncu: pr.oyuncu || null, bot: pr.oyuncu ? null : pr.ad, ad: pr.ad, foto: pr.foto }), 350);
-                  }} /> : null}
                 </View>
                 <View style={{ flexDirection: 'row', gap: 1.2 * u, marginTop: 1 * u }}>
                   {bilg ? null : <Btn u={u} label={bl ? 'Engeli Kaldır' : 'Engelle'} style={{ flex: 1 }} onPress={engel} />}
@@ -3173,6 +3154,7 @@ export default function App() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <Root />
+        <FotoBuyuk />
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
