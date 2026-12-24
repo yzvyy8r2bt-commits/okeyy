@@ -21,18 +21,14 @@ function FakeIcon({ s }) {
   );
 }
 
-// işlek taş (yardımlı oyun): kırmızı–altın çerçeve, altta noktanın yerinde mor ünlem
-function Islek({ w, h, r }) {
-  const q = Math.max(2, w * 0.075), d = h * 0.29;
+// işlek taş (yardımlı oyun): yalnız altta, noktanın yerinde mor ünlem (taşın çevresinde çerçeve yok: İsmail istemedi)
+function Islek({ h }) {
+  const d = h * 0.29;
   return (
-    <>
-      <View style={{ position: 'absolute', left: -1, right: -1, top: -1, bottom: -1, borderRadius: r, borderWidth: q, borderColor: '#d8261d' }} />
-      <View style={{ position: 'absolute', left: q - 1, right: q - 1, top: q - 1, bottom: q - 1, borderRadius: r * 0.75, borderWidth: 1, borderColor: '#f3c14b' }} />
-      <View style={{ position: 'absolute', bottom: h * 0.03, width: d, height: d, borderRadius: d, backgroundColor: '#7a2bd0', borderWidth: Math.max(1, d * 0.1), borderColor: '#f3c14b', alignItems: 'center', justifyContent: 'center' }}>
-        <View style={{ width: d * 0.15, height: d * 0.32, borderRadius: d * 0.06, backgroundColor: '#fff' }} />
-        <View style={{ width: d * 0.16, height: d * 0.16, borderRadius: d, backgroundColor: '#fff', marginTop: d * 0.07 }} />
-      </View>
-    </>
+    <View style={{ position: 'absolute', bottom: h * 0.03, width: d, height: d, borderRadius: d, backgroundColor: '#7a2bd0', borderWidth: Math.max(1, d * 0.1), borderColor: '#f3c14b', alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: d * 0.15, height: d * 0.32, borderRadius: d * 0.06, backgroundColor: '#fff' }} />
+      <View style={{ width: d * 0.16, height: d * 0.16, borderRadius: d, backgroundColor: '#fff', marginTop: d * 0.07 }} />
+    </View>
   );
 }
 
@@ -75,7 +71,7 @@ export default function TileFace({ tile, w, h, fs, mark, glow, gb, blank, hw }) 
           </>
         )}
         {gb ? <Text style={[styles.gb, { fontSize: fs * 0.26 }]}>G</Text> : null}
-        {hw && !blank ? <Islek w={w} h={h} r={r} /> : null}
+        {hw && !blank ? <Islek h={h} /> : null}
       </View>
       {mark ? <View style={[styles.mark, { bottom: h * 0.08, backgroundColor: mark === 'meld' ? '#19c47a' : '#e98a0c' }]} /> : null}
     </View>

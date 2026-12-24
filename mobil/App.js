@@ -2261,7 +2261,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
   // perlerin son taşı → perin bütün taşları (soldan sağa): sağ üst köşesinden tutulunca hepsi birlikte taşınır
   const grupSon = {};
   an.melds.forEach(m => { const ids = m.items.map(x => x.t.id), l = P.slots.filter(t => t && ids.includes(t.id)); if (l.length === ids.length) grupSon[l[l.length - 1].id] = l.map(t => t.id).join(','); });
-  // yardımlı: işlek taşlar (atarsan 101 ceza) kırmızı çerçeve ve mor ünlemle görünür (perlerin altında işaret yok: işlek sanılıyordu)
+  // yardımlı: işlek taşlar (atarsan 101 ceza) altındaki mor ünlemle görünür (perlerin altında işaret yok: işlek sanılıyordu)
   const hwIds = !hard && g.table.length ? new Set(GM.handOf(P).filter(t => E.isWrongDiscard(t, g.table)).map(t => t.id)) : null;
   const pd = P.pend;
   // puan rozeti: açmadan önce per toplamı; 5+ çift dizildiyse kalan taşların 2 katı (okey 101);
