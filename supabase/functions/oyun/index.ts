@@ -233,7 +233,7 @@ async function botlaDoldur(m: any) {
     const { data: akt } = await db.from('masalar').select('isim').in('durum', ['bekliyor', 'oynaniyor']);
     const kullanilan = new Set<string>(); for (const r of akt || []) for (const a of (r.isim || [])) if (a) kullanilan.add(a);
     // sadece çipi masa bahsine yeten bot oturur (özel masada bahis yok)
-    const { data: sec } = await db.rpc('bot_sec', { salon_: m.ozel ? -1 : m.salon, haric: isim.filter(Boolean), bahis_: m.ozel ? 0 : m.bahis });
+    const { data: sec } = await db.rpc('bot_bul', { salon_: m.ozel ? -1 : m.salon, haric: isim.filter(Boolean), bahis_: m.ozel ? 0 : m.bahis });
     if (typeof sec === 'string' && sec) isim[k] = sec;
     else if (m.ozel) {
       const yedek = BOT_ADLARI.filter(a => !isim.includes(a) && !kullanilan.has(a));
@@ -545,7 +545,7 @@ Deno.serve(async (req) => {
           const iade = sayim && !m.ozel && m.bahis > 0 ? +m.bahis : 0;
           let botAd = (m.isim[k] || 'Oyuncu') + ' (Bot)';
           if (iade && m.koltuk.some((x: string | null, j: number) => x && j !== k)) {
-            const { data: sec } = await db.rpc('bot_sec', { salon_: m.salon, haric: m.isim.filter(Boolean), bahis_: m.bahis });
+            const { data: sec } = await db.rpc('bot_bul', { salon_: m.salon, haric: m.isim.filter(Boolean), bahis_: m.bahis });
             if (typeof sec === 'string' && sec) botAd = sec;
           }
           const v = g.durum._v;

@@ -3,7 +3,7 @@ import { execSync, spawn } from 'node:child_process'; import fs from 'node:fs';
 import { sunucu, istemci } from './pgrest.mjs'; import { kenar } from './kenar.mjs';
 const KOK = '/home/claude/hazir/', P = 56101, bekle = ms => new Promise(r => setTimeout(r, ms));
 let T = 0, H = 0; const ok = (ad, a, b = true) => { T++; const x = JSON.stringify(a), y = JSON.stringify(b); if (x === y) console.log('  ✓', ad); else { H++; console.log('  HATA', ad, '\n     gelen   ', x, '\n     beklenen', y); } };
-execSync('/home/claude/vt/yeniden.sh uctan 003 004', { stdio: 'ignore' });
+execSync('/home/claude/vt/yeniden.sh uctan 003 004 006', { stdio: 'ignore' });
 const S = await sunucu('uctan', P), R = S.R, sor = async q => { const o = await R.q(q); return o === '' ? null : o; };
 const A = '11111111-1111-1111-1111-111111111111', B = '22222222-2222-2222-2222-222222222222', C = '33333333-3333-3333-3333-333333333333';
 await R.q(`insert into auth.users(id, email) values ('${A}',null),('${B}',null),('${C}','kisi@ornek.com')`);

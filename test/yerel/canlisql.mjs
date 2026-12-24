@@ -7,7 +7,7 @@ let s = fs.readFileSync(KOK + 'sunucu-canli/server.mjs', 'utf8').replace("'./mot
 const deg = (a, b) => { if (!s.includes(a)) throw new Error('yok: ' + a); s = s.replace(a, b); };
 deg('return new Date(Date.now() + ms).toISOString();', 'return new Date(Date.now() + ms / 60).toISOString();'); deg('setTimeout(yarimKalanlar, 20e3); setInterval(yarimKalanlar, 60e3);', 'setTimeout(yarimKalanlar, 1500); setInterval(yarimKalanlar, 3e3);'); deg('Date.now() - 100e3', 'Date.now() - 2e3');
 fs.writeFileSync('/tmp/canli_hizli.mjs', s);
-execSync('/home/claude/vt/yeniden.sh canlisql 003 004', { stdio: 'ignore' });
+execSync('/home/claude/vt/yeniden.sh canlisql 003 004 006', { stdio: 'ignore' });
 const S = await sunucu('canlisql', P), R = S.R, sor = async q => { const o = await R.q(q); return o === '' ? null : o; };
 let srv, log = ''; const ac = async () => { srv = spawn(process.execPath, ['/tmp/canli_hizli.mjs'], { env: { ...process.env, PORT: String(W), SUPABASE_URL: 'http://127.0.0.1:' + P, SUPABASE_SERVICE_ROLE_KEY: 'eyJtest' }, stdio: ['ignore', 'pipe', 'pipe'] }); srv.stdout.on('data', d => log += d); srv.stderr.on('data', d => log += d); await bekle(700); };
 await ac();
