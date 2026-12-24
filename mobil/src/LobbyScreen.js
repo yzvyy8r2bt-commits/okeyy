@@ -602,13 +602,25 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
     L.addChips(-x.t.bet);
     go(x.t, x.cfg);
   };
-  const quick = async () => {
+  const hemenMesgul = useRef(false);
+  const quick = async () => {   // iki kez basılırsa ikincisi beklenir (yoksa "Zaten bir masadasın" uyarısı çıkıyordu)
+    if (hemenMesgul.current) return; hemenMesgul.current = true;
+    try { await hemenOyna(); } finally { hemenMesgul.current = false; }
+  };
+  const hemenOyna = async () => {
     const t = L.quickPick(set, view === 'salon' ? salon : null);
     if (!t) { say('Çipin hiçbir salona yetmiyor. Günlük hediyeni al.', true); return; }
     if (L.onlAcik()) {   // o salonda "Hemen Oyna Ayarları"na uyan en kalabalık masaya otur, yoksa aynı ayarlarla masa aç
       const r = await N.tablesIn(t.salon);
-      const adaylar = (r || []).filter(m => m.isim.filter(Boolean).length < 4 && L.canSit(m.bahis) && L.hemenUygun(set, t.salon, { ...(m.ayar || {}), bet: m.bahis })).sort((a, b) => b.isim.filter(Boolean).length - a.isim.filter(Boolean).length);
-      if (adaylar.length) { const m = adaylar[0]; sitAt({ masa: m.id, salon: m.salon, bet: m.bahis, ...m.ayar, team: !!m.ayar.team, hard: !!m.ayar.hard, pen: { ...(m.ayar.pen || {}) } }); return; }
+      const say4 = a => (a || []).filter(Boolean).length;
+      // önce gerçek oyuncunun beklediği masa, sonra en dolu masa
+      const adaylar = (r || []).filter(m => say4(m.isim) < 4 && L.canSit(m.bahis) && L.hemenUygun(set, t.salon, { ...(m.ayar || {}), bet: m.bahis })).sort((a, b) => say4(b.koltuk) - say4(a.koltuk) || say4(b.isim) - say4(a.isim));
+      for (const m of adaylar.slice(0, 5)) {   // koltuk o an dolduysa hata gösterme, sıradaki masaya bak
+        const t1 = { masa: m.id, salon: m.salon, bet: m.bahis, ...m.ayar, team: !!m.ayar.team, hard: !!m.ayar.hard, pen: { ...(m.ayar.pen || {}) } };
+        const s1 = await N.sit(m.id);
+        if (s1 && s1.ok) { setCreate(null); netBekle(s1.masa, t1); return; }
+        if (!s1 || !/az önce|dolu|başlamış|bulunamadı/i.test(s1.msg || '')) { say((s1 && s1.msg) || 'Bağlantı sorunu, tekrar dene.', true); return; }
+      }
       sitAt({ ...t, masa: undefined });
       return;
     }
