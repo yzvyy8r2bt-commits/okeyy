@@ -1,4 +1,4 @@
--- ONAY BEKLİYOR (canlıya uygulanmadı): masadaki "Engeli Kaldır" sunucudaki engeli de kaldırır.
+-- 24 Aralık 2026 (uygulandı): masadaki "Engeli Kaldır" sunucudaki engeli de kaldırır.
 -- Önceden yalnız telefondaki kayıt siliniyordu; o oyuncu hâlâ istek ve davet gönderemiyordu.
 create or replace function public.engel_kaldir(kim_ uuid) returns json
 language plpgsql security definer set search_path to 'public' as $$
