@@ -472,8 +472,33 @@ function layoutGroups(groups, gap) {
   }
   return slots;
 }
-function arrangeSlots(groups) {
-  return layoutGroups(groups, true) || layoutGroups(groups, false) ||
+// Gruplar sırayla konunca sığmazsa: iki sıraya paylaştırılır. Perler (çiftler) hiçbir zaman artık taşlara bitişmez:
+// bitişirse ıstakada per sayılmıyor, açış puanı eksik görünüyordu. art: artık taşlar (yer kalmazsa iki sıraya bölünür)
+function layoutPacked(perler, art) {
+  const n = perler.length; if (!n || n > 12) return null;
+  for (const ara of [1, 0]) {
+    let en = null;
+    for (let mask = 0; mask < (1 << n); mask++) {
+      const L = [0, 0], a = [0, 0];
+      for (let k = 0; k < n; k++) { const r = (mask >> k) & 1; L[r] += perler[k].length + (a[r] ? ara : 0); a[r]++; }
+      if (L[0] > COLS || L[1] > COLS) continue;
+      const bos = [0, 1].map(r => (a[r] ? Math.max(0, COLS - L[r] - 1) : COLS));
+      if (bos[0] + bos[1] < art.length) continue;
+      const bol = Math.max(bos[0], bos[1]) < art.length ? 1 : 0, p = bol * 1000 + (L[0] >= L[1] ? 0 : 1);   // artıklar mümkünse tek sırada, dolu sıra üstte
+      if (!en || p < en.p) en = { p, mask, bos };
+    }
+    if (!en) continue;
+    const slots = new Array(COLS * ROWS).fill(null), pos = [0, 0];
+    perler.forEach((g, k) => { const r = (en.mask >> k) & 1; if (pos[r]) pos[r] += ara; for (const t of g) slots[r * COLS + pos[r]++] = t; });
+    const sira = en.bos[1] >= art.length ? [1, 0] : en.bos[0] >= art.length ? [0, 1] : [1, 0]; let q = 0;
+    for (const r of sira) { let c = pos[r] ? pos[r] + 1 : 0; while (q < art.length && c < COLS) slots[r * COLS + c++] = art[q++]; }
+    return slots;
+  }
+  return null;
+}
+function arrangeSlots(groups, artVar) {   // artVar: son grup artık taşlar
+  const per = artVar ? groups.slice(0, -1) : groups, art = artVar ? groups[groups.length - 1] : [];
+  return layoutGroups(groups, true) || layoutPacked(per, art) || layoutGroups(groups, false) ||
     (() => { const s = new Array(COLS * ROWS).fill(null); let i = 0; for (const g of groups) for (const t of g) s[i++] = t; return s; })();
 }
 function sortTiles(tiles) {
@@ -679,6 +704,22 @@ function announceGost(i) {
   return { ok: true, msg: 'Gösterge bende' };
 }
 const LAST_MSG = 'Elini bitirmek için son taşını atmalısın: elinde en az bir taş kalmalı.';
+const BITIR_MSG = ' Son taşını at, eli bitir!';
+// Eldeki bütün taşlar perlere giriyorsa bitiş taşı elde bırakılır: 4 taşlı ya da daha uzun bir perin ucu (uçta okey varsa o: okeyle bitiş ×2).
+// Yandan alınan taş elde bırakılmaz (kullanılması zorunlu). Ayrılacak taş yoksa perler olduğu gibi döner.
+function sonTasAyir(P, melds) {
+  if (!melds.length || melds.reduce((a, m) => a + m.items.length, 0) !== handOf(P).length) return melds;
+  const yan = P.sideTile && !P.sideUsed ? P.sideTile : null; let en = null;
+  melds.forEach((m, k) => {
+    if (m.items.length < 4) return;
+    for (const uc of [0, m.items.length - 1]) {
+      const t = m.items[uc].t; if (t === yan) continue;
+      const a = rackMeld(m.items.filter((x, q) => q !== uc).map(x => x.t)); if (!a) continue;
+      const p = (t.wild ? -1000 : 0) + m.value - a.value; if (!en || p < en.p) en = { p, k, a };
+    }
+  });
+  return en ? melds.map((m, k) => (k === en.k ? en.a : m)) : melds;
+}
 // Geri alma / son taş koruması için anlık görüntü
 function takeSnap(P) {
   return {
@@ -1086,12 +1127,14 @@ function humanTurnErr(needPhase) {
   if (G.turn !== ME) return fail('Sıra ' + G.players[G.turn].name + ' oyuncusunda, biraz bekle.');
   if (needPhase === 'draw' && G.phase !== 'draw') return fail('Bu turda zaten taş çektin. Şimdi bir taş atmalısın.');
   if (needPhase === 'discard' && G.phase !== 'discard') return fail('Önce yerden çekmeli ya da yandan taş almalısın.');
+  if (!G._oto) G.players[ME].dokunus = G.handNo + ':' + G.turnNo;   // bu turda oyunun başında ve hamle yapıyor (süresi dolarsa kaçan sayılmaz)
   return null;
 }
 function hDraw(src) {
   const e = humanTurnErr('draw'); if (e) return e;
   if (src === 'side') {
     const prev = G.players[(ME + 3) % 4];
+    if (G.players[ME].sideReturned) return fail('Yandan aldığın taşı geri bıraktın. Bu turda desteden çekmelisin.');
     if (!prev.discards.length) return fail('Yandan alınacak taş yok. ' + prev.name + ' henüz taş atmadı.');
     const top = prev.discards[prev.discards.length - 1];
     const t = takeSide(ME);
@@ -1109,6 +1152,7 @@ function openPlanInfo(prefer, strict) {
   const P = G.players[ME];
   const an = rackAnalysis(P.slots);
   an.pairs = an.pairs.filter(pr => !gostYan(P, pr));
+  const ay = sonTasAyir(P, an.melds); if (ay !== an.melds) { an.melds = ay; an.points = ay.reduce((a, m) => a + m.value, 0); }   // hepsi pere giriyorsa bitiş taşı elde kalır
   const needS = seriesNeed(ME), needP = pairsNeed(ME);
   // Tek seferde bütün taşlarını açıp (işleme yapmadan) bitirebiliyorsan sayı tutmasa bile açabilirsin (elinde bitiş taşı kalmalı)
   const laid = an.melds.reduce((a, m) => a + m.items.length, 0);
@@ -1260,12 +1304,13 @@ function hLay() {
   if (P.openKind === 'cift') return hProcessPairs();
   const an = rackAnalysis(P.slots);
   if (!an.melds.length) return fail('Istakada indirilecek per yok. En az 3 taşlı bir per dizmelisin.');
+  an.melds = sonTasAyir(P, an.melds);
   if (an.melds.some(m => yasakGrup(P, m.items.map(x => x.t)))) return fail(YASAK_MSG);
   layMelds(ME, an.melds);
   H.sfx('open');
   if (handOf(P).length === 0) { restoreSnap(P, snap0); H.render(); return fail(LAST_MSG); }
   H.render();
-  return { ok: true, msg: an.melds.length + ' per indirdin.' };
+  return { ok: true, msg: an.melds.length + ' per indirdin.' + (handOf(P).length === 1 ? BITIR_MSG : '') };
 }
 // Perdeki okeyi gerçek taşla değiş: okeyi perde bırakan oyuncuya 101 ceza yazılır
 function swapOkey(i, m, idx, t, t2) {
@@ -1308,9 +1353,11 @@ function hProcessAll() {
   let count = 0, swaps = 0, changed = true, guard = 0;
   while (changed && guard++ < 60) {
     changed = false;
-    for (const t of P.slots.filter(Boolean)) {
+    const el = P.slots.filter(Boolean), sy = P.sideTile && !P.sideUsed ? el.indexOf(P.sideTile) : -1;
+    if (sy > 0) el.unshift(el.splice(sy, 1)[0]);   // yandan alınan taş önce işlenir: elde kalan son taş o olamaz
+    for (const t of el) {
       if (t.wild) continue;
-      for (const m of G.table) {
+      if (el.length > 1) for (const m of G.table) {   // son taş elde kalır: el, o taş atılarak biter
         if (m.kind !== 'series') continue;
         const o = extOpts(P, m, t);
         if (o) { processTile(ME, t, m, o[0]); logEv(ME, tileName(t) + ' işledi'); count++; changed = true; break; }
@@ -1328,11 +1375,11 @@ function hProcessAll() {
       if (changed) break;
     }
   }
-  if (!count) return fail(P.openKind === 'cift' ? 'İşlenebilecek taş yok (bir turda perin her ucuna en fazla 2 taş işlenir).' : 'İşlenebilecek taş yok.');
+  if (!count) return fail(handOf(P).length === 1 ? 'Elinde tek taş kaldı: onu at, el bitsin.' : P.openKind === 'cift' ? 'İşlenebilecek taş yok (bir turda perin her ucuna en fazla 2 taş işlenir).' : 'İşlenebilecek taş yok.');
   H.sfx('open');
   if (handOf(P).length === 0) { restoreSnap(P, snap0); H.render(); return fail(LAST_MSG); }
   H.render();
-  return { ok: true, count, msg: swaps ? (count - swaps ? (count - swaps) + ' taş işlendi, ' : '') + 'okey aldın!' : count + ' taş işlendi.' };
+  return { ok: true, count, msg: (swaps ? (count - swaps ? (count - swaps) + ' taş işlendi, ' : '') + 'okey aldın!' : count + ' taş işlendi.') + (handOf(P).length === 1 ? BITIR_MSG : '') };
 }
 function hSwap(tileId, meldId, idx) {
   const e = humanTurnErr(null); if (e) return e;
@@ -1418,12 +1465,13 @@ function otoSec(el) {
   const okeysiz = ts.filter(t => !t.wild).sort(sira);
   return okeysiz[0] || ts[0] || null;
 }
-// Süre dolunca sunucunun yaptığı hamle. Üst üste 2 kez dolan oyuncunun sonraki sırası 10 sn, ondan sonraki 5 sn;
+// Süre dolunca sunucunun yaptığı hamle. Hiç dokunmadan üst üste 2 kez dolan oyuncunun sonraki sırası 10 sn, ondan sonraki 5 sn;
 // 4. kez de dolarsa masadan atılır, yerine el açmayan "kukla" bot geçer. Dönüş: atılan koltuk (yoksa null)
 function otoHamle() {
   if (G.phase === 'over') { nextHand(); return null; }
   const i = G.turn, P = G.players[i];
   if (P.bot) return null;
+  const vardi = P.dokunus === G.handNo + ':' + G.turnNo, yanda = !!(P.sideTile && !P.sideUsed);
   ME = i; G._oto = true;
   try {
     if (G.phase === 'draw') hDraw('deck');
@@ -1436,6 +1484,11 @@ function otoHamle() {
       for (const t of [ilk, ...el.filter(x => x && x !== ilk)]) { if (!t) continue; const r = hDiscard(t.id); if (G.turn !== i || G.phase === 'over' || (r && r.ok !== false)) break; }
     }
   } finally { G._oto = false; }
+  if (vardi) {   // bu turda taş çekmiş ya da hamle yapmış ama yetişememiş: masayı bırakan değildir; süresi kısalmaz, masadan atılmaz
+    P.sureSay = 0;
+    if (P.human && G.cfg.humans) H.toast(youTxt(P, yanda ? 'Süren doldu, senin yerine oynandı. Yandan aldığın taşla açamıyorsan "Geri Bırak"a bas, sonra desteden çek.' : 'Süren doldu, senin yerine en küçük taşın atıldı.', ''), 'bad');
+    return null;
+  }
   P.sureSay = (P.sureSay || 0) + 1;
   if (P.human && G.cfg.humans && P.sureSay < 4) H.toast(youTxt(P, 'Süren doldu, senin yerine oynandı (' + P.sureSay + '/4).' + (P.sureSay === 3 ? ' Bir daha dolarsa masadan kalkarsın!' : ' 4 kez dolarsa masadan kalkarsın.'), ''), 'bad');   // yalnız süresi dolana görünür
   if (P.sureSay >= 4 && P.human) {
@@ -1534,21 +1587,21 @@ function hRegather() {
 function hArrange(kind) {
   if (!G || G.players[ME].bot) return;
   const P = G.players[ME], tiles = handOf(P);
-  let groups;
+  let groups, artVar = false;
   if (kind === 'seri') {
     const side = P.sideTile && !P.sideUsed && tiles.includes(P.sideTile) ? P.sideTile : undefined;
     const plan = bestSeries(tiles, side);
     if (side) forceTileIn(plan, side);
     groups = plan.melds.map(m => m.items.map(i => i.t));
-    if (plan.leftover.length) groups.push(sortTiles(plan.leftover));
+    if (plan.leftover.length) { groups.push(sortTiles(plan.leftover)); artVar = true; }
   } else if (kind === 'cift') {
     const sd = P.sideTile && !P.sideUsed && tiles.includes(P.sideTile) ? P.sideTile : null;
     const pw = sd ? pairsWith(tiles, sd) : null;
     const bp = pw ? { pairs: pw, leftover: tiles.filter(t => !pw.some(p => p.includes(t))) } : bestPairs(tiles);
     groups = bp.pairs.slice();
-    if (bp.leftover.length) groups.push(sortTiles(bp.leftover));
+    if (bp.leftover.length) { groups.push(sortTiles(bp.leftover)); artVar = true; }
   } else groups = groupByColor(tiles);
-  P.slots = arrangeSlots(groups);
+  P.slots = arrangeSlots(groups, artVar);
 }
 // Taşı bir yuvaya araya sokarak bırak: komşular boşluğa doğru kayar (değiş-tokuş yok)
 function hInsert(from, s, after) { insertSlots(G.players[ME].slots, from, s, after); }

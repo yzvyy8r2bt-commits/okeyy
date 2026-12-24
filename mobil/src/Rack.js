@@ -119,6 +119,10 @@ function DraggableTileBase({ tile, slot, geom, ver, fresh, gb, gbShow, hw, hedef
   // yuva değişince (dizme, araya sokma, kayma) yumuşakça yerine git
   useEffect(() => { if (!dragging.current) goHome(false); }, [slot, geom, ver]);
 
+  // per topluca tutulurken parmağın altındaki taşın (perin son taşı) ortası; ıstakanın dışında mı
+  const tutulan = () => ({ cx: cur.current.x + geom.cellW / 2, cy: cur.current.y + geom.tileH / 2 });
+  const disarida = (t) => t.cy < 0 && (t.cx < 0 || t.cx > geom.width);   // AT / Yan köşelerinin alt kenarı ıstakanın üst hizasında kalır; yana taşırmak ise perin sona konmasıdır
+
   const pan = useMemo(() => Gesture.Pan()
     .runOnJS(true)
     .minDistance(0)
@@ -127,7 +131,7 @@ function DraggableTileBase({ tile, slot, geom, ver, fresh, gb, gbShow, hw, hedef
     .onBegin((e) => {
       const pr = press.current; pr.moved = false; pr.peeked = false; pr.grup = null; clearPress();
       const ids = cb.current.grup;
-      if (ids && e && e.x >= geom.cellW * 0.52 && e.y <= geom.tileH * 0.5) {   // köşeden tutuldu: per topluca
+      if (ids && e && e.x >= geom.cellW * 0.6 && e.y <= geom.tileH * 0.42) {   // köşeden tutuldu: per topluca
         const l = ids.split(',').map(id => kayit.get(+id));
         if (l.every(Boolean)) {
           pr.grup = l; l.forEach(x => x.kal(true));
@@ -153,7 +157,8 @@ function DraggableTileBase({ tile, slot, geom, ver, fresh, gb, gbShow, hw, hedef
       const pr = press.current;
       if (pr.grup) {
         pr.moved = true; pr.grup.forEach(x => x.git(e.translationX, e.translationY));
-        const y0 = pr.grup[0].yer(); cb.current.hover && cb.current.hover.grup(grupAt(geom, y0.x, y0.y, pr.grup.length), pr.grup.length);
+        const y0 = pr.grup[0].yer(), bas = grupAt(geom, y0.x, y0.y, pr.grup.length);
+        if (cb.current.hover) { cb.current.hover.grup(bas, pr.grup.length); const t = tutulan(); if (bas === null || disarida(t)) cb.current.hover.at(null, t.cx, t.cy); else cb.current.hover.iceri(); }   // ıstakadan çıkınca AT köşesi / per yine parlasın
         return;
       }
       if (!pr.moved && Math.hypot(e.translationX, e.translationY) > 4) {
@@ -172,8 +177,11 @@ function DraggableTileBase({ tile, slot, geom, ver, fresh, gb, gbShow, hw, hedef
     .onEnd(() => {
       const l = press.current.grup;
       if (l) {
-        const y0 = l[0].yer(), bas = grupAt(geom, y0.x, y0.y, l.length);
-        if (bas === null || bas === l[0].yuva() || !cb.current.onGrup(l.map(x => x.yuva()), bas)) l.forEach(x => x.don());
+        const y0 = l[0].yer(), bas = grupAt(geom, y0.x, y0.y, l.length), t = tutulan();
+        if (bas === null || disarida(t)) {   // ıstakanın dışına bırakıldı: per geri döner, parmağın tuttuğu taş tek taş gibi atılır / işlenir / geri bırakılır
+          l.forEach(x => x.don()); cb.current.onDropOut && cb.current.onDropOut(tile, t.cx, t.cy); return;
+        }
+        if (bas === l[0].yuva() || !cb.current.onGrup(l.map(x => x.yuva()), bas)) l.forEach(x => x.don());
         return;
       }
       const { x, y } = cur.current;
@@ -249,6 +257,7 @@ export default function Rack({ slots, geom, ver, freshId, gbId, gbShow, hwIds, h
         h.out = true; outRef.current && outRef.current(cx, cy);
       }
     };
+    h.iceri = () => { if (h.out) { h.out = false; outRef.current && outRef.current(null); } };
     h.end = () => { h.cur = -1; hlOp.setValue(0); if (h.out) { h.out = false; outRef.current && outRef.current(null); } };
     hover.current = h;
   }

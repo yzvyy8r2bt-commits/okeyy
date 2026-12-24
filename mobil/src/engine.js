@@ -472,8 +472,33 @@ function layoutGroups(groups, gap) {
   }
   return slots;
 }
-function arrangeSlots(groups) {
-  return layoutGroups(groups, true) || layoutGroups(groups, false) ||
+// Gruplar sırayla konunca sığmazsa: iki sıraya paylaştırılır. Perler (çiftler) hiçbir zaman artık taşlara bitişmez:
+// bitişirse ıstakada per sayılmıyor, açış puanı eksik görünüyordu. art: artık taşlar (yer kalmazsa iki sıraya bölünür)
+function layoutPacked(perler, art) {
+  const n = perler.length; if (!n || n > 12) return null;
+  for (const ara of [1, 0]) {
+    let en = null;
+    for (let mask = 0; mask < (1 << n); mask++) {
+      const L = [0, 0], a = [0, 0];
+      for (let k = 0; k < n; k++) { const r = (mask >> k) & 1; L[r] += perler[k].length + (a[r] ? ara : 0); a[r]++; }
+      if (L[0] > COLS || L[1] > COLS) continue;
+      const bos = [0, 1].map(r => (a[r] ? Math.max(0, COLS - L[r] - 1) : COLS));
+      if (bos[0] + bos[1] < art.length) continue;
+      const bol = Math.max(bos[0], bos[1]) < art.length ? 1 : 0, p = bol * 1000 + (L[0] >= L[1] ? 0 : 1);   // artıklar mümkünse tek sırada, dolu sıra üstte
+      if (!en || p < en.p) en = { p, mask, bos };
+    }
+    if (!en) continue;
+    const slots = new Array(COLS * ROWS).fill(null), pos = [0, 0];
+    perler.forEach((g, k) => { const r = (en.mask >> k) & 1; if (pos[r]) pos[r] += ara; for (const t of g) slots[r * COLS + pos[r]++] = t; });
+    const sira = en.bos[1] >= art.length ? [1, 0] : en.bos[0] >= art.length ? [0, 1] : [1, 0]; let q = 0;
+    for (const r of sira) { let c = pos[r] ? pos[r] + 1 : 0; while (q < art.length && c < COLS) slots[r * COLS + c++] = art[q++]; }
+    return slots;
+  }
+  return null;
+}
+function arrangeSlots(groups, artVar) {   // artVar: son grup artık taşlar
+  const per = artVar ? groups.slice(0, -1) : groups, art = artVar ? groups[groups.length - 1] : [];
+  return layoutGroups(groups, true) || layoutPacked(per, art) || layoutGroups(groups, false) ||
     (() => { const s = new Array(COLS * ROWS).fill(null); let i = 0; for (const g of groups) for (const t of g) s[i++] = t; return s; })();
 }
 function sortTiles(tiles) {
@@ -544,7 +569,7 @@ function scoreHand(players, winner, opts) {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     COLOR_NAMES, COLS, ROWS, setRng, rand, mulberry, shuffle, tileName, faceName, makeDeck, dealHand,
-    analyzeRun, analyzeSet, analyzeMeld, parseGroup, isPair, pj, parsePairsInGroup, bestPairs,
+    analyzeRun, analyzeSet, analyzeMeld, rackMeld, parseGroup, isPair, pj, parsePairsInGroup, bestPairs,
     rackAnalysis, bestSeries, seriDeger, runBounds, extendOptions, applyExtend, canSwapAt, findSwapIdx, doSwap, setSwapNeed, setSwapPair, doSwap2,
     isWrongDiscard, layoutGroups, arrangeSlots, sortTiles, groupByColor, partnerScore, scoreHand
   };

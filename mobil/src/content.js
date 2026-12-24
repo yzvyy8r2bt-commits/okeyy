@@ -107,13 +107,13 @@ export const RULES = [
    "Her turda 45 saniyen var; süre ıstakanın üstünde görünür. Son 10 saniyede kırmızıya döner, 10 ve 5 kala ses gelir, son saniyelerde telefon titrer.",
    "El açtığında, taş işlediğinde, per ya da çift indirdiğinde veya okey/gösterge aldığında süre baştan başlar. Bu hak her turda yalnızca bir kezdir: aynı turda sonraki işlemlerde süre yenilenmez.",
    "Süre dolarsa senin yerine desteden taş çekilir ve elindeki en küçük taş atılır; işlek taş ve okey atılmaz (başka taş yoksa atılır). Çevrimiçi oyunda menü, yazboz ya da sohbet açıkken de süre işler.",
-   "Süren üst üste 2 kez dolarsa sonraki sıran 10 saniye, 3 kez dolarsa 5 saniye olur. 4. kez de dolarsa masadan kaldırılırsın: yerine bilgisayar oynar, ortaya koyduğun çip geri gelmez. Bir turu kendin oynayınca süren yeniden 45 saniye olur."
+   "Süren üst üste 2 kez dolarsa sonraki sıran 10 saniye, 3 kez dolarsa 5 saniye olur. 4. kez de dolarsa masadan kaldırılırsın: yerine bilgisayar oynar, ortaya koyduğun çip geri gelmez. Bir turu kendin oynayınca süren yeniden 45 saniye olur. Bu kural masayı bırakanlar içindir: o turda taş çektiysen ya da hamle yaptıysan süren dolsa bile sayılmaz."
   ]
  },
  {
   "t": "Kontroller",
   "i": [
-   "Taşa dokun: seç. Sürükle: yerleştir; taşı atmak için Attığın alanına, işlemek için pere bırak.",
+   "Taş çekmek için desteye ya da soldaki taşa dokun (ıstakana sürükleyebilirsin de). Taşı atmak için sağda kendi attığın taşların durduğu kutuya, işlemek için masadaki pere sürükle.",
    "Seri Diz ve Çift Diz, ıstakayı en iyi dizilimle düzenler."
   ]
  },

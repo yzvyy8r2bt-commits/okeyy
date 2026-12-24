@@ -818,7 +818,7 @@ function SiraIsik({ u, k = 5 }) {
     </Animated.View>
   );
 }
-// BÜYÜK OYUN DUYURUSU: el açma, ceza, rekor, bitirme… 2 saniye; arka plan kararır, süre durur
+// BÜYÜK OYUN DUYURUSU: el açma, ceza, rekor, bitirme… 1,5 saniye; arka plan kararır ama ekrana dokunulabilir (çevrimiçinde süre işlemeye devam eder)
 const DUY = { aktif: false };
 function Duyuru({ u, d, g, onBitti }) {
   const win = useWindowDimensions();
@@ -839,7 +839,7 @@ function Duyuru({ u, d, g, onBitti }) {
   const HW = 21 * u;                                     // avatar çerçevesi
   const yazi = kotu ? '#fff1e0' : '#ffe6a6';
   return (
-    <Animated.View pointerEvents="auto" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 3000, elevation: 300, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.4)', opacity: a.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 1, 1] }) }}>
+    <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 3000, elevation: 300, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.4)', opacity: a.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 1, 1] }) }}>
       <Animated.View style={{ alignItems: 'center', transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.35, 0.68] }) }] }}>   {/* daha küçük tabela (oyuncu yorumu) */}
         {rekor ? <Image source={DOKU.duyuru.tac} resizeMode="contain" style={{ width: 17 * u, height: 17 * u * 229 / 400, marginBottom: -2.6 * u, zIndex: 3 }} /> : null}
         {P ? (
@@ -861,7 +861,7 @@ function Duyuru({ u, d, g, onBitti }) {
   );
 }
 // sıra sana gelince ortada beliren "SIRA SENDE" şeridi
-function SiraSende({ u, k }) {
+function SiraSende({ u, k, gizle }) {
   const win = useWindowDimensions();
   const a = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -869,7 +869,7 @@ function SiraSende({ u, k }) {
     a.setValue(0);
     Animated.sequence([Animated.spring(a, { toValue: 1, friction: 5, tension: 120, useNativeDriver: true }), Animated.delay(900), Animated.timing(a, { toValue: 0, duration: 280, useNativeDriver: true })]).start();
   }, [k]);
-  if (!k) return null;
+  if (!k || gizle) return null;
   const w = Math.min(92 * u, win.width * 0.7);
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: '24%', alignItems: 'center', zIndex: 2000, elevation: 200 }}>
@@ -902,6 +902,41 @@ function IlkTasKarti({ u, g }) {
         <View style={{ position: 'absolute', left: -2.7 * u, top: 5 * u, width: 0, height: 0, borderTopWidth: 1.8 * u, borderBottomWidth: 1.8 * u, borderRightWidth: 2.7 * u, borderTopColor: 'transparent', borderBottomColor: 'transparent', borderRightColor: '#f0b429' }} />
       </View>
     </Animated.View>
+  );
+}
+// İLK OYUNLAR: ne yapacağını bilmeyen oyuncuya sırası gelince Dayı tek adım söyler, dokunacağı yer parlar (ilk 3 oyun).
+// Masa boşken büyük kart, yerde per varken taşları kapatmayan alt şerit. Yardımsız masada yalnız kumanda anlatılır, taktik verilmez.
+const REHBER = {
+  cek: { poz: 'isaret', yer: 'deste', t: 'Önce taş çek', s: 'Parlayan desteye dokun.' },
+  geriSonra: { poz: 'isaret', yer: 'deste', t: 'Şimdi desteden çek', s: 'Parlayan desteye dokun.' },
+  at: { poz: 'tasat', yer: 'at', t: 'Şimdi bir taş at', s: 'İşine yaramayan taşı tut, parlayan kutuya sürükle.' },
+  yan: { poz: 'yandan', yer: 'geri', t: 'Yandan aldığını kullanmalısın', s: 'Onunla elini açamıyorsan parlayan "Geri Bırak"a bas.' },
+  yanAcik: { poz: 'yandan', yer: 'geri', t: 'Yandan aldığını kullanmalısın', s: 'Pere işle ya da per indir. Olmuyorsa "Geri Bırak"a bas.' },
+  seri: { poz: 'rekor', yer: 'seri', t: 'Elini açabilirsin!', s: 'Perlerin yetiyor: parlayan "Seri Aç"a bas.' },
+  cift: { poz: 'rekor', yer: 'cift', t: 'Elini açabilirsin!', s: 'Çiftlerin yetiyor: parlayan "Çift Aç"a bas.' },
+  isle: { poz: 'yardim', yer: 'isle', t: 'Mor ünlemli taşı atma', s: 'Atarsan 101 ceza. "Taşları İşle"ye bas.' },
+};
+function AcemiKart({ u, r }) {
+  const gir = useRef(new Animated.Value(0)).current;
+  useEffect(() => { gir.setValue(0); Animated.spring(gir, { toValue: 1, friction: 7, tension: 90, useNativeDriver: true }).start(); }, [r]);
+  const [rw, rh] = DAYI_BOY[r.poz], dh = 36 * u;
+  return (
+    <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 2 * u, right: 4 * u, top: 3.2 * u, bottom: 1.6 * u, zIndex: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', opacity: gir,
+      transform: [{ scale: gir.interpolate({ inputRange: [0, 1], outputRange: [0.75, 1] }) }] }}>
+      <Image source={AMCA[r.poz]} resizeMode="contain" style={{ width: dh * rw / rh, height: dh }} />
+      <View style={{ flexShrink: 1, marginLeft: 1.6 * u, maxWidth: 62 * u, backgroundColor: '#fffaf0', borderRadius: 2.6 * u, borderWidth: 0.6 * u, borderColor: '#f0b429', paddingVertical: 2 * u, paddingHorizontal: 2.6 * u, shadowColor: '#ffc93c', shadowOpacity: 0.9, shadowRadius: 2.4 * u, shadowOffset: { width: 0, height: 0 }, elevation: 10 }}>
+        <Text allowFontScaling={false} style={{ color: '#7a2e0e', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 4.6 * u, lineHeight: 5.6 * u }}>{r.t}</Text>
+        <Text allowFontScaling={false} style={{ color: '#2b1a10', fontWeight: '800', fontSize: 3.5 * u, lineHeight: 4.6 * u, marginTop: 0.8 * u }}>{r.s}</Text>
+        <View style={{ position: 'absolute', left: -2.7 * u, top: 5 * u, width: 0, height: 0, borderTopWidth: 1.8 * u, borderBottomWidth: 1.8 * u, borderRightWidth: 2.7 * u, borderTopColor: 'transparent', borderBottomColor: 'transparent', borderRightColor: '#f0b429' }} />
+      </View>
+    </Animated.View>
+  );
+}
+function AcemiSerit({ u, r }) {
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', left: 1.6 * u, right: 1.6 * u, bottom: 1.3 * u, height: 6.2 * u, zIndex: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 1.2 * u, paddingHorizontal: 1.8 * u, borderRadius: 1.5 * u, borderWidth: 0.4 * u, backgroundColor: '#fffaf0', borderColor: '#f0b429' }}>
+      <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ flexShrink: 1, color: '#2b1a10', fontWeight: '800', fontSize: 2.35 * u, textAlign: 'center' }}><Text style={{ color: '#a3360f', fontWeight: '900' }}>{r.t}{/[!?]$/.test(r.t) ? ' ' : ': '}</Text>{r.s}</Text>
+    </View>
   );
 }
 // taşın atılacağı kutuda patlayıp sönen "AT": yazı büyüyüp parlar, çevresine halka ve kıvılcım saçar, söner; taş atılana kadar tekrarlar
@@ -1553,11 +1588,11 @@ function ToastBox({ u, toast }) {
 // ---------- oyun ekranı ----------
 // ceza/ödül eğitimi: dayı solda, konuşma balonu masanın altında; adımlar oyunun gerçek durumuna bakarak ilerler
 // dayının resmi ortak kart içinde: sağ eli resmin kenarında bittiği için ters çevrilip kartın kenarına yaslanır
-function DayiKart({ u, w = 128, baslik, children, dugmeler }) {
+function DayiKart({ u, w = 128, baslik, children, dugmeler, poz = 'selam' }) {
   return (
     <View style={{ position: 'absolute', zIndex: 900, elevation: 90, top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.78)', alignItems: 'center', justifyContent: 'center' }}>
       <View style={{ width: w * u, maxWidth: '92%', backgroundColor: '#fffaf0', borderRadius: 2.6 * u, borderWidth: 0.5 * u, borderColor: '#e2b55a', paddingVertical: 2.4 * u, paddingRight: 3.4 * u, paddingLeft: 30 * u, minHeight: 40 * u, justifyContent: 'center', overflow: 'hidden' }}>
-        <Image source={AMCA.selam} resizeMode="contain" style={{ position: 'absolute', left: 0, bottom: -0.4 * u, width: 28.2 * u, height: 38 * u, transform: [{ scaleX: -1 }] }} />
+        <Image source={AMCA[poz]} resizeMode="contain" style={{ position: 'absolute', left: 0, bottom: -0.4 * u, width: 28.2 * u, height: 38 * u, transform: [{ scaleX: -1 }] }} />
         <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: '#7a2e0e', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 4.4 * u }}>{baslik}</Text>
         {children}
         <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 1.2 * u, marginTop: 1.6 * u }}>{dugmeler}</View>
@@ -1666,6 +1701,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
   const adimGec = useCallback((n) => { clearTimeout(dersT.current); setDersUyari(null); setAdimK(n); }, []);
   useEffect(() => () => clearTimeout(dersT.current), []);
   const [statusKind, setStatusKind] = useState('bad');
+  const stTur = useRef('bad'); stTur.current = statusKind;
   const [big, setBig0] = useState(null);   // masanın ortasındaki büyük duyuru
   const [siraK, setSiraK] = useState(0);   // "SIRA SENDE" şeridi
   const [duy, setDuy] = useState(null);     // ekrandaki büyük duyuru
@@ -1678,6 +1714,18 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
     setDuy(d => d || duyQ.current.shift());
   }, []);
   const duyBitti = useCallback(() => { const n = duyQ.current.shift() || null; DUY.aktif = !!n; setDuy(n); }, []);
+  // "SIRA SENDE" ekranda ceza/ödül levhası varken onunla üst üste binmez: levhalar bitince, oyuncu hâlâ taş çekmediyse çıkar
+  const siraGoster = useCallback(() => {
+    const no = () => { const x = G(); return x && x.turn === 0 && x.phase !== 'over' ? x.handNo + ':' + x.turnNo : null; }, bu = no(), t0 = Date.now();
+    const bak = () => {
+      if (!bu || no() !== bu) return;
+      if (DUY.aktif) { if (Date.now() - t0 < 7000) setTimeout(bak, 100); return; }
+      if (Date.now() - t0 < 400 || G().phase === 'draw') setSiraK(Date.now());
+    };
+    setTimeout(bak, 40);
+  }, []);
+  // el bitti: bekleyen ceza levhaları ve eski uyarı yazısı el sonu kartlarının üstüne düşmesin (bitiş levhası kalır)
+  const duyBosalt = useCallback(() => { duyQ.current = duyQ.current.filter(x => x.tone === 'gold'); }, []);
   const bigBusy = useRef(0);   // ekrandaki duyurunun bitiş zamanı: yenisi onu kapatmaz, sırasını bekler
   const setBig = (m) => {
     if (!m) return setBig0(null);
@@ -1836,9 +1884,11 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
         if (NET.on && NET.sonucAcik) return;   // sonuç penceresi zaten açık: arkasında bir pencere daha açılmasın
         NET.elBek = true;                      // birazdan el sonu açılacak: oyun sonucu onu beklesin
         const ac = k => { const gg = G(), r = rec || (gg && gg.hands[gg.hands.length - 1]); if (r && r.per) setHandEnd({ rec: r, last }); else if (k < 8) setTimeout(() => ac(k + 1), 400); else NET.elBek = false; };
-        setTimeout(() => ac(0), 900);
+        duyBosalt(); const t0 = Date.now();
+        const levhaBitsin = () => { if (DUY.aktif && Date.now() - t0 < 3600) { setTimeout(levhaBitsin, 100); return; } setStatusMsg(m => (stTur.current === 'bad' ? null : m)); ac(0); };   // levha ekrandaysa o bitince
+        setTimeout(levhaBitsin, 900);
       },
-      turn: () => { const gg = G(); if (gg && gg.turn === 0) { buzz(); sfx('turn'); if (!gg.cfg.egitim && !ilkTas(gg)) setSiraK(Date.now()); } },   // sıra sende: ayrı ses (eli ben başlatıyorsam Dayı söyler)
+      turn: () => { const gg = G(); if (gg && gg.turn === 0) { buzz(); sfx('turn'); if (!gg.cfg.egitim && !ilkTas(gg)) siraGoster(); } },   // sıra sende: ayrı ses (eli ben başlatıyorsam Dayı söyler)
     });
     bumpRack();
   }, []);
@@ -1982,6 +2032,8 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
     return ok;
   }, [bumpRack]);
   const inRect = (r, x, y) => r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+  // taşın bırakıldığı per: içine düştüğü, yoksa pay kadar yakınındaki EN YAKIN per (sık masada payı taşan üstteki perle karışmasın)
+  const enYakin = (rs, x, y, pay) => { let en = -1, d0 = Infinity; rs.forEach((r, k) => { if (!r) return; const dx = Math.max(r.x - x, 0, x - r.x - r.w), dy = Math.max(r.y - y, 0, y - r.y - r.h); if (dx > pay || dy > pay) return; const d = dx * dx + dy * dy; if (d < d0) { d0 = d; en = k; } }); return en; };
   const measure = (ref) => new Promise(res => {
     if (!ref || !ref.current) return res(null);
     ref.current.measureInWindow((x, y, w, h) => res({ x, y, w, h }));
@@ -2006,8 +2058,8 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
     const x = hr.rk.x + lx, y = hr.rk.y + ly;
     const grow = r => r && { x: r.x - 2 * u, y: r.y - 2 * u, w: r.w + 4 * u, h: r.h + 4 * u };
     if (inRect(grow(hr.at), x, y)) { setOv('at'); return; }
-    for (const [id, r] of hr.melds) if (inRect(grow(r), x, y)) { setOv(id); return; }
-    setOv(null);
+    const k = enYakin(hr.melds.map(m => m[1]), x, y, 2 * u);
+    setOv(k < 0 ? null : hr.melds[k][0]);
   }, [u]);
   // ıstakadan bırakılan taş: Attığın köşesi → at, Yan köşesi → geri bırak, per → işle
   const onDropOut = useCallback(async (tile, lx, ly) => {
@@ -2028,8 +2080,9 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
     }
     const ids = Object.keys(meldRefs.current);
     const rects = await Promise.all(ids.map(id => measure(meldRefs.current[id])));
-    for (let k = 0; k < ids.length; k++) {
-      if (inRect(grow(rects[k]), x, y)) {
+    const k = enYakin(rects, x, y, 2 * u);
+    {
+      if (k >= 0) {
         const m = g.table.find(mm => String(mm.id) === ids[k]);
         if (!m) return;
         // okeyin (ya da göstergenin) üstüne bırakıldıysa: okeyi çal
@@ -2252,7 +2305,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
   const parlak = adim && !adim.son && g.turn === 0 ? { yer: coz(adim.hedef) || null, tas: (coz(adim.tas) || []).map(t => t.id), goz: adim.goz ? adim.goz(g) : null } : { yer: null, tas: null, goz: null };
   const disc = g.turn === 0 && g.phase === 'discard';
   const canDraw = g.turn === 0 && g.phase === 'draw';
-  const canSide = canDraw;
+  const canSide = canDraw && !P.sideReturned;   // geri bıraktıysa bu turda yandan alamaz
   const lastOf = i => { const d = g.players[i].discards; return d[d.length - 1]; };
   const prevOf = i => { const d = g.players[i].discards; return d[d.length - 2]; };   // sürüklerken alttaki taş görünür
   const an = E.rackAnalysis(P.slots);
@@ -2348,6 +2401,15 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
 
   // açık bir pencere varken bildirimler pencerenin önünde görünür
   const pencere = giftFor !== null || infoFor !== null || repFor !== null || menuOpen || setOpen || !!rulesOpen || scoreOpen || cezaOpen || ptOpen || chatOpen || !!settle || !!handEnd;
+  // ilk oyunlar: sırası gelince tek adımlık rehber
+  const acemi = !eg && !ilkBen && !pencere && (L.benim().games || 0) < 3;
+  const rehber = !acemi || g.turn !== 0 || g.phase === 'over' || g.finished ? null
+    : g.phase === 'draw' ? (P.sideReturned ? REHBER.geriSonra : REHBER.cek)
+    : P.sideTile && !P.sideUsed ? (!hard && !P.opened && an.points >= GM.seriesNeed(0) ? REHBER.seri : P.opened ? REHBER.yanAcik : REHBER.yan)
+    : !hard && !P.opened && !pd && an.points >= GM.seriesNeed(0) ? REHBER.seri
+    : !hard && !P.opened && !pd && an.pairs.length >= GM.pairsNeed(0) ? REHBER.cift
+    : !hard && P.opened && hwIds && hwIds.size ? REHBER.isle : REHBER.at;
+  const pYer = parlak.yer || (rehber ? rehber.yer : null);   // parlayan yer: eğitim adımı ya da rehber
   return (
     <View style={[styles.root, { paddingTop: pad.t, paddingRight: pad.r, paddingBottom: pad.b, paddingLeft: pad.l }]}>
       <StatusBar hidden />
@@ -2394,8 +2456,9 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
             ))
               : ilkBen ? null : <Text allowFontScaling={false} style={[styles.emptyNote, { fontSize: 2.6 * u, width: seriBox ? seriBox.w - (eg ? 5.2 : 2.4) * u : undefined }, ilkTas(g) && { color: '#ffe39a', fontWeight: '800' }]}>{ilkTas(g) ? (g.hands.length ? 'Bu eli ' : 'Oyunu ') + g.players[g.turn].name + ' başlatıyor, ilk taşı bekleniyor.' : g.table.length || g.phase === 'over' || eg ? 'Masada henüz açılmış seri per yok.' : ''}</Text>}
           </View>
-          {(eg && !adim.son) || ilkBen ? null : <ModeStrip u={u} g={g} />}
+          {(eg && !adim.son) || ilkBen || (rehber && !g.table.length) ? null : <ModeStrip u={u} g={g} />}
           {ilkBen ? <IlkTasKarti u={u} g={g} /> : null}
+          {rehber ? (g.table.length ? (statusMsg ? null : <AcemiSerit u={u} r={rehber} />) : <AcemiKart u={u} r={rehber} />) : null}
           {statusMsg && !pencere && !(eg && !adim.son) ? (   // uyarı şeridi: seri masasının altındaki boş yerde (taşları kapatmaz)
             <View pointerEvents="none" style={{ position: 'absolute', left: 1.6 * u, right: 1.6 * u, bottom: 1.3 * u, height: 6.2 * u, zIndex: 25, justifyContent: 'center', paddingHorizontal: 1.8 * u, borderRadius: 1.5 * u, borderWidth: 0.35 * u,
               backgroundColor: statusKind === 'bad' ? 'rgba(128,24,14,0.98)' : statusKind === 'alert' ? 'rgba(98,56,8,0.98)' : 'rgba(16,86,50,0.98)', borderColor: statusKind === 'bad' ? '#ff9b8a' : statusKind === 'alert' ? '#ffd27a' : '#8ff5c4' }}>
@@ -2404,7 +2467,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
           ) : null}
           <BigFlash u={u} msg={big && big.seri ? big : null} />
           {opBan ? (
-            <View pointerEvents="none" style={{ position: 'absolute', top: '36%', alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 1.2 * u, paddingVertical: 1 * u, paddingHorizontal: 2.4 * u, borderRadius: 3 * u, backgroundColor: 'rgba(40,17,6,0.96)', borderWidth: 0.4 * u, borderColor: AV[opBan.i], zIndex: 20 }}>
+            <View pointerEvents="none" style={{ position: 'absolute', top: '13%', alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 1.2 * u, paddingVertical: 1 * u, paddingHorizontal: 2.4 * u, borderRadius: 3 * u, backgroundColor: 'rgba(40,17,6,0.96)', borderWidth: 0.4 * u, borderColor: AV[opBan.i], zIndex: 20 }}>
               <Avatar u={u} i={opBan.i} name={opBan.name} size={5.4} />
               <Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 3.2 * u }}>{opBan.name} elini açtı</Text>
               <Text allowFontScaling={false} style={{ color: '#111', backgroundColor: '#ffd23f', fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3.2 * u, paddingHorizontal: 1.2 * u, borderRadius: 1.2 * u, overflow: 'hidden' }}>{opBan.txt}</Text>
@@ -2416,7 +2479,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
           <CenterBox u={u}>
             <TileFace tile={g.gosterge} w={cth * 9 / 11} h={cth} fs={cth * 0.58} />
           </CenterBox>
-          <CenterBox u={u} drag={deckDrag} cref={deckRef} nabiz={parlak.yer === 'deste'}>
+          <CenterBox u={u} drag={deckDrag} cref={deckRef} nabiz={pYer === 'deste'}>
             <View style={{ opacity: ilkBen ? 0.35 : 1 }}><TileBack w={cth * 9 / 11} h={cth} fs={cth * 0.58} count={g.deck.length} hot={canDraw} /></View>
           </CenterBox>
         </View>
@@ -2443,10 +2506,10 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
             // sıra bende: sağdaki oyuncunun kutusu yerine açma düğmeleri
             <View style={{ flex: 1, justifyContent: 'center', gap: 0.7 * u }}>
               {/* düğmeler hep yerinde; kullanılamayan griye döner (yardımsızda "Taşları İşle" yok) */}
-              <ActBtn u={u} label="Seri Aç" pri disabled={eg ? parlak.yer !== 'seri' : !(seriOn && !(pd && pd.kind !== 'seri'))} nabiz={parlak.yer === 'seri'} onPress={() => feedback(!P.opened ? act('hOpen', 'seri', true) : act('hLay'))} />
-              <ActBtn u={u} label="Çift Aç" pri disabled={eg ? parlak.yer !== 'cift' : !(ciftOn && !(pd && pd.kind !== 'cift'))} nabiz={parlak.yer === 'cift'} onPress={() => feedback(!P.opened ? act('hOpen', 'cift', true) : act('hProcessPairs', []))} />
+              <ActBtn u={u} label="Seri Aç" pri disabled={eg ? parlak.yer !== 'seri' : !(seriOn && !(pd && pd.kind !== 'seri'))} nabiz={pYer === 'seri'} onPress={() => feedback(!P.opened ? act('hOpen', 'seri', true) : act('hLay'))} />
+              <ActBtn u={u} label="Çift Aç" pri disabled={eg ? parlak.yer !== 'cift' : !(ciftOn && !(pd && pd.kind !== 'cift'))} nabiz={pYer === 'cift'} onPress={() => feedback(!P.opened ? act('hOpen', 'cift', true) : act('hProcessPairs', []))} />
               <ActBtn u={u} label="Geri Topla" disabled={!!eg || !(showRegather && disc)} onPress={() => feedback(act('hRegather'))} />
-              {hard ? null : <ActBtn u={u} label="Taşları İşle" disabled={!!eg || !(P.opened && disc)} onPress={() => feedback(act('hProcessAll'))} />}
+              {hard ? null : <ActBtn u={u} label="Taşları İşle" disabled={!!eg || !(P.opened && disc)} nabiz={pYer === 'isle'} onPress={() => feedback(act('hProcessAll'))} />}
             </View>
           ) : (
             <View ref={r => { plateRefs.current[1] = r; }} collapsable={false} style={{ flex: 1 }}><SidePlate u={u} i={1} g={g} bet={betFx} cur={giftOf(1)} say={bubbles[1]} onGift={eg ? null : () => setGiftFor(1)} onInfo={eg ? null : () => setInfoFor(1)} /></View>
@@ -2467,6 +2530,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
             <Pressable onPress={() => feedback(act('hReturnSide'))}
               style={({ pressed }) => ({ marginTop: 0.8 * u, width: 15.5 * u, minHeight: 7.4 * u, alignItems: 'center', justifyContent: 'center', paddingLeft: 4.4 * u, paddingRight: 1.2 * u, opacity: pressed ? 0.8 : 1, transform: [{ translateY: pressed ? 1 : 0 }] })}>
               <Skin src={DOKU.geriBirak} cr={0.8} />
+              {pYer === 'geri' ? <Nabiz u={u} r={1.6} pay={0.2} /> : null}
               <Text allowFontScaling={false} style={{ color: C.ink, fontWeight: '900', fontSize: 2.3 * u, lineHeight: 2.6 * u, textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 2, textShadowOffset: { width: 0, height: 1 } }}>{'Geri\nBırak'}</Text>
             </Pressable>
           ) : null}
@@ -2514,7 +2578,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
           </View>
         </View>
         <View style={{ width: 17.5 * u, alignItems: 'center', marginTop: -7.5 * u, alignSelf: 'stretch' }}>
-          <Corner u={u} cref={atRef} tile={lastOf(0)} hot={disc} over={over === 'at'} nabiz={parlak.yer === 'at'} patla={ilkBen} />
+          <Corner u={u} cref={atRef} tile={lastOf(0)} hot={disc} over={over === 'at'} nabiz={pYer === 'at'} patla={ilkBen} />
           {!hard ? <DizBtn u={u} src={DOKU.dizSeri} label={'SERİ\nDİZ'} h={geom.height} soluk={!!eg} onPress={() => { if (NET.busy) return; if (eg) { feedback({ ok: false, msg: 'Eğitimde taşları elinle taşı. Bu düğmeyi oyunda kullanırsın.' }); return; } GM.hArrange('seri'); bumpRack(); tick(); }} /> : null}
         </View>
       </View>
@@ -2549,7 +2613,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
             const best = tot[order[0]];
             const mine = g.cfg.team ? ((tot[0] + tot[2]) < (tot[1] + tot[3]) ? 'Tebrikler, takımınız oyunu kazandı!' : (tot[0] + tot[2]) === (tot[1] + tot[3]) ? 'Berabere bitti.' : 'Rakip takım oyunu kazandı.')
               : tot[0] === best ? 'Tebrikler, oyunu sen kazandın!' : g.players[order[0]].name + ' oyunu kazandı.';
-            const po = [0, 1, 2, 3].sort((a, b) => settle.r.pay[b] - settle.r.pay[a]);
+            const po = [0, 1, 2, 3].sort((a, b) => (settle.r.pay[b] - settle.r.pay[a]) || (tot[a] - tot[b]));   // çipi eşit olanlar (kaybeden iki kişi) puana göre
             return (
               <View style={{ width: '86%', maxHeight: '92%', paddingTop: 7.2 * u, paddingBottom: 3 * u, paddingHorizontal: 4.4 * u, marginTop: 5 * u }}><Frame9 src={DOKU.son.panel} k={7 * u} />
                 <View pointerEvents="none" style={{ position: 'absolute', top: -7.4 * u, left: 0, right: 0, alignItems: 'center' }}>
@@ -2859,7 +2923,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
         </Pressable>
       </Sheet>
       {eg ? <Rehber u={u} ins={ins} raf={{ x: pad.l + 17.5 * u, w: rackW, b: pad.b, h: geom.height }} g={g} k={adimK} adim={adim} uyari={dersUyari} gizle={pencere} onAdim={adimGec} onDers={onDers} onLeave={() => leave()} /> : null}
-      <SiraSende u={u} k={siraK} />
+      <SiraSende u={u} k={siraK} gizle={!!duy} />
       {statusMsg && pencere ? <Bildirim u={u} ins={ins} msg={statusMsg} bad={statusKind === 'bad'} tur={statusKind === 'alert' ? 'uyari' : 'iyi'} /> : null}
       <Duyuru u={u} d={duy} g={g} onBitti={duyBitti} />
     </View>
@@ -2952,6 +3016,13 @@ function Root() {
   useGeri(!!haber && screen === 'lobby', () => setHaber(null));
   useGeri(koru && !haber && screen === 'lobby', () => setKoru(false));
   const [bekle, setBekle] = useState(null);   // online masa bekleme: { masa, t }
+  // lobide 3 sn boyunca başka pencere (karşılama, haber, hesap hatırlatması, güncelleme) çıkmadıysa: günlük hediye kendiliğinden açılabilir
+  const [sakin, setSakin] = useState(false);
+  const mesgulLobi = screen !== 'lobby' || !ready || !splashDone || !!upd || hosgeldin || !!atildi || !!haber || koru || (!!liveUpd && !liveOff);
+  useEffect(() => {
+    if (mesgulLobi) { setSakin(false); return; }
+    const t = setTimeout(() => setSakin(true), 3000); return () => clearTimeout(t);
+  }, [mesgulLobi]);
   const [setOpen, setSetOpen] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
 
@@ -3123,7 +3194,7 @@ function Root() {
           </View>
         </View>
       </Sheet>
-      <LobbyScreen u={u} ins={ins} set={set} saveSet={saveSet} onStart={start} flash={flash} openSettings={() => setSetOpen(true)} onNetStart={netBasla} onBekle={(masa, t) => { setBekle({ masa, t: t || { salon: 0, bet: 0, pen: {} } }); setScreen('bekle'); }} onOnline={(sal, hizli) => { onlineFrom.current = 'lobby'; onlineAc.current = { salon: Number.isInteger(sal) ? sal : undefined, hizli: !!hizli }; setScreen('online'); }}
+      <LobbyScreen u={u} ins={ins} set={set} saveSet={saveSet} onStart={start} flash={flash} sakin={sakin} openSettings={() => setSetOpen(true)} onNetStart={netBasla} onBekle={(masa, t) => { setBekle({ masa, t: t || { salon: 0, bet: 0, pen: {} } }); setScreen('bekle'); }} onOnline={(sal, hizli) => { onlineFrom.current = 'lobby'; onlineAc.current = { salon: Number.isInteger(sal) ? sal : undefined, hizli: !!hizli }; setScreen('online'); }}
         onLogout={() => { setSetOpen(false); AsyncStorage.removeItem(LOGIN_KEY).catch(() => {}); setTimeout(() => setScreen('login'), 400); }} />
       <SettingsModal u={u} visible={!!setOpen} koru={setOpen === 'koru'} set={set} saveSet={saveSet} onClose={() => setSetOpen(false)} onRules={() => { setSetOpen(false); setRulesOpen('rules'); }} onHowto={() => { setSetOpen(false); setRulesOpen('howto'); }} onGizlilik={() => { setSetOpen(false); setRulesOpen('gizlilik'); }}
         onLogout={() => { setSetOpen(false); AsyncStorage.removeItem(LOGIN_KEY).catch(() => {}); setTimeout(() => setScreen('login'), 400); }} />
@@ -3137,7 +3208,7 @@ function Root() {
         </DayiKart>
       ) : null}
       {atildi && screen === 'lobby' ? (
-        <DayiKart u={u} w={136} baslik="Masadan kaldırıldın" dugmeler={<Btn u={u} pri label="Tamam" onPress={() => setAtildi(null)} />}>
+        <DayiKart u={u} w={136} poz="yardim" baslik="Masadan kaldırıldın" dugmeler={<Btn u={u} pri label="Tamam" onPress={() => setAtildi(null)} />}>
           <Text allowFontScaling={false} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: '#2b1a10', fontWeight: '800', fontSize: 2.7 * u, lineHeight: 3.7 * u, marginTop: 1 * u }}>
             {'Süren 4 kez doldu, yerine bilgisayar oynuyor.' + (atildi.bahis ? '\n\nOrtaya koyduğun ' + L.chipFmt(atildi.bahis) + ' çip geri gelmez.' : '')}
           </Text>

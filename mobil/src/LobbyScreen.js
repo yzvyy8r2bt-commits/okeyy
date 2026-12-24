@@ -9,7 +9,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { C, Btn, Toggle, Coin, NUM_FONT, Sheet, tone, Skin, SlotBox, ArrowBtn, slotOf, Frame9, KapatX, Bildirim, Simge } from './ui';
 import * as L from './lobby';
 import { FEATURES } from './config';
-import { DOKU, GOREV, SIMGE } from './media';
+import { DOKU, GOREV, SIMGE, AMCA } from './media';
 import Magaza from './Magaza';
 const SN = require('./senaryo');
 import * as ST from './store';
@@ -221,7 +221,7 @@ function ArrowPick({ u, label, opts, val, onPick, pen }) {
   );
 }
 
-export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSettings, flash, onLogout, onOnline, onNetStart, onBekle }) {
+export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSettings, flash, onLogout, onOnline, onNetStart, onBekle, sakin }) {
   const WIN = useWindowDimensions();   // arka plan resmi tüm ekranı kaplasın
   const [, setTick] = useState(0);
   const re = () => setTick(t => t + 1);
@@ -438,6 +438,22 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   const msgT = useRef(null);
   const w = L.wallet(), ben = L.benim(), lv = L.levelInfo(ben.xp);
 
+  // ÇİPİ BİTEN OYUNCU: tek satırlık uyarı yerine ne yapabileceğini gösteren pencere (hediye, reklam, mağaza, çipsiz kahvehane: hangisi varsa)
+  const [iflas, setIflas] = useState(false);
+  const bitik = () => L.onlAcik() && !!L.ONL.ben && L.cips() < L.SALONS[0].min;
+  const acikRef = useRef(false);
+  acikRef.current = !!(gift || ptOpen || lid || shop || adOpen || adPlay !== null || prof || create || wait || rename || ark || arkProf || masaProf || kahveAc || kodYaz !== null || logoutAsk || fOpen || penInfo || arkMesaj || bildirKim || iflas);
+  // lobi sakinken (başka pencere yokken): günlük hediye günde bir kez kendiliğinden açılır; çipi bittiyse ne yapabileceği gösterilir
+  useEffect(() => {
+    if (!sakin || view !== 'home') return;
+    const t = setTimeout(() => {
+      if (acikRef.current || !L.onlAcik() || !L.ONL.ben) return;
+      const w0 = L.wallet();
+      if (L.giftReady() && w0.hedAcildi !== L.today()) { w0.hedAcildi = L.today(); L.saveWallet(); setGift(true); }
+      else if (bitik()) setIflas(true);
+    }, 1200);
+    return () => clearTimeout(t);
+  }, [sakin, view]);
   const say = (m, bad) => { clearTimeout(msgT.current); setMsg({ m, bad }); msgT.current = setTimeout(() => setMsg(null), 3500); };
   // Android geri tuşu: salondan salonlara döner; salonlarda iki kez basınca oyundan çıkar
   const cikT = useRef(0);
@@ -609,7 +625,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   };
   const hemenOyna = async () => {
     const t = L.quickPick(set, view === 'salon' ? salon : null);
-    if (!t) { say('Çipin hiçbir salona yetmiyor. Günlük hediyeni al.', true); return; }
+    if (!t) { if (bitik()) setIflas(true); else say('Çipin hiçbir salona yetmiyor.', true); return; }
     if (L.onlAcik()) {   // o salonda "Hemen Oyna Ayarları"na uyan en kalabalık masaya otur, yoksa aynı ayarlarla masa aç
       const r = await N.tablesIn(t.salon);
       const say4 = a => (a || []).filter(Boolean).length;
@@ -627,6 +643,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
     sitAt(t);
   };
   const enterSalon = (i) => {
+    if (bitik()) { setIflas(true); return; }
     if (!L.canEnter(L.SALONS[i])) { say(L.enterMsg(L.SALONS[i]), true); return; }
     setSalon(i); setView('salon'); setPg(0); pos.setValue(0);
   };
@@ -925,6 +942,12 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   );
 
   // ---------- pencereler ----------
+  // çipi bitenin önündeki yollar (telefonda olmayan özellik yazılmaz)
+  const iflasYol = [
+    FEATURES.ads && R.reklamVar() && L.adLeft() ? ['Reklam İzle: +' + L.chipShort(L.AD_REWARD), () => setAdOpen(true)] : null,
+    ST.magazaVar() ? ['Çip Al', () => setShop(true)] : null,
+    hak !== null && hak > 0 ? ['Çipsiz Oyna (Kahvehanen)', () => setKahveAc(true)] : null,
+  ].filter(Boolean);
   const ready = L.giftReady(), day = L.shownDay();
   const cs = create && (create.kahve ? L.KAHVE : L.SALONS[salon]);
   const maxOk = cs ? Math.max(cs.min, Math.min(cs.max, Math.floor(L.cips() / L.ENTRY_MULT / cs.step) * cs.step)) : 0;
@@ -938,6 +961,24 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       {view === 'home' ? home : salonView}
       <Bildirim u={u} ins={ins} msg={msg && msg.m} bad={!!(msg && msg.bad)} />
 
+      {/* çipi bitti */}
+      <Sheet visible={iflas}>
+        <View style={styles.modalBg}>
+          <View style={{ width: 138 * u, maxWidth: '94%', backgroundColor: '#fffaf0', borderRadius: 2.6 * u, borderWidth: 0.5 * u, borderColor: '#e2b55a', paddingVertical: 2.4 * u, paddingRight: 3.4 * u, paddingLeft: 31 * u, minHeight: 42 * u, justifyContent: 'center' }}>
+            <Image source={AMCA.yardim} resizeMode="contain" style={{ position: 'absolute', left: 0.4 * u, bottom: 0, width: 29 * u, height: 39 * u }} />
+            <KapatX u={u} onPress={() => setIflas(false)} />
+            <Text allowFontScaling={false} style={{ color: '#7a2e0e', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 4.6 * u }}>Çipin bitti</Text>
+            <Text allowFontScaling={false} style={{ color: '#2b1a10', fontWeight: '800', fontSize: 2.8 * u, lineHeight: 3.9 * u, marginTop: 1 * u }}>
+              {L.giftReady() ? 'Dert etme, günlük hediyen hazır: +' + L.chipFmt(L.DAILY_STREAK[L.nextGiftDay() - 1]) + ' çip. Al, oyuna devam et.'
+                : 'Günlük hediyen yarın yenilenir: +' + L.chipFmt(L.DAILY_STREAK[(L.wallet().gs || 0) % 7]) + ' çip.' + (iflasYol.length ? ' Beklemek istemezsen:' : ' Yarın yine beklerim!')}
+            </Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 1.2 * u, marginTop: 2 * u }}>
+              {L.giftReady() ? <Btn u={u} pri label="Hediyeni Al" onPress={() => { setIflas(false); setGift(true); }} /> : null}
+              {iflasYol.map(([ad, f], k) => <Btn key={ad} u={u} pri={!L.giftReady() && k === 0} label={ad} onPress={() => { setIflas(false); f(); }} />)}
+            </View>
+          </View>
+        </View>
+      </Sheet>
       {/* günlük hediye */}
       <Sheet visible={gift}>
         <View style={styles.modalBg}>
