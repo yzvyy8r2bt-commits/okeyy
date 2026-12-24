@@ -25,7 +25,7 @@ function adimlar() {
   const yPer = [T(K, 3), T(K, 4), T(K, 5)], kat = [[T(Y, 11), T(Y, 12), T(Y, 13)], [T(K, 13), T(M, 13), T(Y, 13)], [T(S, 8), T(S, 9), T(S, 10), T(S, 11)]];
   const need = GM.needOf('katlamali', 'seri', 110);
   return [
-    { baslik: 'Ceza Eğitimleri', poz: 'selam', t: 'anlat', metin: 'Hoş geldin evlat! Bizim masalarda 101 cezalı oynanır. Ceza modlarını oynayarak öğretiyorum. Hadi başlayalım!' },
+    { baslik: 'Ceza Eğitimleri', poz: 'selam', t: 'anlat', metin: 'Hoş geldin! Bizim masalarda 101 cezalı oynanır. Ceza modlarını oynayarak öğretiyorum. Hadi başlayalım!' },
 
     { baslik: 'Rekorlu', poz: 'rekor', t: 'cek', metin: 'Masada ' + m0 + ' puanlık perlerin var. Desteden bir taş çek.', masa, masaAd: 'Senin perlerin · ' + m0, el: [T(Y, 4), T(Y, 5), T(S, 2)], cekilen },
     { baslik: 'Rekorlu', poz: 'rekor', t: 'indir', metin: 'Sarı 6 geldi! Sarı 4–5–6 perini indir.', masa, masaAd: 'Senin perlerin · ' + m0, el: [per[0], per[1], cekilen, T(S, 2)], sec: per.map(t => t.id) },
