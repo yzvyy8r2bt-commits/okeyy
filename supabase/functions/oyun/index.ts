@@ -261,6 +261,16 @@ async function cipGeri(uid: string, miktar: number, masa: number): Promise<numbe
   for (let n = 0; n < 4; n++) { try { return await cip(uid, miktar); } catch (e) { console.error('geri sayım iadesi', masa, (e as Error).message); await new Promise(r => setTimeout(r, 300 * (n + 1))); } }
   return null;
 }
+// Masa kurma hakkı: okunan sayı hâlâ aynıysa yazılır (tam o anda 3 hak satın alınırsa alınan haklar silinmesin)
+async function hakDegis(uid: string, fark: number): Promise<boolean> {
+  for (let n = 0; n < 6; n++) {
+    const p = await oyuncu(uid); if (!p) return false;
+    const h = p.kahvehane_hakki || 0; if (h + fark < 0) return false;
+    const { data: up } = await db.from('oyuncular').update({ kahvehane_hakki: h + fark }).eq('id', uid).eq('kahvehane_hakki', h).select('id');
+    if (up && up.length) return true;
+  }
+  return false;
+}
 // Geri sayımda biri kalktı: oyun başlamamış sayılır. Dağıtılan el silinir, masadaki herkesin bahsi geri verilir, kalkanın koltuğu boşalır,
 // masa yeniden "bekliyor" olur. Koltuk dolunca bahisler yeniden ortaya konur ve geri sayım baştan başlar.
 async function sayimBoz(m: any, d: any, k: number, uid: string): Promise<any> {
@@ -271,7 +281,7 @@ async function sayimBoz(m: any, d: any, k: number, uid: string): Promise<any> {
   const bahis = !m.ozel && m.bahis > 0 ? +m.bahis : 0;
   const yeni = bahis ? await Promise.all(m.koltuk.map((u: string | null) => u ? cipGeri(u, bahis, m.id) : null)) : [];
   if (m.ozel && m.kurucu && d._hak) {   // Kendi Kahvehanen: başlarken düşen masa kurma hakkı da geri gelir
-    const p = await oyuncu(m.kurucu); if (p) await db.from('oyuncular').update({ kahvehane_hakki: (p.kahvehane_hakki || 0) + 1 }).eq('id', m.kurucu);
+    await hakDegis(m.kurucu, 1);
   }
   const koltuk = m.koltuk.slice(), isim = m.isim.slice(); koltuk[k] = null; isim[k] = null;
   if (m.ozel && m.kurucu === uid) { await db.from('masalar').delete().eq('id', m.id); return { kapandi: true }; }   // kahvehaneyi kuran kalkarsa masa kapanır
@@ -303,8 +313,7 @@ async function baslat(m: any) {
   }
   let hak = 0;
   if (m.ozel && m.kurucu) {   // Kendi Kahvehanen: masa kurma hakkı oyun başlayınca düşer
-    const k0 = await oyuncu(m.kurucu); hak = k0 && k0.kahvehane_hakki > 0 ? 1 : 0;
-    if (k0) await db.from('oyuncular').update({ kahvehane_hakki: Math.max(0, (k0.kahvehane_hakki || 0) - 1) }).eq('id', m.kurucu);
+    hak = await hakDegis(m.kurucu, -1) ? 1 : 0;
     await db.from('davetler').update({ kapali: true }).eq('masa', m.id);
   }
   const cfg = { ...m.ayar, speed: 'normal', humans: m.koltuk.map((x: string | null) => !!x), names: m.isim };

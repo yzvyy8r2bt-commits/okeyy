@@ -298,6 +298,7 @@ export const mesajlarAl = kim => rpc('mesajlar_al', { kim_: kim });
 export const bildir = (kim, sebep, aciklama) => rpc('oyuncu_bildir', { kim_: kim, sebep_: sebep, aciklama_: aciklama || null });
 export const bildirAd = (ad, sebep, aciklama) => rpc('oyuncu_bildir_ad', { ad_: ad, sebep_: sebep, aciklama_: aciklama || null });
 export const engelle = kim => rpc('oyuncu_engelle', { kim_: kim });
+export const engelKaldir = kim => rpc('engel_kaldir', { kim_: kim });
 export const profil = ad => rpc('oyuncu_profili', { ad_: ad });
 export const davetGonder = async (kime, masa, koltuk) => {
   const r = await rpc('davet_gonder', Number.isInteger(koltuk) ? { kime_: kime, masa_: masa, koltuk_: koltuk } : { kime_: kime, masa_: masa });

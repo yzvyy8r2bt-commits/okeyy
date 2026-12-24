@@ -2693,7 +2693,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
               const r = await N.arkadasEkle(P.name).catch(() => null); toast((r && r.msg) || 'Bağlantı sorunu, tekrar dene.', r && r.ok ? 'sonuc' : 'bad');
               if (r && r.ok) setIstek(o => ({ ...o, [P.name]: true }));
             };
-            const engel = async () => { tog('blocked'); if (table.net && !bl && pr && pr.oyuncu) await N.engelle(pr.oyuncu).catch(() => null); };
+            const engel = async () => { tog('blocked'); if (table.net && pr && pr.oyuncu) await (bl ? N.engelKaldir(pr.oyuncu) : N.engelle(pr.oyuncu)).catch(() => null); };
             const arkadas = table.net ? arkSet.has(P.name) : fr, istendi = table.net && !!istek[P.name];
             const row = (k, v) => (
               <View key={k} style={{ flex: 1, minWidth: 18 * u, alignItems: 'center', paddingVertical: u, borderRadius: 1.4 * u, backgroundColor: 'rgba(0,0,0,0.3)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' }}>
