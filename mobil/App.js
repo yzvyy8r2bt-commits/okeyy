@@ -818,20 +818,26 @@ function IlkTasKarti({ u, g }) {
     </Animated.View>
   );
 }
-// ıstakanın sağ üstünden taşın atılacağı yere akan ok
-function AtOku({ u }) {
+// taşın atılacağı kutuda patlayıp sönen "AT": yazı büyüyüp parlar, çevresine halka ve kıvılcım saçar, söner; taş atılana kadar tekrarlar
+const KIVILCIM = Array.from({ length: 10 }, (_, k) => [Math.cos(k * Math.PI / 5), Math.sin(k * Math.PI / 5), k % 2 ? 1 : 0.72]);
+function AtPatla({ u }) {
   const a = useRef(new Animated.Value(0)).current;
-  useEffect(() => { const l = Animated.loop(Animated.timing(a, { toValue: 1, duration: 1000, easing: Easing.linear, useNativeDriver: true })); l.start(); return () => l.stop(); }, []);
+  useEffect(() => { const l = Animated.loop(Animated.sequence([Animated.timing(a, { toValue: 1, duration: 1400, easing: Easing.linear, useNativeDriver: true })])); l.start(); return () => l.stop(); }, []);
+  const ara = (inp, out) => a.interpolate({ inputRange: inp, outputRange: out });
+  const orta = { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' };
   return (
-    <Animated.View pointerEvents="none" style={{ flexDirection: 'row', alignItems: 'center', height: 6.6 * u, paddingLeft: 2.6 * u, paddingRight: 1.8 * u, gap: 0.5 * u, transform: [{ translateX: a.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 1.3 * u, 0] }) }] }}>
-      <Skin src={DOKU.btn.tur} />
-      <Text allowFontScaling={false} style={{ color: C.amberInk, fontFamily: NUM_FONT, fontWeight: '900', fontSize: 3.6 * u, marginRight: 0.6 * u }}>TAŞ AT</Text>
-      {[0, 1, 2].map(k => (
-        <Animated.View key={k} style={{ opacity: a.interpolate({ inputRange: [0, 0.15 + k * 0.25, 0.4 + k * 0.25, 1], outputRange: [0.25, 1, 0.25, 0.25] }) }}>
-          <View style={{ width: 0, height: 0, borderTopWidth: 1.5 * u, borderBottomWidth: 1.5 * u, borderLeftWidth: 2 * u, borderTopColor: 'transparent', borderBottomColor: 'transparent', borderLeftColor: C.amberInk }} />
-        </Animated.View>
+    <View pointerEvents="none" style={[orta, { zIndex: 21 }]}>
+      <Animated.View style={{ position: 'absolute', left: -0.4 * u, right: -0.4 * u, top: -0.4 * u, bottom: -0.4 * u, borderRadius: 1.8 * u, borderWidth: 0.7 * u, borderColor: '#ffe14d', backgroundColor: 'rgba(255,225,77,0.22)', shadowColor: '#ffd21f', shadowOpacity: 1, shadowRadius: 2.4 * u, shadowOffset: { width: 0, height: 0 }, opacity: ara([0, 0.1, 0.45, 1], [0.3, 1, 0.8, 0.3]) }} />
+      <Animated.View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: 1.4 * u, backgroundColor: '#fff3b0', opacity: ara([0, 0.04, 0.2, 1], [0, 0.9, 0, 0]) }} />
+      <Animated.View style={{ position: 'absolute', width: 9 * u, height: 9 * u, borderRadius: 4.5 * u, borderWidth: 0.8 * u, borderColor: '#ffe88a', opacity: ara([0, 0.05, 0.4, 1], [0, 1, 0, 0]), transform: [{ scale: ara([0, 0.4, 1], [0.3, 2.4, 2.4]) }] }} />
+      {KIVILCIM.map(([x, y, b], k) => (
+        <Animated.View key={k} style={{ position: 'absolute', width: 1.9 * u * b, height: 1.9 * u * b, borderRadius: u, backgroundColor: ['#ffd23f', '#fff6c9', '#ff9d2e'][k % 3], opacity: ara([0, 0.05, 0.32, 0.52, 1], [0, 1, 1, 0, 0]),
+          transform: [{ translateX: ara([0, 0.24, 0.52, 1], [0, x * 9 * u, x * 12 * u, x * 12 * u]) }, { translateY: ara([0, 0.24, 0.52, 1], [0, y * 9 * u, y * 12 * u, y * 12 * u]) }, { scale: ara([0, 0.12, 0.52, 1], [0.5, 1.25, 0.4, 0.4]) }] }} />
       ))}
-    </Animated.View>
+      <Animated.View style={{ opacity: ara([0, 0.07, 0.6, 0.9, 1], [0.1, 1, 1, 0.1, 0.1]), transform: [{ scale: ara([0, 0.1, 0.24, 0.6, 1], [0.5, 1.9, 1.25, 1.25, 0.9]) }] }}>
+        <Text allowFontScaling={false} style={{ color: '#ffe14d', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 4.6 * u, textShadowColor: '#7a2e00', textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } }}>AT</Text>
+      </Animated.View>
+    </View>
   );
 }
 function SidePlate({ u, i, g, cur, onGift, onInfo, bet, say }) {
@@ -909,13 +915,13 @@ function DizBtn({ u, label, h, onPress, src, soluk }) {
     </Pressable>
   );
 }
-function Corner({ u, tile, hot, cref, style, drag, over, nabiz, yazi }) {
+function Corner({ u, tile, hot, cref, style, drag, over, nabiz, patla }) {
   const w = 9 * u, h = 11 * u;
   return (
     <DrawSource drag={drag}>
       <View ref={cref} collapsable={false} style={[{ alignItems: 'center', borderRadius: 1.4 * u, padding: 0.3 * u }, hot && { backgroundColor: 'rgba(255,187,51,0.22)' }, over && { backgroundColor: 'rgba(255,187,51,0.5)', borderWidth: 0.35 * u, borderColor: '#ffbb33', transform: [{ scale: 1.08 }] }, style]}>
         {tile ? <TileFace tile={tile} w={w} h={h} fs={6.4 * u} glow={false} /> : <EmptyTile w={w} h={h} r={0.9 * u} />}
-        {!tile && yazi ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 21, alignItems: 'center', justifyContent: 'center' }}><Text allowFontScaling={false} style={{ color: '#ffe14d', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 4.2 * u, textShadowColor: '#000', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } }}>{yazi}</Text></View> : null}
+        {!tile && patla ? <AtPatla u={u} /> : null}
         {nabiz ? <Nabiz u={u} r={1.2} pay={0.3} /> : null}
       </View>
     </DrawSource>
@@ -2363,7 +2369,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
               {(() => { const n = (P.penLog || []).reduce((a, e) => a + e.amt, 0); return n ? <Text allowFontScaling={false} style={{ color: n > 0 ? '#ff8a7a' : '#7ef0b5', fontWeight: '900', fontSize: 1.8 * u, lineHeight: 2 * u }}>{n > 0 ? '+' + n : fmt(n)}</Text> : null; })()}
             </Pressable>
             <ClockPill u={u} who="me" style={{ alignSelf: 'center' }} />
-            <View style={{ flex: 1, minWidth: 0, alignItems: 'flex-end' }}>{ilkBen ? <AtOku u={u} /> : null}</View>
+            <View style={{ flex: 1, minWidth: 0 }} />
           </View>
           <View ref={rackRef} collapsable={false}>
             <Rack slots={P.slots} geom={geom} ver={rackVer} freshId={g.freshId} gbId={gbId} gbShow={!hard} hwIds={hwIds} hedefIds={parlak.tas} hedefGoz={parlak.goz} grupSon={grupSon} onGrup={onGrup}
@@ -2371,7 +2377,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
           </View>
         </View>
         <View style={{ width: 17.5 * u, alignItems: 'center', marginTop: -7.5 * u, alignSelf: 'stretch' }}>
-          <Corner u={u} cref={atRef} tile={lastOf(0)} hot={disc} over={over === 'at'} nabiz={parlak.yer === 'at' || ilkBen} yazi={ilkBen ? 'AT' : null} />
+          <Corner u={u} cref={atRef} tile={lastOf(0)} hot={disc} over={over === 'at'} nabiz={parlak.yer === 'at'} patla={ilkBen} />
           {!hard ? <DizBtn u={u} src={DOKU.dizSeri} label={'SERİ\nDİZ'} h={geom.height} soluk={!!eg} onPress={() => { if (NET.busy) return; if (eg) { feedback({ ok: false, msg: 'Eğitimde taşları elinle taşı. Bu düğmeyi oyunda kullanırsın.' }); return; } GM.hArrange('seri'); bumpRack(); tick(); }} /> : null}
         </View>
       </View>
