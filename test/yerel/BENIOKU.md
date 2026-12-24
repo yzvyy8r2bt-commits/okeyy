@@ -11,3 +11,4 @@ Bu klasör yalnız geliştirici denemeleri içindir, canlı oyuna ve telefonlara
 - `../kalk_canli.js`: aynı kural canlı sunucuda, iki geçici hesapla (biterken silinir); "deneme" dalında gecikme.yml ile çalışır
 - `dayisoz.mjs`: el başında Dayı'nın "Masadaki cezalar / ödüller" balonu, biri açınca kaybolması
 - `sagkutu.mjs`, `sagdegis.mjs`: sıra bendeyken sağdaki oyuncunun küçük kutusu
+- `islekbak.mjs`: ıstakada işlek taşı olan bir anın resmi (yalnız altta mor ünlem olmalı, çerçeve olmamalı). `engine.js` kopyası `engine_kopya.cjs` adıyla yanına konur.
