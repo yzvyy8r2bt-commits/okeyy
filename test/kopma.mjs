@@ -66,7 +66,7 @@ async function telefon(uid, masa) {
   await bekle(20); return t;
 }
 const el = t => t.son.players[0].slots.filter(Boolean);
-const at = async (t, fn) => { for (const x of el(t).filter(x => !x.wild)) { const r = await fn('hDiscard', [x.id]); if (r.r && r.r.ok) return r; if (/yerden çekmeli|zaten taş/.test((r.r || {}).msg || '')) return r; } };
+const at = async (t, fn) => { for (const x of el(t).filter(x => !x.wild)) { const r = await fn('hDiscard', [x.id]); if (r.r && r.r.ok) return r; if (/yerden çekmeli|zaten taş|^Sıra .* oyuncusunda/.test((r.r || {}).msg || '')) return r; } };   // sıra geçtiyse öbür taşları deneme (bir olay bir kez sayılsın)
 
 // ---------- 1) taş çekerken kopan bağlantı ----------
 yeniMasa(1, 77); let tel = []; for (const u of U) tel.push(await telefon(u, 1));
@@ -99,7 +99,7 @@ for (let o = 0; o < OYUN; o++) {
     for (let k = 0; k < 4 && !yapti; k++) {
       if (kopuk[k] && R() < 0.5) { kopuk[k] = 0; const y = await telefon(U[k], MS); if (tel[k].surum > y.surum) { y.surum = tel[k].surum; y.son = tel[k].son; } tel[k] = y; }
       const t = tel[k]; if (!t.son || t.son.turn !== 0 || t.son.phase === 'over') continue; yapti = true;
-      const fn = async (ad, a) => { S.hamle++; if (!kopuk[k] && R() < 0.12) { kopuk[k] = 1; t.kapat(); } let r; if (kopuk[k]) { S.yedek++; await bekle(320); r = t.al(yedek(MS, U[k], ad, a)); } else r = await t.hamle(ad, a); if (/yerden çekmeli|zaten taş|^Sıra .* oyuncusunda/.test((r.r || {}).msg || '')) S.yanlis++; return r; };
+      const fn = async (ad, a) => { S.hamle++; if (!kopuk[k] && R() < 0.12) { kopuk[k] = 1; t.kapat(); } let r; if (kopuk[k]) { S.yedek++; await bekle(320); for (let w = 0; w < 100 && DB.gizli.get(MS).durum._v < t.surum; w++) await bekle(20);   /* insan bu kadar hızlı oynamaz: önceki hamlelerin kaydı bitsin */ r = t.al(yedek(MS, U[k], ad, a)); } else r = await t.hamle(ad, a); if (/yerden çekmeli|zaten taş|^Sıra .* oyuncusunda/.test((r.r || {}).msg || '')) S.yanlis++; return r; };
       if (t.son.phase === 'draw') await fn('hDraw', ['deck']);
       if (t.son.phase === 'discard' && t.son.turn === 0) await at(t, fn);
     }
