@@ -1,6 +1,6 @@
 // Google Play mağaza sayfasını mobil/magaza/google-play.json ve mobil/magaza/play/ içindekilerle yeniler (yazı, simge, ekran görüntüleri, site).
-// KIP=dene: her şeyi yükler, Google'a doğrulatır, KAYDETMEDEN siler. KIP=kaydet: kaydeder ama incelemeye GÖNDERMEZ;
-// değişiklik Play Console > Yayın özeti'nde bekler, göndermeye uygulama sahibi karar verir.
+// KIP=dene: her şeyi yükler, Google'a doğrulatır, KAYDETMEDEN siler. KIP=kaydet: kaydeder ve Google incelemeye alır;
+// bu yüzden yalnız uygulama sahibi onaylayınca çalıştırılır.
 const crypto = require('crypto'), fs = require('fs'), path = require('path');
 const PAKET = 'com.kahveusulu.okey101', K = 'https://androidpublisher.googleapis.com', U = '/androidpublisher/v3/applications/' + PAKET, D = path.join(__dirname, '../../mobil/magaza');
 const S = JSON.parse(fs.readFileSync(path.join(D, 'google-play.json'), 'utf8')), kaydet = process.env.KIP === 'kaydet';
@@ -17,9 +17,9 @@ const S = JSON.parse(fs.readFileSync(path.join(D, 'google-play.json'), 'utf8')),
   try {
     await api('PUT', L, { language: S.dil, title: S.baslik, shortDescription: S.kisa, fullDescription: S.uzun.join('\n') }); console.log('yazı tamam');
     const yukle = async (tur, dosyalar) => { await api('DELETE', L + '/' + tur); for (const f of dosyalar) await api('POST', L + '/' + tur + '?uploadType=media', fs.readFileSync(path.join(D, 'play', f)), /png$/.test(f) ? 'image/png' : 'image/jpeg'); console.log(tur, dosyalar.length, 'resim'); };
-    await yukle('icon', ['ikon_512.png']); await yukle('phoneScreenshots', fs.readdirSync(path.join(D, 'play')).filter(f => /^\d_.*\.jpg$/.test(f)).sort());
+    await yukle('icon', ['ikon_512.png']); await yukle('featureGraphic', ['ust_gorsel.jpg']); await yukle('phoneScreenshots', fs.readdirSync(path.join(D, 'play')).filter(f => /^\d_.*\.jpg$/.test(f)).sort());
     await api('PATCH', E + '/details', { contactWebsite: S.site }); console.log('site', S.site);
     await api('POST', E + ':validate'); console.log('Google doğruladı');
-    if (kaydet) { await api('POST', E + ':commit?changesNotSentForReview=true'); bitti = true; console.log('KAYDEDİLDİ, incelemeye gönderilmedi (Yayın özeti\'nde bekliyor)'); }
+    if (kaydet) { await api('POST', E + ':commit'); bitti = true; console.log('KAYDEDİLDİ, Google incelemesine gitti'); }
   } finally { if (!bitti) { await api('DELETE', E).catch(() => {}); console.log('kaydedilmedi, geçici düzenleme silindi'); } }
 })().catch(e => { console.log('HATA', e.message); process.exit(1); });

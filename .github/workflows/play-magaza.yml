@@ -1,4 +1,4 @@
-# Google Play mağaza sayfası: oku (hiçbir şey değiştirmez) · dene (yükleyip doğrulatır, kaydetmez) · kaydet (kaydeder, incelemeye göndermez)
+# Google Play mağaza sayfası: oku (hiçbir şey değiştirmez) · dene (yükleyip doğrulatır, kaydetmez) · kaydet (kaydeder, Google incelemeye alır; yalnız onayla)
 name: play-magaza
 on:
   workflow_dispatch:
