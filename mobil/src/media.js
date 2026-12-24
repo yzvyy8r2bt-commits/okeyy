@@ -194,6 +194,9 @@ export const AMCA = {
   kahkaha: require('../assets/amca/kahkaha.png'),
   fisilti: require('../assets/amca/fisilti.png'),
   kasket: require('../assets/amca/kasket.png'),
+  isaret: require('../assets/amca/isaret.png'),
+  tasat: require('../assets/amca/tasat.png'),
+  yirmiiki: require('../assets/amca/yirmiiki.png'),
 };
 
 // çip mağazası görselleri

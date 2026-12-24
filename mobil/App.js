@@ -799,11 +799,16 @@ function SiraSende({ u, k }) {
 // İLK TAŞ: ele 22 taşla başlayan çekmeden taş atar. Eskiden 2 saniyelik bir duyuru vardı, taşlarına bakan kaçırıyordu;
 // şimdi taş atılana kadar masanın ortasında Dayı durur, taşın atılacağı yer parlar.
 const ilkTas = g => !!g && !!g.cfg && !g.cfg.egitim && g.phase === 'discard' && g.turnNo === 1;
-const ILK_POZ = ['sen', 'hadi', 'buyur', 'kahkaha', 'fisilti', 'kasket'];   // her seferinde başkası çıkar
-let ilkPozSon = null;
+const ILK_POZ = ['isaret', 'tasat', 'yirmiiki', 'sen', 'hadi', 'buyur', 'kahkaha', 'fisilti', 'kasket'];
+const ILK = { torba: [], son: null };   // torba: hepsi bir kez çıkmadan hiçbiri ikinci kez çıkmaz
+function ilkPoz() {
+  if (!ILK.torba.length) { ILK.torba = ILK_POZ.slice(); if (ILK.son) ILK.torba = ILK.torba.filter(p => p !== ILK.son); }
+  ILK.son = ILK.torba.splice(Math.floor(Math.random() * ILK.torba.length), 1)[0];
+  return ILK.son;
+}
 function IlkTasKarti({ u, g }) {
   const gir = useRef(new Animated.Value(0)).current;
-  const [poz] = useState(() => { const l = ILK_POZ.filter(p => p !== ilkPozSon), p = (l.length ? l : ILK_POZ)[Math.floor(Math.random() * (l.length || ILK_POZ.length))]; ilkPozSon = p; return p; });
+  const [poz] = useState(ilkPoz);
   useEffect(() => { Animated.spring(gir, { toValue: 1, friction: 6, tension: 80, useNativeDriver: true }).start(); }, []);
   const [rw, rh] = DAYI_BOY[poz], dh = 37 * u;
   return (
@@ -1443,7 +1448,7 @@ function DayiKart({ u, w = 128, baslik, children, dugmeler }) {
   );
 }
 const DAYI_BOY = { bitis: [488, 600], gosterge: [440, 600], hertas: [432, 600], katla: [473, 600], okey: [380, 600], rekor: [422, 600], selam: [444, 600], yandan: [412, 600], yardim: [449, 600],
-  sen: [356, 560], hadi: [344, 560], buyur: [327, 560], kahkaha: [442, 560], fisilti: [353, 560], kasket: [368, 560] };
+  sen: [356, 560], hadi: [344, 560], buyur: [327, 560], kahkaha: [442, 560], fisilti: [353, 560], kasket: [368, 560], isaret: [399, 560], tasat: [455, 560], yirmiiki: [413, 560] };
 function Rehber({ u, ins, raf, g, k, adim, uyari, gizle, onAdim, onDers, onLeave }) {
   const eg = g && g.cfg.egitim;
   const [takildi, setTakildi] = useState(false);
