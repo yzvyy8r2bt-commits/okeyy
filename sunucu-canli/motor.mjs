@@ -1616,7 +1616,7 @@ const CZS = globalThis.CZSAY || null;   // test sayacı
 function czSay(k) { if (CZS) CZS[k] = (CZS[k] || 0) + 1; }
 function cz(P) { return !(ENV.CZ && G.cfg._deney && !G.cfg._deney[P.i]); }
 // Deneme özellikleri: OZ[ad] varsayılan (gerçek oyunda) açık mı. Testte ENV.F=ad → sadece deney koltuklarında açık, diğerlerinde kapalı.
-const OZ = { yeniPer: true, doymaYok: true, katAcele: true, ciftKoru: true, durum: true, esli: true, okeyKut: true, bitisKorku: true, ciftOkeyKorku: true, okeyElde: true, okeyCeza: true, okeyGuven: true, tecrube: true, yanPusu: true, sonTur: true, modAc: true, modCek: true, okSaygi: true, okSert: true, kopru: true, modAt: true, durumAc: true, bitir: true, sonHesap: true, yanBit: true, yanCift: true, ciftIn: true, kapi: true, umutsuz: true };
+const OZ = { yeniPer: true, doymaYok: true, katAcele: true, ciftKoru: true, durum: true, esli: true, okeyKut: true, bitisKorku: true, ciftOkeyKorku: true, okeyElde: true, okeyCeza: true, okeyGuven: true, tecrube: true, yanPusu: true, sonTur: true, modAc: true, modCek: true, okSaygi: true, okSert: true, kopru: true, modAt: true, durumAc: true, bitir: true, sonHesap: true, yanBit: true, yanCift: true, ciftIn: true, kapi: true, umutsuz: true, temkin: true };
 // katlamalıda beklemek pahalı: başkası açınca gereken yükselir. Biri açtıysa ya da çift açmaya yakınsa bekleme.
 // ÇOK ELLİ OYUNDA DURUM: son ellerde sıralamaya göre oyun tarzı.
 // 'koru': önde ve fark rahat → riske girme (rekor/pusu/okey beklemesi yok, hemen aç).
@@ -2306,7 +2306,20 @@ function atOzellik(o, P, t, il, hand) {
 }
 // ÇİFT açtıktan sonra moda göre taş seçimi (ölçümde fark eden modlar: katlamalı her taş / yandan, katlamasız her taş)
 const MOD_AT = [[0.0, 0.0, -0.598, -0.829, -0.371, -0.139, -0.131, 0.099, 0.248, 0.0, 0.0, -0.028, 0.105, 0.082, 0.0, 0.32, 0.048, 0.007], [0.0, 0.0, -0.639, -0.958, -0.338, -0.139, -0.079, 0.07, 0.185, 0.0, 0.0, -0.044, 0.06, 0.01, 0.0, 0.316, 0.018, -0.056], null, [0.0, 0.0, -0.601, -1.013, -0.371, -0.139, -0.131, 0.074, 0.177, 0.0, 0.0, -0.016, 0.07, 0.013, 0.0, 0.371, 0.014, 0.19], null, null];
+// TEMKİN: eli açık bot, ceza yazılabilecekken yüksek taşı elden çıkarmak için riske girmez. Beklenen ceza (ihtimal × sayı × çarpan)
+// en az olan taşı atar; yalnız biri bitmek üzereyse (≤2 taş) elde kalacak sayı da hesaba katılır. Ölçüldü: yenen ceza üçte bir azaldı, puan düzeldi.
+const TEMKIN_SON = 2, TEMKIN_SERI = 2;   // son turlarda ve seri açmışken tehlike tahmininin katsayısı
+function temkinli(P, sag) { return oz(P, 'temkin') && !!(sag.opened ? penOn('herTas') : penOn('yanAc')); }
+function temkinPuan(o, P, sag, t, hand) {   // büyük olan atılır (MOD_AT ile aynı ölçek: puan / 100)
+  const bitecek = G.players.some(r => r !== P && !(G.cfg.team && r.i === (P.i + 2) % 4) && r.opened && handOf(r).length <= 2);
+  const es = hand.some(x => x !== t && !x.wild && x.c === t.c && x.n === t.n) ? 60 : 0;
+  return ((bitecek ? 2 * t.n : 0) - tehIht(o, P, sag, t) * t.n * TEC[o.dn][33] - es - t.n / 1000) / 100;
+}
 function modAtSec(P, sag, hand, sec) {
+  if (temkinli(P, sag)) {
+    const o = tehOzet(P, sag), h = hand.filter(t => !t.wild && !isWrongDiscard(t, G.table) && !yanEsiYasak(P, t)); if (!h.length) return null;
+    const m = new Map(h.map(t => [t, temkinPuan(o, P, sag, t, hand)])); czSay('temkin'); return h.sort((a, b) => m.get(b) - m.get(a))[0];
+  }
   const w = MOD_AT[modNo()]; if (!w || sec.length < 2) return null;
   const o = atOzet(P, sag), d = new Map(sec.map(t => [t, nokta(w, atOzellik(o, P, t, 0, hand))]));
   czSay('modAt'); return sec.slice().sort((a, b) => d.get(b) - d.get(a))[0];
@@ -2433,7 +2446,7 @@ function botPickDiscard(P) {
     if (hand.length <= 7) for (const t of hand) if (!t.wild && !sec.includes(t) && !isWrongDiscard(t, G.table) && !yanEsiYasak(P, t)) sec.push(t);
     if (sec.length > 1) {
       const kal = acikIleri(P, hand, sec), kp = olmazsa(() => kapilar(P, hand, sec), null);   // kp: bitiş kapıları
-      const sk = t => kal.get(t) + risk(t) * (tec ? 1 : DENEY.riskW) + korkuEk(t) + ver(t) - (kp ? kp.get(t) * KAPI_PUAN : 0);
+      const sk = t => kal.get(t) + risk(t) * (tec ? 1 : DENEY.riskW) * (oz(P, 'temkin') ? TEMKIN_SERI : 1) + korkuEk(t) + ver(t) - (kp ? kp.get(t) * KAPI_PUAN : 0);
       sec.sort((a, b) => sk(a) - sk(b));
       return sec[0];
     }
@@ -2456,7 +2469,7 @@ function botPickDiscard(P) {
     }
   }
   if (P.openKind === 'cift' && D) { const sec = hand.filter(t => !t.wild && !isWrongDiscard(t, G.table) && !yanEsiYasak(P, t)), kp = sec.length > 1 ? olmazsa(() => kapilar(P, hand, sec), null) : null;
-    if (kp) { const w = MOD_AT[modNo()], o = w ? atOzet(P, sag) : null, d = new Map(sec.map(t => [t, (w ? nokta(w, atOzellik(o, P, t, 0, hand)) : -score(t) / 40) + kp.get(t) * KAPI_PUAN / 100])); return sec.sort((a, b) => d.get(b) - d.get(a))[0]; } }
+    if (kp) { const tk = temkinli(P, sag) ? tehOzet(P, sag) : null, w = MOD_AT[modNo()], o = w ? atOzet(P, sag) : null, d = new Map(sec.map(t => [t, (tk ? temkinPuan(tk, P, sag, t, hand) : w ? nokta(w, atOzellik(o, P, t, 0, hand)) : -score(t) / 40) + kp.get(t) * KAPI_PUAN / 100])); return sec.sort((a, b) => d.get(b) - d.get(a))[0]; } }
   if (P.openKind === 'cift' && D && oz(P, 'modAt')) { const z = modAtSec(P, sag, hand, cands.filter(t => !t.wild && !isWrongDiscard(t, G.table)).slice(0, 8)); if (z) return z; }
   if (!slip) {
     const safe = cands.filter(t => !isWrongDiscard(t, G.table));
@@ -2487,7 +2500,7 @@ function sonTurAt(P, sag, hand, cezaAcik, risk) {
     return 2.79 * p1 + p2;
   };
   const deg = t => {
-    const v = yuk(t), pr = ozet ? tehIht(ozet, P, sag, t) : 0, c = ozet ? t.n * TEC[ozet.dn][33] : 0, puan = v + pr * c;
+    const v = yuk(t), pr = ozet ? Math.min(1, tehIht(ozet, P, sag, t) * (oz(P, 'temkin') ? TEMKIN_SON : 1)) : 0, c = ozet ? t.n * TEC[ozet.dn][33] : 0, puan = v + pr * c;
     if (!son) return -puan;
     return (1 - pr) * U(v) + pr * U(v + c) - 0.0015 * puan;
   };
