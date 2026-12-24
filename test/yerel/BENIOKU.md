@@ -4,3 +4,5 @@ Bu klasör yalnız geliştirici denemeleri içindir, canlı oyuna ve telefonlara
 - `dene3.sh`, `dene4.sh`, `yaris.sh`: veritabanı işlemleri. `uctan.mjs`: "oyun" fonksiyonu. `canlisql.mjs`: canlı sunucu, çökme ve ödeme.
 - `iade.mjs`, `satinal.mjs`, `reklam.mjs`: iade, satın alma, reklam izni. `karisma.mjs`: aynı anda birden çok masa.
 - `deneme.sh`: uygulamanın web derlemesi. `h.mjs`, `hepsi.mjs`, `yeni.mjs`: ekran denemeleri.
+- `eposta.mjs`, `eposta_ekran.mjs`: yeni e-posta bağlama (sunucu adımı ve ekran).
+- `bot/`: bir masadaki anı yeniden kurma (`kur.mjs`), eski ve yeni botu aynı dağıtımda karşılaştırma (`yaris4.mjs`, `topla3.py`), yüksek taş sayımı (`sayim.mjs`), kapalı taş denetimi (`hile.mjs`).

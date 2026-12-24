@@ -1,0 +1,6 @@
+import { kur, ad } from './kur.mjs'; globalThis.BOT_BUTCE = 1e9;
+const an = { tur: 15, bot: ['mav6', 'sar4', 'siy3', 'kır5', 'sar5', 'kır6', 'sar9', 'siy13', 'siy8', 'sar8', 'mav12'], at: [['mav1', 'sar3', 'mav13'], ['siy2', 'mav11', 'mav10'], ['siy2', 'kır4', 'kır5'], ['kır2', 'mav5', 'siy6', 'kır1']], almadi: { 0: ['kır2', 'mav5', 'siy6', 'kır1'], 1: ['mav1', 'sar3', 'mav13'], 2: ['siy2', 'mav11', 'mav10'], 3: ['siy2', 'kır4', 'kır5'] }, boy: [12, 0, 21, 21], deste: 7, seriMax: 102,
+  masa: [{ tip: 'set', sahip: 0, t: ['kır12', 'siy12', 'SAHTE', 'sar12'] }, { tip: 'set', sahip: 0, t: ['kır9', 'siy9', 'sar9'] }, { tip: 'set', sahip: 0, t: ['kır13', 'siy13', 'mav13'] }], acan: { 0: { opened: true, openKind: 'seri', openVal: 102, penalty: 141 } } };
+// okey elde: 'mav12' wild sayılır; TUM listesinde mav12 iki adet (okeyler)
+for (const a of ['temkin', 'simdi', 'v_1f287c9', 'v_b10a5cd', 'v_a823bd5', 'v_0c9d12c', 'v_d1362c7']) { const m = await import('./m/' + a + '.mjs'); m.importState(kur(an)); const G = m.getG(), P = G.players[1]; const t = m.botPickDiscard(P); console.log(a.padEnd(12), ad(t));
+  if (a === 'simdi') { const o = m.tehOzet(P, G.players[2]); for (const x of P.hand) console.log('   ', ad(x).padEnd(6), 'alıp açma %' + (100 * m.tehIht(o, P, G.players[2], x)).toFixed(1)); } }

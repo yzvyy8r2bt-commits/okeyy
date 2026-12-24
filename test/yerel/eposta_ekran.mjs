@@ -1,0 +1,17 @@
+import { ac, kapat } from './h.mjs'; const bek = ms => new Promise(r => setTimeout(r, ms)); let H = 0; const S = { ok: (b, ad, ek) => { if (b) console.log('  ✓', ad); else { H++; console.log('  HATA', ad, ek || ''); } } };
+const ben = o => ({ id: 'ben', ad: 'Kaptan34', cip: 125000, xp: 1450, oyun: 8, galibiyet: 3, isim_hakki: 1, kahvehane_hakki: 2, hediye_gun: null, hediye_seri: 0, oyun_sure: 1500, pt_got: 1, foto: null, online_test: true, hediye: null, seviye_odul: 6, koruma_odul: null, olusturma: '2026-12-01T10:00:00Z', ...o });
+const otp = l => l.filter(x => /auth\/v1\/otp/.test(x)).length;
+const yaz = async (p, t, n = 0) => { const i = p.locator('input').nth(n); await i.click(); await i.fill(t); await bek(150); };
+console.log('Hesabını Koru penceresi');
+{ let cevap = [{}, null]; const yanit = ad => ad === 'rpc/hesap_durumu' ? { eposta: null, dogrulandi: false, apple: false } : /auth\/v1\/otp/.test(ad) ? (cevap.length && cevap[0] && cevap[0].hata ? { o: { code: 429, error_code: 'over_email_send_rate_limit', msg: 'For security purposes, you can only request this after ' + cevap.shift().hata + ' seconds.' }, st: 429 } : (cevap.shift(), { o: {} })) : null;
+  const p = await ac('and_kucuk', { bekle: 200, S: { me: ben(), yanit } }); await bek(4200); await p.bas('Hesabımı Koru'); await bek(900);
+  await yaz(p, 'oyuncu@ornek.com'); await p.bas('E-posta Bağla (kod gönder)'); await bek(700); let y = await p.yazi();
+  S.ok(/oyuncu@ornek\.com adresine onay kodu gönderdik/.test(y), 'kod adımı açıldı', y.slice(-400)); S.ok(/Tekrar gönder: (60|59|58) sn/.test(y), 'düğme geri sayıyor', y.slice(-400)); await p.cek('eposta1');
+  const n = otp(p.S.istek); await p.bas('Tekrar gönder', { exact: false }).catch(() => {}); await bek(400); S.ok(otp(p.S.istek) === n, 'geri sayarken basınca yeni istek gitmez', String(otp(p.S.istek)));
+  await yaz(p, 'dogru@ornek.com', 1).catch(async () => { console.log('   giriş sayısı', await p.locator('input').count()); }); cevap = [{ hata: 3 }]; await p.bas('E-posta Bağla (kod gönder)'); await bek(600); y = await p.yazi();
+  S.ok(/Yeni kod 3 saniye sonra istenebilir\. Son gönderdiğimiz kod hâlâ geçerli\./.test(y), 'erken istekte açık yazı, kod yine girilebiliyor', y.slice(-400)); await p.cek('eposta2'); await bek(3600); y = await p.yazi(); S.ok(/Kodu tekrar gönder/.test(y), 'süre dolunca düğme açılıyor', y.slice(-400));
+  await p.bas('Kodu tekrar gönder'); await bek(600); y = await p.yazi(); S.ok(/Tekrar gönder: (60|59|58) sn/.test(y) && /dogru@ornek\.com adresine/.test(y), 'yeniden gönderdi, düzeltilen adrese', y.slice(-400)); S.ok(!p.hatalar.length, 'hata yok', p.hatalar.join()); await p.context().close(); }
+console.log('Giriş ekranı');
+{ const p = await ac('and_kucuk', { bekle: 200, kayit: { 'okey101.login': '' }, S: { me: ben(), yanit: ad => /auth\/v1\/otp/.test(ad) ? { o: {} } : null } }); await bek(3500); let y = await p.yazi();
+  if (!/E-posta ile Giriş/.test(y)) console.log('   giriş ekranı açılmadı', y.slice(0, 200)); else { await p.bas('E-posta ile Giriş'); await bek(500); await yaz(p, 'oyuncu@ornek.com'); await p.bas('Kod Gönder'); await bek(700); y = await p.yazi(); S.ok(/Yeni kod (60|59|58) saniye sonra istenebilir/.test(y), 'giriş ekranında da geri sayıyor', y.slice(-300)); await p.cek('eposta3'); S.ok(!p.hatalar.length, 'hata yok', p.hatalar.join()); } await p.context().close(); }
+await kapat(); console.log('HATA', H); process.exit(H ? 1 : 0);
