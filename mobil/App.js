@@ -800,7 +800,12 @@ function SiraSende({ u, k }) {
 // şimdi taş atılana kadar masanın ortasında Dayı durur, atılacak yer parlar, atılmazsa arada ses ve titreşimle hatırlatılır.
 const ilkTas = g => !!g && !!g.cfg && !g.cfg.egitim && g.phase === 'discard' && g.turnNo === 1;
 const ILK_DURT = 12;   // hatırlatma arası (saniye)
-function IlkTasKarti({ u, g, uyar }) {   // uyar: { k, cek } hatırlatma; cek: desteden çekmeye çalıştı
+const ILK_YAZI = {
+  bekle: ['Herkes seni bekliyor!', 'Taş çekmene gerek yok. Birini seç, parlayan yere at.'],
+  cek: ['Dur, taş çekme!', 'Elinde zaten 22 taş var. Birini seç, parlayan yere at.'],          // desteye dokundu
+  nasil: ['Taşı tut, sürükle!', 'Atacağın taşı parmağınla tut, parlayan yere bırak.'],          // "Taş at" yazısına dokundu
+};
+function IlkTasKarti({ u, g, uyar }) {   // uyar: { k, tur } hatırlatma
   const gir = useRef(new Animated.Value(0)).current, sal = useRef(new Animated.Value(0)).current;
   useEffect(() => { Animated.spring(gir, { toValue: 1, friction: 6, tension: 80, useNativeDriver: true }).start(); }, []);
   useEffect(() => {
@@ -808,27 +813,27 @@ function IlkTasKarti({ u, g, uyar }) {   // uyar: { k, cek } hatırlatma; cek: d
     sal.setValue(0);
     Animated.sequence([1, -1, 0.8, -0.8, 0.4, 0].map(v => Animated.timing(sal, { toValue: v, duration: 80, useNativeDriver: true }))).start();
   }, [uyar && uyar.k]);
-  const poz = uyar ? 'yardim' : 'selam', [rw, rh] = DAYI_BOY[poz], dh = 32 * u;
-  const baslik = !uyar ? (g.hands.length ? 'Bu eli' : 'Oyunu') + ' sen başlatıyorsun!' : uyar.cek ? 'Dur, taş çekme!' : 'Herkes seni bekliyor!';
-  const metin = !uyar ? 'Elinde 22 taş var. Taş çekme, birini seçip at.' : (uyar.cek ? 'Elinde zaten 22 taş var.' : 'Taş çekmene gerek yok.') + ' Birini seç, parlayan yere at.';
+  const poz = uyar ? 'yardim' : 'selam', [rw, rh] = DAYI_BOY[poz], dh = 37 * u;
+  const [baslik, metin] = uyar ? ILK_YAZI[uyar.tur] : [(g.hands.length ? 'Bu eli' : 'Oyunu') + ' sen başlatıyorsun!', 'Elinde 22 taş var. Taş çekme, birini seçip at.'];
   return (
     <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 1.4 * u, right: 1.4 * u, top: 3.2 * u, bottom: 1.6 * u, zIndex: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', opacity: gir,
       transform: [{ scale: gir.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }, { translateX: sal.interpolate({ inputRange: [-1, 1], outputRange: [-1.8 * u, 1.8 * u] }) }] }}>
       <Image source={AMCA[poz]} resizeMode="contain" style={{ width: dh * rw / rh, height: dh }} />
-      <View style={{ flexShrink: 1, marginLeft: 1.6 * u, maxWidth: 58 * u, backgroundColor: uyar ? '#fff0ec' : '#fffaf0', borderRadius: 2.6 * u, borderWidth: 0.6 * u, borderColor: uyar ? '#e5402a' : '#f0b429', paddingVertical: 2 * u, paddingHorizontal: 2.6 * u, shadowColor: uyar ? '#ff5a3c' : '#ffc93c', shadowOpacity: 0.9, shadowRadius: 2.4 * u, shadowOffset: { width: 0, height: 0 }, elevation: 10 }}>
-        <Text allowFontScaling={false} style={{ color: uyar ? '#b3200c' : '#7a2e0e', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 4.5 * u, lineHeight: 5.4 * u }}>{baslik}</Text>
-        <Text allowFontScaling={false} style={{ color: '#2b1a10', fontWeight: '800', fontSize: 3.3 * u, lineHeight: 4.3 * u, marginTop: 0.8 * u }}>{metin}</Text>
+      <View style={{ flexShrink: 1, marginLeft: 1.6 * u, maxWidth: 64 * u, backgroundColor: uyar ? '#fff0ec' : '#fffaf0', borderRadius: 2.6 * u, borderWidth: 0.6 * u, borderColor: uyar ? '#e5402a' : '#f0b429', paddingVertical: 2 * u, paddingHorizontal: 2.6 * u, shadowColor: uyar ? '#ff5a3c' : '#ffc93c', shadowOpacity: 0.9, shadowRadius: 2.4 * u, shadowOffset: { width: 0, height: 0 }, elevation: 10 }}>
+        <Text allowFontScaling={false} style={{ color: uyar ? '#b3200c' : '#7a2e0e', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 5 * u, lineHeight: 6 * u }}>{baslik}</Text>
+        <Text allowFontScaling={false} style={{ color: '#2b1a10', fontWeight: '800', fontSize: 3.7 * u, lineHeight: 4.8 * u, marginTop: 0.8 * u }}>{metin}</Text>
         <View style={{ position: 'absolute', left: -2.7 * u, top: 5 * u, width: 0, height: 0, borderTopWidth: 1.8 * u, borderBottomWidth: 1.8 * u, borderRightWidth: 2.7 * u, borderTopColor: 'transparent', borderBottomColor: 'transparent', borderRightColor: uyar ? '#e5402a' : '#f0b429' }} />
       </View>
     </Animated.View>
   );
 }
 // ıstakanın sağ üstünden taşın atılacağı yere akan ok
-function AtOku({ u }) {
+function AtOku({ u, onPress }) {
   const a = useRef(new Animated.Value(0)).current;
   useEffect(() => { const l = Animated.loop(Animated.timing(a, { toValue: 1, duration: 1000, easing: Easing.linear, useNativeDriver: true })); l.start(); return () => l.stop(); }, []);
   return (
-    <Animated.View pointerEvents="none" style={{ flexDirection: 'row', alignItems: 'center', height: 6.6 * u, paddingLeft: 2.6 * u, paddingRight: 1.8 * u, gap: 0.5 * u, transform: [{ translateX: a.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 1.3 * u, 0] }) }] }}>
+    <Animated.View style={{ transform: [{ translateX: a.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 1.3 * u, 0] }) }] }}>
+    <Pressable onPress={onPress} hitSlop={6} style={{ flexDirection: 'row', alignItems: 'center', height: 6.6 * u, paddingLeft: 2.6 * u, paddingRight: 1.8 * u, gap: 0.5 * u }}>
       <Skin src={DOKU.btn.tur} />
       <Text allowFontScaling={false} style={{ color: C.amberInk, fontFamily: NUM_FONT, fontWeight: '900', fontSize: 3.6 * u, marginRight: 0.6 * u }}>TAŞ AT</Text>
       {[0, 1, 2].map(k => (
@@ -836,6 +841,7 @@ function AtOku({ u }) {
           <View style={{ width: 0, height: 0, borderTopWidth: 1.5 * u, borderBottomWidth: 1.5 * u, borderLeftWidth: 2 * u, borderTopColor: 'transparent', borderBottomColor: 'transparent', borderLeftColor: C.amberInk }} />
         </Animated.View>
       ))}
+    </Pressable>
     </Animated.View>
   );
 }
@@ -914,13 +920,13 @@ function DizBtn({ u, label, h, onPress, src, soluk }) {
     </Pressable>
   );
 }
-function Corner({ u, tile, hot, cref, style, drag, over, nabiz, yazi }) {
+function Corner({ u, tile, hot, cref, style, drag, over, nabiz, yazi, onYazi }) {
   const w = 9 * u, h = 11 * u;
   return (
     <DrawSource drag={drag}>
       <View ref={cref} collapsable={false} style={[{ alignItems: 'center', borderRadius: 1.4 * u, padding: 0.3 * u }, hot && { backgroundColor: 'rgba(255,187,51,0.22)' }, over && { backgroundColor: 'rgba(255,187,51,0.5)', borderWidth: 0.35 * u, borderColor: '#ffbb33', transform: [{ scale: 1.08 }] }, style]}>
         {tile ? <TileFace tile={tile} w={w} h={h} fs={6.4 * u} glow={false} /> : <EmptyTile w={w} h={h} r={0.9 * u} />}
-        {!tile && yazi ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 21, alignItems: 'center', justifyContent: 'center' }}><Text allowFontScaling={false} style={{ color: '#ffe14d', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 4.2 * u, textShadowColor: '#000', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } }}>{yazi}</Text></View> : null}
+        {!tile && yazi ? <Pressable onPress={onYazi} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 21, alignItems: 'center', justifyContent: 'center' }}><Text allowFontScaling={false} style={{ color: '#ffe14d', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 4.2 * u, textShadowColor: '#000', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } }}>{yazi}</Text></Pressable> : null}
         {nabiz ? <Nabiz u={u} r={1.2} pay={0.3} /> : null}
       </View>
     </DrawSource>
@@ -1563,12 +1569,12 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
   // katlamalı eşli masada el başında hatırlatma (4 sn)
   // eli ben başlatıyorsam: taş atılana kadar Dayı masada; ILK_DURT saniyede bir ses ve titreşimle hatırlatır
   const [ilkUyar, setIlkUyar] = useState(null);
-  const ilkDurt = useCallback(cek => { setIlkUyar({ k: Date.now(), cek: !!cek }); if (cek) err(); else { buzz(); sfx('turn'); } }, []);
+  const ilkDurt = useCallback(tur => { setIlkUyar({ k: Date.now(), tur }); if (tur === 'bekle') { buzz(); sfx('turn'); } else if (tur === 'cek') err(); else tick(); }, []);
   const ilkBen = ilkTas(G()) && G().turn === 0;
   useEffect(() => {
     setIlkUyar(null);
     if (!ilkBen) return undefined;
-    const t = setInterval(() => ilkDurt(false), ILK_DURT * 1000);
+    const t = setInterval(() => ilkDurt('bekle'), ILK_DURT * 1000);
     return () => clearInterval(t);
   }, [ilkBen]);
   const katEsli = () => { const g0 = G(); if (g0 && !g0.cfg.egitim && g0.cfg.team && g0.cfg.mode === 'katlamali') setBig({ t: 'Katlamalı Eşli Masa', sub: 'Katlamalı-eşli oyunlarda eşe katlama olmaz.', seri: true, short: true, hold: 3650, k: Date.now() }); };
@@ -1933,11 +1939,11 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
     tap: () => {
       const g = G(); if (!g) return;
       if (g.turn === 0 && g.phase === 'draw' && !NET.busy) { feedback(act('hDraw', src)); return; }
-      if (src === 'deck' && g.turn === 0 && ilkTas(g)) { ilkDurt(true); return; }   // 22 taş elinde, çekmeye çalışıyor
+      if (src === 'deck' && g.turn === 0 && ilkTas(g)) { ilkDurt('cek'); return; }   // 22 taş elinde, çekmeye çalışıyor
       if (g.cfg.egitim && g.turn === 0 && src === 'deck') feedback(act('hDraw', src));   // eğitim: sırası değilken desteye dokununca dayı ne yapılacağını söyler
     },
     start: (x, y) => {
-      const g = G(); if (src === 'deck' && g && g.turn === 0 && ilkTas(g)) { ilkDurt(true); return; }
+      const g = G(); if (src === 'deck' && g && g.turn === 0 && ilkTas(g)) { ilkDurt('cek'); return; }
       if (!g || g.turn !== 0 || g.phase !== 'draw') return;
       if (src === 'side' && !g.players[3].discards.length) return;
       const t = src === 'side' ? g.players[3].discards[g.players[3].discards.length - 1] : null;
@@ -2379,7 +2385,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
               {(() => { const n = (P.penLog || []).reduce((a, e) => a + e.amt, 0); return n ? <Text allowFontScaling={false} style={{ color: n > 0 ? '#ff8a7a' : '#7ef0b5', fontWeight: '900', fontSize: 1.8 * u, lineHeight: 2 * u }}>{n > 0 ? '+' + n : fmt(n)}</Text> : null; })()}
             </Pressable>
             <ClockPill u={u} who="me" style={{ alignSelf: 'center' }} />
-            <View style={{ flex: 1, minWidth: 0, alignItems: 'flex-end' }}>{ilkBen ? <AtOku u={u} /> : null}</View>
+            <View style={{ flex: 1, minWidth: 0, alignItems: 'flex-end' }}>{ilkBen ? <AtOku u={u} onPress={() => ilkDurt('nasil')} /> : null}</View>
           </View>
           <View ref={rackRef} collapsable={false}>
             <Rack slots={P.slots} geom={geom} ver={rackVer} freshId={g.freshId} gbId={gbId} gbShow={!hard} hwIds={hwIds} hedefIds={parlak.tas} hedefGoz={parlak.goz} grupSon={grupSon} onGrup={onGrup}
@@ -2387,7 +2393,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
           </View>
         </View>
         <View style={{ width: 17.5 * u, alignItems: 'center', marginTop: -7.5 * u, alignSelf: 'stretch' }}>
-          <Corner u={u} cref={atRef} tile={lastOf(0)} hot={disc} over={over === 'at'} nabiz={parlak.yer === 'at' || ilkBen} yazi={ilkBen ? 'AT' : null} />
+          <Corner u={u} cref={atRef} tile={lastOf(0)} hot={disc} over={over === 'at'} nabiz={parlak.yer === 'at' || ilkBen} yazi={ilkBen ? 'AT' : null} onYazi={() => ilkDurt('nasil')} />
           {!hard ? <DizBtn u={u} src={DOKU.dizSeri} label={'SERİ\nDİZ'} h={geom.height} soluk={!!eg} onPress={() => { if (NET.busy) return; if (eg) { feedback({ ok: false, msg: 'Eğitimde taşları elinle taşı. Bu düğmeyi oyunda kullanırsın.' }); return; } GM.hArrange('seri'); bumpRack(); tick(); }} /> : null}
         </View>
       </View>
