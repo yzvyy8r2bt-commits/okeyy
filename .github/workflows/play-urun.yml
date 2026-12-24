@@ -13,6 +13,9 @@ on:
       siparis:
         description: "Dolu olursa yalnız bu siparişe bakar (değişiklik yapmaz)"
         default: ""
+      prova:
+        description: "evet: herkese açma provası (doğrulatır, siler, göndermez)"
+        default: "hayir"
 permissions:
   contents: read
 jobs:
@@ -27,8 +30,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
+      - run: node .github/araclar/play_dene.js
+        if: ${{ inputs.prova == 'evet' }}
       - run: node .github/araclar/play_urun.js
-        if: ${{ inputs.siparis == '' }}
+        if: ${{ inputs.siparis == '' && inputs.prova != 'evet' }}
       - run: node .github/araclar/play_siparis.js
         if: ${{ inputs.siparis != '' }}
       - run: node .github/araclar/play_ulke.js
