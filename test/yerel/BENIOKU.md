@@ -13,3 +13,4 @@ Bu klasör yalnız geliştirici denemeleri içindir, canlı oyuna ve telefonlara
 - `sagkutu.mjs`, `sagdegis.mjs`: sıra bendeyken sağdaki oyuncunun küçük kutusu
 - `islekbak.mjs`: ıstakada işlek taşı olan bir anın resmi (yalnız altta mor ünlem olmalı, çerçeve olmamalı). `engine.js` kopyası `engine_kopya.cjs` adıyla yanına konur.
 - `fotobak.mjs`: profil fotoğrafını büyütme (lobi, masa, profil penceresi; X, boşluk, geri tuşu; süre durmaz). Örnek resimler `/home/claude/denet/foto` içinde.
+- `yarisotur.mjs`: aynı anda kalkma ve oturma, çipi yetmeyende masanın devam etmesi · `karmasa.mjs [tur]`: üç oyuncu rastgele aç/otur/kalk, çip ve koltuk sayımı (`ATLA=1`: yavaş sunucu) · `inceleme.mjs [boylar]`: mağaza incelemecisinin ekran yolu

@@ -8,7 +8,7 @@ const auth = { getClaims: async j => ({ data: { claims: { sub: j } } }), getUser
 let kay = 0; const ger = Date.now.bind(Date); Date.now = () => ger() + kay; const gf = globalThis.fetch; globalThis.fetch = (u, o) => /127\.0\.0\.1:1\//.test(String(u)) ? Promise.resolve(new Response('')) : gf(u, o);
 for (const [u, ad] of [[A, 'ali'], [B, 'veli'], [C, 'can']]) { await oyun(u, { a: 'giris' }); await R.q(`update oyuncular set ad='${ad}', cip=50000, online_test=true where id='${u}'`); }
 const cip = async u => +(await sor(`select cip from oyuncular where id='${u}'`)), hak = async u => +(await sor(`select kahvehane_hakki from oyuncular where id='${u}'`)), masaO = id => js(`select row_to_json(m) from masalar m where id=${id}`), gizli = id => js(`select durum from masa_gizli where masa=${id}`), gor = async id => +(await sor(`select count(*) from masa_gorunum where masa=${id}`));
-const eskit = id => R.q(`alter table masalar disable trigger user; update masalar set guncelleme = now() - interval '10 seconds' where id=${id}; alter table masalar enable trigger user`);   // gerçek saat ilerlemiş gibi
+const eskit = id => R.q(`alter table masalar disable trigger user; update masalar set guncelleme = now() - interval '10 seconds', son_tarih = case when son_tarih is null then null else now() - interval '1 second' end where id=${id}; alter table masalar enable trigger user`);   // gerçek saat ilerlemiş gibi
 // Aynı anda: A "Masadan ayrıl", B son koltuğa otur. Hiçbir sırada kimse ne koltuğunu ne çipini kaybetmeli.
 let bozuk = { kayipKoltuk: 0, kayipCip: 0, fazlaCip: 0, takilan: 0 }; const N = +(process.argv[2] || 60), ornek = [];
 for (let n = 0; n < N; n++) {

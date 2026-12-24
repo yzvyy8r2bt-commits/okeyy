@@ -283,7 +283,13 @@ async function sayimBoz(m: any, d: any, k: number, uid: string): Promise<any> {
   }
   return { bos: true, ...(bahis && yeni[k] !== null ? { iade: bahis, cip: yeni[k] } : {}) };
 }
+const BASLAT_SURE = 15000;   // başlatma için ayrılan süre; bu sırada ikinci bir başlatma ya da kalkma araya giremez
 async function baslat(m: any) {
+  // kilit: masayı tek istek başlatır (sunucu yavaşken telefonun "süre doldu" haberi ikinci kez başlatıp bahsi iki kez alabiliyordu)
+  const { data: benim } = await db.from('masalar').update({ surum: (m.surum || 0) + 1, son_tarih: new Date(Date.now() + BASLAT_SURE).toISOString() })
+    .eq('id', m.id).eq('surum', m.surum || 0).eq('durum', 'bekliyor').select('*');
+  if (!benim || !benim.length) return false;
+  m = benim[0];
   const paid: string[] = [];
   try {
     if (!m.ozel) for (const u of m.koltuk) { if (!u) continue; await cip(u, -m.bahis); paid.push(u); }
@@ -555,7 +561,7 @@ Deno.serve(async (req) => {
           return ok({ bot: true, ...(cipim !== null ? { iade, cip: cipim } : {}) });
         }
         // koltuklar bu an doldu, oyun başlatılıyor (bahisler ortaya konuyor): bitince yeniden sorulsun ki çip ortada kalmasın
-        if (m.isim.every(Boolean) && Date.now() - Date.parse(m.guncelleme) < 4000) return no('Masa az önce doldu, tekrar dene.');
+        if (m.isim.every(Boolean) && (Date.now() - Date.parse(m.guncelleme) < 4000 || (m.son_tarih && Date.now() < Date.parse(m.son_tarih) - 500))) return no('Masa az önce doldu, tekrar dene.');
         const koltuk = m.koltuk.slice(), isim = m.isim.slice(); koltuk[k] = null; isim[k] = null;
         // sürüm kilidi: okuduktan sonra biri oturduysa ya da oyun başladıysa eski halin üstüne yazılmaz (oturan koltuğunu, başlayan bahsini kaybediyordu)
         const kapat = (m.ozel && m.kurucu === uid) || koltuk.every((x: string | null) => !x);   // kahvehaneyi kuran kalkarsa ya da kimse kalmazsa masa kapanır
