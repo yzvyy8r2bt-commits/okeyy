@@ -445,7 +445,12 @@ export async function fotoYukle(uri, tip) {
     return j && j.ok ? { ok: true, foto: adres } : { ok: false, msg: (j && j.msg) || 'Fotoğraf kaydedilemedi.' };
   } catch (e) { return { ok: false, msg: 'Fotoğraf yüklenemedi.' }; }
 }
-export async function fotoSil() { const j = await rpc('foto_kaydet', { adres: null }); return !!(j && j.ok); }
+// fotoğrafı kaldır: hesaptan çıkar, dosyayı da sunucudan sil
+export async function fotoSil() {
+  const j = await rpc('foto_kaydet', { adres: null }); if (!j || !j.ok) return false;
+  try { await fetch(SB_URL + '/storage/v1/object/profil/' + S.uid + '/foto.jpg', { method: 'DELETE', headers: { apikey: KEY, Authorization: 'Bearer ' + await token() } }); } catch { /* hesaptan çıktı; dosya hesap silinince de temizlenir */ }
+  return true;
+}
 // masadakilerin fotoğrafları: { id: adres }
 export async function fotolar(ids) {
   const j = await rpc('fotolar', { ids: (ids || []).filter(Boolean) });

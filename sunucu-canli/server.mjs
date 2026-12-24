@@ -122,6 +122,14 @@ const anahtar = x => x ? [x.handNo, x.turnNo, x.clk || 0, x.phase === 'over' ? 1
 
 // süre dolunca: motor en küçük işlek olmayan taşı atar; 4. kez dolan oyuncu masadan atılır (M.otoHamle → { atildi, ad })
 
+// Yedek yoldan masadan kalkan: oyun hali yazılmış ama koltuk satırı bir an sonra yazılacak olabilir. Yerine bot oynayan koltuk boş sayılır
+// (eskiden kalkan oyuncu hafızada oturuyor görünüp oyun sonunda pay alabilirdi).
+function koltukEsle(m, d) {
+  if (!m || !d || !Array.isArray(d.players) || !d.players.some((P, k) => P && P.bot && m.koltuk[k])) return m;
+  const bot = k => d.players[k] && d.players[k].bot && m.koltuk[k];
+  return { ...m, koltuk: m.koltuk.map((x, k) => (bot(k) ? null : x)), isim: m.isim.map((x, k) => (bot(k) ? d.players[k].name : x)) };
+}
+
 // ---------- hafızadaki masalar ----------
 // masa: { id, m (masalar satırı), d (gizli durum), izleyen: Map<koltuk, Set<baglanti>>, kuyruk, zaman, kayit,
 //         nesil (hafızadaki dal numarası), bekleyen: kaydı kesinleşmemiş işler [{ surum, tekrar }],
@@ -138,7 +146,7 @@ async function masaAl(id) {
   const { m, g } = await masaOku(id);
   if (!m || !g || m.durum !== 'oynaniyor') return null;
   t = MASALAR.get(id); if (t) return t;   // bu arada başkası yükledi
-  t = { id, m, d: g.durum, izleyen: new Map(), kuyruk: Promise.resolve(), zaman: null, kayit: Promise.resolve(), son: Date.now(), nesil: 0, bekleyen: [], taze: Date.now(), zincir: new Map([[g.durum._yz || null, +g.durum._v || 0]]) };
+  t = { id, m: koltukEsle(m, g.durum), d: g.durum, izleyen: new Map(), kuyruk: Promise.resolve(), zaman: null, kayit: Promise.resolve(), son: Date.now(), nesil: 0, bekleyen: [], taze: Date.now(), zincir: new Map([[g.durum._yz || null, +g.durum._v || 0]]) };
   MASALAR.set(id, t);
   zamanla(t);
   return t;
@@ -177,7 +185,7 @@ async function uzlas(t) {
   const isler = t.bekleyen.filter(x => x.tekrar && x.surum > yazili);
   t.bekleyen = []; t.nesil++;
   if (!m || !g) { kapatMasa(t); return; }
-  t.m = m; t.d = g.durum; t.taze = Date.now(); t.zincir = new Map([[t.d._yz || null, +t.d._v || 0]]);
+  t.m = koltukEsle(m, g.durum); t.d = g.durum; t.taze = Date.now(); t.zincir = new Map([[t.d._yz || null, +t.d._v || 0]]);
   if (m.durum !== 'oynaniyor') { herkeseGonder(t); kapatMasa(t); return; }
   t.d._evno = Math.max(t.d._evno || 0, enbEv);                                // telefonlar bu numaraya kadar olanları çaldı
   let yapildi = false;
@@ -277,7 +285,8 @@ async function yarimKalanlar() {
       M.importState(JSON.stringify(g.durum));
       const s = ozet(M.getG(), g.durum._gs);                                      // araya başka masa girmeden alınır
       console.warn('masa', id, 'bitmiş ama ödenmemiş: tamamlanıyor');
-      await bitir(t || { id, m, d: g.durum, izleyen: new Map() }, m, s);
+      const m1 = koltukEsle(m, g.durum);
+      await bitir(t || { id, m: m1, d: g.durum, izleyen: new Map() }, m1, s);
     }
   } catch (e) { console.error('yarım kalan masalar', e.message); }
 }

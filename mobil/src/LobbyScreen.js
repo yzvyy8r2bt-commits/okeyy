@@ -416,6 +416,11 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
     if (r.ok) { w.foto = r.foto; L.saveWallet(); say('Profil fotoğrafın güncellendi'); re(); }
     else if (!r.iptal) say(r.msg || 'Fotoğraf yüklenemedi.', true);
   };
+  const fotoKaldir = async () => {
+    if (fotoYuk) return;
+    setFotoYuk(true); const oldu = await N.fotoSil().catch(() => false); setFotoYuk(false);
+    if (oldu) { w.foto = null; L.saveWallet(); say('Profil fotoğrafın kaldırıldı'); re(); } else say('Fotoğraf kaldırılamadı, internetini kontrol et.', true);
+  };
   const [create, setCreate] = useState(null);     // { bet, mode, team, hands, hard, pen }
   const [wait, setWait] = useState(null);         // { t, cfg, left }
   const [pg, setPg] = useState(0);                // salonda görünen masa sırası (tek büyük masa)
@@ -986,6 +991,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
                       <View style={{ flex: 1 }}><ArkBtn u={u} tur={1} label="İsim Değiştir" onPress={() => { setProf(false); setRename(w.name); }} /></View>
                       <View style={{ flex: 1 }}><ArkBtn u={u} tur={2} icon={fotoYuk ? null : SIMGE.kamera} label={fotoYuk ? 'Yükleniyor…' : 'Fotoğraf Değiştir'} onPress={fotoDegis} /></View>
                     </View>
+                    {w.foto && !L.MODE.offline ? <Pressable onPress={fotoKaldir} hitSlop={8} style={{ alignSelf: 'center', marginTop: 0.8 * u }}><Text allowFontScaling={false} style={{ color: '#ffcf8f', fontWeight: '800', fontSize: 2.3 * u, textDecorationLine: 'underline' }}>Fotoğrafı Kaldır</Text></Pressable> : null}
                   </View>
                   <View style={{ flex: 1, gap: 1.4 * u }}>
                     <Text allowFontScaling={false} numberOfLines={1} style={{ color: C.amber, fontWeight: '900', fontSize: 4 * u }}>Seviye {lv.lv}</Text>

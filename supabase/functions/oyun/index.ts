@@ -288,10 +288,11 @@ async function baslat(m: any) {
   try {
     if (!m.ozel) for (const u of m.koltuk) { if (!u) continue; await cip(u, -m.bahis); paid.push(u); }
   } catch {
-    for (const u of paid) await cip(u, m.bahis);   // biri yetmedi: alınanları geri ver, çipi yetmeyeni kaldır
+    for (const u of paid) await cipGeri(u, m.bahis, m.id);   // biri yetmedi: alınanları geri ver, çipi yetmeyeni kaldır
     const kalan = await Promise.all(m.koltuk.map(async (u: string) => !!u && ((await oyuncu(u))?.cip ?? 0) >= m.bahis));
     const koltuk = m.koltuk.map((u: string, k: number) => kalan[k] ? u : null), isim = m.isim.map((n: string, k: number) => (kalan[k] || !m.koltuk[k]) ? n : null);
-    await db.from('masalar').update({ koltuk, isim }).eq('id', m.id);
+    if (koltuk.every((x: string | null) => !x)) await db.from('masalar').delete().eq('id', m.id).eq('durum', 'bekliyor');
+    else await db.from('masalar').update({ koltuk, isim, surum: (m.surum || 0) + 1, son_tarih: m.ozel ? null : await botSuresi(koltuk, isim) }).eq('id', m.id).eq('durum', 'bekliyor');   // kalanlar için bekleme yeniden başlar (eskiden masa takılı kalıyordu)
     return false;
   }
   let hak = 0;
@@ -486,8 +487,8 @@ Deno.serve(async (req) => {
         if (!m.ozel || m.kurucu !== uid || m.durum !== 'bekliyor') return no('Uygun değil.');
         const k = +b.koltuk; if (!(k >= 0 && k < 4) || m.koltuk[k] || !m.isim[k]) return no('Orada bot yok.');
         const isim = m.isim.slice(); isim[k] = null;
-        await db.from('masalar').update({ isim, surum: m.surum + 1 }).eq('id', m.id);
-        return ok({});
+        const { data: up } = await db.from('masalar').update({ isim, surum: m.surum + 1 }).eq('id', m.id).eq('surum', m.surum).eq('durum', 'bekliyor').select('id');
+        return up && up.length ? ok({}) : no('Masa az önce değişti, tekrar dene.');
       }
       case 'tekrar': {   // oyun bitti: aynı ayarlarla yeni masa; ilk basan açar, diğerleri aynı yeni masaya oturur
         const { m } = await masaOku(+b.masa); if (!m) return no('Masa bulunamadı.');
@@ -517,7 +518,7 @@ Deno.serve(async (req) => {
         }
         return no('Masa açılamadı, tekrar dene.');
       }
-      case 'kalk': {
+      case 'kalk': for (b._n = 0; ;) {
         const { m, g } = await masaOku(+b.masa); if (!m) return ok({});
         const k = m.koltuk.indexOf(uid); if (k < 0) return ok({});
         if (m.durum === 'oynaniyor') {
@@ -556,13 +557,12 @@ Deno.serve(async (req) => {
         // koltuklar bu an doldu, oyun başlatılıyor (bahisler ortaya konuyor): bitince yeniden sorulsun ki çip ortada kalmasın
         if (m.isim.every(Boolean) && Date.now() - Date.parse(m.guncelleme) < 4000) return no('Masa az önce doldu, tekrar dene.');
         const koltuk = m.koltuk.slice(), isim = m.isim.slice(); koltuk[k] = null; isim[k] = null;
-        if (m.ozel && m.kurucu === uid) {   // kahvehaneyi kuran kalkarsa masa kapanır
-          await db.from('davetler').update({ kapali: true }).eq('masa', m.id);
-          await db.from('masalar').delete().eq('id', m.id);
-          return ok({ kapandi: true });
-        }
-        if (koltuk.every((x: string | null) => !x)) await db.from('masalar').delete().eq('id', m.id);
-        else await db.from('masalar').update({ koltuk, isim, surum: m.surum + 1, son_tarih: m.ozel ? null : await botSuresi(koltuk, isim) }).eq('id', m.id);
+        // sürüm kilidi: okuduktan sonra biri oturduysa ya da oyun başladıysa eski halin üstüne yazılmaz (oturan koltuğunu, başlayan bahsini kaybediyordu)
+        const kapat = (m.ozel && m.kurucu === uid) || koltuk.every((x: string | null) => !x);   // kahvehaneyi kuran kalkarsa ya da kimse kalmazsa masa kapanır
+        const { data: up } = kapat ? await db.from('masalar').delete().eq('id', m.id).eq('surum', m.surum).eq('durum', 'bekliyor').select('id')
+          : await db.from('masalar').update({ koltuk, isim, surum: m.surum + 1, son_tarih: m.ozel ? null : await botSuresi(koltuk, isim) }).eq('id', m.id).eq('surum', m.surum).eq('durum', 'bekliyor').select('id');
+        if (!up || !up.length) { if ((b._n = (b._n | 0) + 1) < 4) { await new Promise(r => setTimeout(r, 60 * b._n)); continue; } return no('Masa az önce değişti, tekrar dene.'); }
+        if (m.ozel && m.kurucu === uid) { await db.from('davetler').update({ kapali: true }).eq('masa', m.id); return ok({ kapandi: true }); }
         return ok({});
       }
       case 'hamle': {
@@ -668,6 +668,7 @@ Deno.serve(async (req) => {
       case 'hesap_sil': {   // oyuncu hesabını ve bütün verisini kalıcı siler (App Store kuralı: uygulama içinden silinebilmeli)
         if (b.onay !== 'SİL') return no('Onay yazısı hatalı.');
         if (b.apple_kod) { try { await appleIptal(String(b.apple_kod)); } catch (e) { console.error('apple iptal', (e as Error).message); } }   // olmazsa da hesap silinir
+        try { await db.storage.from('profil').remove([uid + '/foto.jpg']); } catch (e) { console.error('fotoğraf silme', (e as Error).message); }   // profil fotoğrafı da silinir
         const { error } = await db.auth.admin.deleteUser(uid);
         if (error) return no('Hesap silinemedi: ' + error.message);
         return ok({ msg: 'Hesabın silindi.' });
