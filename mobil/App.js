@@ -867,6 +867,31 @@ function SidePlate({ u, i, g, cur, onGift, onInfo, bet, say }) {
     </View>
   );
 }
+// SIRA BENDEYKEN SAĞDAKİ: kutusunun yerinde açma düğmeleri var; adı, açtığı (seri/çift ve kaç) ve attığı son taş üstteki bu küçük kutuda kalır.
+// Yüksekliği köşe taşından yalnız 1u fazla: düğmelerin yeri değişmez sayılır; taş büyükçe (0,75) ki uzaktan okunsun.
+function MiniPlate({ u, i, g, onInfo, children }) {
+  const P = g.players[i], seri = P.openKind === 'seri', ink = seri ? '#fff' : '#2a1600';
+  return (
+    <View style={{ alignSelf: 'stretch', height: 12.6 * u, paddingLeft: 1 * u, paddingRight: 0.8 * u, paddingTop: 0.6 * u, paddingBottom: 0.5 * u }}>
+      <Frame9 src={DOKU.deri} k={2.2 * u} />
+      <Pressable onPress={onInfo} disabled={!onInfo} hitSlop={4} style={{ flexDirection: 'row', alignItems: 'center', height: 2.9 * u, gap: 0.5 * u }}>
+        <Avatar u={u} i={i} name={P.name} size={2.9} />
+        <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.45} style={[styles.nm, { flex: 1, fontSize: 2.5 * u }]}>{P.name}</Text>
+      </Pressable>
+      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 0.5 * u }}>
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+          {P.opened ? (
+            <View style={{ alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', paddingVertical: 0.4 * u, borderRadius: 1.3 * u, backgroundColor: seri ? '#1fa463' : '#ffc23d', borderWidth: 0.25 * u, borderColor: seri ? '#8ff5c4' : '#fff1b8' }}>
+              <Text allowFontScaling={false} style={{ color: ink, fontFamily: NUM_FONT, fontWeight: '900', fontSize: 1.9 * u, lineHeight: 2.3 * u }}>{seri ? 'SERİ' : 'ÇİFT'}</Text>
+              <Text allowFontScaling={false} style={{ color: ink, fontFamily: NUM_FONT, fontWeight: '900', fontSize: 3.3 * u, lineHeight: 3.8 * u }}>{P.openVal}</Text>
+            </View>
+          ) : <Text allowFontScaling={false} style={{ color: '#d9c39a', fontWeight: '800', fontSize: 1.75 * u }}>Açmadı</Text>}
+        </View>
+        {children}
+      </View>
+    </View>
+  );
+}
 // karşı oyuncu (üst şeritte, .plate.top): isim uzunsa küçülür, kutu ekrana sığar
 function TopPlate({ u, g, cur, onGift, onInfo, bet, say }) {
   const P = g.players[2], active = g.turn === 2 && g.phase !== 'over';
@@ -920,12 +945,12 @@ function DizBtn({ u, label, h, onPress, src, soluk }) {
     </Pressable>
   );
 }
-function Corner({ u, tile, hot, cref, style, drag, over, nabiz, patla }) {
-  const w = 9 * u, h = 11 * u;
+function Corner({ u, tile, hot, cref, style, drag, over, nabiz, patla, k = 1 }) {   // k: küçük kutudaki taş için boy
+  const w = 9 * u * k, h = 11 * u * k;
   return (
     <DrawSource drag={drag}>
       <View ref={cref} collapsable={false} style={[{ alignItems: 'center', borderRadius: 1.4 * u, padding: 0.3 * u }, hot && { backgroundColor: 'rgba(255,187,51,0.22)' }, over && { backgroundColor: 'rgba(255,187,51,0.5)', borderWidth: 0.35 * u, borderColor: '#ffbb33', transform: [{ scale: 1.08 }] }, style]}>
-        {tile ? <TileFace tile={tile} w={w} h={h} fs={6.4 * u} glow={false} /> : <EmptyTile w={w} h={h} r={0.9 * u} />}
+        {tile ? <TileFace tile={tile} w={w} h={h} fs={6.4 * u * k} glow={false} /> : <EmptyTile w={w} h={h} r={0.9 * u} />}
         {!tile && patla ? <AtPatla u={u} /> : null}
         {nabiz ? <Nabiz u={u} r={1.2} pay={0.3} /> : null}
       </View>
@@ -2307,7 +2332,9 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
           </View>
         </Mat>
         <View ref={col1Ref} collapsable={false} style={[styles.col, { width: 17.5 * u, gap: 0.8 * u, paddingBottom: 6.5 * u, zIndex: bubbles[1] ? 5 : 0 }]}>
-          <Corner u={u} cref={c1Ref} tile={varmadi(1) ? prevOf(1) : lastOf(1)} />
+          {g.turn === 0 && g.phase !== 'over'
+            ? <MiniPlate u={u} i={1} g={g} onInfo={eg ? null : () => setInfoFor(1)}><Corner u={u} k={0.75} cref={c1Ref} tile={varmadi(1) ? prevOf(1) : lastOf(1)} /></MiniPlate>
+            : <Corner u={u} cref={c1Ref} tile={varmadi(1) ? prevOf(1) : lastOf(1)} />}
           {g.turn === 0 && g.phase !== 'over' ? (
             // sıra bende: sağdaki oyuncunun kutusu yerine açma düğmeleri
             <View style={{ flex: 1, justifyContent: 'center', gap: 0.7 * u }}>
