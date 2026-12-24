@@ -1976,6 +1976,8 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
     return ok;
   }, [bumpRack]);
   const inRect = (r, x, y) => r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+  // taşın bırakıldığı per: içine düştüğü, yoksa pay kadar yakınındaki EN YAKIN per (sık masada payı taşan üstteki perle karışmasın)
+  const enYakin = (rs, x, y, pay) => { let en = -1, d0 = Infinity; rs.forEach((r, k) => { if (!r) return; const dx = Math.max(r.x - x, 0, x - r.x - r.w), dy = Math.max(r.y - y, 0, y - r.y - r.h); if (dx > pay || dy > pay) return; const d = dx * dx + dy * dy; if (d < d0) { d0 = d; en = k; } }); return en; };
   const measure = (ref) => new Promise(res => {
     if (!ref || !ref.current) return res(null);
     ref.current.measureInWindow((x, y, w, h) => res({ x, y, w, h }));
@@ -2000,8 +2002,8 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
     const x = hr.rk.x + lx, y = hr.rk.y + ly;
     const grow = r => r && { x: r.x - 2 * u, y: r.y - 2 * u, w: r.w + 4 * u, h: r.h + 4 * u };
     if (inRect(grow(hr.at), x, y)) { setOv('at'); return; }
-    for (const [id, r] of hr.melds) if (inRect(grow(r), x, y)) { setOv(id); return; }
-    setOv(null);
+    const k = enYakin(hr.melds.map(m => m[1]), x, y, 2 * u);
+    setOv(k < 0 ? null : hr.melds[k][0]);
   }, [u]);
   // ıstakadan bırakılan taş: Attığın köşesi → at, Yan köşesi → geri bırak, per → işle
   const onDropOut = useCallback(async (tile, lx, ly) => {
@@ -2022,8 +2024,9 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
     }
     const ids = Object.keys(meldRefs.current);
     const rects = await Promise.all(ids.map(id => measure(meldRefs.current[id])));
-    for (let k = 0; k < ids.length; k++) {
-      if (inRect(grow(rects[k]), x, y)) {
+    const k = enYakin(rects, x, y, 2 * u);
+    {
+      if (k >= 0) {
         const m = g.table.find(mm => String(mm.id) === ids[k]);
         if (!m) return;
         // okeyin (ya da göstergenin) üstüne bırakıldıysa: okeyi çal
@@ -2542,7 +2545,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
             const best = tot[order[0]];
             const mine = g.cfg.team ? ((tot[0] + tot[2]) < (tot[1] + tot[3]) ? 'Tebrikler, takımınız oyunu kazandı!' : (tot[0] + tot[2]) === (tot[1] + tot[3]) ? 'Berabere bitti.' : 'Rakip takım oyunu kazandı.')
               : tot[0] === best ? 'Tebrikler, oyunu sen kazandın!' : g.players[order[0]].name + ' oyunu kazandı.';
-            const po = [0, 1, 2, 3].sort((a, b) => settle.r.pay[b] - settle.r.pay[a]);
+            const po = [0, 1, 2, 3].sort((a, b) => (settle.r.pay[b] - settle.r.pay[a]) || (tot[a] - tot[b]));   // çipi eşit olanlar (kaybeden iki kişi) puana göre
             return (
               <View style={{ width: '86%', maxHeight: '92%', paddingTop: 7.2 * u, paddingBottom: 3 * u, paddingHorizontal: 4.4 * u, marginTop: 5 * u }}><Frame9 src={DOKU.son.panel} k={7 * u} />
                 <View pointerEvents="none" style={{ position: 'absolute', top: -7.4 * u, left: 0, right: 0, alignItems: 'center' }}>

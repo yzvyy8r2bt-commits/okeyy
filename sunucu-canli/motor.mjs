@@ -679,6 +679,22 @@ function announceGost(i) {
   return { ok: true, msg: 'Gösterge bende' };
 }
 const LAST_MSG = 'Elini bitirmek için son taşını atmalısın: elinde en az bir taş kalmalı.';
+const BITIR_MSG = ' Son taşını at, eli bitir!';
+// Eldeki bütün taşlar perlere giriyorsa bitiş taşı elde bırakılır: 4 taşlı ya da daha uzun bir perin ucu (uçta okey varsa o: okeyle bitiş ×2).
+// Yandan alınan taş elde bırakılmaz (kullanılması zorunlu). Ayrılacak taş yoksa perler olduğu gibi döner.
+function sonTasAyir(P, melds) {
+  if (!melds.length || melds.reduce((a, m) => a + m.items.length, 0) !== handOf(P).length) return melds;
+  const yan = P.sideTile && !P.sideUsed ? P.sideTile : null; let en = null;
+  melds.forEach((m, k) => {
+    if (m.items.length < 4) return;
+    for (const uc of [0, m.items.length - 1]) {
+      const t = m.items[uc].t; if (t === yan) continue;
+      const a = rackMeld(m.items.filter((x, q) => q !== uc).map(x => x.t)); if (!a) continue;
+      const p = (t.wild ? -1000 : 0) + m.value - a.value; if (!en || p < en.p) en = { p, k, a };
+    }
+  });
+  return en ? melds.map((m, k) => (k === en.k ? en.a : m)) : melds;
+}
 // Geri alma / son taş koruması için anlık görüntü
 function takeSnap(P) {
   return {
@@ -1109,6 +1125,7 @@ function openPlanInfo(prefer, strict) {
   const P = G.players[ME];
   const an = rackAnalysis(P.slots);
   an.pairs = an.pairs.filter(pr => !gostYan(P, pr));
+  const ay = sonTasAyir(P, an.melds); if (ay !== an.melds) { an.melds = ay; an.points = ay.reduce((a, m) => a + m.value, 0); }   // hepsi pere giriyorsa bitiş taşı elde kalır
   const needS = seriesNeed(ME), needP = pairsNeed(ME);
   // Tek seferde bütün taşlarını açıp (işleme yapmadan) bitirebiliyorsan sayı tutmasa bile açabilirsin (elinde bitiş taşı kalmalı)
   const laid = an.melds.reduce((a, m) => a + m.items.length, 0);
@@ -1260,12 +1277,13 @@ function hLay() {
   if (P.openKind === 'cift') return hProcessPairs();
   const an = rackAnalysis(P.slots);
   if (!an.melds.length) return fail('Istakada indirilecek per yok. En az 3 taşlı bir per dizmelisin.');
+  an.melds = sonTasAyir(P, an.melds);
   if (an.melds.some(m => yasakGrup(P, m.items.map(x => x.t)))) return fail(YASAK_MSG);
   layMelds(ME, an.melds);
   H.sfx('open');
   if (handOf(P).length === 0) { restoreSnap(P, snap0); H.render(); return fail(LAST_MSG); }
   H.render();
-  return { ok: true, msg: an.melds.length + ' per indirdin.' };
+  return { ok: true, msg: an.melds.length + ' per indirdin.' + (handOf(P).length === 1 ? BITIR_MSG : '') };
 }
 // Perdeki okeyi gerçek taşla değiş: okeyi perde bırakan oyuncuya 101 ceza yazılır
 function swapOkey(i, m, idx, t, t2) {
@@ -1308,9 +1326,11 @@ function hProcessAll() {
   let count = 0, swaps = 0, changed = true, guard = 0;
   while (changed && guard++ < 60) {
     changed = false;
-    for (const t of P.slots.filter(Boolean)) {
+    const el = P.slots.filter(Boolean), sy = P.sideTile && !P.sideUsed ? el.indexOf(P.sideTile) : -1;
+    if (sy > 0) el.unshift(el.splice(sy, 1)[0]);   // yandan alınan taş önce işlenir: elde kalan son taş o olamaz
+    for (const t of el) {
       if (t.wild) continue;
-      for (const m of G.table) {
+      if (el.length > 1) for (const m of G.table) {   // son taş elde kalır: el, o taş atılarak biter
         if (m.kind !== 'series') continue;
         const o = extOpts(P, m, t);
         if (o) { processTile(ME, t, m, o[0]); logEv(ME, tileName(t) + ' işledi'); count++; changed = true; break; }
@@ -1328,11 +1348,11 @@ function hProcessAll() {
       if (changed) break;
     }
   }
-  if (!count) return fail(P.openKind === 'cift' ? 'İşlenebilecek taş yok (bir turda perin her ucuna en fazla 2 taş işlenir).' : 'İşlenebilecek taş yok.');
+  if (!count) return fail(handOf(P).length === 1 ? 'Elinde tek taş kaldı: onu at, el bitsin.' : P.openKind === 'cift' ? 'İşlenebilecek taş yok (bir turda perin her ucuna en fazla 2 taş işlenir).' : 'İşlenebilecek taş yok.');
   H.sfx('open');
   if (handOf(P).length === 0) { restoreSnap(P, snap0); H.render(); return fail(LAST_MSG); }
   H.render();
-  return { ok: true, count, msg: swaps ? (count - swaps ? (count - swaps) + ' taş işlendi, ' : '') + 'okey aldın!' : count + ' taş işlendi.' };
+  return { ok: true, count, msg: (swaps ? (count - swaps ? (count - swaps) + ' taş işlendi, ' : '') + 'okey aldın!' : count + ' taş işlendi.') + (handOf(P).length === 1 ? BITIR_MSG : '') };
 }
 function hSwap(tileId, meldId, idx) {
   const e = humanTurnErr(null); if (e) return e;

@@ -544,7 +544,7 @@ function scoreHand(players, winner, opts) {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     COLOR_NAMES, COLS, ROWS, setRng, rand, mulberry, shuffle, tileName, faceName, makeDeck, dealHand,
-    analyzeRun, analyzeSet, analyzeMeld, parseGroup, isPair, pj, parsePairsInGroup, bestPairs,
+    analyzeRun, analyzeSet, analyzeMeld, rackMeld, parseGroup, isPair, pj, parsePairsInGroup, bestPairs,
     rackAnalysis, bestSeries, seriDeger, runBounds, extendOptions, applyExtend, canSwapAt, findSwapIdx, doSwap, setSwapNeed, setSwapPair, doSwap2,
     isWrongDiscard, layoutGroups, arrangeSlots, sortTiles, groupByColor, partnerScore, scoreHand
   };
