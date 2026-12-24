@@ -1720,6 +1720,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
   };
   const [handEnd, setHandEnd] = useState(null);
   const handEndRef = useRef(null); handEndRef.current = handEnd;
+  const leaveRef = useRef(null);
   const [scoreOpen, setScoreOpen] = useState(false);
   const [cezaOpen, setCezaOpen] = useState(false);
   const [setOpen, setSetOpen] = useState(false);
@@ -1859,8 +1860,8 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
   useEffect(() => {
     if (!NET.on) return;
     if (!L.GSRV) N.gorevlerim().then(d => L.setGSRV(d)).catch(() => {});   // oyun sonu karşılaştırması için
-    let dead = false, busy = false;
-    NET.onView = () => bumpRack();
+    let dead = false, busy = false, yokN = 0;
+    NET.kalkiyor = false; NET.onView = () => bumpRack();
     // sıra bana geçince (yeni elde ve oyunun ilk elinde de) bir kez ses + titreşim
     const siraBak = () => { const gg = G(), k = gg && gg.turn === 0 && gg.phase !== 'over' ? gg.handNo + ':' + gg.turnNo : null; if (k && k !== NET.siraK) { NET.siraK = k; GM.H.turn(); } };
     const ilkSira = setTimeout(() => { if (!dead) siraBak(); }, 700);
@@ -1890,7 +1891,11 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
       if (dead || busy) return; busy = true;
       try {
         const h = await N.tableHead(NET.masa);
-        if (dead || !h) return;
+        if (dead) return;
+        // süresi 4 kez dolup masadan kaldırılan oyuncu donmuş masaya bakmasın: nedeni yazılıp lobiye dönülür (özel masada satır artık hiç görünmez)
+        yokN = h === false || (h && Array.isArray(h.koltuk) && NET.seat != null && !h.koltuk[NET.seat]) ? yokN + 1 : 0;
+        if (yokN >= (h && h.durum === 'bitti' ? 1 : 2) && NET.on && !NET.sonucAcik && !NET.kalkiyor) { leaveRef.current({ m: 'Süren 4 kez dolduğu için masadan kaldırıldın.' + (NET.bet ? ' Yerine bot oynuyor, ortaya koyduğun ' + L.chipFmt(NET.bet) + ' çip geri gelmez.' : ''), bad: true }); return; }
+        if (!h) return;
         NET.deadline = N.telZaman(h.son_tarih) || 0;
         NET.total = G() && G().phase === 'over' ? 10000 : 45000;
         if (h.surum !== NET.surum && !NET.busy) {
@@ -2284,6 +2289,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
 
 
   const leave = (flash) => { if (NET.on) { NET.on = false; onLeave(flash); return; } const gg = G(); if (gg) { gg.phase = 'over'; gg.epoch++; } onLeave(flash); };
+  leaveRef.current = leave;
   const nextHand = () => {
     if (!handEnd || nhDone.current === handEnd) return;
     nhDone.current = handEnd;
@@ -2836,7 +2842,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
                 <Btn u={u} pri label={eg ? 'Derse Dön' : 'Oyuna Dön'} onPress={() => setMenuOpen(false)} />
                 <Btn u={u} label="Ayarlar" onPress={() => { setMenuOpen(false); setSetOpen(true); }} />
                 <Btn u={u} label="Kurallar" onPress={() => { setMenuOpen(false); setRulesOpen('rules'); }} />
-                <Btn u={u} label={eg ? 'Eğitimden Çık' : 'Masadan Kalk'} style={{ backgroundColor: 'rgba(255,107,94,0.25)', borderColor: 'rgba(255,107,94,0.6)' }} onPress={() => { setMenuOpen(false); if (NET.on) { const ms = NET.masa; N.leave(ms).catch(() => null).then(() => leave({ m: table.bet ? 'Masadan kalktın. Yerine bot oynuyor, ortaya koyduğun ' + L.chipFmt(table.bet) + ' çip geri gelmez.' : 'Masadan kalktın. Yerine bot oynuyor.', bad: !!table.bet })); return; } if (table.egitim) { leave(); return; } L.recordGame(false, 0); leave(L.MODE.offline ? { m: 'Masadan kalktın' } : { m: 'Masadan kalktın: ' + L.chipFmt(table.bet) + ' çip gitti', bad: true }); }} />
+                <Btn u={u} label={eg ? 'Eğitimden Çık' : 'Masadan Kalk'} style={{ backgroundColor: 'rgba(255,107,94,0.25)', borderColor: 'rgba(255,107,94,0.6)' }} onPress={() => { setMenuOpen(false); if (NET.on) { const ms = NET.masa; NET.kalkiyor = true; N.leave(ms).catch(() => null).then(() => leave({ m: table.bet ? 'Masadan kalktın. Yerine bot oynuyor, ortaya koyduğun ' + L.chipFmt(table.bet) + ' çip geri gelmez.' : 'Masadan kalktın. Yerine bot oynuyor.', bad: !!table.bet })); return; } if (table.egitim) { leave(); return; } L.recordGame(false, 0); leave(L.MODE.offline ? { m: 'Masadan kalktın' } : { m: 'Masadan kalktın: ' + L.chipFmt(table.bet) + ' çip gitti', bad: true }); }} />
               </View>
             </View>
           ) : null}
@@ -3061,7 +3067,7 @@ function Root() {
   }
   if (screen === 'game' && table && table.net) {
     return <Game key={table.id} set={set} saveSet={saveSet} table={table}
-      onLeave={() => { NET.on = false; setScreen(L.onlAcik() || +table.salon === L.KAHVE_SALON ? 'lobby' : 'online'); }}
+      onLeave={(f) => { NET.on = false; setScreen(L.onlAcik() || +table.salon === L.KAHVE_SALON ? 'lobby' : 'online'); setFlash(f ? { ...f, at: Date.now() } : null); }}
       onAgain={async () => {
         const ms = NET.masa; NET.on = false;
         const r = await N.again(ms).catch(() => null);
