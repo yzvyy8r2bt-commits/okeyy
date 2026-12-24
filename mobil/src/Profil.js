@@ -4,6 +4,7 @@ import { View, Pressable, Image } from 'react-native';
 import { Text } from './Yazi';
 import { C, NUM_FONT, Skin } from './ui';
 import { DOKU } from './media';
+import { FotoBas } from './FotoBuyuk';
 const GOLD = '#ffe39a';
 export function Av({ u, name, size, sm, foto }) {
   const s = size * u;
@@ -33,7 +34,7 @@ export function ArkKart({ u, a, lv, istat }) {
     <View style={{ width: kw, height: kh }}>
       <Image source={DOKU.ark.kart} resizeMode="stretch" style={{ position: 'absolute', width: kw, height: kh }} />
       <View style={{ position: 'absolute', left: kw * 0.089, top: kh * 0.194, width: kw * 0.225, height: kh * 0.366, alignItems: 'center', justifyContent: 'center' }}>
-        <Av u={u} name={a.ad} foto={a.foto} size={kh * 0.31 / u} />
+        <FotoBas uri={a.foto}><Av u={u} name={a.ad} foto={a.foto} size={kh * 0.31 / u} /></FotoBas>
       </View>
       <View style={{ position: 'absolute', left: kw * 0.35, right: kw * 0.05, top: kh * 0.2, height: kh * 0.36, justifyContent: 'center' }}>
         <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={{ color: '#fff3dc', fontWeight: '900', fontSize: 4.6 * u, textShadowColor: '#000', textShadowRadius: 3 }}>{a.ad}</Text>

@@ -34,6 +34,7 @@ import Bekleme from './src/Bekleme';
 import { useEkranAcik } from './src/ekran';
 import { useGeri, geriBas } from './src/geri';
 import { useGeriSay, KOD_ARA } from './src/say';
+import { FotoBuyuk, FotoBas } from './src/FotoBuyuk';
 import OnlineLobby from './src/OnlineLobby';
 
 const G = () => GM.getG();
@@ -2677,7 +2678,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
               <Pressable onPress={() => {}} style={[styles.modal, { width: '70%', borderRadius: 2.4 * u, padding: 3.2 * u }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
                 <KapatX u={u} onPress={() => setInfoFor(null)} />
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1.6 * u }}>
-                  <Avatar u={u} i={0} name={nm} size={9} />
+                  <FotoBas uri={FOTO.list[0]}><Avatar u={u} i={0} name={nm} size={9} /></FotoBas>
                   <View style={{ flex: 1 }}>
                     <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={{ color: C.ink, fontWeight: '900', fontSize: 4.2 * u }}>{nm}</Text>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: u, marginTop: 0.4 * u }}>
@@ -2720,7 +2721,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
               <Pressable onPress={() => {}} style={[styles.modal, { width: '70%', borderRadius: 2.4 * u, padding: 3.2 * u }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
                 <KapatX u={u} onPress={() => setInfoFor(null)} />
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1.6 * u }}>
-                  <Avatar u={u} i={i} name={P.name} size={9} />
+                  <FotoBas uri={FOTO.list[i]}><Avatar u={u} i={i} name={P.name} size={9} /></FotoBas>
                   <View style={{ flex: 1 }}>
                     <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={{ color: C.ink, fontWeight: '900', fontSize: 4.2 * u }}>{P.name}</Text>
                     <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.6 * u }}>{kukla ? 'Oyuncu masadan kalktı, yerine bilgisayar oynuyor' : bilg ? 'Bilgisayar oyuncusu' : lvYaz}{g.cfg.team ? (i === 2 ? ' · Eşin' : ' · Rakip') : ''}{arkadas ? ' · Arkadaşın' : ''}</Text>
@@ -3173,6 +3174,7 @@ export default function App() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <Root />
+        <FotoBuyuk />
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
