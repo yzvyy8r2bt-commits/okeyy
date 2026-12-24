@@ -1,0 +1,25 @@
+// Profil fotoğrafını büyütme: lobide profil kartında, masada koltukta ve profil penceresinde; X, boşluk ve geri tuşu kapatır; süre durmaz
+import fs from 'node:fs'; import { ac, kapat, oyunuYap, masaYap, sayac } from './h.mjs';
+const T = sayac(), ok = T.ok, F = k => 'data:image/jpeg;base64,' + fs.readFileSync('/home/claude/denet/foto/' + k + '.jpg').toString('base64'), som = F('somine'), den = F('deniz'), dag = F('dag');
+const me = { id: 'ben', ad: 'ismail', cip: 123200, xp: 420, oyun: 3, galibiyet: 1, isim_hakki: 1, kahvehane_hakki: 4, hediye_gun: null, hediye_seri: 1, oyun_sure: 240, pt_got: 1, foto: som, online_test: true, seviye_odul: 3, koruma_odul: null, olusturma: '2026-12-01T10:00:00Z' };
+// ekrandaki büyük kare fotoğraf (yoksa null) ve küçük yuvarlakların yeri
+const buyuk = p => p.evaluate(() => { const r = [...document.querySelectorAll('img,div')].filter(e => { const s = getComputedStyle(e); return (e.tagName === 'IMG' && e.src.startsWith('data:image/jpeg')) || s.backgroundImage.includes('data:image/jpeg'); }).map(e => e.getBoundingClientRect()).filter(b => b.width > innerHeight * 0.5); return r.length ? { w: r[0].width, h: r[0].height, x: r[0].left + r[0].width / 2, y: r[0].top + r[0].height / 2, W: innerWidth, H: innerHeight } : null; });
+const kucuk = (p, resim) => p.evaluate(s => [...document.querySelectorAll('div')].filter(e => getComputedStyle(e).backgroundImage.includes(s.slice(4000, 4300))).map(e => e.getBoundingClientRect()).filter(b => b.width > 4 && b.width < innerHeight * 0.4).map(b => ({ x: b.left + b.width / 2, y: b.top + b.height / 2, w: b.width })), resim);
+const tik = async (p, b, ms = 600) => { await p.mouse.click(b.x, b.y); await p.waitForTimeout(ms); };
+for (const boy of ['tablet', 'i15']) { console.log('LOBİ', boy);
+  const p = await ac(boy, { S: { me }, bekle: 3500 }); await p.bas('ismail', { n: 0 }); await p.waitForTimeout(500); ok(/Fotoğraf Değiştir/.test(await p.yazi()), 'profil açıldı');
+  const kart = (await kucuk(p, som)).sort((a, b) => b.w - a.w)[0]; ok(!!kart, 'karttaki fotoğraf bulundu'); await tik(p, kart); let b = await buyuk(p);
+  ok(b && Math.abs(b.x - b.W / 2) < 3 && Math.abs(b.y - b.H / 2) < 3, 'ortada büyüdü', b); console.log('     boy', b && Math.round(b.w) + ' px, ekran eninin %' + Math.round(b.w / b.W * 100) + ', boyunun %' + Math.round(b.h / b.H * 100)); await p.cek('foto_lobi_' + boy);
+  await p.geri(); ok(!(await buyuk(p)) && /Fotoğraf Değiştir/.test(await p.yazi()), 'geri tuşu yalnız fotoğrafı kapattı');
+  await tik(p, kart); b = await buyuk(p); await tik(p, { x: b.x + b.w / 2 + 2, y: b.y - b.h / 2 - 2 }); ok(!(await buyuk(p)) && /Fotoğraf Değiştir/.test(await p.yazi()), 'X kapattı');
+  await tik(p, kart); await tik(p, { x: 20, y: b.H / 2 }); ok(!(await buyuk(p)) && /Fotoğraf Değiştir/.test(await p.yazi()), 'gri boşluğa basınca kapandı'); await tik(p, kart); b = await buyuk(p); await tik(p, b); ok(!!(await buyuk(p)), 'fotoğrafın kendisine basınca kapanmıyor'); ok(!p.hatalar.length, 'hata yok', p.hatalar); await p.context().close(); }
+const U = g => g.turnNo > 9 && g.turn === 2 && g.phase === 'draw';
+for (const boy of ['tablet', 'and_kucuk']) { console.log('MASA', boy);
+  const G = oyunuYap({ tohum: 21, adlar: ['ismail', 'kadir', 'Demlik', 'Rüzgar'], cfg: { hands: 4 }, dur: U }), m = masaYap(G, { bahis: 5000, sn: 50, koltuk: ['ben', 'x1', 'x2', 'x3'] });
+  const p = await ac(boy, { bekle: 200, S: { me, masa: m, yanit: ad => (ad === 'rpc/fotolar' ? [{ id: 'x1', foto: dag }, { id: 'x2', foto: den }] : null) } }); await p.waitForTimeout(4800);
+  const d = (await kucuk(p, den))[0], e = (await kucuk(p, dag))[0]; ok(d && e, 'koltuklarda fotoğraf var'); const sure = async () => { const x = (await p.yazi()).match(/\n0:(\d\d)\n/g); return x ? +x[0].trim().slice(2) : null; };
+  await p.cek('foto_masa_once_' + boy); await tik(p, d); let b = await buyuk(p); ok(b && Math.abs(b.x - b.W / 2) < 3, 'karşıdakinin fotoğrafı ortada büyüdü', b); ok(!/İSTATİSTİKLER/.test(await p.yazi()), 'profil penceresi açılmadı'); await p.cek('foto_masa_' + boy);
+  const s1 = await sure(); await p.waitForTimeout(3100); const s2 = await sure(); ok(s1 !== null && s2 !== null && s1 - s2 >= 2, 'süre durmadı', [s1, s2]); console.log('     süre', s1, '→', s2); await p.geri(); ok(!(await buyuk(p)) && !/Masadan Kalk/.test(await p.yazi()), 'geri tuşu fotoğrafı kapattı, masa penceresi açılmadı');
+  await tik(p, e); ok(!!(await buyuk(p)), 'sağdakinin fotoğrafı da büyüyor'); await p.geri(); await p.bas('kadir'); ok(/İSTATİSTİKLER/.test(await p.yazi()), 'isme basınca profil açılıyor'); const pr = (await kucuk(p, dag)).sort((a, c) => c.w - a.w)[0]; await tik(p, pr); ok(!!(await buyuk(p)), 'profil penceresindeki fotoğraf da büyüyor'); await p.geri(); ok(/İSTATİSTİKLER/.test(await p.yazi()), 'kapanınca profil duruyor'); await p.geri();
+  await p.bas('R', { n: 0 }).catch(() => {}); ok(!(await buyuk(p)), 'fotoğrafı olmayanda büyütme yok'); ok(!p.hatalar.length, 'hata yok', p.hatalar); await p.context().close(); }
+await kapat(); console.log(T.hata ? 'HATA SAYISI ' + T.hata : 'FOTOĞRAF SORUNSUZ'); process.exit(T.hata ? 1 : 0);
