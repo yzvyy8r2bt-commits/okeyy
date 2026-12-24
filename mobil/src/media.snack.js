@@ -13,6 +13,6 @@ export const DOKU = { cuha: { uri: B + 'doku/cuha.png' }, ahsap: { uri: B + 'dok
 
 export const GOREV = Object.fromEntries(["masa", "kazan", "seri", "takim", "katla", "klasik", "yardimsiz", "acan", "ciftac", "yuzelli", "ikiyuz", "yedicift", "rekor", "isle", "bitir", "dugun", "okeyat", "kafa", "okeykafa", "avci", "gosterge", "cayci", "kahveci", "ustasalon", "efsane", "kral", "kazanc", "seviye", "comert", "gunluk", "cezaci", "yandan", "temiz", "hertas", "geriden", "caylak", "profesyonel", "vip", "arkadas", "davetci", "gunlukgorev"].map(i => [i, { uri: B + 'gorev/' + i + '.png' }]));
 
-export const AMCA = Object.fromEntries(["selam", "rekor", "yandan", "hertas", "okey", "gosterge", "yardim", "katla", "bitis"].map(n => [n, { uri: B + 'amca/' + n + '.png' }]));
+export const AMCA = Object.fromEntries(["selam", "rekor", "yandan", "hertas", "okey", "gosterge", "yardim", "katla", "bitis", "sen", "hadi", "buyur", "kahkaha", "fisilti", "kasket"].map(n => [n, { uri: B + 'amca/' + n + '.png' }]));
 
 export const MAGAZA = Object.fromEntries(['cip1','cip2','cip3','cip4','cip5','cip6','cip7','isimkarti','kahvehane','kart','kartparla','yesil','fiyatbtn','kurdelekirmizi','kurdelealtin','tabela'].map(n => [n, { uri: B + 'magaza/' + n + '.png' }]));
