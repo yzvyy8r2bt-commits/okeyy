@@ -1,7 +1,7 @@
 // Web sürümündeki Kurallar ve Nasıl Oynanır metinleri (aynen)
 export const HOWTO = [
  "Amaç: Taşlarını per (aynı renk sıralı ya da farklı renk aynı sayı) ve çift yapıp elini açmak, sonra elindeki taşları bitirmek. Puanı en düşük olan kazanır.",
- "Sıran gelince: Desteden ya da solundaki oyuncunun attığı taşı ıstakana sürükle, sonra bir taşı sağ alttaki Attığın alanına sürükle.",
+ "Sıran gelince: Desteye ya da soldaki taşa dokunup taş çek, sonra bir taşı sağda kendi attığın taşların durduğu kutuya sürükle.",
  "El açmak: Perlerini ıstakada yan yana diz, Seri Aç de (101 puan ve üstü) ya da 5 çift dizip Çift Aç de. Katlamalıda masadaki limiti geçmelisin.",
  "İşlemek: Elini açtıktan sonra taşı masadaki perin ucuna sürükle.",
  "Okey: Göstergenin bir üstü okeydir, her taşın yerine geçer. Okeye basılı tutunca ters döner.",
@@ -30,7 +30,7 @@ export const RULES = [
   "t": "İşleme ve okey çalma",
   "i": [
    "Elini açtıysan yerdeki perlere taş işleyebilirsin: taşı perin ucuna sürükle. Yardımlı oyunda Taşları İşle düğmesi, işlenebilen bütün taşları işler ve alınabilen okeyi alır.",
-   "Yandan aldığın taşı mutlaka kullanmalısın: elin kapalıysa onunla el açarsın, açıksa pere işler ya da yeni per (çift açtıysan çift) indirirsin. Kullanamayacağını anlarsan taşı Yan kutusuna geri sürükle: ceza yok, ama o turda desteden çekersin.",
+   "Yandan aldığın taşı mutlaka kullanmalısın: elin kapalıysa onunla el açarsın, açıksa pere işler ya da yeni per (çift açtıysan çift) indirirsin. Kullanamayacağını anlarsan soldaki Geri Bırak düğmesine bas: ceza yok, ama o turda desteden çekersin.",
    "Yandan aldığın taşla açmaya başlayıp limiti tamamlayamazsan taş geri gider ve +101 ceza yersin. Istakada hiç per ya da çift dizili değilken Seri Aç'a ya da Çift Aç'a basmak da yanlış el açmadır: +101.",
    "Yandan aldığın taşı, aynı turda yerden aldığın okeyle birlikte per ya da çift yapamazsın. Okeyi önceki bir turda aldıysan yapabilirsin.",
    "Masada hem seri hem çift açan varsa, seri açan oyuncu da elindeki çiftleri Çift Aç düğmesiyle indirebilir. Her taş cezalı masada, yandan aldığı taşla çift indirirse taşı atana ×10 ceza yazılır (çift açan çift indirirse ×20).",

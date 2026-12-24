@@ -963,9 +963,9 @@ function hDiscard(tileId) {
   }
   if (P.sideTile && !P.sideUsed) {
     const nm = tileName(P.sideTile);
-    return fail(!P.opened ? 'Yandan aldığın ' + nm + ' taşıyla önce elini açmalısın. Açamayacaksan taşı Yan kutusuna geri sürükle.'
-      : P.openKind === 'cift' ? 'Yandan aldığın ' + nm + ' taşıyla önce çift indirmelisin. Kullanamayacaksan taşı Yan kutusuna geri sürükle.'
-      : 'Yandan aldığın ' + nm + ' taşını önce işlemeli ya da per indirmelisin. Kullanamayacaksan taşı Yan kutusuna geri sürükle.');
+    return fail(!P.opened ? 'Yandan aldığın ' + nm + ' taşıyla önce elini açmalısın. Açamayacaksan soldaki "Geri Bırak"a bas.'
+      : P.openKind === 'cift' ? 'Yandan aldığın ' + nm + ' taşıyla önce çift indirmelisin. Kullanamayacaksan soldaki "Geri Bırak"a bas.'
+      : 'Yandan aldığın ' + nm + ' taşını önce işlemeli ya da per indirmelisin. Kullanamayacaksan soldaki "Geri Bırak"a bas.');
   }
   if (yanEsiYasak(P, t)) return fail(YAN_ESI_MSG(t));
   if (P.regathered && !P.opened && penOn('yanlisAcma')) {
