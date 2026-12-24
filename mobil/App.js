@@ -480,8 +480,7 @@ function YazbozKagit({ u, g, cols, name, onClose }) {
     </View>
   );
 }
-// el sonu kâğıdı: en üstte ödüller, isimler, elde kalan sayılar, cezalar (aralarında kurşun kalem çizgileri)
-const EKX = [0.097, 0.318, 0.528, 0.741, 0.975];   // kâğıttaki dikey çizgiler
+// aynı cezadan birden çok yendiyse tek satırda toplanır ("Her taş ×3")
 const EK_AD = { 'Gösterge ödülü': 'Gösterge', 'Rekor ödülü': 'Rekor', 'Her taş ceza': 'Her taş', 'Yandan taşı açıldı': 'Yandan', 'Yanlışa atma': 'Yanlış atma', 'Okeyi çalındı': 'Okey çalındı', 'Yanlış el açma': 'Yanlış açma', 'Okey attı': 'Okey attı' };
 function ekGrupla(list) {
   const out = [];
@@ -492,87 +491,168 @@ function ekGrupla(list) {
   }
   return out;
 }
-function ekKalan(r) {
-  const n0 = r.notes[0] || '';
-  if (r.base < 0) { const m = n0.match(/×(\d+)/); return 'bitirdi' + (m ? ' ×' + m[1] : ''); }
-  if (n0.startsWith('Eşi bitirdi')) return 'eşi bitirdi';
-  if (n0.startsWith('El açamadı')) { const m = n0.match(/×(\d+)/); return 'açamadı' + (m ? ' ×' + m[1] : ''); }
-  const k = (n0.match(/(\d+)/) || [])[1];
-  const ek = [];
-  for (const n of r.notes.slice(1)) {
-    if (n.startsWith('Elde okey')) ek.push('okey');
-    else if (/^(Çift açtı )?×\d+$/.test(n)) ek.push(n.replace('Çift açtı ', 'çift '));
-    else if (n.startsWith('Çiftte yüzü')) ek.push('+101');
+// ---------- EL SONU ----------
+// Herkese bir kart (eşlide iki takım kartı), az puandan çoğa dizilir. Kartta tek büyük sayı var: toplam puan.
+// Bitirende taç, ceza yiyende kırmızı mühür, ödül alanda altın halka durur; geri kalan ayrıntı karta dokununca açılır.
+const ES_RENK = { iyi: '#8ff5b8', kotu: '#ff9a8a', duz: '#ffffff' };
+function esEtiket(rec, i) {   // resmin altındaki tek kelime: neden bu puanı aldı
+  const r = rec.per[i];
+  if (!rec.draw && rec.winner === i) {
+    const wm = (rec.mult || 1) * (rec.cift ? 2 : 1), p = [rec.cift && 'ÇİFT', /okey/.test(rec.kind || '') && 'OKEYLE', /elden/.test(rec.kind || '') && 'ELDEN'].filter(Boolean);
+    return (p.length > 1 ? p.join(' ') : p.concat('BİTİRDİ').join(' ')) + (wm > 1 ? ' ×' + wm : '');
   }
-  return [k, ...ek].filter(Boolean).join(' ');
+  if ((r.notes[0] || '').startsWith('El açamadı')) return 'AÇAMADI';
+  return r.notes.some(n => n.startsWith('Elde okey')) ? 'OKEY ELDE KALDI' : null;
 }
-function ElKagidi({ u, g, rec, last, onNext }) {
-  const win = useWindowDimensions();
-  const ph = win.height * 0.92, pw = Math.min(ph * 1.05, win.width * 0.62);
-  const ink = '#2b3040', red = '#b3261e', soft = '#6b7088';
-  const yaz = { fontStyle: 'italic', fontWeight: '800' };
-  const order = g.cfg.team ? [0, 2, 1, 3] : [0, 1, 2, 3];
-  const nm = i => (i === 0 ? L.wallet().name : g.players[i].name);
-  const cx = k => pw * EKX[k], cw = k => pw * (EKX[k + 1] - EKX[k]);
-  const Y = { od: [0.09, 0.215], ad: [0.235, 0.315], ka: [0.335, 0.465], ce: [0.485, 0.80], el: [0.815, 0.885], ge: [0.885, 0.955] };
-  const lines = [0.225, 0.325, 0.475];
-  const fs = ph * 0.04;
-  const etiket = (t, y) => <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[yaz, { position: 'absolute', left: pw * 0.02, width: cx(0) - pw * 0.024, top: ph * y[0], height: ph * (y[1] - y[0]), textAlign: 'center', textAlignVertical: 'center', lineHeight: ph * (y[1] - y[0]), color: soft, fontSize: ph * 0.022 }]}>{t}</Text>;
-  const kalemler = (list, y, renk) => order.map((i, k) => {
-    const gl = ekGrupla(list(i)); if (!gl.length) return null;
-    const H = ph * (y[1] - y[0]), eh = Math.min(ph * 0.075, H / gl.length);
-    return (
-      <View key={k} style={{ position: 'absolute', left: cx(k) + 0.5 * u, width: cw(k) - 1.2 * u, top: ph * y[0], height: H, justifyContent: 'center' }}>
-        {gl.map((e, j) => (
-          <View key={j} style={{ height: eh, justifyContent: 'center' }}>
-            <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[yaz, { color: soft, fontSize: eh * 0.32, textAlign: 'center' }]}>{e.ad}{e.n > 1 ? ' ×' + e.n : ''}</Text>
-            <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[yaz, { color: renk, fontSize: eh * 0.5, textAlign: 'center' }]}>{e.amt > 0 ? '+' + e.amt : fmt(e.amt)}</Text>
-          </View>
-        ))}
-      </View>
-    );
-  });
-  const pens = i => rec.per[i].pens || [];
-  const toplam = (y, val, alti) => (
-    <>
-      {etiket(alti ? 'Genel' : 'Bu el', y)}
-      {(g.cfg.team ? [[0, 1], [2, 3]] : [[0], [1], [2], [3]]).map((ks, j) => {
-        const v = ks.reduce((a, k) => a + val(order[k]), 0);
-        return <Text key={j} allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[yaz, { position: 'absolute', left: cx(ks[0]), width: pw * (EKX[ks[ks.length - 1] + 1] - EKX[ks[0]]) - 1.2 * u, top: ph * y[0], textAlign: g.cfg.team ? 'center' : 'right', color: ink, fontWeight: '900', fontSize: fs * (alti ? 1.05 : 0.9), textDecorationLine: alti ? 'underline' : 'none' }]}>{fmt(v)}</Text>;
-      })}
-    </>
-  );
+function esKalem(r) {   // ayrıntı satırları: [yazı, değer, renk]
+  const ps = r.pens || [], out = [];
+  for (const n of r.notes.slice(0, r.notes.length - ps.length)) {
+    const x = (n.match(/×(\d+)$/) || [])[1], v = (n.match(/(\d+)$/) || [])[1];
+    if (n.startsWith('Bitirdi')) out.push(['Bitirdi' + (x ? ' ×' + x : ''), fmt(r.base), 'iyi']);
+    else if (n.startsWith('El açamadı')) out.push(['Açamadı' + (x ? ' ×' + x : ''), fmt(r.base), 'duz']);
+    else if (n.startsWith('Eşi bitirdi')) out.push(['Eşi bitirdi', '0', 'iyi']);
+    else if (n.startsWith('Kalan taş')) out.push(['Kalan taş', v || '0', 'duz']);
+    else if (n.startsWith('Elde okey')) out.push(['Elde kalan okey', '+' + v, 'kotu']);
+    else if (n.startsWith('Çiftte yüzü')) out.push(['Çiftte yüzü geçti', '+' + v, 'kotu']);
+    else if (x) out.push([n.startsWith('Çift') ? 'Çift açtı' : 'Katlandı', '×' + x, 'kotu']);
+    else out.push([n, '', 'duz']);
+  }
+  for (const e of ekGrupla(ps)) out.push([e.ad + (e.n > 1 ? ' ×' + e.n : ''), e.amt > 0 ? '+' + e.amt : fmt(e.amt), e.amt > 0 ? 'kotu' : 'iyi']);
+  return out;
+}
+// eski toplamdan yeni toplama akan sayı
+function SayiAk({ from, to, style }) {
+  const [v, setV] = useState(from);
+  useEffect(() => {
+    if (from === to) { setV(to); return undefined; }
+    const t0 = Date.now() + 350;
+    const id = setInterval(() => { const t = Math.min(1, Math.max(0, (Date.now() - t0) / 700)); setV(Math.round(from + (to - from) * (1 - (1 - t) * (1 - t)))); if (t >= 1) clearInterval(id); }, 33);
+    return () => clearInterval(id);
+  }, [from, to]);
+  return <Text allowFontScaling={false} numberOfLines={1} style={style}>{fmt(v)}</Text>;
+}
+// kartın köşesine basılan mühür: ceza kırmızı mum, ödül altın halka
+function EsMuhur({ u, v, s, style }) {
+  const a = useRef(new Animated.Value(0)).current, ceza = v > 0, t = (ceza ? '+' : '−') + Math.abs(v);
+  useEffect(() => { Animated.sequence([Animated.delay(ceza ? 950 : 800), Animated.timing(a, { toValue: 1, duration: 260, easing: Easing.out(Easing.back(1.6)), useNativeDriver: true })]).start(); }, []);
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-      <View style={{ width: pw, height: ph }}>
-        <Image source={DOKU.yazboz.el} resizeMode="stretch" style={{ position: 'absolute', width: pw, height: ph }} />
-        <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[yaz, { position: 'absolute', top: ph * 0.025, left: pw * 0.06, right: pw * 0.06, textAlign: 'center', color: '#1f3b8a', fontSize: ph * 0.036 }]}>{rec.title}</Text>
-        {lines.map((y, k) => <View key={k} style={{ position: 'absolute', top: ph * y, left: pw * 0.015, width: pw * 0.965, height: Math.max(1.5, 0.3 * u), borderRadius: 2, backgroundColor: 'rgba(43,48,64,0.78)', transform: [{ rotate: (k % 2 ? -0.35 : 0.3) + 'deg' }] }} />)}
-        {etiket('Ödül', Y.od)}{etiket('Kalan', Y.ka)}{etiket('Ceza', Y.ce)}
-        {kalemler(i => pens(i).filter(e => e.amt < 0), Y.od, '#1d6b3a')}
-        {order.map((i, k) => (
-          <View key={k} style={{ position: 'absolute', left: cx(k) + 0.5 * u, width: cw(k) - 1 * u, top: ph * Y.ad[0], height: ph * (Y.ad[1] - Y.ad[0]), justifyContent: 'center' }}>
-            <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={[yaz, { textAlign: 'center', color: i === rec.winner ? red : ink, fontSize: ph * 0.034, textDecorationLine: i === rec.winner ? 'underline' : 'none' }]}>{nm(i)}</Text>
-          </View>
-        ))}
-        {order.map((i, k) => {
-          const r = rec.per[i];
-          return (
-            <View key={k} style={{ position: 'absolute', left: cx(k) + 0.5 * u, width: cw(k) - 1.2 * u, top: ph * Y.ka[0], height: ph * (Y.ka[1] - Y.ka[0]), justifyContent: 'center' }}>
-              <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[yaz, { color: r.base < 0 ? red : ink, fontSize: fs * 1.1, textAlign: 'center' }]}>{fmt(r.base)}</Text>
-              {ekKalan(r) !== String(r.base) ? <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[yaz, { color: soft, fontSize: ph * 0.02, textAlign: 'center' }]}>{ekKalan(r)}</Text> : null}
-            </View>
-          );
-        })}
-        {kalemler(i => pens(i).filter(e => e.amt > 0), Y.ce, red)}
-        {toplam(Y.el, i => rec.per[i].total, false)}
-        {toplam(Y.ge, i => g.totals[i], true)}
+    <Animated.View pointerEvents="none" style={[{ position: 'absolute', width: s * u, height: s * u, alignItems: 'center', justifyContent: 'center', zIndex: 6, opacity: a.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 1, 1] }), transform: [{ rotate: ceza ? '8deg' : '-8deg' }, { scale: a.interpolate({ inputRange: [0, 1], outputRange: [2.3, 1] }) }] }, style]}>
+      <View style={{ position: 'absolute', left: s * 0.15 * u, right: s * 0.15 * u, top: s * 0.15 * u, bottom: s * 0.15 * u, borderRadius: s * u, backgroundColor: ceza ? '#5a0a08' : '#0f3d22' }} />
+      <Image source={ceza ? DOKU.duyuru.muhur : DOKU.duyuru.halka} resizeMode="stretch" style={{ position: 'absolute', width: '100%', height: '100%' }} />
+      <Text allowFontScaling={false} style={{ color: ceza ? '#ffc9b8' : '#c9ffd9', fontWeight: '900', fontSize: s * 0.13 * u, lineHeight: s * 0.17 * u }}>{ceza ? 'CEZA' : 'ÖDÜL'}</Text>
+      <Text allowFontScaling={false} style={{ color: '#fff', fontFamily: NUM_FONT, fontWeight: '900', fontSize: Math.min(0.24, 0.92 / t.length) * s * u, lineHeight: s * 0.3 * u }}>{t}</Text>
+    </Animated.View>
+  );
+}
+// resim: bitirende altın halka ve taç, altında tek kelimelik etiket
+function EsYuz({ u, i, ad, s, kazanan, etiket, w }) {
+  return (
+    <View style={{ width: w * u, alignItems: 'center' }}>
+      <View style={{ width: s * u, height: s * u, alignItems: 'center', justifyContent: 'center' }}>
+        <Avatar u={u} i={i} name={ad} size={s * (kazanan ? 0.68 : 0.78)} />
+        {kazanan ? <Image source={DOKU.duyuru.halka} resizeMode="contain" style={{ position: 'absolute', width: '100%', height: '100%' }} /> : null}
+        {kazanan ? <Image source={DOKU.duyuru.tac} resizeMode="contain" style={{ position: 'absolute', width: s * 0.72 * u, height: s * 0.72 * u * 229 / 400, top: -s * 0.31 * u }} /> : null}
       </View>
-      <View style={{ marginLeft: 2.4 * u, width: Math.min(46 * u, win.width - pw - 8 * u), alignItems: 'center', gap: 1.4 * u }}>
-        <Image source={DOKU.yazboz.kalem} resizeMode="contain" style={{ width: ph * 0.05, height: ph * 0.36, transform: [{ rotate: '8deg' }] }} />
-        {rec.tags.filter(t => t !== 'Taşlar bitti').map((t, k) => <Text key={k} allowFontScaling={false} style={{ color: C.amber, fontWeight: '800', fontSize: 3 * u, textAlign: 'center' }}>{t}</Text>)}
-        <Text allowFontScaling={false} style={{ color: '#f3e6cc', fontWeight: '700', fontSize: 3 * u, textAlign: 'center', backgroundColor: 'rgba(20,10,4,0.82)', borderRadius: 1.4 * u, overflow: 'hidden', paddingHorizontal: 1.6 * u, paddingVertical: 0.8 * u }}>El {g.hands.length} / {g.cfg.hands}{'\n'}{g.cfg.team ? 'Toplamı az olan takım kazanır' : 'Az puan kazanır'}</Text>
-        <AutoBtn u={u} label={last ? 'Sonucu Gör' : 'Sonraki El'} sec={5} onPress={onNext} />
+      {etiket ? (
+        <View style={{ height: 4 * u, marginTop: -2.4 * u, paddingHorizontal: 2.2 * u, maxWidth: w * u, justifyContent: 'center' }}>
+          <Skin src={kazanan ? DOKU.slot.altin : DOKU.slot.koyu} />
+          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: kazanan ? '#3a1d00' : '#ffb7a8', fontWeight: '900', fontSize: 2.05 * u, textAlign: 'center' }}>{etiket}</Text>
+        </View>
+      ) : <View style={{ height: 1.6 * u }} />}
+      <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.45} style={{ width: (w - 3) * u, marginTop: 0.5 * u, textAlign: 'center', color: '#fff3dc', fontWeight: '900', fontSize: 3.4 * u, textShadowColor: '#000', textShadowRadius: 3 }}>{ad}</Text>
+    </View>
+  );
+}
+function EsAyrinti({ u, ad, r, h }) {   // karta dokununca: puanın nereden geldiği
+  const k = esKalem(r), rh = Math.min(5.4, (h - 21) / Math.max(1, k.length));
+  return (
+    <View style={{ flex: 1 }}>
+      <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.45} style={{ color: '#fff3dc', fontWeight: '900', fontSize: 3.2 * u, textAlign: 'center', marginBottom: 1.6 * u }}>{ad}</Text>
+      {k.map(([t, v, c], n) => (
+        <View key={n} style={{ height: rh * u, flexDirection: 'row', alignItems: 'center', gap: 0.8 * u, borderBottomWidth: 1, borderBottomColor: 'rgba(255,220,160,0.18)' }}>
+          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={{ flex: 1, color: '#ecd9b6', fontWeight: '800', fontSize: Math.min(2.6, rh * 0.52) * u }}>{t}</Text>
+          <Text allowFontScaling={false} style={{ color: ES_RENK[c], fontFamily: NUM_FONT, fontWeight: '900', fontSize: Math.min(3, rh * 0.6) * u }}>{v}</Text>
+        </View>
+      ))}
+      <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 1 * u }}>
+        <Text allowFontScaling={false} style={{ flex: 1, color: '#ffd36b', fontWeight: '900', fontSize: 2.7 * u }}>Bu el</Text>
+        <Text allowFontScaling={false} style={{ color: '#ffd36b', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 4.4 * u }}>{fmt(r.total)}</Text>
+      </View>
+    </View>
+  );
+}
+function EsKart({ u, g, rec, x, sira, w, h, no, acik, onPress }) {
+  const a = useRef(new Animated.Value(0)).current;
+  useEffect(() => { Animated.sequence([Animated.delay(no * 90), Animated.spring(a, { toValue: 1, friction: 7, tension: 80, useNativeDriver: true })]).start(); }, []);
+  const takim = x.k.length > 1, ilkEl = g.hands.length < 2, ad = i => (i === 0 ? L.wallet().name : g.players[i].name);
+  const sayi = fmt(x.top), buyuk = Math.min(takim ? 13 : 11.5, (w - 4) / (sayi.length * 0.68));
+  const muhurler = (i, s, st) => {
+    const ps = rec.per[i].pens || [], c = ps.reduce((q, e) => q + Math.max(0, e.amt), 0), o = ps.reduce((q, e) => q + Math.min(0, e.amt), 0);
+    return <>{c ? <EsMuhur u={u} v={c} s={s} style={st(true)} /> : null}{o ? <EsMuhur u={u} v={o} s={s} style={st(false)} /> : null}</>;
+  };
+  return (
+    <Animated.View style={{ width: w * u, height: h * u, opacity: a.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }), transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [14 * u, 0] }) }, { scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) }] }}>
+      <Pressable onPress={onPress} style={{ flex: 1 }}>
+        <Frame9 src={x.k.includes(0) ? DOKU.gun.bugun : DOKU.gun.kart} k={4 * u} />
+        {acik ? (
+          <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: 3.4 * u, paddingVertical: 3 * u }}>
+            <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 4 * u }}>{x.k.map(i => <EsAyrinti key={i} u={u} ad={ad(i)} r={rec.per[i]} h={h} />)}</View>
+          </View>
+        ) : takim ? (
+          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'space-between', paddingTop: 2.6 * u, paddingBottom: 2.6 * u }}>
+            <Text allowFontScaling={false} style={{ color: x.k.includes(0) ? '#fff0c0' : '#e2c79a', fontWeight: '900', fontSize: 2.9 * u, letterSpacing: 0.3 * u }}>{x.k.includes(0) ? 'TAKIMINIZ' : 'RAKİP TAKIM'}</Text>
+            <View style={{ flexDirection: 'row', marginTop: 2.6 * u }}>
+              {x.k.map(i => <View key={i}><EsYuz u={u} i={i} ad={ad(i)} s={14} w={w / 2 - 2} kazanan={!rec.draw && rec.winner === i} etiket={esEtiket(rec, i)} />{muhurler(i, 10, c => (c ? { right: 0.6 * u, top: -3.4 * u } : { left: 0.6 * u, top: -3.4 * u }))}</View>)}
+            </View>
+            <View style={{ alignItems: 'center' }}>
+              <SayiAk from={x.once} to={x.top} style={{ color: sira === 1 ? '#ffd84d' : '#fff', fontFamily: NUM_FONT, fontWeight: '900', fontSize: buyuk * u, lineHeight: 14 * u, textShadowColor: 'rgba(0,0,0,0.8)', textShadowRadius: 5, textShadowOffset: { width: 0, height: 2 } }} />
+              {ilkEl ? null : <EsBuEl u={u} v={x.el} />}
+            </View>
+          </View>
+        ) : (
+          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: (ilkEl ? 3 : 2) * u }}>
+            <EsYuz u={u} i={x.k[0]} ad={ad(x.k[0])} s={17} w={w - 2} kazanan={!rec.draw && rec.winner === x.k[0]} etiket={esEtiket(rec, x.k[0])} />
+            <SayiAk from={x.once} to={x.top} style={{ color: sira === 1 ? '#ffd84d' : '#fff', fontFamily: NUM_FONT, fontWeight: '900', fontSize: buyuk * u, lineHeight: 13 * u, textShadowColor: 'rgba(0,0,0,0.8)', textShadowRadius: 5, textShadowOffset: { width: 0, height: 2 } }} />
+            {ilkEl ? null : <EsBuEl u={u} v={x.el} />}
+          </View>
+        )}
+      </Pressable>
+      {!acik && !takim ? muhurler(x.k[0], 12.5, c => (c ? { right: -1.8 * u, bottom: -3.4 * u } : { left: -1.8 * u, bottom: -3.4 * u })) : null}
+      {acik ? null : <View pointerEvents="none" style={{ position: 'absolute', left: -1.6 * u, top: -2 * u, width: 9.4 * u, height: 11.1 * u, zIndex: 5 }}>
+        {sira < 4 ? <Image source={DOKU.lid.madalya[sira - 1]} resizeMode="contain" style={{ width: '100%', height: '100%' }} />
+          : <View style={{ width: 7.4 * u, height: 7.4 * u, marginLeft: 1 * u, marginTop: 1.2 * u, borderRadius: 4 * u, backgroundColor: '#3b2a20', borderWidth: 0.5 * u, borderColor: '#8d6b4a', alignItems: 'center', justifyContent: 'center' }}><Text allowFontScaling={false} style={{ color: '#d9c0a0', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 4 * u, lineHeight: 5 * u }}>4</Text></View>}
+      </View>}
+    </Animated.View>
+  );
+}
+function EsBuEl({ u, v }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 0.8 * u, backgroundColor: 'rgba(0,0,0,0.42)', borderRadius: 3 * u, paddingHorizontal: 2 * u, height: 4.2 * u }}>
+      <Text allowFontScaling={false} style={{ color: '#d8c49c', fontWeight: '800', fontSize: 2.1 * u }}>Bu el</Text>
+      <Text allowFontScaling={false} style={{ color: v <= 0 ? '#8ff5b8' : '#ffe2b0', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 2.8 * u }}>{v > 0 ? '+' + v : fmt(v)}</Text>
+    </View>
+  );
+}
+function ElSonu({ u, g, rec, last, onNext }) {
+  const [acik, setAcik] = useState(null);   // ayrıntısı açık kart (açıkken geri sayım bekler)
+  const kart = (g.cfg.team ? [[0, 2], [1, 3]] : [[0], [1], [2], [3]]).map(k => {
+    const top = k.reduce((a, i) => a + g.totals[i], 0), el = k.reduce((a, i) => a + rec.per[i].total, 0);
+    return { k, top, el, once: top - el };
+  });
+  kart.sort((a, b) => a.top - b.top || a.k[0] - b.k[0]);
+  const w = g.cfg.team ? 78 : 38, h = 56;
+  return (
+    <View style={{ alignItems: 'center' }}>
+      <View style={{ width: 64 * u, height: 15 * u, alignItems: 'center', justifyContent: 'center' }}>
+        <Image source={DOKU.son.serit} resizeMode="contain" style={{ position: 'absolute', width: '100%', height: '100%' }} />
+        <Text allowFontScaling={false} numberOfLines={1} style={{ color: '#fff3dc', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 4.5 * u, marginTop: 1.6 * u, textShadowColor: 'rgba(60,0,0,0.8)', textShadowRadius: 3, textShadowOffset: { width: 0, height: 2 } }}>{rec.void ? 'EL SAYILMADI' : rec.draw ? 'TAŞLAR BİTTİ' : (rec.no || g.hands.length) + '. EL BİTTİ'}</Text>
+      </View>
+      <View style={{ flexDirection: 'row', gap: 4 * u, marginTop: 4.4 * u }}>
+        {kart.map((x, no) => <EsKart key={x.k[0]} u={u} g={g} rec={rec} x={x} no={no} w={w} h={h} sira={1 + kart.filter(y => y.top < x.top).length} acik={acik === x.k[0]} onPress={() => setAcik(q => (q === x.k[0] ? null : x.k[0]))} />)}
+      </View>
+      <View style={{ marginTop: 5.4 * u, alignItems: 'center', justifyContent: 'center' }}>
+        <AutoBtn u={u} son label={last ? 'Sonucu Gör' : 'Sonraki El'} sec={5} dur={acik !== null} onPress={onNext} />
+        <View pointerEvents="none" style={{ position: 'absolute', left: '100%', marginLeft: 3 * u, width: 40 * u }}><Text allowFontScaling={false} numberOfLines={1} style={{ color: 'rgba(255,236,200,0.62)', fontWeight: '700', fontSize: 2.2 * u }}>Ayrıntı için karta dokun</Text></View>
       </View>
     </View>
   );
@@ -632,18 +712,20 @@ function SonBtn({ u, pri, label, onPress }) {
   );
 }
 // geri sayımlı düğme: süre dolunca kendiliğinden basılır
-function AutoBtn({ u, label, sec, onPress }) {
+function AutoBtn({ u, label, sec, onPress, dur, son }) {   // dur: ayrıntı okunuyor, sayma (en çok 12 sn bekler) · son: altın düğme
   const [left, setLeft] = useState(sec);
-  const done = useRef(false);
+  const done = useRef(false), durR = useRef(false), bek = useRef(0); durR.current = !!dur;
   const press = () => { if (done.current) return; done.current = true; onPress(); };
   useEffect(() => {
     const id = setInterval(() => setLeft(l => {
+      if (durR.current && bek.current < 12) { bek.current++; return l; }
       if (l <= 1) { clearInterval(id); setTimeout(press, 0); return 0; }
       return l - 1;
     }), 1000);
     return () => clearInterval(id);
   }, []);
-  return <Btn u={u} pri label={label + ' (' + left + ')'} onPress={press} />;
+  const K = son ? SonBtn : Btn;
+  return <K u={u} pri label={label + ' (' + left + ')'} onPress={press} />;
 }
 function Chip({ u, kind, children, dar }) {
   const bg = kind === 'ok' ? 'rgba(79,224,163,0.2)' : kind === 'gold' ? 'rgba(255,187,51,0.2)' : kind === 'bad' ? 'rgba(255,107,94,0.22)' : 'rgba(255,255,255,0.12)';
@@ -1359,42 +1441,54 @@ function RulesModal({ u, visible, onClose, howto, giz }) {
   );
 }
 
-// göstergenin üstünde masanın özellikleri (101 Plus'taki gibi kutucuklar)
-// seri perler alanının altında: masada açık olan oyun modları (cezalar)
+// EL BAŞI: kimse el açmadan Dayı masadaki cezaları ve ödülleri söyler; biri açınca balon kaybolur, kurallar alttaki küçük şeritte kalır
+const SOZ_POZ = ['yardim', 'fisilti', 'kasket', 'buyur', 'kahkaha', 'bitis', 'yandan', 'sen'];
+const SOZ = { torba: [], son: null };
+function sozPoz() {   // hepsi çıkmadan aynı poz tekrar gelmez; az önce ilk taşı isteyen pozla da başlamaz
+  if (!SOZ.torba.length) SOZ.torba = SOZ_POZ.filter(p => p !== SOZ.son);
+  const k = SOZ.torba.filter(p => p !== ILK.son), l = k.length ? k : SOZ.torba;
+  SOZ.son = l[Math.floor(Math.random() * l.length)]; SOZ.torba = SOZ.torba.filter(p => p !== SOZ.son);
+  return SOZ.son;
+}
 function ModeStrip({ u, g }) {
   const c = g.cfg;
   const on = k => !c.pen || c.pen[k] !== false || (k === 'yanAc' && c.pen.herTas !== false);
-  const all = [['rekor', 'Rekorlu'], ['okeyCal', 'Okey çalma cezası'], ['herTas', 'Her taş cezalı'], ['yanAc', 'Yandan açma cezalı'], ['gosterge', 'Gösterge']].map(([k, t]) => ({ t, on: on(k) }));
+  // önce cezalar, sonra ödüller
+  const all = [['okeyCal', 'Okey çalma cezası'], ['herTas', 'Her taş cezalı'], ['yanAc', 'Yandan açma cezalı'], ['rekor', 'Rekorlu'], ['gosterge', 'Gösterge']].map(([k, t]) => ({ t, on: on(k) }));
   const modes = all.filter(m => m.on).map(m => m.t);
-  // kimse el açmadan masanın ortasında büyük; biri açınca kayıp küçülerek alttaki yerine iner
   const big = !c.egitim && g.phase !== 'over' && g.table.length === 0;
   const a = useRef(new Animated.Value(big ? 1 : 0)).current;
-  const [box, setBox] = useState(null);
-  useEffect(() => { Animated.timing(a, { toValue: big ? 1 : 0, duration: big ? 700 : 1500, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }).start(); }, [big]);
-  const W = box ? box.w : 0, H = box ? box.h : 0;
+  const [goster, setGoster] = useState(big);
+  const el = useRef({ no: null, poz: null });
+  if (big && el.current.no !== g.handNo) el.current = { no: g.handNo, poz: sozPoz() };   // her elde başka poz
+  useEffect(() => {
+    if (big) { setGoster(true); a.setValue(0); Animated.spring(a, { toValue: 1, friction: 6, tension: 80, useNativeDriver: true }).start(); }
+    else Animated.timing(a, { toValue: 0, duration: 380, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(({ finished }) => { if (finished) setGoster(false); });
+  }, [big]);
+  const poz = el.current.poz, [rw, rh] = DAYI_BOY[poz] || [444, 600], dh = 36 * u;
   return (
-    <View pointerEvents="none" onLayout={e => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}>
+    <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}>
       {/* küçük şerit: altta */}
-      {modes.length ? <Animated.View style={{ position: 'absolute', left: 2.2 * u, right: 2.2 * u, bottom: 2.6 * u, alignItems: 'flex-start', opacity: a.interpolate({ inputRange: [0, 0.35, 1], outputRange: [1, 0, 0] }) }}>
+      {modes.length ? <Animated.View style={{ position: 'absolute', left: 2.2 * u, right: 2.2 * u, bottom: 2.6 * u, alignItems: 'flex-start', opacity: a.interpolate({ inputRange: [0, 0.35, 1], outputRange: [1, 0, 0], extrapolate: 'clamp' }) }}>
         <View style={{ maxWidth: '100%', height: 3 * u, borderRadius: 1.5 * u, paddingHorizontal: 1.2 * u, justifyContent: 'center', backgroundColor: 'rgba(48,22,7,0.82)', borderWidth: 1, borderColor: 'rgba(226,181,90,0.6)' }}>
           <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: '#ffe9b8', fontWeight: '800', fontSize: 2 * u }}>{modes.join(' / ')}</Text>
         </View>
       </Animated.View> : null}
-      {/* büyük pano: ortada */}
-      {box ? (
-        <Animated.View style={{ position: 'absolute', left: 0, right: 0, top: H * 0.46, alignItems: 'center', opacity: a.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 0.6, 1] }),
-          transform: [{ translateX: a.interpolate({ inputRange: [0, 1], outputRange: [-W * 0.3, 0] }) }, { translateY: a.interpolate({ inputRange: [0, 1], outputRange: [H * 0.42, 0] }) }, { scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }] }}>
-          <View style={{ maxWidth: W * 0.92, alignItems: 'center', paddingVertical: 1.4 * u, paddingHorizontal: 2.4 * u, borderRadius: 2.6 * u, backgroundColor: 'rgba(30,12,4,0.72)', borderWidth: 0.4 * u, borderColor: '#e2b55a' }}>
-            <Text allowFontScaling={false} style={{ color: '#ffc93c', fontWeight: '900', fontSize: 2.4 * u, letterSpacing: 0.4 * u, marginBottom: 1 * u }}>MASADAKİ CEZALAR</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 1 * u }}>
+      {/* Dayı ve konuşma balonu */}
+      {goster && poz ? (
+        <Animated.View style={{ position: 'absolute', left: 2 * u, right: 3 * u, top: (ilkTas(g) ? 7.4 : 3.6) * u, bottom: 1.6 * u, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', opacity: a.interpolate({ inputRange: [0, 1], outputRange: [0, 1], extrapolate: 'clamp' }), transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.75, 1] }) }] }}>
+          <Image source={AMCA[poz]} resizeMode="contain" style={{ width: dh * rw / rh, height: dh }} />
+          <View style={{ flexShrink: 1, marginLeft: 1.6 * u, maxWidth: 76 * u, backgroundColor: '#fffaf0', borderRadius: 2.6 * u, borderWidth: 0.6 * u, borderColor: '#f0b429', paddingTop: 1.5 * u, paddingBottom: 1.9 * u, paddingHorizontal: 2 * u, shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 1.4 * u, shadowOffset: { width: 0, height: 0.5 * u }, elevation: 6 }}>
+            <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: '#7a2e0e', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 3.7 * u, lineHeight: 5 * u, textAlign: 'center', marginBottom: 0.9 * u }}>Masadaki cezalar / ödüller</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 0.9 * u }}>
               {all.map(m => (
-                <View key={m.t} style={{ flexDirection: 'row', alignItems: 'center', gap: 0.6 * u, paddingVertical: 0.7 * u, paddingHorizontal: 1.6 * u, borderRadius: 2 * u,
-                  backgroundColor: m.on ? 'rgba(31,138,76,0.75)' : 'rgba(150,28,24,0.7)', borderWidth: 1, borderColor: m.on ? 'rgba(126,240,160,0.8)' : 'rgba(255,140,130,0.8)' }}>
-                  <Text allowFontScaling={false} style={{ color: m.on ? '#b8ffcf' : '#ffb4aa', fontWeight: '900', fontSize: 2.6 * u }}>{m.on ? '✓' : '✗'}</Text>
-                  <Text allowFontScaling={false} style={{ color: m.on ? '#fff' : '#ffd9d4', fontWeight: '900', fontSize: 2.6 * u, textDecorationLine: m.on ? 'none' : 'line-through' }}>{m.t}</Text>
+                <View key={m.t} style={{ flexDirection: 'row', alignItems: 'center', gap: 0.6 * u, paddingVertical: 0.7 * u, paddingHorizontal: 1.5 * u, borderRadius: 2 * u, backgroundColor: m.on ? '#1f8a4c' : '#b5322a' }}>
+                  <Text allowFontScaling={false} style={{ color: m.on ? '#c8ffdb' : '#ffd0c9', fontWeight: '900', fontSize: 2.5 * u }}>{m.on ? '✓' : '✗'}</Text>
+                  <Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 2.5 * u, textDecorationLine: m.on ? 'none' : 'line-through' }}>{m.t}</Text>
                 </View>
               ))}
             </View>
+            <View style={{ position: 'absolute', left: -2.7 * u, top: 5 * u, width: 0, height: 0, borderTopWidth: 1.8 * u, borderBottomWidth: 1.8 * u, borderRightWidth: 2.7 * u, borderTopColor: 'transparent', borderBottomColor: 'transparent', borderRightColor: '#f0b429' }} />
           </View>
         </Animated.View>
       ) : null}
@@ -1744,7 +1838,12 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
         if (name === 'gost' && d) setBig({ t: d.i === 0 ? 'Gösterge bende!' : 'Gösterge ' + locName(G().players[d.i].name), k: Date.now() });
         if (!NET.on && !G().cfg.egitim) L.taskEv(name, d).forEach(m => toast(m, 'task'));   // görevler (çevrimiçinde sunucu sayar)
       },
-      handEnd: (rec, last) => { setTimeout(() => { const gg = G(); setHandEnd({ rec: rec || (gg && gg.hands[gg.hands.length - 1]), last }); }, 900); },
+      handEnd: (rec, last) => {
+        if (NET.on && NET.sonucAcik) return;   // sonuç penceresi zaten açık: arkasında bir pencere daha açılmasın
+        NET.elBek = true;                      // birazdan el sonu açılacak: oyun sonucu onu beklesin
+        const ac = k => { const gg = G(), r = rec || (gg && gg.hands[gg.hands.length - 1]); if (r && r.per) setHandEnd({ rec: r, last }); else if (k < 8) setTimeout(() => ac(k + 1), 400); else NET.elBek = false; };
+        setTimeout(() => ac(0), 900);
+      },
       turn: () => { const gg = G(); if (gg && gg.turn === 0) { buzz(); sfx('turn'); if (!gg.cfg.egitim && !ilkTas(gg)) setSiraK(Date.now()); } },   // sıra sende: ayrı ses (eli ben başlatıyorsam Dayı söyler)
     });
     bumpRack();
@@ -1755,6 +1854,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
   const showNetSettle = (res) => {
     const rot = a => [0, 1, 2, 3].map(k => (a || [0, 0, 0, 0])[(k + NET.seat) % 4]);
     const pay = rot(res.odeme), fee = rot(res.ucret);
+    NET.elBek = false; NET.sonucAcik = true;
     setHandEnd(null);
     setSettle({ r: { pay, fee }, net: pay[0] - NET.bet, up: null });
     if (kazandimMi(res.toplam ? rot(res.toplam) : null, pay)) { sfx('okey'); buzz(); }   // oyunu kazanan kutlanır
@@ -1809,7 +1909,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
           }
         }
         if (h.olay_no > NET.evNo) { const ev = await N.tableEvents(NET.masa); if (!dead && ev) playEvents(ev.olaylar || []); }
-        if (h.durum === 'bitti' && h.sonuc && !NET.result) { NET.result = h.sonuc; if (!handEndRef.current || NET.wantSettle) showNetSettle(h.sonuc); }
+        if (h.durum === 'bitti' && h.sonuc && !NET.result) { NET.result = h.sonuc; if (!(handEndRef.current || NET.elBek) || NET.wantSettle) showNetSettle(h.sonuc); }
       } catch (x) { /* bağlantı koptu: sonraki turda tekrar dener */ } finally { busy = false; }
     };
     // canlı bağlantı: değişiklik olur olmaz gelir; yoklama yedek olarak 2 sn'de bir çalışır
@@ -1825,7 +1925,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
       if (dead || !h) return;
       NET.deadline = N.telZaman(h.son_tarih) || 0;
       if (Array.isArray(h.olaylar) && h.olay_no > NET.evNo) playEvents(h.olaylar);
-      if (h.durum === 'bitti' && h.sonuc && !NET.result) { NET.result = h.sonuc; if (!handEndRef.current || NET.wantSettle) showNetSettle(h.sonuc); }
+      if (h.durum === 'bitti' && h.sonuc && !NET.result) { NET.result = h.sonuc; if (!(handEndRef.current || NET.elBek) || NET.wantSettle) showNetSettle(h.sonuc); }
     };
     GM.H.sohbet = (d) => { if (d && d.i !== 0 && d.t) say(d.i, String(d.t)); };   // masadakilerin yazdıkları (kendi yazdığım zaten görünüyor)
     GM.H.gift = (d) => { if (d && d.to === NET.seat && d.from !== NET.seat) { const gg = G(); const nm = gg ? gg.players[(d.from - NET.seat + 4) % 4].name : ''; sfx('tap'); bump(); toast(nm + ' sana ' + d.ad + ' gönderdi', 'alert'); } };
@@ -1837,6 +1937,10 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
     poll(); const id = setInterval(() => { pn++; if (!stop.canli || !stop.canli() || pn % 3 === 0) poll(); }, 2000);
     return () => { dead = true; clearTimeout(ilkSira); clearInterval(id); stop(); NET.onResult = null; NET.onView = null; NET.takeView = null; NET.yenile = null; };
   }, []);
+
+  // (handNo 0'dan, rec.no 1'den başlar) sunucu yeni eli dağıttıysa (ayrıntı okunurken 10 sn doldu ya da uygulamaya sonradan dönüldü) el sonu kendisi kapanır
+  const elNo = G() ? G().handNo : 0;
+  useEffect(() => { if (handEnd && !handEnd.last && elNo >= handEnd.rec.no) { nhDone.current = handEnd; NET.elBek = false; setHandEnd(null); } }, [elNo, handEnd]);
 
   // pencere açıkken süre durur; süre dolunca otomatik oyna
   useEffect(() => { CLK.paused = !!(duy || ptOpen || giftFor !== null || infoFor !== null || repFor !== null || settle || handEnd || scoreOpen || setOpen || rulesOpen || menuOpen); }, [duy, ptOpen, giftFor, infoFor, repFor, settle, handEnd, scoreOpen, setOpen, rulesOpen, menuOpen]);
@@ -2191,7 +2295,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
     if (!handEnd || nhDone.current === handEnd) return;
     nhDone.current = handEnd;
     const last = handEnd.last;
-    setHandEnd(null);
+    setHandEnd(null); NET.elBek = false;
     if (NET.on) {   // çevrimiçi: herkes hazır olunca (ya da 10 sn dolunca) sonraki eli sunucu dağıtır
       if (!last) { N.ready(NET.masa); return; }
       if (NET.result) showNetSettle(NET.result); else NET.wantSettle = true;
@@ -2288,7 +2392,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
                 {c.ms.map(m => <MeldView key={m.id} u={u} m={m} ms={ms} setRef={setMeldRef} over={over === String(m.id)} fresh={isFresh(m.id)} />)}
               </View>
             ))
-              : ilkBen ? null : <Text allowFontScaling={false} style={[styles.emptyNote, { fontSize: 2.6 * u, width: seriBox ? seriBox.w - (eg ? 5.2 : 2.4) * u : undefined }, ilkTas(g) && { color: '#ffe39a', fontWeight: '800' }]}>{ilkTas(g) ? (g.hands.length ? 'Bu eli ' : 'Oyunu ') + g.players[g.turn].name + ' başlatıyor, ilk taşı bekleniyor.' : 'Masada henüz açılmış seri per yok.'}</Text>}
+              : ilkBen ? null : <Text allowFontScaling={false} style={[styles.emptyNote, { fontSize: 2.6 * u, width: seriBox ? seriBox.w - (eg ? 5.2 : 2.4) * u : undefined }, ilkTas(g) && { color: '#ffe39a', fontWeight: '800' }]}>{ilkTas(g) ? (g.hands.length ? 'Bu eli ' : 'Oyunu ') + g.players[g.turn].name + ' başlatıyor, ilk taşı bekleniyor.' : g.table.length || g.phase === 'over' || eg ? 'Masada henüz açılmış seri per yok.' : ''}</Text>}
           </View>
           {(eg && !adim.son) || ilkBen ? null : <ModeStrip u={u} g={g} />}
           {ilkBen ? <IlkTasKarti u={u} g={g} /> : null}
@@ -2432,8 +2536,8 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
       {/* el sonu */}
       {chatOpen ? <ChatPanel u={u} ins={ins} msgs={chat} names={g.players.map((p, k) => k === 0 ? L.wallet().name : p.name)} onSend={sendChat} onClose={() => setChatOpen(false)} /> : null}
       <Sheet visible={!!handEnd}>
-        <View style={styles.modalBg}>
-          {handEnd ? <ElKagidi u={u} g={g} rec={handEnd.rec} last={handEnd.last} onNext={nextHand} /> : null}
+        <View style={[styles.modalBg, { backgroundColor: 'rgba(8,3,0,0.86)' }]}>
+          {handEnd ? <ElSonu u={u} g={g} rec={handEnd.rec} last={handEnd.last} onNext={nextHand} /> : null}
         </View>
       </Sheet>
 
@@ -2955,7 +3059,7 @@ function Root() {
   // online masa başladı: ağ durumunu kur, oyun ekranına geç (online lobiden ya da online deneme lobisinden)
   const netBasla = ({ masa, seat, view, surum, head }) => {
           onlineAc.current = { salon: head.salon, hizli: false };
-          Object.assign(NET, { on: true, masa, seat, bet: head.bahis, salon: head.salon, surum: -1, evNo: head.olay_no || 0, deadline: N.telZaman(head.son_tarih) || 0, result: null, wantSettle: false, busy: false, drop: null, chips: 0, yanki: [], bekV: null, siraK: null, dizi: null });
+          Object.assign(NET, { on: true, masa, seat, bet: head.bahis, salon: head.salon, surum: -1, evNo: head.olay_no || 0, deadline: N.telZaman(head.son_tarih) || 0, result: null, wantSettle: false, elBek: false, sonucAcik: false, busy: false, drop: null, chips: 0, yanki: [], bekV: null, siraK: null, dizi: null });
           N.me().then(p => { if (p) NET.chips = p.cip; });
           applyView(view, surum);
           CLK.tOut = 0; CLK.cKey = null;

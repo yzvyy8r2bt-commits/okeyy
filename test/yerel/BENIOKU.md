@@ -6,3 +6,6 @@ Bu klasör yalnız geliştirici denemeleri içindir, canlı oyuna ve telefonlara
 - `deneme.sh`: uygulamanın web derlemesi. `h.mjs`, `hepsi.mjs`, `yeni.mjs`: ekran denemeleri.
 - `eposta.mjs`, `eposta_ekran.mjs`: yeni e-posta bağlama (sunucu adımı ve ekran).
 - `bot/`: bir masadaki anı yeniden kurma (`kur.mjs`), eski ve yeni botu aynı dağıtımda karşılaştırma (`yaris4.mjs`, `topla3.py`), yüksek taş sayımı (`sayim.mjs`), kapalı taş denetimi (`hile.mjs`).
+- `elsonu.mjs`: el sonu kartları (ilk el, ilerleyen el, eşli, berabere, çift/elden), karta dokununca ayrıntı, geri sayım
+- `dayisoz.mjs`: el başında Dayı'nın "Masadaki cezalar / ödüller" balonu, biri açınca kaybolması
+- `sagkutu.mjs`, `sagdegis.mjs`: sıra bendeyken sağdaki oyuncunun küçük kutusu
