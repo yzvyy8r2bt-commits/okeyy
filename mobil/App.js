@@ -799,7 +799,7 @@ function SiraSende({ u, k }) {
 // İLK TAŞ: ele 22 taşla başlayan çekmeden taş atar. Eskiden 2 saniyelik bir duyuru vardı, taşlarına bakan kaçırıyordu;
 // şimdi taş atılana kadar masanın ortasında Dayı durur, taşın atılacağı yer parlar.
 const ilkTas = g => !!g && !!g.cfg && !g.cfg.egitim && g.phase === 'discard' && g.turnNo === 1;
-const ILK_POZ = ['selam'];   // birden çok poz olunca her seferinde başkası çıkar
+const ILK_POZ = ['sen', 'hadi', 'buyur', 'kahkaha', 'fisilti', 'kasket'];   // her seferinde başkası çıkar
 let ilkPozSon = null;
 function IlkTasKarti({ u, g }) {
   const gir = useRef(new Animated.Value(0)).current;
@@ -1442,7 +1442,8 @@ function DayiKart({ u, w = 128, baslik, children, dugmeler }) {
     </View>
   );
 }
-const DAYI_BOY = { bitis: [488, 600], gosterge: [440, 600], hertas: [432, 600], katla: [473, 600], okey: [380, 600], rekor: [422, 600], selam: [444, 600], yandan: [412, 600], yardim: [449, 600] };
+const DAYI_BOY = { bitis: [488, 600], gosterge: [440, 600], hertas: [432, 600], katla: [473, 600], okey: [380, 600], rekor: [422, 600], selam: [444, 600], yandan: [412, 600], yardim: [449, 600],
+  sen: [356, 560], hadi: [344, 560], buyur: [327, 560], kahkaha: [442, 560], fisilti: [353, 560], kasket: [368, 560] };
 function Rehber({ u, ins, raf, g, k, adim, uyari, gizle, onAdim, onDers, onLeave }) {
   const eg = g && g.cfg.egitim;
   const [takildi, setTakildi] = useState(false);

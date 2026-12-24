@@ -187,6 +187,13 @@ export const AMCA = {
   yardim: require('../assets/amca/yardim.png'),
   katla: require('../assets/amca/katla.png'),
   bitis: require('../assets/amca/bitis.png'),
+  // "Oyunu sen başlatıyorsun" ekranı: her seferinde başka poz
+  sen: require('../assets/amca/sen.png'),
+  hadi: require('../assets/amca/hadi.png'),
+  buyur: require('../assets/amca/buyur.png'),
+  kahkaha: require('../assets/amca/kahkaha.png'),
+  fisilti: require('../assets/amca/fisilti.png'),
+  kasket: require('../assets/amca/kasket.png'),
 };
 
 // çip mağazası görselleri
