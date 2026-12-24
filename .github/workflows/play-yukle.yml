@@ -1,0 +1,53 @@
+# Google Play'e paket gönderir. Kapalı test: alpha + completed. Herkese açma: production; önce draft (taslak) konur.
+name: play-yukle
+on:
+  workflow_dispatch:
+    inputs:
+      kanal:
+        description: Nereye
+        default: alpha
+        type: choice
+        options: [alpha, production]
+      durum:
+        description: Taslak mı, yayın mı
+        default: draft
+        type: choice
+        options: [draft, completed]
+      kod:
+        description: Daha önce yüklenmiş paketin kodu (boşsa Expo'daki son paket yüklenir)
+        default: ''
+      notlar:
+        description: Yenilikler yazısı
+        default: ''
+permissions:
+  contents: read
+jobs:
+  yukle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - if: ${{ inputs.kod == '' }}
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - if: ${{ inputs.kod == '' }}
+        name: Son paketi indir
+        working-directory: mobil
+        run: |
+          npm ci --silent
+          eas build:list --platform android --status finished --build-profile production --limit 1 --json --non-interactive > /tmp/b.json
+          node -e "const x=require('/tmp/b.json')[0];if(!x)process.exit(1);console.log('PAKET',x.appVersion,x.appBuildVersion,x.createdAt);require('fs').writeFileSync('/tmp/u',(x.artifacts.applicationArchiveUrl||x.artifacts.buildUrl));require('fs').writeFileSync('/tmp/s',x.appVersion)"
+          curl -sSfL "$(cat /tmp/u)" -o /tmp/paket.aab; ls -la /tmp/paket.aab | awk '{print $5}'
+      - run: |
+          [ -f /tmp/paket.aab ] && export PAKET_DOSYA=/tmp/paket.aab SURUM="$(cat /tmp/s)"
+          node .github/araclar/play_yukle.js
+        env:
+          PLAY_SERVIS_JSON: ${{ secrets.PLAY_SERVIS_JSON }}
+          KANAL: ${{ inputs.kanal }}
+          DURUM: ${{ inputs.durum }}
+          KOD: ${{ inputs.kod }}
+          NOTLAR: ${{ inputs.notlar }}
