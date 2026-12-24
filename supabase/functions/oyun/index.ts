@@ -25,6 +25,29 @@ function koduGirdi(req: Request) {
     return Array.isArray(p.amr) && p.amr.some((x: any) => (x?.method || x) === 'otp');
   } catch { return false; }
 }
+// E-POSTAYA KOD: Supabase, tanımadığı e-postaya girişteki kodlu mektup yerine "kayıt onayı" mektubu yolluyor; orada kod olmadığı için oyuncu takılıyordu.
+// E-posta önce geçici kayıt olarak tanıtılır, böylece kodlu mektup gider. Kod girilmeden e-posta hiçbir hesaba bağlanmaz; kod girilince geçici kayıt silinir (eposta_onay_bagla).
+const kodIstek = new Map<string, number[]>();   // oyuncu → son bir saatteki istekleri
+function kodSinir(uid: string) {
+  const t = Date.now(), l = (kodIstek.get(uid) || []).filter(x => t - x < 3600e3); if (kodIstek.size > 5000) kodIstek.clear();
+  if (l.length >= 8) return true; l.push(t); kodIstek.set(uid, l); return false;
+}
+async function epostaKaydi(email: string) {   // bu e-postayla açılmış giriş kaydı
+  for (let s = 1; s <= 20; s++) {
+    const r = await fetch(`${URL}/auth/v1/admin/users?page=${s}&per_page=1000&filter=${encodeURIComponent(email)}`, { headers: { apikey: SERVICE, Authorization: 'Bearer ' + SERVICE } });
+    const l: any[] = r.ok ? ((await r.json()).users || []) : [], u = l.find(x => (x.email || '').toLowerCase() === email);
+    if (u) return u; if (l.length < 1000) return null;
+  }
+  return null;
+}
+async function kodaHazirla(email: string) {
+  try {
+    const { error } = await db.auth.admin.createUser({ email, email_confirm: true, app_metadata: { kod_icin: true } });
+    if (!error) return;
+    const u = await epostaKaydi(email);   // zaten var: onaysız kalmışsa kodlu mektup gidebilsin
+    if (u && !u.email_confirmed_at) await db.auth.admin.updateUserById(u.id, { email_confirm: true });
+  } catch (e) { console.error('koda hazırla', (e as Error).message); }   // olmazsa eskisi gibi sürer
+}
 const yesterday = () => new Date(Date.now() + 3 * 3600e3 - 86400e3).toISOString().slice(0, 10);
 const guestName = () => 'C' + String(Math.floor(10000000 + Math.random() * 90000000));
 
@@ -562,6 +585,8 @@ Deno.serve(async (req) => {
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.endsWith('.kahveokey.app')) return no('Geçerli bir e-posta yaz.');
         const { data: sahip } = await db.from('hesap_eposta').select('uid, dogrulandi').ilike('email', email).maybeSingle();
         if (sahip && sahip.dogrulandi && sahip.uid !== uid) return no('Bu e-posta başka bir hesaba bağlı.');
+        if (kodSinir(uid)) return no('Çok sık kod istendi. Bir saat sonra tekrar dene.');
+        await kodaHazirla(email);
         return ok({});
       }
       case 'eposta_onay_bagla': {   // telefon e-postaya gelen kodu doğruladı (çağıran = o e-postanın oturumu); e-postayı asıl hesaba taşı

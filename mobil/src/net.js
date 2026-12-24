@@ -73,7 +73,10 @@ async function kodYolla(email, yeniOlabilir) {
   const r = await fetch(SB_URL + '/auth/v1/otp', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ email, create_user: !!yeniOlabilir }) }).catch(() => null);
   if (r && r.ok) return true;
   const j = r ? await r.json().catch(() => ({})) : {};
-  if (r && r.status === 429) throw new Error('Çok sık kod istendi. Biraz bekleyip tekrar dene.');
+  if (r && r.status === 429) {   // bekle: kaç saniye sonra yeniden istenebilir (0: bilinmiyor)
+    const sn = +((String((j && (j.msg || j.message)) || '').match(/after (\d+) second/) || [])[1] || 0);
+    throw Object.assign(new Error(sn ? 'Yeni kod ' + sn + ' saniye sonra istenebilir. Son gönderdiğimiz kod hâlâ geçerli.' : 'Çok sık kod istendi. Biraz bekleyip tekrar dene.'), { bekle: sn });
+  }
   if (j && /not found|signups not allowed/i.test(j.msg || j.error_description || '')) throw new Error('Bu e-postayla kayıtlı hesap yok.');
   throw new Error('Kod gönderilemedi. İnternetini kontrol et.');
 }

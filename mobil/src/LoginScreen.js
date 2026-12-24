@@ -10,6 +10,7 @@ import { NUM_FONT, Skin, Frame9, KapatX, Bildirim } from './ui';
 import { DOKU } from './media';
 import { tick, bump } from './feel';
 import { FEATURES } from './config';
+import { useGeriSay, KOD_ARA } from './say';
 
 // giriş düğmesi: Apple siyah (Apple'ın kuralı), diğerleri oyunun ahşap ve altın düğmeleri
 function LoginBtn({ u, tur, icon, label, onPress }) {
@@ -30,6 +31,7 @@ export default function LoginScreen({ u, ins, onGuest, onOffline, onHelp, onGizl
   useEffect(() => () => clearTimeout(t.current), []);
   const [apple, setApple] = useState(false);
   useEffect(() => { appleVar().then(setApple); }, []);
+  const [kodBekle, kodSay] = useGeriSay();   // yeni kod istemeye kalan saniye
   const [ep, setEp] = useState(null);   // e-posta formu: { email, sifre, msg, bekle }
   const goster = (m) => { clearTimeout(t.current); setMsg(m); t.current = setTimeout(() => setMsg(null), 4000); };
   // hesaba girildi: bir dahaki açılışta giriş ekranı çıkmasın, doğrudan bu hesapla lobi açılsın
@@ -55,8 +57,8 @@ export default function LoginScreen({ u, ins, onGuest, onOffline, onHelp, onGizl
   const kodIste = async () => {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((ep.email || '').trim())) { setEp(k => ({ ...k, msg: 'E-posta adresini yaz.' })); return; }
     setEp(k => ({ ...k, bekle: true, msg: '' }));
-    try { await N.epostaKodGonder(ep.email); setEp(k => ({ ...k, bekle: false, kodVar: true, kod: '', msg: 'E-postana giriş kodu gönderdik. Gelmezse gereksiz (spam) klasörüne bak.' })); }
-    catch (e) { setEp(k => ({ ...k, bekle: false, msg: e.message })); }
+    try { await N.epostaKodGonder(ep.email); kodSay(KOD_ARA); setEp(k => ({ ...k, bekle: false, kodVar: true, kod: '', msg: 'E-postana giriş kodu gönderdik. Gelmezse gereksiz (spam) klasörüne bak.' })); }
+    catch (e) { if (e.bekle) kodSay(e.bekle); setEp(k => ({ ...k, bekle: false, msg: e.message, ...(e.bekle ? { kodVar: true } : {}) })); }
   };
   const kodGir = async () => {
     if ((ep.kod || '').length < 6) { setEp(k => ({ ...k, msg: 'E-postana gelen kodu yaz.' })); return; }
@@ -123,8 +125,8 @@ export default function LoginScreen({ u, ins, onGuest, onOffline, onHelp, onGizl
                 </Pressable>
               ))}
             </View>
-            {ep.kodVar ? <Pressable onPress={() => { if (!ep.bekle) kodIste(); }} style={{ marginTop: 1.4 * u }}>
-              <Text allowFontScaling={false} style={{ color: '#ffd77a', fontSize: 2.4 * u, textDecorationLine: 'underline' }}>Kodu tekrar gönder</Text>
+            {ep.kodVar ? <Pressable disabled={kodBekle > 0} onPress={() => { if (!ep.bekle) kodIste(); }} style={{ marginTop: 1.4 * u }}>
+              <Text allowFontScaling={false} style={{ color: kodBekle ? '#c9ab74' : '#ffd77a', fontSize: 2.4 * u, textDecorationLine: kodBekle ? 'none' : 'underline' }}>{kodBekle ? 'Yeni kod ' + kodBekle + ' saniye sonra istenebilir' : 'Kodu tekrar gönder'}</Text>
             </Pressable> : null}
           </View>
         </View>
