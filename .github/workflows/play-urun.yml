@@ -10,6 +10,9 @@ on:
       ayrinti:
         description: "evet: var olan ürünlerin bütün ayarlarını da yaz"
         default: "hayir"
+      siparis:
+        description: "Dolu olursa yalnız bu siparişe bakar (değişiklik yapmaz)"
+        default: ""
 permissions:
   contents: read
 jobs:
@@ -25,3 +28,6 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: node .github/araclar/play_urun.js
+        if: ${{ inputs.siparis == '' }}
+      - run: node .github/araclar/play_siparis.js
+        if: ${{ inputs.siparis != '' }}
