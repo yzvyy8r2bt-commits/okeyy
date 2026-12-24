@@ -1894,7 +1894,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
         if (dead) return;
         // süresi 4 kez dolup masadan kaldırılan oyuncu donmuş masaya bakmasın: nedeni yazılıp lobiye dönülür (özel masada satır artık hiç görünmez)
         yokN = h === false || (h && Array.isArray(h.koltuk) && NET.seat != null && !h.koltuk[NET.seat]) ? yokN + 1 : 0;
-        if (yokN >= (h && h.durum === 'bitti' ? 1 : 2) && NET.on && !NET.sonucAcik && !NET.kalkiyor) { leaveRef.current({ m: 'Süren 4 kez dolduğu için masadan kaldırıldın.' + (NET.bet ? ' Yerine bot oynuyor, ortaya koyduğun ' + L.chipFmt(NET.bet) + ' çip geri gelmez.' : ''), bad: true }); return; }
+        if (yokN >= (h && h.durum === 'bitti' ? 1 : 2) && NET.on && !NET.sonucAcik && !NET.kalkiyor) { leaveRef.current({ atildi: true, bahis: NET.bet || 0 }); return; }
         if (yokN === 1) setTimeout(() => { if (!dead) poll(); }, 1200);   // bir kez daha bak, geçici bir cevapla masadan çıkarma
         if (!h) return;
         NET.deadline = N.telZaman(h.son_tarih) || 0;
@@ -2913,6 +2913,7 @@ function Root() {
   }, [screen]);
   const [table, setTable] = useState(null);
   const [flash, setFlash] = useState(null);
+  const [atildi, setAtildi] = useState(null);   // süresi 4 kez dolup masadan kaldırıldı: lobide nedeni yazar
   // YENİ OYUNCU: eğitim zorunlu değil. Lobiye ilk gelişte dayı karşılar, isterse ceza/ödül eğitimlerine başlar
   const [hosgeldin, setHosgeldin] = useState(false);
   useEffect(() => {
@@ -2925,6 +2926,7 @@ function Root() {
     if (egit) { const d = SN.dersKur(0); start(d.table, d.cfg); }
   };
   useGeri(hosgeldin && screen === 'lobby', () => hosKapat(false));
+  useGeri(!!atildi && screen === 'lobby', () => setAtildi(null));
   // lobiye gelince: sunucunun notları (birikmiş seviye ödülü, iade) ve 5. oyundan sonra BİR KEZ "hesabını koru" hatırlatması
   const [haber, setHaber] = useState(null);   // { tur: 'seviye_birikmis' | 'iade', cip, deger }
   const [koru, setKoru] = useState(false);
@@ -3068,7 +3070,7 @@ function Root() {
   }
   if (screen === 'game' && table && table.net) {
     return <Game key={table.id} set={set} saveSet={saveSet} table={table}
-      onLeave={(f) => { NET.on = false; setScreen(L.onlAcik() || +table.salon === L.KAHVE_SALON ? 'lobby' : 'online'); setFlash(f ? { ...f, at: Date.now() } : null); }}
+      onLeave={(f) => { NET.on = false; setScreen(L.onlAcik() || +table.salon === L.KAHVE_SALON ? 'lobby' : 'online'); if (f && f.atildi) setAtildi(f); else setFlash(f ? { ...f, at: Date.now() } : null); }}
       onAgain={async () => {
         const ms = NET.masa; NET.on = false;
         const r = await N.again(ms).catch(() => null);
@@ -3134,7 +3136,14 @@ function Root() {
           </Text>
         </DayiKart>
       ) : null}
-      {haber && !hosgeldin && screen === 'lobby' ? (
+      {atildi && screen === 'lobby' ? (
+        <DayiKart u={u} w={136} baslik="Masadan kaldırıldın" dugmeler={<Btn u={u} pri label="Tamam" onPress={() => setAtildi(null)} />}>
+          <Text allowFontScaling={false} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: '#2b1a10', fontWeight: '800', fontSize: 2.7 * u, lineHeight: 3.7 * u, marginTop: 1 * u }}>
+            {'Süren 4 kez doldu, yerine bilgisayar oynuyor.' + (atildi.bahis ? '\n\nOrtaya koyduğun ' + L.chipFmt(atildi.bahis) + ' çip geri gelmez.' : '')}
+          </Text>
+        </DayiKart>
+      ) : null}
+      {haber && !atildi && !hosgeldin && screen === 'lobby' ? (
         <DayiKart u={u} w={136} baslik={haber.tur === 'iade' ? 'Satın alman iade edildi' : 'Birikmiş ödülün geldi!'} dugmeler={<Btn u={u} pri label="Tamam" onPress={() => setHaber(null)} />}>
           <Text allowFontScaling={false} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: '#2b1a10', fontWeight: '800', fontSize: 2.8 * u, lineHeight: 3.9 * u, marginTop: 1 * u }}>
             {haber.tur === 'iade' ? 'Mağaza paranı geri verdiği için ' + L.chipFmt(haber.cip) + ' çip hesabından düşüldü.'
@@ -3142,7 +3151,7 @@ function Root() {
           </Text>
           {haber.tur === 'iade' ? null : <Text allowFontScaling={false} style={{ color: '#1b7a2f', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 5.4 * u, marginTop: 0.8 * u }}>+{L.chipFmt(haber.cip)} çip</Text>}
         </DayiKart>
-      ) : koru && !hosgeldin && screen === 'lobby' ? (
+      ) : koru && !atildi && !hosgeldin && screen === 'lobby' ? (
         <DayiKart u={u} w={136} baslik="Hesabını koruyalım" dugmeler={<>
           <Btn u={u} label="Sonra" onPress={() => setKoru(false)} />
           <Btn u={u} pri label="Hesabımı Koru" onPress={() => { setKoru(false); setSetOpen('koru'); }} /></>}>
