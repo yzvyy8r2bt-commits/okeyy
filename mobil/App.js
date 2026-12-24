@@ -816,7 +816,7 @@ function IlkTasKarti({ u, g, uyar }) {   // uyar: { k, tur } hatırlatma
   const poz = uyar ? 'yardim' : 'selam', [rw, rh] = DAYI_BOY[poz], dh = 37 * u;
   const [baslik, metin] = uyar ? ILK_YAZI[uyar.tur] : [(g.hands.length ? 'Bu eli' : 'Oyunu') + ' sen başlatıyorsun!', 'Elinde 22 taş var. Taş çekme, birini seçip at.'];
   return (
-    <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 1.4 * u, right: 1.4 * u, top: 3.2 * u, bottom: 1.6 * u, zIndex: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', opacity: gir,
+    <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 2 * u, right: 4 * u, top: 3.2 * u, bottom: 1.6 * u, zIndex: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', opacity: gir,
       transform: [{ scale: gir.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }, { translateX: sal.interpolate({ inputRange: [-1, 1], outputRange: [-1.8 * u, 1.8 * u] }) }] }}>
       <Image source={AMCA[poz]} resizeMode="contain" style={{ width: dh * rw / rh, height: dh }} />
       <View style={{ flexShrink: 1, marginLeft: 1.6 * u, maxWidth: 64 * u, backgroundColor: uyar ? '#fff0ec' : '#fffaf0', borderRadius: 2.6 * u, borderWidth: 0.6 * u, borderColor: uyar ? '#e5402a' : '#f0b429', paddingVertical: 2 * u, paddingHorizontal: 2.6 * u, shadowColor: uyar ? '#ff5a3c' : '#ffc93c', shadowOpacity: 0.9, shadowRadius: 2.4 * u, shadowOffset: { width: 0, height: 0 }, elevation: 10 }}>
