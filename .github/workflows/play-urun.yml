@@ -31,3 +31,5 @@ jobs:
         if: ${{ inputs.siparis == '' }}
       - run: node .github/araclar/play_siparis.js
         if: ${{ inputs.siparis != '' }}
+      - run: node .github/araclar/play_ulke.js
+        if: ${{ inputs.siparis != '' }}
