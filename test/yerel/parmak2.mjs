@@ -1,0 +1,23 @@
+// Parmak denemesi 2: taşı masadaki pere / çifte bırak — oyun doğru peri mi anlıyor?
+import { ac, kapat, oyunuYap, masaYap, sayac, M } from '/home/claude/hazir/test/yerel/h.mjs';
+import { createRequire } from 'node:module'; const E = createRequire(import.meta.url)('/home/claude/hazir/mobil/src/engine.js');
+const T = sayac(); const boylar = (process.argv[2] || 'i15').split(',');
+const RENK = ['rgb(210, 35, 43)', 'rgb(21, 21, 28)', 'rgb(27, 94, 216)', 'rgb(226, 137, 0)'];
+async function surukle(p, x, y, X, Y) { await p.mouse.move(x, y); await p.mouse.down(); await p.waitForTimeout(50); for (let k = 1; k <= 7; k++) { await p.mouse.move(x + (X - x) * k / 7, y + (Y - y) * k / 7); await p.waitForTimeout(9); } await p.mouse.up(); await p.waitForTimeout(130); }
+let topD = 0, topY = 0; const yanlis = [];
+for (const boy of boylar) for (const tohum of (process.argv[3] || "3,8,14,21,33").split(",").map(Number)) {
+  const G = oyunuYap({ tohum, dur: g => g.turn === 0 && g.phase === 'discard' && g.table.filter(m => m.kind === 'series').length >= 11, cfg: { mode: 'klasik', hands: 1 } }); if (G.table.length < 9 || G.phase !== 'discard' || G.turn !== 0) { continue; }
+  const P = G.players[0]; P.opened = true; P.openKind = 'seri'; P.sideTile = null; P.pend = null; if (P.slots === undefined) P.slots = null;
+  const S = {}; const istek = []; S.yanit = (ad, b) => { if (/f:oyun/.test(ad) && b.a === 'hamle') { istek.push([b.ad, b.args]); S.masa.bas.surum = ++S.masa.surum; return { ok: true, r: { ok: true }, gorunum: JSON.parse(JSON.stringify(S.masa.gorunum)), surum: S.masa.surum }; } return null; };
+  // her per için uyan bir taş hazırla; ıstakaya tek taş koyup dene
+  const S0 = new Array(30).fill(null); P.slots = S0; const isler = []; let id = 900; for (const m of G.table) { if (m.kind !== 'series') continue; for (let c = 0; c < 4 && !isler.some(x => x.m === m.id); c++) for (let n = 1; n <= 13; n++) { const t = { id: id, c, n, fake: false, wild: false }; const o = E.extendOptions(m, t); if (o) { isler.push({ m: m.id, t: { ...t, id: id++ }, tas: m.items.map(x => x.t) }); break; } } }
+  isler.slice(0, 13).forEach((x, k) => { S0[k * 2 < 15 ? k * 2 : 15 + (k * 2 - 15)] = x.t; }); S0[29] = { id: 999, c: 0, n: 1, fake: false, wild: false };
+  S.masa = masaYap(G, { sn: 900 }); const p = await ac(boy, { S, bekle: 2200 }); await p.waitForTimeout(5200); await p.cek('parmak2_' + boy + '_' + tohum);
+  const yazilar = () => p.evaluate(() => { const o = []; for (const d of document.querySelectorAll('div')) if (d.children.length === 0 && /^\d{1,2}$/.test(d.textContent)) { const r = d.getBoundingClientRect(); let e = d, q = r; for (let k = 0; k < 5 && e.parentElement; k++) { e = e.parentElement; const z = e.getBoundingClientRect(); if (z.height > r.height * 1.1 && z.width >= r.width && z.width < 80) { q = z; if (z.height / z.width > 1.02 && z.height / z.width < 1.6) break; } } o.push({ n: +d.textContent, renk: getComputedStyle(d).color, x: q.x, y: q.y, w: q.width, h: q.height }); } return o; });
+  const Y = await yazilar(), H = await p.evaluate(() => innerHeight), masaYazi = Y.filter(z => z.y < H * 0.62 && z.h < H * 0.1), elYazi = Y.filter(z => z.y > H * 0.7);
+  const bul = tas => { for (const a of masaYazi) { if (a.n !== tas[0].n || a.renk !== RENK[tas[0].c]) continue; let son = a, iyi = true; for (const t of tas.slice(1)) { const b = masaYazi.find(z => Math.abs(z.y - a.y) < 3 && z.x > son.x + 2 && z.x < son.x + son.w * 1.35 && z.n === t.n && z.renk === RENK[t.c]); if (!b) { iyi = false; break; } son = b; } if (iyi) return { x: a.x, y: a.y, w: son.x + son.w - a.x, h: a.h }; } return null; };
+  let d = 0, y = 0; for (const x of isler.slice(0, 13)) { if (x.tas.some(t => t.fake || t.wild)) continue; const r = bul(x.tas), e = elYazi.find(z => z.n === x.t.n && z.renk === RENK[x.t.c]); if (!r || !e) continue;
+    for (const [fx, fy] of [[0.5, 0.5], [0.15, 0.5], [0.85, 0.5], [0.5, 0.1], [0.5, 0.9]]) { const o = istek.length; const X = r.x + r.w * fx, Yy = r.y + r.h * fy;   // taşın ORTASI hedefe gelsin
+      await surukle(p, e.x + e.w * 0.3, e.y + e.h * 0.7, X - e.w * 0.2, Yy + e.h * 0.2); await p.waitForTimeout(330); const g = istek.slice(o), ok = g.some(([a, b]) => a === 'hProcess' && b[1] === x.m); if (ok) d++; else { y++; yanlis.push(boy + ' tohum ' + tohum + ' per ' + x.m + ' ' + x.tas.map(t => 'KSMY'[t.c] + t.n).join('-') + ' + ' + 'KSMY'[x.t.c] + x.t.n + ' nokta ' + fx + ',' + fy + ' → ' + JSON.stringify(g)); } } }
+  topD += d; topY += y; console.log(boy, 'tohum', tohum, 'per', G.table.length, 'doğru', d, 'yanlış', y, p.hatalar); await p.context().close(); }
+console.log('TOPLAM doğru', topD, 'yanlış', topY); yanlis.slice(0, 25).forEach(x => console.log('  ', x)); await kapat(); process.exit(0);

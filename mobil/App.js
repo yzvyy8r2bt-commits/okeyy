@@ -2946,6 +2946,7 @@ function Root() {
   const [updErr, setUpdErr] = useState(false);
   useEffect(() => { checkUpdate().then(r => setUpd(r || null)).catch(() => setUpd(null)); }, []);
   const [updDone, setUpdDone] = useState(false);   // indirildi: oyun kapatılıp açılana kadar içeri girilmez
+  const [ilkAc, setIlkAc] = useState(false);       // oyunu ilk kez açıyor (mağazadan yeni indirdi): güncelleme sorulmaz, kendiliğinden iner
   // indir ve HEMEN yeni sürümle yeniden başlat (oyuncunun ayrıca bir şey yapmasına gerek yok). Yeniden başlatma olmazsa düğme kalır.
   const [updHata, setUpdHata] = useState(0);
   const doUpdate = () => {
@@ -2953,6 +2954,12 @@ function Root() {
     downloadUpdate().then(() => { setUpdBusy(false); setUpdDone(true); setTimeout(() => restartNow().catch(() => setUpdHata(h => h + 1)), 600); })
       .catch(() => { setUpdBusy(false); setUpdErr(true); setUpdHata(h => h + 1); });
   };
+  const ilkInd = useRef(false);
+  useEffect(() => {
+    if (!upd || !ilkAc || ilkInd.current) return;
+    ilkInd.current = true;
+    AsyncStorage.getItem('okey101.ilkind').then(v => { const n = +v || 0; if (n >= 2) { setIlkAc(false); return; } AsyncStorage.setItem('okey101.ilkind', String(n + 1)).catch(() => {}); doUpdate(); }).catch(() => setIlkAc(false));   // en fazla 2 kez kendiliğinden dener, sonra düğmeyle sorar
+  }, [upd, ilkAc]);
   // kilitlenme olmasın: iki kez indirilemez/başlatılamazsa oyuncu güncellemeden devam edebilir (sonraki açılışta yine sorulur)
   const updGec = () => { setUpd(null); setLiveUpd(null); setUpdDone(false); setUpdErr(false); setUpdHata(0); };
   const [set, setSet] = useState(DEF_SET);
@@ -3029,7 +3036,7 @@ function Root() {
   useEffect(() => {
     ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE).catch(() => {});
     Promise.all([AsyncStorage.getItem(SET_KEY).catch(() => null), L.loadWallet().catch(() => null), loadPerm().catch(() => null), AsyncStorage.getItem(LOGIN_KEY).catch(() => null)]).then(([v, , , lg]) => {
-      if (lg) { L.MODE.offline = lg === 'offline'; setScreen('lobby'); }
+      if (lg) { L.MODE.offline = lg === 'offline'; setScreen('lobby'); } else setIlkAc(true);
       let st = DEF_SET;
       try { if (v) st = { ...DEF_SET, ...JSON.parse(v) }; } catch (e) { /* bozuk kayıt */ }
       FEEL.vibrate = st.vibrate !== false; SOUND.on = st.sound !== false; setMusic(st.music);
@@ -3066,7 +3073,7 @@ function Root() {
       {upd ? (
         <View style={{ marginTop: 2.4 * u, alignItems: 'center', paddingVertical: 1.8 * u, paddingHorizontal: 3 * u, borderRadius: 2 * u, }}>
           <Frame9 src={DOKU.ipucu} k={3.6 * u} />
-          <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '900', fontSize: 3.2 * u }}>Yeni güncelleme var</Text>
+          <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '900', fontSize: 3.2 * u }}>{ilkAc && !updErr ? 'Oyun hazırlanıyor' : 'Yeni güncelleme var'}</Text>
           {upd.mb ? <Text allowFontScaling={false} style={{ color: '#fff3dc', fontSize: 2.6 * u, marginTop: 0.6 * u }}>Boyutu: yaklaşık {fmtMB(upd.mb)}</Text> : null}
           {updDone ? (
             <View style={{ alignItems: 'center', marginTop: 1.6 * u }}>
@@ -3077,7 +3084,7 @@ function Root() {
               </Pressable>
             </View>
           ) : updBusy ? (
-            <Text allowFontScaling={false} style={{ color: '#fff3dc', fontWeight: '800', fontSize: 2.8 * u, marginTop: 1.6 * u }}>Güncelleme indiriliyor…</Text>
+            <Text allowFontScaling={false} style={{ color: '#fff3dc', fontWeight: '800', fontSize: 2.8 * u, marginTop: 1.6 * u }}>{ilkAc ? 'Son sürüm iniyor, birazdan açılacak…' : 'Güncelleme indiriliyor…'}</Text>
           ) : (
             <View style={{ flexDirection: 'row', gap: 2 * u, marginTop: 1.6 * u }}>
               <Pressable onPress={doUpdate} style={{ paddingVertical: 1.4 * u, paddingHorizontal: 4 * u, borderRadius: 1.6 * u, backgroundColor: C.amber }}>
