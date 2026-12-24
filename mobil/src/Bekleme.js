@@ -4,7 +4,7 @@
 import { useEkranAcik } from './ekran';
 import { useGeri } from './geri';
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Pressable, ScrollView, Image, Share, Alert } from 'react-native';
+import { View, Pressable, ScrollView, Image, Share } from 'react-native';
 import { Text } from './Yazi';
 import { C, Btn, Coin, NUM_FONT, Frame9, KapatX, tone, Bildirim } from './ui';
 import * as L from './lobby';
@@ -45,6 +45,7 @@ export default function Bekleme({ u, ins, win, masa, t: t0, ben, onStart, onLeav
   const dead = useRef(false);
   const [basla, setBasla] = useState(null);   // masa doldu: { at: oyunun başlayacağı an (yerel saat) }
   const baslaRef = useRef(null);
+  const [gidiyor, setGidiyor] = useState(false);   // "Masadan kalk"a basıldı, sunucunun cevabı bekleniyor
   // masaya biri oturunca hafif, masa dolup oyun başlarken belirgin ses ve titreşim (telefona bakmıyor olabilirsin)
   const oturan = useRef(null);
   useEffect(() => {
@@ -81,6 +82,8 @@ export default function Bekleme({ u, ins, win, masa, t: t0, ben, onStart, onLeav
         if (!dead.current && v) { dead.current = true; onStart({ masa: x.id, seat: v.koltuk, view: v.gorunum, surum: v.surum, head: x }); }
         return;
       }
+      // geri sayımda biri kalktı: masa yeniden bekliyor, koltuk boş (bahisler geri verildi); dolunca geri sayım baştan başlar
+      if (baslaRef.current) { baslaRef.current = null; setBasla(null); say('Bir oyuncu kalktı, yerine yeni oyuncu bekleniyor.', true); }
       setH(x);
       if (x.son_tarih && Date.now() > N.telZaman(x.son_tarih) + 800) N.timeUp(masa);
     };
@@ -108,10 +111,14 @@ export default function Bekleme({ u, ins, win, masa, t: t0, ben, onStart, onLeav
   const koltukAt = (rel) => (Math.max(0, benK) + rel) % 4;   // 0 ben (alt), 1 sağ, 2 üst, 3 sol
   const left = h && h.son_tarih ? Math.max(0, Math.ceil((N.telZaman(h.son_tarih) - Date.now()) / 1000)) : null;
 
+  // masadan kalk (beklerken de geri sayımda da): sormadan kalkar. Oyun başlamadığı için çip gitmez, koltuk boşalır.
   const kalk = async () => {
-    dead.current = true;
-    const r = await N.leave(masa).catch(() => null);
-    onLeave(r && r.kapandi ? 'Kahvehaneni kapattın.' : 'Masadan kalktın, çipin gitmedi.');
+    if (dead.current) return;
+    dead.current = true; setGidiyor(true);   // cevap gelene kadar masa açılmasın
+    let r = null; for (let n = 0; n < 3 && !(r && r.ok); n++) { if (n) await new Promise(x => setTimeout(x, 400)); r = await N.leave(masa).catch(() => null); }
+    if (!r || !r.ok) { dead.current = false; setGidiyor(false); say((r && r.msg) || 'Bağlantı sorunu, tekrar dene.', true); return; }
+    onLeave(r.kapandi ? 'Kahvehaneni kapattın.' : ozel || !t.bet ? 'Masadan kalktın.' : r.iade ? 'Masadan kalktın, çipin geri verildi.'
+      : r.bot ? 'Masadan kalktın. Oyun başladığı için ortaya koyduğun ' + L.chipFmt(t.bet) + ' çip geri gelmez.' : 'Masadan kalktın, çipin gitmedi.');
   };
   // Android geri tuşu: davet panelini kapatır; masadan kaldırmaz
   useGeri(true, () => { if (panel) setPanel(null); else say('Masadan ayrılmak için soldaki düğmeye bas.', true); });
@@ -160,17 +167,13 @@ export default function Bekleme({ u, ins, win, masa, t: t0, ben, onStart, onLeav
       {koltuk(1, { position: 'absolute', right: ins.right + 2 * u, top: H / 2 - SH / 2 })}
       {koltuk(0, { position: 'absolute', bottom: 1.5 * u + ins.bottom, alignSelf: 'center' })}
 
-      {/* oyun başlarken (geri sayım) masadan kalk: yerine bot geçer */}
-      {basla ? <Pressable onPress={() => {
-          const git = async () => { dead.current = true; await N.leave(masa).catch(() => null); onLeave(t.bet && !ozel ? 'Masadan kalktın. Yerine bot oynuyor, ortaya koyduğun ' + L.chipFmt(t.bet) + ' çip geri gelmez.' : 'Masadan kalktın. Yerine bot oynuyor.'); };
-          if (t.bet && !ozel) Alert.alert('Masadan kalk', 'Oyun başladı sayılır: yerine bilgisayar oynar, ortaya koyduğun ' + L.chipFmt(t.bet) + ' çip geri gelmez.', [{ text: 'Vazgeç', style: 'cancel' }, { text: 'Kalk', style: 'destructive', onPress: git }]);
-          else git();
-        }} style={({ pressed }) => ({ position: 'absolute', left: pX - BT - 1.5 * u, top: H / 2 - BT / 2, width: BT, height: BT, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.93 : 1 }], zIndex: 20 })}>
+      {/* oyun başlarken (geri sayım) masadan kalk; son saniyede düğme gizlenir (masa açılmak üzere) */}
+      {basla && (gidiyor || basla.at - Date.now() > 1300) ? <Pressable onPress={kalk} style={({ pressed }) => ({ position: 'absolute', left: pX - BT - 1.5 * u, top: H / 2 - BT / 2, width: BT, height: BT, alignItems: 'center', justifyContent: 'center', opacity: gidiyor ? 0.55 : 1, transform: [{ scale: pressed ? 0.93 : 1 }], zIndex: 20 })}>
         <Image source={DOKU.bekle.ayrilBos} resizeMode="contain" style={{ position: 'absolute', width: BT, height: BT }} />
         <Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 2.35 * u, textAlign: 'center', lineHeight: 3.15 * u, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 3 }}>{'MASADAN\nKALK'}</Text>
       </Pressable> : null}
       {/* masadan ayrıl / kahveyi kapat */}
-      {basla ? null : <Pressable onPress={kalk} style={({ pressed }) => ({ position: 'absolute', left: pX - BT - 1.5 * u, top: H / 2 - BT / 2, width: BT, height: BT, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.93 : 1 }], zIndex: 20 })}>
+      {basla ? null : <Pressable onPress={kalk} style={({ pressed }) => ({ position: 'absolute', left: pX - BT - 1.5 * u, top: H / 2 - BT / 2, width: BT, height: BT, alignItems: 'center', justifyContent: 'center', opacity: gidiyor ? 0.55 : 1, transform: [{ scale: pressed ? 0.93 : 1 }], zIndex: 20 })}>
         <Image source={kapat ? DOKU.bekle.ayrilBos : DOKU.bekle.ayril} resizeMode="contain" style={{ position: 'absolute', width: BT, height: BT }} />
         {kapat ? <Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 2.35 * u, textAlign: 'center', lineHeight: 3.15 * u, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 3 }}>{'KAHVEYİ\nKAPAT'}</Text> : null}
       </Pressable>}

@@ -1,6 +1,8 @@
 import { ac, kapat, oyunuYap, masaYap, bekleyen, sayac, simdi, M } from './h.mjs';
 const T = sayac(), ok = T.ok, sadece = process.argv[2], su = k => !sadece || sadece.split(',').includes(k);
-const G0 = oyunuYap({ tohum: 11, dur: g => g.players.filter(p => p.opened).length >= 2 && g.turn === 0 && g.phase === 'discard' && g.handNo <= 1 }), DUR = JSON.stringify(M.exportState ? M.exportState() : '');
+const UYGUN = g => g.players.filter(p => p.opened).length >= 2 && g.turn === 0 && g.phase === 'discard' && g.handNo <= 1;   // ilk eli rastgele biri başlar: uygun an çıkana kadar tohum değişir
+let G0; for (let t = 11; t < 400; t++) { G0 = oyunuYap({ tohum: t, dur: UYGUN }); if (UYGUN(G0)) break; }
+const DUR = JSON.stringify(M.exportState ? M.exportState() : '');
 const masa = (o) => { M.importState(JSON.parse(DUR)); return masaYap(M.getG(), o); };
 if (su('geri')) { console.log('GERİ TUŞU');
   let p = await ac('and_kucuk', { S: { masa: masa() }, bekle: 4000 }); const v = async t => (await p.yazi()).includes(t);

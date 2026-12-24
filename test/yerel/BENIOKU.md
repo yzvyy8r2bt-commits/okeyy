@@ -7,5 +7,6 @@ Bu klasör yalnız geliştirici denemeleri içindir, canlı oyuna ve telefonlara
 - `eposta.mjs`, `eposta_ekran.mjs`: yeni e-posta bağlama (sunucu adımı ve ekran).
 - `bot/`: bir masadaki anı yeniden kurma (`kur.mjs`), eski ve yeni botu aynı dağıtımda karşılaştırma (`yaris4.mjs`, `topla3.py`), yüksek taş sayımı (`sayim.mjs`), kapalı taş denetimi (`hile.mjs`).
 - `elsonu.mjs`: el sonu kartları (ilk el, ilerleyen el, eşli, berabere, çift/elden), karta dokununca ayrıntı, geri sayım
+- `sonel.mjs`: son elde önce kartlar sonra sonuç, yeni el başlayınca kartlar kapanır · `kalkonay.mjs`: geri sayımda sormadan kalkma (ekran) · `kalkiade.mjs`: geri sayımda kalkanın çipi geri gelir (sunucu, yerel Postgres)
 - `dayisoz.mjs`: el başında Dayı'nın "Masadaki cezalar / ödüller" balonu, biri açınca kaybolması
 - `sagkutu.mjs`, `sagdegis.mjs`: sıra bendeyken sağdaki oyuncunun küçük kutusu

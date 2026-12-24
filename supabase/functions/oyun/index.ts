@@ -252,6 +252,37 @@ async function botlaDoldur(m: any) {
 }
 
 const BASLA_MS = 7000;
+// OYUN BAŞLAMADAN ÇİP GİTMEZ: masa dolunca 7 sn geri sayım var. Bu sırada (ilk taş atılmadan) masadan kalkanın bahsi geri verilir.
+// 1,5 sn pay: düğmeye son anda basanın isteği yolda kalmasın. Süreyi sunucu ölçer; masa açılıp taşlar görününce artık geri verilmez.
+const geriSayimda = (d: any) => !!d && +d._basla > 0 && d.handNo === 0 && d.turnNo === 1 && d.phase === 'discard' && Date.now() < +d._basla + 1500;
+const SAYIM_SON = 400;       // geri sayımın son 0,4 sn'si: diğer telefonlar masayı açmak üzere, artık masa bozulmaz (kalkanın çipi yine geri verilir)
+const KALKAN_BEKLE = 8200;   // boşalan koltuğa önce insan gelebilir; 9–10 sn kimse gelmezse bot oturur (telefon süreyi 0,8–1,8 sn sonra bildirir)
+async function cipGeri(uid: string, miktar: number, masa: number): Promise<number | null> {
+  for (let n = 0; n < 4; n++) { try { return await cip(uid, miktar); } catch (e) { console.error('geri sayım iadesi', masa, (e as Error).message); await new Promise(r => setTimeout(r, 300 * (n + 1))); } }
+  return null;
+}
+// Geri sayımda biri kalktı: oyun başlamamış sayılır. Dağıtılan el silinir, masadaki herkesin bahsi geri verilir, kalkanın koltuğu boşalır,
+// masa yeniden "bekliyor" olur. Koltuk dolunca bahisler yeniden ortaya konur ve geri sayım baştan başlar.
+async function sayimBoz(m: any, d: any, k: number, uid: string): Promise<any> {
+  // kilit: dağıtılan eli tek istek silebilir; aynı anda kalkan ikinci kişi "tekrar dene" alır, telefonu yeniden sorar
+  const { data: kilit } = await db.from('masa_gizli').delete().eq('masa', m.id).eq('durum->>_v', String(d._v)).select('masa');
+  if (!kilit || !kilit.length) return null;
+  await db.from('masa_gorunum').delete().eq('masa', m.id);
+  const bahis = !m.ozel && m.bahis > 0 ? +m.bahis : 0;
+  const yeni = bahis ? await Promise.all(m.koltuk.map((u: string | null) => u ? cipGeri(u, bahis, m.id) : null)) : [];
+  if (m.ozel && m.kurucu && d._hak) {   // Kendi Kahvehanen: başlarken düşen masa kurma hakkı da geri gelir
+    const p = await oyuncu(m.kurucu); if (p) await db.from('oyuncular').update({ kahvehane_hakki: (p.kahvehane_hakki || 0) + 1 }).eq('id', m.kurucu);
+  }
+  const koltuk = m.koltuk.slice(), isim = m.isim.slice(); koltuk[k] = null; isim[k] = null;
+  if (m.ozel && m.kurucu === uid) { await db.from('masalar').delete().eq('id', m.id); return { kapandi: true }; }   // kahvehaneyi kuran kalkarsa masa kapanır
+  const bos = koltuk.every((x: string | null) => !x), hal = bos ? { koltuk, isim, durum: 'bitti', son_tarih: null } : { koltuk, isim, durum: 'bekliyor', surum: +d._v + 1, olaylar: [], son_tarih: m.ozel ? null : new Date(Date.now() + KALKAN_BEKLE).toISOString() };
+  for (let n = 0; n < 4; n++) {
+    const { error } = await db.from('masalar').update(hal).eq('id', m.id).eq('durum', 'oynaniyor');
+    if (!error) break;
+    console.error('geri sayım bozma', m.id, error.message); await new Promise(r => setTimeout(r, 200 * (n + 1)));
+  }
+  return { bos: true, ...(bahis && yeni[k] !== null ? { iade: bahis, cip: yeni[k] } : {}) };
+}
 async function baslat(m: any) {
   const paid: string[] = [];
   try {
@@ -263,14 +294,15 @@ async function baslat(m: any) {
     await db.from('masalar').update({ koltuk, isim }).eq('id', m.id);
     return false;
   }
+  let hak = 0;
   if (m.ozel && m.kurucu) {   // Kendi Kahvehanen: masa kurma hakkı oyun başlayınca düşer
-    const k0 = await oyuncu(m.kurucu);
+    const k0 = await oyuncu(m.kurucu); hak = k0 && k0.kahvehane_hakki > 0 ? 1 : 0;
     if (k0) await db.from('oyuncular').update({ kahvehane_hakki: Math.max(0, (k0.kahvehane_hakki || 0) - 1) }).eq('id', m.kurucu);
     await db.from('davetler').update({ kapali: true }).eq('masa', m.id);
   }
   const cfg = { ...m.ayar, speed: 'normal', humans: m.koltuk.map((x: string | null) => !!x), names: m.isim };
   const { data: hed } = await db.rpc('masa_hediyeleri', { p_koltuk: m.koltuk, p_isim: m.isim });   // oyuncuların üstünde kalan günlük / kalıcı hediyeler
-  const out = run(null, () => { M.newGame(cfg); if (hed && Object.keys(hed).length) (M.getG() as any)._hediye = hed; });
+  const out = run(null, () => { M.newGame(cfg); const G0: any = M.getG(); if (hed && Object.keys(hed).length) G0._hediye = hed; G0._basla = Date.now() + BASLA_MS; if (hak) G0._hak = hak; });
   const v0 = m.surum || 0;
   await db.from('masa_gizli').upsert({ masa: m.id, durum: { ...out.state, _v: v0, _ev: [], _evno: m.olay_no || 0 } });
   // masa dolunca 7 sn geri sayım (masanın özellikleri gösterilir): ilk hamlenin süresi 7 sn sonra başlar
@@ -486,12 +518,20 @@ Deno.serve(async (req) => {
         return no('Masa açılamadı, tekrar dene.');
       }
       case 'kalk': {
-        const { m } = await masaOku(+b.masa); if (!m) return ok({});
+        const { m, g } = await masaOku(+b.masa); if (!m) return ok({});
         const k = m.koltuk.indexOf(uid); if (k < 0) return ok({});
         if (m.durum === 'oynaniyor') {
-          // oyun sürerken kalkan oyuncunun yerine bot geçer; ortaya koyduğu çip geri gelmez
-          const { g } = await masaOku(m.id); if (!g) return no('Masa bulunamadı.');
-          const botAd = (m.isim[k] || 'Oyuncu') + ' (Bot)';
+          if (!g) return no('Masa az önce değişti, tekrar dene.');
+          const sayim = geriSayimda(g.durum) && g.durum.players[k] && g.durum.players[k].human;
+          // geri sayım sürüyor: bot girmez, koltuk boşalır, masa yeniden oyuncu bekler
+          if (sayim && +g.durum._basla - Date.now() > SAYIM_SON) { const r = await sayimBoz(m, g.durum, k, uid); return r ? ok(r) : no('Masa az önce değişti, tekrar dene.'); }
+          // oyun sürerken kalkan oyuncunun yerine bot geçer; ortaya koyduğu çip geri gelmez (masa tam açılırken kalktıysa gelir, yerine çipi yeten bir lobi botu oturur)
+          const iade = sayim && !m.ozel && m.bahis > 0 ? +m.bahis : 0;
+          let botAd = (m.isim[k] || 'Oyuncu') + ' (Bot)';
+          if (iade && m.koltuk.some((x: string | null, j: number) => x && j !== k)) {
+            const { data: sec } = await db.rpc('bot_sec', { salon_: m.salon, haric: m.isim.filter(Boolean), bahis_: m.bahis });
+            if (typeof sec === 'string' && sec) botAd = sec;
+          }
           const v = g.durum._v;
           const out = run(g.durum, () => {
             const G: any = M.getG(), P = G.players[k];
@@ -507,11 +547,14 @@ Deno.serve(async (req) => {
             G._hazir = (G._hazir || []).filter((x: number) => x !== k);
           });
           const koltuk = m.koltuk.slice(), isim = m.isim.slice(); koltuk[k] = null; isim[k] = botAd;
-          if (!(await kaydet({ ...m, koltuk, isim }, v, out.state, out.G, out.ev))) return no('Masa az önce değişti, tekrar dene.');
+          if (!(await kaydet({ ...m, koltuk, isim }, v, out.state, out.G, out.ev, {}, sayim ? Math.max(0, +g.durum._basla - Date.now()) : 0))) return no('Masa az önce değişti, tekrar dene.');
+          const cipim = iade ? await cipGeri(uid, iade, m.id) : null;   // kayıt sürüm numarasıyla kilitli: aynı kalkış iki kez yazılamaz, bahis bir kez geri verilir
           if (koltuk.every((x: string | null) => !x)) await db.from('masalar').update({ koltuk, isim, durum: 'bitti', son_tarih: null }).eq('id', m.id);
           else await db.from('masalar').update({ koltuk, isim }).eq('id', m.id);
-          return ok({ bot: true });
+          return ok({ bot: true, ...(cipim !== null ? { iade, cip: cipim } : {}) });
         }
+        // koltuklar bu an doldu, oyun başlatılıyor (bahisler ortaya konuyor): bitince yeniden sorulsun ki çip ortada kalmasın
+        if (m.isim.every(Boolean) && Date.now() - Date.parse(m.guncelleme) < 4000) return no('Masa az önce doldu, tekrar dene.');
         const koltuk = m.koltuk.slice(), isim = m.isim.slice(); koltuk[k] = null; isim[k] = null;
         if (m.ozel && m.kurucu === uid) {   // kahvehaneyi kuran kalkarsa masa kapanır
           await db.from('davetler').update({ kapali: true }).eq('masa', m.id);
