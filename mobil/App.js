@@ -1895,6 +1895,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
         // süresi 4 kez dolup masadan kaldırılan oyuncu donmuş masaya bakmasın: nedeni yazılıp lobiye dönülür (özel masada satır artık hiç görünmez)
         yokN = h === false || (h && Array.isArray(h.koltuk) && NET.seat != null && !h.koltuk[NET.seat]) ? yokN + 1 : 0;
         if (yokN >= (h && h.durum === 'bitti' ? 1 : 2) && NET.on && !NET.sonucAcik && !NET.kalkiyor) { leaveRef.current({ m: 'Süren 4 kez dolduğu için masadan kaldırıldın.' + (NET.bet ? ' Yerine bot oynuyor, ortaya koyduğun ' + L.chipFmt(NET.bet) + ' çip geri gelmez.' : ''), bad: true }); return; }
+        if (yokN === 1) setTimeout(() => { if (!dead) poll(); }, 1200);   // bir kez daha bak, geçici bir cevapla masadan çıkarma
         if (!h) return;
         NET.deadline = N.telZaman(h.son_tarih) || 0;
         NET.total = G() && G().phase === 'over' ? 10000 : 45000;
