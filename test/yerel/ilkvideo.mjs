@@ -1,0 +1,10 @@
+// kısa video: ilk taş ekranı gerçek zamanlı kaydedilir
+import { oyunuYap, masaYap, ac, kapat } from './h.mjs'; import fs from 'fs'; const bek = ms => new Promise(r => setTimeout(r, ms));
+const me = { id: 'ben', ad: 'ismail', cip: 485000, xp: 3650, oyun: 4, galibiyet: 1, isim_hakki: 1, kahvehane_hakki: 3, hediye_gun: null, hediye_seri: 2, oyun_sure: 1500, pt_got: 3, foto: null, online_test: true, hediye: null, seviye_odul: 9, koruma_odul: null };
+let G; for (let t = 3; t < 200; t++) { G = oyunuYap({ tohum: t, adlar: ['ismail', 'Bot1', 'hakan', 'Bot2'], cfg: { hands: 4, hard: true }, dur: () => true }); if (G.starter === 0) break; }
+const p = await ac('i15', { bekle: 200, S: { me, masa: masaYap(G, { bahis: 0, salon: 7, ozel: true, sn: 44 }) } }); await bek(4000);
+await p.evaluate(() => { for (const e of document.querySelectorAll('div,span')) { if (getComputedStyle(e).textOverflow !== 'ellipsis') continue; let f = parseFloat(getComputedStyle(e).fontSize), n = 0; const r = document.createRange(); r.selectNodeContents(e); while ((r.getBoundingClientRect().width > e.getBoundingClientRect().width + 0.5 || e.scrollWidth > e.clientWidth) && n++ < 25) { f *= 0.96; e.style.fontSize = f + 'px'; } } });
+fs.rmSync('/home/claude/denet/kare', { recursive: true, force: true }); fs.mkdirSync('/home/claude/denet/kare'); const c = await p.context().newCDPSession(p); const kare = [];
+c.on('Page.screencastFrame', async f => { kare.push([f.metadata.timestamp, f.data]); await c.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {}); });
+await c.send('Page.startScreencast', { format: 'jpeg', quality: 90, maxWidth: 1704, maxHeight: 786, everyNthFrame: 1 }); await bek(5800); await c.send('Page.stopScreencast');
+let liste = ''; kare.forEach(([t, d], i) => { fs.writeFileSync(`/home/claude/denet/kare/${i}.jpg`, Buffer.from(d, 'base64')); const s = i + 1 < kare.length ? kare[i + 1][0] - t : 0.05; liste += `file '${i}.jpg'\nduration ${s.toFixed(4)}\n`; }); fs.writeFileSync('/home/claude/denet/kare/liste.txt', liste); console.log('kare', kare.length); await kapat(); process.exit(0);
