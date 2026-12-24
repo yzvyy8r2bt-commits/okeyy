@@ -71,7 +71,7 @@ Oyundaki çipler sanaldır; gerçek parayla satın alınamaz, satılamaz ve ger�
 **Anahtar kelimeler (en fazla 100, virgülle):**
 okey,101,yüzbir,kahvehane,katlamalı,taş,ıstaka,çanak,tavla,batak,pişti,masa oyunu,çift
 
-**Yaş derecelendirmesi notu:** "Simüle edilmiş kumar" sorusuna "Seyrek/Hafif" cevabı verilmeli (sanal çipli bahis var, gerçek para yok).
+**Yaş derecelendirmesi:** "Simulated Gambling" = Frequent (salonların hepsinde sanal çiple bahis var), "Gambling" = No (gerçek para yok). 1.0.1 yazıları ve inceleme notu: `app-store.json`, görseller: `apple/`.
 
 **Destek adresi (Support URL):** https://kahveusulu101.com/destek (1.0.1 ile değişecek)
 
