@@ -75,8 +75,8 @@ export default function Acilis({ u, win, ins, tip, hazir, sesli, onBitti, childr
   }, []);
 
   // film 2 sn içinde başlamazsa (çok yavaş telefon) resimle devam edilir
-  const bekci = useRef(null), basari = useRef(null);
-  const hata = () => { if (bitti.current) return; setTur('resim'); if (!oynuyor.current) { musicFilm(false); say(600); doldur(500); } };
+  const bekci = useRef(null), basari = useRef(null), bas = useRef(Date.now());
+  const hata = () => { if (bitti.current) return; setTur('resim'); if (!oynuyor.current) { musicFilm(false); const k = Math.max(600, RESIM_SURE - (Date.now() - bas.current)); say(k); doldur(k - 100); } };
   useEffect(() => { if (tur === 'film' && hazir) bekci.current = setTimeout(hata, 2000); return () => clearTimeout(bekci.current); }, [tur, hazir]);
   useEffect(() => () => clearTimeout(basari.current), []);
   const basladi = () => {

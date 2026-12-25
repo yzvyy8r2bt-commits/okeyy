@@ -2969,7 +2969,7 @@ function Root() {
   // ekran testi robotu (yalnız web'de, telefonda hiç çalışmaz)
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
-    window.__R = { GM, L, geri: geriBas, setScreen, skip: () => { setSplashDone(true); setUpd(null); }, egitimGec: () => { L.wallet().egitim = true; },
+    window.__R = { GM, L, geri: geriBas, setScreen, skip: () => { setSplashDone(true); setUpd(null); }, upd: setUpd, egitimGec: () => { L.wallet().egitim = true; },
       play: (cfg) => { L.MODE.offline = !cfg.cipli; const t = L.tablesOf(0)[0]; start(t, { ...L.tableCfg(t, 'C03031903'), speed: 'fast', ...cfg }); } };
   });
 
