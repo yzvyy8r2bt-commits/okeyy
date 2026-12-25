@@ -1882,7 +1882,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
       const yeni = list.filter(e => e && e.no > NET.evNo);
       // uygulamaya dönünce ya da bağlantı gelince birkaç turun olayı birden gelir: sesleri üst üste çalma, eski duyuruları sıraya dizme
       const birikti = yeni.filter(e => e.t === 'sfx' && e.args && e.args[0] === 'discard').length > 1, sonDuyuru = birikti ? yeni.filter(e => e.t === 'banner').pop() : null;
-      const banaYazi = birikti ? yeni.filter(e => e.t === 'toast' && e.args && e.args[0] && e.args[0].s === NET.seat).pop() : null;   // bana ait son uyarı kalsın ("Süren doldu, senin yerine oynandı (2/4)")
+      const banaYazi = birikti ? yeni.filter(e => e.t === 'toast' && e.args && e.args[0] && e.args[0].s === NET.seat && e.args[0].a).pop() : null;   // bana ait son uyarı kalsın ("Süren doldu, senin yerine oynandı (2/4)")
       if (birikti) NET.yanki = [];
       for (const e0 of yeni) {
         NET.evNo = e0.no;
