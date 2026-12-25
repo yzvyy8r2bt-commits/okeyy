@@ -219,6 +219,29 @@ function gorunumGonder(t, k, conn) {
 }
 function herkeseGonder(t) { for (const k of t.izleyen.keys()) gorunumGonder(t, k); }
 
+// ---------- oyunu kapatan ya da interneti giden oyuncunun 2. süresi 30 sn (oyunun içinde olup süresi dolanınki 45 kalır) ----------
+// Oyuncu ancak bu masaya canlı bağlanmış, sonra sesi kesilmişse "uzakta" sayılır; canlı bağlantıyı hiç kuramayan (yedek yoldan oynayan) sayılmaz.
+// Bağlantı kapandıysa 10 sn, kapanmadan sustuysa 28 sn beklenir: telefon oyunda en geç 20 sn'de bir "ping" yollar, kısa kopmalar sayılmaz.
+const KISALT = 15e3;
+function uzakMi(t, k) {
+  if (!t.gordu || !t.gordu.has(k)) return false;
+  const set = t.izleyen.get(k), now = Date.now();
+  if (!set || !set.size) return now - t.gordu.get(k) > 10e3;
+  return [...set].every(c => now - c.canli > 28e3);
+}
+const ikinciMi = G => { const P = G && !G.finished && G.phase !== 'over' && G.players[G.turn]; return !!P && !P.bot && P.sureSay === 1; };
+// Tur sürerken giderse süre kısalır (en az 3 sn kalır), geri gelirse 45 sn'ye tamamlanır
+function ikinciSure(t) {
+  const d = t.d; if (t.m.durum !== 'oynaniyor' || !d || !d._dl || !t.tam || t.tam.k !== anahtar(d) || !ikinciMi(d)) return;
+  const tam = Date.parse(t.tam.dl), su = Date.parse(d._dl), now = Date.now(); if (su - now < 400) return;   // süre dolmak üzere: dokunma
+  const uzak = uzakMi(t, d.turn), hedef = uzak ? (su < tam ? su : Math.min(tam, Math.max(tam - KISALT, now + 3000))) : tam;
+  if (hedef === su) return;
+  const dl = d._dl = new Date(hedef).toISOString(), v = d._v, ms = JSON.stringify({ t: 'h', masa: t.id, head: bas(t) });
+  for (const set of t.izleyen.values()) for (const c of set) c.send(ms);
+  zamanla(t);
+  t.kayit = t.kayit.then(() => rest('PATCH', 'masalar?id=eq.' + t.id + '&surum=eq.' + v, { son_tarih: dl })).catch(e => console.error('süre kaydı', t.id, e.message));
+}
+
 // yeni durumu uygula: önce hafızaya + telefonlara (anında), sonra veritabanına (arkadan, sırayla)
 // tekrar(durum) → { out, extra }: kayıt çakışırsa aynı işi yeni halin üstünde yeniden yapar
 function uygula(t, out, extra, tekrar, enAz) {
@@ -231,6 +254,8 @@ function uygula(t, out, extra, tekrar, enAz) {
   // telefonda büyük duyuru (1,5 sn) çıkarken süre durur: sıradakinin süresine her duyuru için 1,5 sn eklenir (en fazla 3)
   const duyuru = Math.min(3, out.ev.filter(e => e.t === 'banner').length);
   if (duyuru && dl && !(prevKey && prevKey === anahtar(out.G))) dl = new Date(Date.parse(dl) + duyuru * 1500).toISOString();
+  const anh = anahtar(out.G);
+  if (!t.tam || t.tam.k !== anh) { t.tam = { k: anh, dl }; if (dl && ikinciMi(out.G) && uzakMi(t, out.G.turn)) dl = new Date(Date.parse(dl) - KISALT).toISOString(); }
   t.d = { ...out.state, _v: surum, _yz: crypto.randomBytes(5).toString('hex'), _ev: olaylar, _evno: no, _dl: dl, _gs: M.gorevSay(out.state._gs, out.ev) };
   t.zincir.set(t.d._yz, surum); if (t.zincir.size > 60) t.zincir.delete(t.zincir.keys().next().value);
   t.son = Date.now();
@@ -429,10 +454,10 @@ async function isle(conn, o) {
     if (conn.masa && conn.masa !== t) birak(conn);
     conn.masa = t; conn.koltuk = seat;
     if (!t.izleyen.has(seat)) t.izleyen.set(seat, new Set());
-    t.izleyen.get(seat).add(conn);
+    t.izleyen.get(seat).add(conn); (t.gordu || (t.gordu = new Map())).set(seat, Date.now());
     if (Date.now() - t.taze > 400) await sira(t, () => tazele(t));   // bağlantısı kopukken yedek yoldan hamle yapmış olabilir
     if (conn.masa !== t || MASALAR.get(t.id) !== t) return { ok: false, yok: true, msg: 'Oyun sürmüyor.' };
-    gorunumGonder(t, seat, conn);
+    gorunumGonder(t, seat, conn); ikinciSure(t);
     return { ok: true };
   }
   if (seat < 0) return { ok: false, msg: 'Bu masada değilsin.' };
@@ -534,7 +559,7 @@ async function isle(conn, o) {
 }
 function birak(conn) {
   const t = conn.masa; if (!t) return;
-  const set = t.izleyen.get(conn.koltuk); if (set) { set.delete(conn); if (!set.size) t.izleyen.delete(conn.koltuk); }
+  const set = t.izleyen.get(conn.koltuk); if (set) { set.delete(conn); if (!set.size) t.izleyen.delete(conn.koltuk); if (t.gordu) t.gordu.set(conn.koltuk, Date.now()); }
   conn.masa = null;
 }
 
@@ -583,6 +608,7 @@ wsUpgrade(server, (conn) => {
   conn.onmessage = async (metin) => {
     conn.canli = Date.now();
     let o; try { o = JSON.parse(metin); } catch { return; }
+    if (conn.masa) ikinciSure(conn.masa);
     if (o.t === 'ping') { conn.send({ t: 'pong', id: o.id, z: Date.now() }); return; }
     let cevap;
     try { cevap = await isle(conn, o); } catch (e) { console.error('işlem', o.t, e); cevap = { ok: false, msg: 'Sunucu hatası: ' + e.message }; }
@@ -605,7 +631,7 @@ setTimeout(yarimKalanlar, 20e3); setInterval(yarimKalanlar, 60e3);
 // güvenlik: süresi geçtiği hâlde ilerlemeyen masa olursa zamanlayıcıyı yeniden kur
 setInterval(() => {
   const now = Date.now();
-  for (const t of MASALAR.values()) if (t.m.durum === 'oynaniyor' && t.d._dl && now - Date.parse(t.d._dl) > 4000 && now - t.son > 4000) { console.warn('masa', t.id, 'takıldı, yeniden zamanlanıyor'); zamanla(t); }
+  for (const t of MASALAR.values()) if (t.m.durum === 'oynaniyor' && t.d._dl && now - Date.parse(t.d._dl) > 4000 && now - t.son > 4000) { console.warn('masa', t.id, 'takıldı, yeniden zamanlanıyor'); zamanla(t); } else ikinciSure(t);
 }, 3000);
 // beklenmedik bir hata bütün masaları düşürmesin: kaydet, çalışmaya devam et
 process.on('unhandledRejection', e => console.error('beklenmedik hata', e));
