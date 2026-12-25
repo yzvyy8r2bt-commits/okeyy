@@ -1,0 +1,23 @@
+# iPhone satın alma makbuzunun kontrolünü (supabase/functions/satin-al) dener: Apple'ın gerçekten imzaladığı eski bir örnekle ve aynı yapıda taze sahte zincirle.
+# Yalnız test: canlı sunucuya, veritabanına ve mağazaya hiç bağlanmaz.
+name: makbuz-deneme
+on:
+  workflow_dispatch:
+  push:
+    branches: [simge]
+    paths: ['.github/makbuz-calistir.txt', '.github/araclar/makbuz.ts']
+jobs:
+  dene:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with: { deno-version: v2.x }
+      - name: Herkese açık kütüphanelerin testlerindeki Apple imzalı örnekleri bul (yalnız metin olarak okunur)
+        run: |
+          mkdir -p /tmp/ornek && cd /tmp/ornek
+          for r in agisboye/app-store-server-api namecare/app-store-server-library-rust richzw/appstore awa/go-iap kuan0808/apple-server-notification apple/app-store-server-library-node; do git clone -q --depth 1 https://github.com/$r $(echo $r | tr / _) 2>/dev/null || echo "yok $r"; done
+          grep -rhoE 'eyJ[A-Za-z0-9_-]{2000,}\.[A-Za-z0-9_-]{40,}\.[A-Za-z0-9_-]{40,}' . | sort -u | head -60 > /tmp/ornekler.txt; wc -l /tmp/ornekler.txt
+          curl -sSf https://www.apple.com/certificateauthority/AppleRootCA-G3.cer -o /tmp/kok.cer; curl -sSf https://www.apple.com/certificateauthority/AppleWWDRCAG6.cer -o /tmp/ara.cer; ls -la /tmp/*.cer
+      - run: deno run -A --node-modules-dir=none .github/araclar/makbuz.ts
