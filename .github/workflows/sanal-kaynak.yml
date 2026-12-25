@@ -12,6 +12,7 @@ jobs:
   derle:
     runs-on: ubuntu-latest
     timeout-minutes: 70
+    outputs: { dal: "${{ steps.d.outputs.dal }}" }
     steps:
       - uses: actions/checkout@v4
       - id: d
@@ -67,4 +68,4 @@ jobs:
         run: |
           cd /tmp/s; for f in *.png; do convert "$f" -resize 1200x -quality 78 "${f%.png}.jpg" 2>/dev/null && rm "$f"; done || true; ls
           git init -q . && git checkout -q -b s && git add -A && git -c user.name=robot -c user.email=robot@example.com commit -qm "sanal kaynak ${{ matrix.ad }}"
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" s:kaynak-${{ matrix.ad }}
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" s:${{ needs.derle.outputs.dal }}-${{ matrix.ad }}
