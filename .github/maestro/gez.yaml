@@ -1,6 +1,7 @@
 # Lobideki bütün pencereler
 appId: com.kahveusulu.okey101
 ---
+- runFlow: { when: { visible: "Close app" }, commands: [ { tapOn: "Close app" } ] }
 - runFlow: { when: { visible: "(Tamam|Sonra|Daha Sonra|Şimdi Değil)" }, commands: [ { tapOn: { text: "(Tamam|Sonra|Daha Sonra|Şimdi Değil)", optional: true } } ] }
 - tapOn: { point: "${KUPA}" }
 - waitForAnimationToEnd: { timeout: 3500 }

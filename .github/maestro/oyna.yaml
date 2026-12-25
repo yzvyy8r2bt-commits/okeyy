@@ -1,6 +1,7 @@
 # Botlarla bir el: Hemen Oyna, bekleme odası, taş çek, taş at
 appId: com.kahveusulu.okey101
 ---
+- runFlow: { when: { visible: "Close app" }, commands: [ { tapOn: "Close app" } ] }
 - extendedWaitUntil: { visible: "Hemen Oyna", timeout: 20000 }
 - tapOn: "Hemen Oyna"
 - waitForAnimationToEnd: { timeout: 5000 }

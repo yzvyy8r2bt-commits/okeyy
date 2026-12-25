@@ -2,6 +2,9 @@
 P=com.kahveusulu.okey101; S=/tmp/s; mkdir -p $S; export PATH=$PATH:$HOME/.maestro/bin MAESTRO_CLI_NO_ANALYTICS=1
 adb shell getprop ro.build.version.release | tee $S/durum.txt; adb shell wm size | tee -a $S/durum.txt; adb shell wm density | tee -a $S/durum.txt; adb shell cat /proc/meminfo | head -2 | tee -a $S/durum.txt
 adb install -r /tmp/u.apk || { echo KURULAMADI | tee -a $S/durum.txt; }
+# sanal telefonun kendi uygulamaları (Mesajlar vb.) çöküp "durdu" penceresi açıyor: kapat ki oyunun önüne geçmesin
+for q in com.google.android.apps.messaging com.google.android.gm com.google.android.googlequicksearchbox com.google.android.apps.photos com.google.android.youtube com.google.android.music com.google.android.videos com.google.android.apps.maps com.google.android.calendar com.google.android.apps.tachyon com.google.android.talk; do adb shell pm disable-user --user 0 $q >/dev/null 2>&1; done
+adb shell settings put global hide_error_dialogs 1; adb shell settings put secure immersive_mode_confirmations confirmed; adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1; adb shell input keyevent 3; sleep 2
 adb logcat -G 8M; adb logcat -c; cd $S; adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 2>&1 | tail -2 | tee -a $S/durum.txt; sleep 6; adb exec-out screencap -p > $S/film.png; adb shell pidof $P | tee -a $S/durum.txt; adb shell ps 2>/dev/null | grep -i kahveusulu | tee -a $S/durum.txt
 case "$CIHAZ" in
   uzun) E="-e DECK=72%,55% -e YENI=44%,89% -e HEDEF=39%,89% -e KUPA=88%,6% -e HEDIYE=92%,6% -e AYAR=97%,6% -e CIP=82%,6% -e PROFIL=9%,6% -e ARKADAS=19%,94% -e TAS1=12%,75% -e TAS2=23%,75% -e AT=95%,60%";;

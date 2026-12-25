@@ -1,6 +1,7 @@
 # Yeni oyuncu: açılış filmi, (varsa) güncelleme, misafir girişi, ilk ders, lobi
 appId: com.kahveusulu.okey101
 ---
+- runFlow: { when: { visible: "Close app" }, commands: [ { tapOn: "Close app" } ] }
 - extendedWaitUntil: { visible: "(Misafir Girişi|Şimdi güncelle)", timeout: 90000 }
 - takeScreenshot: 01_acilis
 - runFlow:
