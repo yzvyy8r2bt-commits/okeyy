@@ -2978,8 +2978,8 @@ function Root() {
     });
   }, []);
   useEffect(() => { const sub = AppState.addEventListener('change', st => musicActive(st === 'active')); return () => sub.remove(); }, []);   // arka planda müzik susar
-  // eski Android'ler (10 ve altı) ana ekrandan dönünce saat/pil çubuğunu geri getiriyor: "Ayarlar" yazısının üstüne biniyordu. Dönüşte yeniden gizle
-  useEffect(() => { if (Platform.OS !== 'android') return undefined; const gizle = () => { try { RNStatusBar.setHidden(true); } catch (e) { /* önemsiz */ } }; const sub = AppState.addEventListener('change', st => { if (st === 'active') { gizle(); setTimeout(gizle, 500); } }); return () => sub.remove(); }, []);
+  // eski Android'ler (10 ve altı) ana ekrandan dönünce saat/pil çubuğunu geri getiriyor: "Ayarlar" yazısının üstüne biniyordu. Dönüşte yeniden gizle. Bekleme odasında da çubuk görünüyordu: baştan bütün ekranlarda gizli
+  useEffect(() => { if (Platform.OS !== 'android') return undefined; const gizle = () => { try { RNStatusBar.setHidden(true); } catch (e) { /* önemsiz */ } }; gizle(); const sub = AppState.addEventListener('change', st => { if (st === 'active') { gizle(); setTimeout(gizle, 500); } }); return () => sub.remove(); }, []);
   useEffect(() => { musicInGame(screen === 'game'); }, [screen]);   // masada oyun oynarken müzik susar
   const saveSet = (st) => { setSet(st); FEEL.vibrate = st.vibrate !== false; SOUND.on = st.sound !== false; setMusic(st.music); AsyncStorage.setItem(SET_KEY, JSON.stringify(st)).catch(() => {}); };
   const start = (t, cfg) => {
