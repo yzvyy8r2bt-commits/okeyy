@@ -254,6 +254,13 @@ function bestPairs(tiles) {
   return { pairs, leftover: singles.concat(w) };
 }
 
+// Sadece çift SAYISI (çiftleri kurmadan): bestPairs(tiles).pairs.length ile birebir aynı; ileri bakışta binlerce kez çağrılır
+const CS_N = new Uint8Array(53);
+function ciftSay(tiles) {
+  CS_N.fill(0); let j = 0, cift = 0, tek = 0;
+  for (const t of tiles) { if (pj(t)) j++; else if (++CS_N[t.c * 13 + t.n - 1] % 2 === 0) { cift++; tek--; } else tek++; }
+  const u = Math.min(j, tek); return cift + u + (j - u >= 2 ? 1 : 0);
+}
 /* ---------- Istaka analizi (yan yana duran gruplar = per) ---------- */
 function rackAnalysis(slots) {
   const melds = [], pairs = [];
@@ -554,7 +561,7 @@ function scoreHand(players, winner, opts) {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     COLOR_NAMES, COLS, ROWS, setRng, rand, mulberry, shuffle, tileName, faceName, makeDeck, dealHand,
-    analyzeRun, analyzeSet, analyzeMeld, rackMeld, seriBol, SERI_BOL, parseGroup, isPair, pj, parsePairsInGroup, bestPairs,
+    analyzeRun, analyzeSet, analyzeMeld, rackMeld, seriBol, SERI_BOL, parseGroup, isPair, pj, parsePairsInGroup, bestPairs, ciftSay,
     rackAnalysis, bestSeries, seriDeger, runBounds, extendOptions, applyExtend, canSwapAt, findSwapIdx, doSwap, setSwapNeed, setSwapPair, doSwap2,
     isWrongDiscard, layoutGroups, arrangeSlots, sortTiles, groupByColor, partnerScore, scoreHand
   };
