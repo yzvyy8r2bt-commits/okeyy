@@ -63,7 +63,13 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 260,
           "resizeMode": "contain",
-          "backgroundColor": "#1a0c06"
+          "backgroundColor": "#1a0c06",
+          "android": {
+            "image": "./assets/splash-android.png",
+            "imageWidth": 190,
+            "resizeMode": "contain",
+            "backgroundColor": "#1a0c06"
+          }
         }
       ],
       "expo-iap",

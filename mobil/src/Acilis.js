@@ -55,6 +55,10 @@ export default function Acilis({ u, win, ins, tip, hazir, sesli, onBitti, childr
   const bitir = () => { if (bitti.current) return; bitti.current = true; clearTimeout(sayac.current); if (oynuyor.current) AsyncStorage.removeItem(ANAHTAR).catch(() => {}); onBitti(); };
   const say = ms => { clearTimeout(sayac.current); sayac.current = setTimeout(bitir, ms); };
   const cubuk = useRef(new Animated.Value(0)).current;
+  // yazılar ve kartlar sahnenin resmiyle birlikte belirir (yavaş telefonda boş ekranda tek başına yazı durmasın)
+  const gor = useRef(new Animated.Value(0)).current, geldi = useRef(false);
+  const sahneGeldi = () => { if (geldi.current) return; geldi.current = true; Animated.timing(gor, { toValue: 1, duration: 180, useNativeDriver: true }).start(); };
+  useEffect(() => { const t = setTimeout(sahneGeldi, 1500); return () => clearTimeout(t); }, []);
   const doldur = ms => Animated.timing(cubuk, { toValue: 1, duration: ms, easing: Easing.linear, useNativeDriver: false }).start();
 
   useEffect(() => {
@@ -93,8 +97,9 @@ export default function Acilis({ u, win, ins, tip, hazir, sesli, onBitti, childr
   const sol0 = Math.max(ins.left, 1.5 * u), sol = W / 2 - 16 * S * 0.2, logo = Math.min(34 * u, sol - sol0 - 3 * u);   // Dayı'nın uzattığı el en çok buraya geliyor
   return (
     <Pressable accessible={false} onPress={() => { if (!pencere && hazir) bitir(); }} style={{ flex: 1, backgroundColor: '#1a0c06', overflow: 'hidden' }}>
-      <Image source={tur === 'resim' && !oynuyor.current && !filmVar() ? FILM.resim : FILM.kare} resizeMode="cover" fadeDuration={0} style={{ position: 'absolute', left: 0, top: 0, width: W, height: H }} />
+      <Image source={tur === 'resim' && !oynuyor.current && !filmVar() ? FILM.resim : FILM.kare} resizeMode="cover" fadeDuration={0} onLoad={sahneGeldi} style={{ position: 'absolute', left: 0, top: 0, width: W, height: H }} />
       {tur === 'film' && hazir ? <Film w={W} h={H} onBasla={basladi} onHata={hata} /> : null}
+      <Animated.View pointerEvents="box-none" style={{ position: 'absolute', left: 0, top: 0, width: W, height: H, opacity: gor }}>
       <Image source={DOKU.logoKare} resizeMode="contain" style={{ position: 'absolute', left: (sol0 + sol - logo) / 2, top: H / 2 - logo / 2 - 3 * u, width: logo, height: logo }} />
       {pencere ? (   // yeni güncelleme penceresi ipucunun yerinde durur: Dayı'nın önü kapanmaz
         <View pointerEvents="box-none" style={{ position: 'absolute', left: sag, top: 0, width: kartG, height: H - 6 * u, justifyContent: 'center' }}>{children}</View>
@@ -119,6 +124,7 @@ export default function Acilis({ u, win, ins, tip, hazir, sesli, onBitti, childr
           </View>
         </>
       )}
+      </Animated.View>
     </Pressable>
   );
 }
