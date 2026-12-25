@@ -1,0 +1,23 @@
+# sanal Android'de hızlı tur (yalnız adb): giriş, güncellemenin inmesi, bütün pencereler, bir oyun; ortada ana ekrana dönüş ve internet kopması
+P=com.kahveusulu.okey101; S=/tmp/s; mkdir -p $S; D=$S/durum.txt; t0=$(date +%s); an() { echo "[$(( $(date +%s) - t0 )) sn] $*" | tee -a $D; }
+adb shell getprop ro.build.version.release | tee $D; adb shell wm size | tee -a $D; adb shell wm density | tee -a $D
+for q in com.google.android.apps.messaging com.google.android.gm com.google.android.googlequicksearchbox com.google.android.apps.photos com.google.android.youtube com.google.android.music com.google.android.videos com.google.android.apps.maps com.google.android.calendar com.google.android.apps.tachyon com.google.android.talk; do adb shell pm disable-user --user 0 $q >/dev/null 2>&1; done
+adb shell settings put global hide_error_dialogs 1; adb shell settings put secure immersive_mode_confirmations confirmed; adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1; adb shell input keyevent 3; sleep 2
+adb install -r /tmp/u.apk >/dev/null || an KURULAMADI; adb logcat -G 8M; adb logcat -c
+read W H < <(adb shell wm size | tail -1 | grep -oE '[0-9]+x[0-9]+' | tr x ' '); if [ $W -lt $H ]; then x=$W; W=$H; H=$x; fi
+bas() { adb shell input tap $((W*$1/1000)) $((H*$2/1000)); }; kay() { adb shell input swipe $((W*$1/1000)) $((H*$2/1000)) $((W*$3/1000)) $((H*$4/1000)) ${5:-500}; }; n=0; cek() { n=$((n+1)); adb exec-out screencap -p > $S/$(printf %02d $n)_$1.png; }; geri() { adb shell input keyevent 4; sleep 1.3; }; ac() { adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; }
+if [ "$CIHAZ" = uzun ]; then MIS="645 815"; GEC="583 604"; UST=60; X=(714 838 881 926 971); PRO="95 60"; ALT=882; Y=(220 340 555 773); SAL="429 289"; DEST="722 550"; SX=88; SG=55; SY=(768 905); AT="950 605"
+else MIS="658 869"; GEC="591 592"; UST=119; X=(611 748 794 844 892); PRO="100 119"; ALT=947; Y=(127 248 470 711); SAL="348 340"; DEST="620 610"; SX=85; SG=51; SY=(780 900); AT="870 640"; fi
+bellek() { adb shell dumpsys meminfo $P | grep -E "TOTAL PSS|TOTAL:|TOTAL " | head -1 | tee -a $D; }
+an başlat; ac; sleep 7; cek film; sleep 14; cek giris; bas $MIS; sleep 12; cek misafir; bas $GEC; sleep 2; cek lobi_ilk; an "güncelleme beklenir"; sleep 35; cek guncelleme; bellek
+adb shell am force-stop $P; sleep 2; ac; sleep 24; cek acilis2; bas $GEC; sleep 2; cek lobi; an pencereler
+bas ${X[2]} $UST; sleep 3; cek liderlik; geri; bas ${X[3]} $UST; sleep 3; cek gorevler; geri; bas ${X[4]} $UST; sleep 3; cek ayarlar; geri; bas ${X[1]} $UST; sleep 4; cek magaza; geri; bas $PRO; sleep 3; cek profil; geri; bas ${Y[0]} $ALT; sleep 3; cek arkadaslar; geri; bas ${Y[2]} $ALT; sleep 3; cek egitimler; geri; bas ${Y[3]} $ALT; sleep 3; cek bilgi; geri; bas ${X[0]} $UST; sleep 3; cek reklam; geri; cek pencere_son
+bas $SAL; sleep 4; cek salon; kay 700 600 300 600 400; sleep 2; cek salon_kaydi; geri; cek lobi_son; bellek
+an "hemen oyna"; adb shell dumpsys gfxinfo $P reset >/dev/null 2>&1; bas ${Y[1]} $ALT; sleep 3; cek bekleme1; sleep 9; cek bekleme2; sleep 12; cek masa1; sleep 10; cek masa2; b=$(date +%s); ev=0; ag=0; son=0
+while [ $(( $(date +%s) - b )) -lt ${OYNA:-420} ]; do g=$(( $(date +%s) - b )); bas $DEST; sleep 0.8; k=$((RANDOM%12)); r=$((RANDOM%2)); kay $((SX+k*SG)) ${SY[$r]} $AT 450; sleep 0.8
+  if [ $((g/30)) -gt $son ]; then son=$((g/30)); cek oyun_$(printf %03d $g); fi
+  if [ $ev = 0 ] && [ $g -gt 100 ]; then ev=1; an "ana ekrana dön"; adb shell input keyevent 3; sleep 10; ac; sleep 5; cek geri_donus; an "geri geldi"; fi
+  if [ $ag = 0 ] && [ $g -gt 180 ]; then ag=1; an "internet kapat"; adb shell svc wifi disable; adb shell svc data disable; sleep 9; cek internetsiz; adb shell svc wifi enable; adb shell svc data enable; an "internet aç"; sleep 4; cek internet_4sn; sleep 8; cek internet_12sn; fi; done
+cek oyun_son; an "oyun bitti"; adb shell dumpsys gfxinfo $P | grep -E "Total frames|Janky frames:|50th|90th|95th|99th" | head -6 >> $D; bellek; adb shell input keyevent 4; sleep 2; cek geri_tusu; adb shell pidof $P | tee -a $D || an "UYGULAMA KAPALI"
+adb logcat -d > /tmp/log.txt; grep -E "FATAL EXCEPTION|AndroidRuntime: (FATAL|java|Caused|Process)|ReactNativeJS|ExpoVideo|libc.*Fatal|ANR in|lowmemorykiller.*okey|OutOfMemory|expo.modules.updates|dev.expo.updates" /tmp/log.txt | grep -v "Calling main entry\|Shutting down VM\|VM exiting" | cut -c1-260 | cut -c20- | sort | uniq -c | sort -rn | head -60 > $S/hatalar.txt
+an "çökme: $(grep -c 'FATAL EXCEPTION' /tmp/log.txt) · donma: $(grep -c 'ANR in com.kahveusulu' /tmp/log.txt)"; cat $S/hatalar.txt; true

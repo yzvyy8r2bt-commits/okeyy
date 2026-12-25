@@ -11,7 +11,7 @@ permissions:
 jobs:
   android:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
@@ -54,7 +54,7 @@ jobs:
           cores: 2
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
-          script: bash .github/araclar/sanal_oyun.sh
+          script: bash .github/araclar/sanal_oyun2.sh
       - name: Sonuçları dala yaz
         if: always()
         run: |
