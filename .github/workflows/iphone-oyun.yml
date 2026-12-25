@@ -1,0 +1,46 @@
+# iPhone sürümünü sanal iPhone/iPad'de açar: çöküyor mu, açılış filmi oynuyor mu, giriş ekranı düzgün mü.
+# Misafir girişi yapar, botlarla bir oyun oynar. Hiçbir yere yüklemez. Sonuçlar iphone-oyun dalına yazılır.
+name: iphone-oyun
+on:
+  workflow_dispatch:
+  push:
+    branches: [simge]
+    paths: ['.github/iphone-oyun.txt']
+permissions:
+  contents: write
+jobs:
+  dene:
+    runs-on: macos-26
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Kur ve iPhone projesini üret
+        run: |
+          mkdir -p /tmp/s; xcodebuild -version | tee /tmp/s/bilgi.txt; git log -1 --format=%H >> /tmp/s/bilgi.txt
+          cd mobil && npm ci --silent && npx expo prebuild -p ios --no-install 2>&1 | tail -5
+          cd ios && (pod install 2>&1 | tail -15); ls
+      - name: Sanal iPhone için derle
+        run: |
+          cd mobil/ios; W=$(ls -d *.xcworkspace); S=${W%.xcworkspace}; echo "$W $S"
+          set -o pipefail
+          xcodebuild -workspace "$W" -scheme "$S" -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/dd ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO build > /tmp/derle.log 2>&1 || { grep -E "error:|\*\* BUILD" /tmp/derle.log | head -30; tail -30 /tmp/derle.log; exit 1; }
+          tail -2 /tmp/derle.log; ls -d /tmp/dd/Build/Products/Release-iphonesimulator/*.app
+      - name: Eski iOS sürümünü indir (olmazsa atlanır)
+        continue-on-error: true
+        timeout-minutes: 18
+        run: xcodebuild -downloadPlatform iOS -buildVersion 17.5 2>&1 | tail -3; xcrun simctl list runtimes | grep iOS
+      - name: Maestro
+        run: curl -fsSL "https://get.maestro.mobile.dev" | bash; ~/.maestro/bin/maestro --version; java -version 2>&1 | head -1
+      - name: Sanal telefonlarda oyna
+        timeout-minutes: 45
+        run: bash .github/araclar/iphone2.sh
+      - name: Sonuçları dala yaz
+        if: always()
+        run: |
+          which ffmpeg >/dev/null || brew install ffmpeg >/dev/null 2>&1 || true
+          cd /tmp/s; for v in *.mp4; do [ -f "$v" ] && ffmpeg -v error -y -i "$v" -vf "fps=4,scale=-2:560,transpose=2,tile=5x8" -frames:v 1 "${v%.mp4}.jpg" || true; done; rm -f *.mp4
+          for p in *.png; do [ -f "$p" ] && sips -s format jpeg -s formatOptions 80 "$p" --out "${p%.png}.jpg" >/dev/null 2>&1 && rm "$p"; done; ls -la
+          git init -q . && git checkout -q -b s && git add -A && git -c user.name=robot -c user.email=robot@example.com commit -qm "sanal iPhone"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" s:iphone-oyun
