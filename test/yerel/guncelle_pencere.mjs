@@ -1,0 +1,3 @@
+import { ac, kapat } from './h2.mjs';
+for (const boy of (process.argv[2] || 'i15,and_kucuk,tablet').split(',')) { const p = await ac(boy, { acilis: true }); await p.waitForTimeout(900); await p.evaluate(() => window.__R.upd({ mb: 3.4 })); await p.waitForTimeout(5200); await p.cek('guncelle_' + boy); console.log(boy, (await p.yazi()).replace(/\n/g, ' | ').slice(0, 160), '| film', await p.evaluate(() => { const v = document.querySelector('video'); return v ? v.currentTime.toFixed(1) + (v.paused ? ' durdu' : ' oynuyor') : 'yok'; }), '| hata', p.hatalar.length); await p.context().close(); }
+await kapat();

@@ -1,0 +1,57 @@
+# Google Play'e gidecek paketin kendisini (Expo'daki son paket) sanal bir Android telefonda açar: çöküyor mu, film oynuyor mu, simge nasıl.
+# Sonuçlar ekran-sonuc dalına yazılır. Hiçbir yere yüklemez, hesap açmaz (giriş ekranında durur).
+name: emulator-deneme
+on:
+  workflow_dispatch:
+  push:
+    branches: [simge]
+    paths: ['.github/emulator-calistir.txt']
+permissions:
+  contents: write
+jobs:
+  dene:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [34, 29]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - name: Paketi indir ve sanal telefon için hazırla
+        run: |
+          mkdir -p /tmp/s; cd mobil; npm ci --silent
+          eas build:list --platform android --status finished --build-profile production --limit 1 --json --non-interactive > /tmp/b.json
+          node -e "const x=require('/tmp/b.json')[0];console.log('PAKET',x.appVersion,x.appBuildVersion,x.gitCommitHash,x.createdAt);require('fs').writeFileSync('/tmp/u',x.artifacts.applicationArchiveUrl||x.artifacts.buildUrl)" | tee /tmp/s/paket.txt
+          curl -sSfL "$(cat /tmp/u)" -o /tmp/p.aab
+          curl -sSfL https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar -o /tmp/bt.jar
+          keytool -genkeypair -keystore /tmp/d.ks -storepass android -keypass android -alias d -keyalg RSA -keysize 2048 -validity 100 -dname CN=deneme 2>/dev/null
+          java -jar /tmp/bt.jar build-apks --bundle=/tmp/p.aab --output=/tmp/p.apks --mode=universal --ks=/tmp/d.ks --ks-pass=pass:android --ks-key-alias=d --key-pass=pass:android
+          unzip -p /tmp/p.apks universal.apk > /tmp/u.apk; ls -la /tmp/p.aab /tmp/u.apk | awk '{print $5,$9}' | tee -a /tmp/s/paket.txt
+          A=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)/aapt2; $A dump permissions /tmp/u.apk | tee /tmp/s/izinler.txt
+      - name: Sanal telefon hızlandırma
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          script: bash .github/araclar/emulator.sh
+      - name: Sonuçları dala yaz
+        if: always()
+        run: |
+          sudo apt-get install -y -qq ffmpeg >/dev/null 2>&1 || true
+          cd /tmp/s; for v in *.mp4; do ffmpeg -v error -y -i "$v" -vf "fps=4,scale=640:-1,tile=5x8" -frames:v 1 "${v%.mp4}.jpg" || true; done; rm -f *.mp4
+          git init -q . && git checkout -q -b s && git add -A && git -c user.name=robot -c user.email=robot@example.com commit -qm "emulator api ${{ matrix.api }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" s:emulator-${{ matrix.api }}

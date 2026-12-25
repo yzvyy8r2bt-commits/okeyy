@@ -1,7 +1,7 @@
 // Ses efektleri: web sürümündeki sentez seslerinden üretilmiş kısa dosyalar
 import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 
-import { SFX, MUSIC } from './media';
+import { SFX, MUSIC, FILM } from './media';
 const SRC = SFX;
 export const SOUND = { on: true };
 const P = {};
@@ -10,7 +10,7 @@ let ready = false;
 const KOPYA = { draw: 3, discard: 3, place: 3, open: 2, penalty: 2 };
 // Ses yükseklikleri dengesi (dosyalar ölçülerek): sohbet ve bildirim sesleri taş seslerini bastırıyordu
 const YUKSEKLIK = { mesaj: 0.5, okey: 0.8, win: 0.85, turn: 0.9, open: 0.75, tap: 0.6 };
-function mod() { try { setAudioModeAsync({ playsInSilentMode: false, interruptionMode: 'mixWithOthers' }).catch(() => {}); } catch (e) { /* yok */ } }
+function mod() { try { return setAudioModeAsync({ playsInSilentMode: false, interruptionMode: 'mixWithOthers' }).catch(() => {}); } catch (e) { return Promise.resolve(); } }
 function init() {
   if (ready) return;
   ready = true;
@@ -41,9 +41,9 @@ export function sfx(k) {
 // arka plan müziği: kahvehane havasında, Hicaz makamında bağlama/ud tınısı + darbuka (kendi üretimimiz, telifsiz)
 // sadece lobide çalar: masada oyun başlayınca ve reklam oynarken susar, sonra yeniden çalar
 let MP = null;
-const MS = { on: false, app: true, game: false, ad: false };
+const MS = { on: false, app: true, game: false, ad: false, film: false };
 function syncMusic() {
-  const play = MS.on && MS.app && !MS.game && !MS.ad;
+  const play = MS.on && MS.app && !MS.game && !MS.ad && !MS.film;
   try {
     if (play && !MP) { init(); MP = createAudioPlayer(MUSIC); MP.loop = true; MP.volume = 0.5; }
     if (!MP) return;
@@ -52,5 +52,18 @@ function syncMusic() {
 }
 export function setMusic(on) { if (MS.on === !!on) return; MS.on = !!on; syncMusic(); }
 export function musicActive(active) { MS.app = !!active; if (active) sesYenile(); syncMusic(); }
+export function musicFilm(film) { if (MS.film === !!film) return; MS.film = !!film; syncMusic(); }   // açılış filmi sürerken müzik bekler
 export function musicInGame(inGame) { MS.game = !!inGame; syncMusic(); }
 export function musicAd(ad) { MS.ad = !!ad; if (!ad) sesYenile(); syncMusic(); }
+
+// açılış filminin sesi (taş tıkırtısı, Dayı'nın gülüşü). Filmden ayrı çalınır: oyundaki ses ayarına ve telefonun sessiz tuşuna uyar.
+let FS = null;
+export function filmSesiHazirla() {
+  return mod().then(() => { try { if (!FS) FS = createAudioPlayer(FILM.ses); } catch (e) { FS = null; } });
+}
+// iPhone'da film oynatıcı (sessiz bile olsa) ses ayarını "sessizde de çal"a çeviriyor: oyunun ayarı her seferinde geri kurulur
+export function filmSesiCal() { mod().then(() => { try { if (FS) FS.play(); } catch (e) { FS = null; } }); }
+export function filmBitti() {
+  try { if (FS) { const p = FS; FS = null; p.pause(); p.remove(); } } catch (e) { FS = null; }
+  mod(); setTimeout(() => mod().then(() => musicFilm(false)), 350); setTimeout(mod, 1200);
+}
