@@ -1,0 +1,20 @@
+      1  6074  6074 E AndroidRuntime: java.lang.SecurityException: WifiService: Neither user 2000 nor current process has android.permission.CHANGE_WIFI_STATE.
+      1  6074  6074 E AndroidRuntime: java.lang.RuntimeException: Bad file descriptor
+      1  6074  6074 E AndroidRuntime: *** FATAL EXCEPTION IN SYSTEM PROCESS: main
+      1  6032  6032 E AndroidRuntime: java.lang.SecurityException: WifiService: Neither user 2000 nor current process has android.permission.CHANGE_WIFI_STATE.
+      1  6032  6032 E AndroidRuntime: java.lang.RuntimeException: Bad file descriptor
+      1  6032  6032 E AndroidRuntime: *** FATAL EXCEPTION IN SYSTEM PROCESS: main
+      1  5786  5786 E AndroidRuntime: java.lang.SecurityException: WifiService: Neither user 2000 nor current process has android.permission.CHANGE_WIFI_STATE.
+      1  5786  5786 E AndroidRuntime: java.lang.RuntimeException: Bad file descriptor
+      1  5786  5786 E AndroidRuntime: *** FATAL EXCEPTION IN SYSTEM PROCESS: main
+      1  5732  5732 E AndroidRuntime: java.lang.SecurityException: WifiService: Neither user 2000 nor current process has android.permission.CHANGE_WIFI_STATE.
+      1  5732  5732 E AndroidRuntime: java.lang.RuntimeException: Bad file descriptor
+      1  5732  5732 E AndroidRuntime: *** FATAL EXCEPTION IN SYSTEM PROCESS: main
+      1  4002  4030 W ReactNativeJS: ImageBackground is deprecated and will be removed in a future release. Use a View with an absolutely positioned Image instead. See https://reactnative.dev/docs/imagebackground
+      1  4002  4030 I dev.expo.updates: {"timestamp":1798242380946,"message":"UpdatesModule: getConstants called","code":"None","level":"info"}
+      1  4002  4030 I ReactNativeJS: Running "main"
+      1  4002  4002 W dev.expo.updates: {"timestamp":1798242380599,"message":"The expo-updates system is explicitly disabled. To enable it, set the enabled setting to true.","code":"InitializationError","level":"warn"}
+      1  3549  3580 W ReactNativeJS: ImageBackground is deprecated and will be removed in a future release. Use a View with an absolutely positioned Image instead. See https://reactnative.dev/docs/imagebackground
+      1  3549  3580 I dev.expo.updates: {"timestamp":1798242302257,"message":"UpdatesModule: getConstants called","code":"None","level":"info"}
+      1  3549  3580 I ReactNativeJS: Running "main"
+      1  3549  3549 W dev.expo.updates: {"timestamp":1798242301900,"message":"The expo-updates system is explicitly disabled. To enable it, set the enabled setting to true.","code":"InitializationError","level":"warn"}
