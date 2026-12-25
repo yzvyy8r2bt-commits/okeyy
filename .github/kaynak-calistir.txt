@@ -1,5 +1,5 @@
-DAL=hepsi
+DAL=baglanti
 TAM=1
 OZEL=1
 OYNA=250
-#7
+#8
