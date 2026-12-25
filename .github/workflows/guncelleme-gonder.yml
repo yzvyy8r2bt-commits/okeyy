@@ -12,6 +12,8 @@ on:
         default: "Düzeltmeler"
 jobs:
   update:
+    # yalnız ana daldan: onaylanmamış bir iş dalından yanlışlıkla başlatılırsa telefonlara hiçbir şey gitmesin
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
