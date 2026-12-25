@@ -1,0 +1,11 @@
+      1  4847  4881 W ReactNativeJS: ImageBackground is deprecated and will be removed in a future release. Use a View with an absolutely positioned Image instead. See https://reactnative.dev/docs/imagebackground
+      1  4847  4881 I dev.expo.updates: {"timestamp":1798242374502,"message":"UpdatesModule: getConstants called","code":"None","level":"info"}
+      1  4847  4881 I ReactNativeJS: Running "main"
+      1  4847  4847 W dev.expo.updates: {"timestamp":1798242374329,"message":"The expo-updates system is explicitly disabled. To enable it, set the enabled setting to true.","code":"InitializationError","level":"warn"}
+      1  4329  4368 W ReactNativeJS: ImageBackground is deprecated and will be removed in a future release. Use a View with an absolutely positioned Image instead. See https://reactnative.dev/docs/imagebackground
+      1  4329  4368 I dev.expo.updates: {"timestamp":1798242295354,"message":"UpdatesModule: getConstants called","code":"None","level":"info"}
+      1  4329  4368 I ReactNativeJS: Running "main"
+      1  4329  4329 W dev.expo.updates: {"timestamp":1798242294823,"message":"The expo-updates system is explicitly disabled. To enable it, set the enabled setting to true.","code":"InitializationError","level":"warn"}
+      1   499  1910 D MediaSessionService: Media button session is changed to com.kahveusulu.okey101/androidx.media3.session.id.ExpoVideoBasicMediaSession_205503778 (userId=0)
+      1   499  1905 D MediaSessionService: Media button session is changed to com.kahveusulu.okey101/androidx.media3.session.id.ExpoVideoBasicMediaSession_92496025 (userId=0)
+      1   499   499 D MediaSessionService: Media button session is changed to com.kahveusulu.okey101/androidx.media3.session.id.ExpoVideoBasicMediaSession_92496025 (userId=0)
