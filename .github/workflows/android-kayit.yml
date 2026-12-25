@@ -1,0 +1,29 @@
+# Geçici: son Android paketinin hata kaydını gösterir
+name: android-kayit
+on:
+  push:
+    branches: [simge]
+    paths: ['.github/workflows/android-kayit.yml']
+permissions:
+  contents: read
+jobs:
+  kayit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: |
+          cd mobil && npm ci --silent
+          eas build:list --platform android --limit 1 --json --non-interactive > /tmp/a.json
+          ID=$(node -e "console.log(require('/tmp/a.json')[0].id)"); eas build:view $ID --json > /tmp/v.json
+          node -e "const b=require('/tmp/v.json');console.log(b.status,b.appBuildVersion,JSON.stringify(b.error))"
+          for u in $(node -e "(require('/tmp/v.json').logFiles||[]).forEach(u=>console.log(u))"); do curl -sL "$u" -o /tmp/l.bin; (brotli -dc /tmp/l.bin 2>/dev/null || gzip -dc /tmp/l.bin 2>/dev/null || cat /tmp/l.bin) >> /tmp/l.txt; done
+          node -e "for(const l of require('fs').readFileSync('/tmp/l.txt','utf8').split('\n')){try{const j=JSON.parse(l);if(j.msg)console.log((j.phase||'')+' | '+j.msg)}catch{}}" > /tmp/m.txt; wc -l /tmp/m.txt
+          grep -n -iE "FAILURE:|What went wrong|error:|e: |Execution failed|Duplicate|conflict|FAILED|Could not|exceed|OutOfMemory" /tmp/m.txt | head -40
+          echo ======; N=$(grep -n "What went wrong" /tmp/m.txt | head -1 | cut -d: -f1); [ -n "$N" ] && sed -n "$((N-25)),$((N+30))p" /tmp/m.txt
