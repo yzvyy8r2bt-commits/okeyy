@@ -1885,7 +1885,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
     if (!NET.on) return;
     if (!L.GSRV) N.gorevlerim().then(d => L.setGSRV(d)).catch(() => {});   // oyun sonu karşılaştırması için
     let dead = false, busy = false, yokN = 0, sonC = Date.now(), kopN = 0;   // sonC: sunucudan gelen son cevap
-    const kopBak = setInterval(() => { kopN = Date.now() - sonC > 12000 && AppState.currentState === 'active' ? kopN + 1 : 0; setKopuk(kopN >= 2); }, 1000);
+    const kopBak = setInterval(() => { kopN = Date.now() - Math.max(sonC, N.canliSon()) > 12000 && AppState.currentState === 'active' ? kopN + 1 : 0; setKopuk(kopN >= 2); }, 1000);
     const kopDon = AppState.addEventListener('change', st => { if (st === 'active') { sonC = Date.now(); kopN = 0; } });   // uygulamaya dönünce sayaç baştan
     NET.kalkiyor = false; NET.onView = () => bumpRack();
     // sıra bana geçince (yeni elde ve oyunun ilk elinde de) bir kez ses + titreşim
