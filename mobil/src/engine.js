@@ -139,7 +139,7 @@ function orderedRun(tiles) {
   return { kind: 'series', type: 'run', items, value: items.reduce((a, i) => a + i.p, 0) };
 }
 // Masaya inen 6 ve üzeri taşlı seri bölünür: 6 → 3+3, 7 → 4+3, 8 → 4+4, 9 → 5+4, 10 → 5+5; hiçbir parça 6 taş olmaz (11 ve üstü üçe bölünür).
-// Aynı sayı peri (küt) zaten en fazla 4 taştır. Sonradan işlenerek uzayan seri bölünmez.
+// Aynı sayı peri (küt) zaten en fazla 4 taştır. Sonradan işlenerek 6 taşa ulaşan seri de böyle bölünür (game.js masaBol).
 // SERI_BOL[taş sayısı]: ikinci (ve üçüncü) parçanın kaçıncı taştan başladığı
 const SERI_BOL = Array.from({ length: 14 }, (_, n) => { const kac = Math.ceil(n / 5), out = []; if (n > 5) for (let q = 0, i = 0; q < kac - 1; q++) { i += Math.ceil((n - i) / (kac - q)); out.push(i); } return out; });
 function seriBol(m) {

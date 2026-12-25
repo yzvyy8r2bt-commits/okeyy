@@ -139,7 +139,7 @@ function orderedRun(tiles) {
   return { kind: 'series', type: 'run', items, value: items.reduce((a, i) => a + i.p, 0) };
 }
 // Masaya inen 6 ve üzeri taşlı seri bölünür: 6 → 3+3, 7 → 4+3, 8 → 4+4, 9 → 5+4, 10 → 5+5; hiçbir parça 6 taş olmaz (11 ve üstü üçe bölünür).
-// Aynı sayı peri (küt) zaten en fazla 4 taştır. Sonradan işlenerek uzayan seri bölünmez.
+// Aynı sayı peri (küt) zaten en fazla 4 taştır. Sonradan işlenerek 6 taşa ulaşan seri de böyle bölünür (game.js masaBol).
 // SERI_BOL[taş sayısı]: ikinci (ve üçüncü) parçanın kaçıncı taştan başladığı
 const SERI_BOL = Array.from({ length: 14 }, (_, n) => { const kac = Math.ceil(n / 5), out = []; if (n > 5) for (let q = 0, i = 0; q < kac - 1; q++) { i += Math.ceil((n - i) / (kac - q)); out.push(i); } return out; });
 function seriBol(m) {
@@ -690,6 +690,7 @@ function announceGost(i) {
 }
 // uzun seri masada bölününce oyuncuya söylenir
 const bolMsg = melds => (melds.some(m => m.type === 'run' && m.items.length > 5) ? ' 6 ve üzeri taşlı serin masada bölündü.' : '');
+const BOL_MSG = ' Seri 6 taş oldu, masada ikiye bölündü.';
 const LAST_MSG = 'Elini bitirmek için son taşını atmalısın: elinde en az bir taş kalmalı.';
 const BITIR_MSG = ' Son taşını at, eli bitir!';
 // Eldeki bütün taşlar perlere giriyorsa bitiş taşı elde bırakılır: 4 taşlı ya da daha uzun bir perin ucu (uçta okey varsa o: okeyle bitiş ×2).
@@ -986,6 +987,16 @@ function extOpts(P, m, t) {
   return f.length ? f : null;
 }
 const LIMIT_MSG = 'Çift açtığın için bir turda bir perin her ucuna en fazla 2 taş işleyebilirsin. Kalanı sonraki turda işlersin.';
+// Masadaki seri işlenerek 6 taşa ulaşınca da ikiye bölünür: sol parça aynı per olarak kalır, sağ parça hemen yanına yeni per olur (kok: ayrıldığı per).
+function masaBol(m) {
+  const par = m.kind === 'series' ? seriBol(m) : [m]; if (par.length < 2) return false;
+  const lim = m.lim, yeni = par.slice(1).map(q => ({ id: G.meldSeq++, kok: m.id, owner: m.owner, kind: 'series', type: 'run', items: q.items }));
+  m.items = par[0].items; if (lim) { m.lim = Object.assign({}, lim, { hi: 0 }); yeni[yeni.length - 1].lim = Object.assign({}, lim, { lo: 0 }); }   // çift açanın uç sınırı dış uçlarda sürer
+  G.table.splice(G.table.indexOf(m) + 1, 0, ...yeni); return true;
+}
+// bu perin kendisi ve ondan ayrılan parçalar
+function perParca(id) { const s = new Set([id]); let n; do { n = s.size; for (const m of G.table) if (m.kok !== undefined && s.has(m.kok)) s.add(m.id); } while (s.size > n); return G.table.filter(m => s.has(m.id)); }
+// taşı işler; seri bölündüyse true döner
 function processTile(i, t, m, opt) {
   const P = G.players[i]; bumpClock(); H.ev('process', { i });
   removeFromHand(P, t);
@@ -999,6 +1010,7 @@ function processTile(i, t, m, opt) {
   if (P.sideRef && P.sideRef.entry && P.sideTile === t) logEv(i, 'işlek taşı pere işledi (atanın 101 cezası duruyor)');
   else openCharge(P, [t], 'seri', 'herTas');
   noteUse(P, t);
+  return masaBol(m);
 }
 // Atış. Yanlışa atma cezasını burada keser.
 function doDiscard(i, tile) {
@@ -1261,18 +1273,18 @@ function hProcess(tileIds, meldId, side) {   // side: 'lo' (sol uç) / 'hi' (sa�
   if (!P.opened) return fail('Önce elini açmalısın, sonra taş işleyebilirsin.');
   markTurn(P, snap0);
   if (!tileIds.length) return fail('İşlemek için önce rafından bir taş seç.');
-  let count = 0, lastErr = '';
+  let count = 0, lastErr = '', bol = false;
   for (const id of tileIds) {
     const t = P.slots.find(x => x && x.id === id);
     if (!t) continue;
     let done = false, blocked = false;
-    const melds = meldId ? [tableMeldById(meldId)].filter(Boolean) : G.table;
+    const melds = meldId ? (tableMeldById(meldId) ? perParca(meldId).sort((x, y) => (y.id === meldId) - (x.id === meldId)) : []) : G.table;
     let yasak = false;
     for (const m of melds) {
       if (m.kind !== 'series') continue;
       if (yasakGrup(P, m.items.map(x => x.t).concat(t)) && extendOptions(m, t)) { yasak = true; continue; }
       const o = extOpts(P, m, t);
-      if (o) { processTile(ME, t, m, (side && o.find(x => x.side === side)) || o[0]); count++; done = true; logEv(ME, tileName(t) + ' işledi'); break; }
+      if (o) { if (processTile(ME, t, m, (side && o.find(x => x.side === side)) || o[0])) bol = true; count++; done = true; logEv(ME, tileName(t) + ' işledi'); break; }
       if (extendOptions(m, t)) blocked = true;
     }
     if (!done && yasak) lastErr = YASAK_MSG;
@@ -1283,7 +1295,7 @@ function hProcess(tileIds, meldId, side) {   // side: 'lo' (sol uç) / 'hi' (sa�
   H.sfx('open');
   if (handOf(P).length === 0) { restoreSnap(P, snap0); H.render(); return fail(LAST_MSG); }
   H.render();
-  return { ok: true, count, msg: count + ' taş işlendi.' + (lastErr ? ' ' + lastErr : '') };
+  return { ok: true, count, msg: count + ' taş işlendi.' + (bol ? BOL_MSG : '') + (lastErr ? ' ' + lastErr : '') };
 }
 function hLay() {
   const e = humanTurnErr('discard'); if (e) return e;
@@ -1340,7 +1352,7 @@ function hProcessAll() {
   const snap0 = takeSnap(P);
   if (!P.opened) return fail('Önce elini açmalısın, sonra taş işleyebilirsin.');
   markTurn(P, snap0);
-  let count = 0, swaps = 0, changed = true, guard = 0;
+  let count = 0, swaps = 0, changed = true, guard = 0, bol = false;
   while (changed && guard++ < 60) {
     changed = false;
     const el = P.slots.filter(Boolean), sy = P.sideTile && !P.sideUsed ? el.indexOf(P.sideTile) : -1;
@@ -1350,7 +1362,7 @@ function hProcessAll() {
       if (el.length > 1) for (const m of G.table) {   // son taş elde kalır: el, o taş atılarak biter
         if (m.kind !== 'series') continue;
         const o = extOpts(P, m, t);
-        if (o) { processTile(ME, t, m, o[0]); logEv(ME, tileName(t) + ' işledi'); count++; changed = true; break; }
+        if (o) { if (processTile(ME, t, m, o[0])) bol = true; logEv(ME, tileName(t) + ' işledi'); count++; changed = true; break; }
       }
       if (changed) break;
       // okey / gösterge alma: masadaki okeyin yerine tutan taş konur, okey ele gelir
@@ -1369,7 +1381,7 @@ function hProcessAll() {
   H.sfx('open');
   if (handOf(P).length === 0) { restoreSnap(P, snap0); H.render(); return fail(LAST_MSG); }
   H.render();
-  return { ok: true, count, msg: (swaps ? (count - swaps ? (count - swaps) + ' taş işlendi, ' : '') + 'okey aldın!' : count + ' taş işlendi.') + (handOf(P).length === 1 ? BITIR_MSG : '') };
+  return { ok: true, count, msg: (swaps ? (count - swaps ? (count - swaps) + ' taş işlendi, ' : '') + 'okey aldın!' : count + ' taş işlendi.') + (bol ? BOL_MSG : '') + (handOf(P).length === 1 ? BITIR_MSG : '') };
 }
 function hSwap(tileId, meldId, idx) {
   const e = humanTurnErr(null); if (e) return e;
@@ -2138,9 +2150,8 @@ function botProcess(P, keep, noPair, satabilir, okeySakla) {
   let count = 0, satis = satabilir ? true : null;   // null: henüz bakılmadı
   if (P._kopru) {   // köprü: önce aradaki taş(lar), sonra yandan alınan taş
     const { id, k } = P._kopru; P._kopru = null;
-    const m = G.table.find(x => x.id === k.mid);
-    if (P.sideTile && !P.sideUsed && P.sideTile.id === id && m) {
-      for (const q of k.tas.concat([id])) { const t = P.hand.find(x => x.id === q); if (!t || P.hand.length < 2) break; const o = extOpts(P, m, t); if (!o) break; processTile(P.i, t, m, o[0]); count++; }
+    if (P.sideTile && !P.sideUsed && P.sideTile.id === id && G.table.some(x => x.id === k.mid)) {
+      for (const q of k.tas.concat([id])) { const t = P.hand.find(x => x.id === q); if (!t || P.hand.length < 2) break; const m = perParca(k.mid).find(x => extOpts(P, x, t)); if (!m) break; processTile(P.i, t, m, extOpts(P, m, t)[0]); count++; }
     }
   }
   // okeyi satmak ancak eli bitirecekse ya da deste bittiyse (sıra kimseye geçmeyecekse) serbest
@@ -2729,6 +2740,19 @@ function okeyRiskTab(P) {
   for (let u = 1; u < 3; u++) { let yok = 1; for (let k = 1; k <= Math.min(3, L); k++) { const o = G.players[(P.i + k) % 4]; if (G.cfg.team && k === 2) continue; const h = handOf(o).length / gz; yok *= 1 - (o.opened ? 1 : G.cfg.mode === 'katlamali' ? 0.25 : 0.5) * (1 - Math.pow(1 - h, u)); } r[u] = ceza * (1 - yok); }
   return r;
 }
+// Aramada masadaki seriyi uzat (r: { c, lo, hi, w, sl, sh }): 6 taşa ulaştıkça üçer taş ayrılır (masaBol ile aynı yerden). Dönen fonksiyon eski hâline getirir.
+function araUzat(runs, r, lo, hi) {
+  const e = [r.lo, r.hi, r.w, r.sl, r.sh, runs.length], sagdan = hi > r.hi, sl = r.sl + r.lo - lo, sh = r.sh + hi - r.hi;
+  r.lo = lo; r.hi = hi; r.sl = sl; r.sh = sh;
+  if (hi - lo > 4 && e[1] - e[0] < 5) {
+    const bas = []; if (sagdan) for (let x = lo; hi - x > 4; x += 3) bas.push(x + 3); else for (let y = hi; y - lo > 4; y -= 3) bas.unshift(y - 2);
+    bas.forEach((b, q) => { const son = q + 1 < bas.length ? bas[q + 1] - 1 : hi; runs.push({ id: r.id, c: r.c, lo: b, hi: son, w: e[2].filter(p => p >= b && p <= son), sl: 0, sh: son === hi ? sh : 0 }); });
+    r.hi = bas[0] - 1; r.w = e[2].filter(p => p < bas[0]); r.sh = 0;
+  }
+  return () => { runs.length = e[5]; r.lo = e[0]; r.hi = e[1]; r.w = e[2]; r.sl = e[3]; r.sh = e[4]; };
+}
+// Elden/okeyle 6 taşa uzatılabilecek seri: içindeki sayıların eşi de (bölününce) işlenebilir; ön elemede yeri var sayılır
+function araBolunur(r, cnt, W) { let L = r.hi - r.lo + 1 + W; for (let p = r.hi + 1; p <= 13 && cnt[r.c * 13 + p - 1]; p++) L++; for (let p = r.lo - 1; p >= 1 && cnt[r.c * 13 + p - 1]; p--) L++; return L > 5; }
 // çekirdek arama: tas (eldeki taşlar), masa (G.table biçimi), mod S seri / C çift, need: açılış şartı (0: zaten açık)
 function bhAra(P, tas, masa, mod, need, amac, sinir, ust) {
   const side = P.sideTile && !P.sideUsed && tas.includes(P.sideTile) ? P.sideTile : null, bitir = amac === 'bitir', planlar = [];
@@ -2754,7 +2778,7 @@ function bhAra(P, tas, masa, mod, need, amac, sinir, ust) {
     for (let f = 0; f < 52 && bos < 2; f++) for (let q = 0; q < cnt[f]; q++) {
       const c = (f / 13) | 0, n = f % 13 + 1; let ok = 0;   // 2: okeysiz yer var, 1: ancak okeyle
       if (pairOk && (cnt[f] > 1 || (gf >= 0 && gf !== f) || gpot)) ok = 2;
-      for (const r of runs) { if (ok > 1) break; if (r.c !== c) continue; if (r.w.includes(n)) ok = 2; let ek = 0; if (n > r.hi) { for (let p = r.hi + 1; p < n; p++) if (!cnt[c * 13 + p - 1]) ek++; } else if (n < r.lo) { for (let p = n + 1; p < r.lo; p++) if (!cnt[c * 13 + p - 1]) ek++; } else continue; if (!ek) ok = 2; else if (ek <= Wcap) ok = Math.max(ok, 1); }
+      for (const r of runs) { if (ok > 1) break; if (r.c !== c) continue; if (r.w.includes(n)) ok = 2; let ek = 0; if (n > r.hi) { for (let p = r.hi + 1; p < n; p++) if (!cnt[c * 13 + p - 1]) ek++; } else if (n < r.lo) { for (let p = n + 1; p < r.lo; p++) if (!cnt[c * 13 + p - 1]) ek++; } else { if (ok < 2 && araBolunur(r, cnt, Wcap)) ok = 2; continue; } if (!ek) ok = 2; else if (ek <= Wcap) ok = Math.max(ok, 1); }
       if (ok < 2) for (const s of sets) if (s.n === n && !(s.mask & (1 << c)) && (s.k < 4 || s.w)) { ok = 2; break; }
       if (ok < 2) for (const p of prs) if (p.f === f) { ok = 2; break; }
       if (ok < 2 && mod === 'S') {
@@ -2828,9 +2852,9 @@ function bhAra(P, tas, masa, mod, need, amac, sinir, ust) {
     const c = (f / 13) | 0, n = f % 13 + 1, W = Wcap - used; cnt[f]--;
     for (const r of runs) { if (r.c !== c) continue;   // masadaki seriler
       if (r.w.includes(n)) { const w0 = r.w; r.w = w0.filter(x => x !== n); gain++; ops.push(['cal', r.id, f]); dfs(f); ops.pop(); gain--; r.w = w0; }
-      if (n > r.hi) { const g = n - r.hi - 1; if (g <= W && (mod === 'S' || r.sh + g + 1 <= 2)) { const h0 = r.hi; let rr = 0; if (g && risk) for (let p = r.hi + 1; p < n; p++) rr += rsk(c, p); r.hi = n; r.sh += g + 1; used += g; rk += rr; ops.push(['uzat', r.id, 'hi', h0 + 1, n, g]); dfs(f); ops.pop(); rk -= rr; used -= g; r.sh -= g + 1; r.hi = h0; } }
+      if (n > r.hi) { const g = n - r.hi - 1; if (g <= W && (mod === 'S' || r.sh + g + 1 <= 2)) { const h0 = r.hi; let rr = 0; if (g && risk) for (let p = r.hi + 1; p < n; p++) rr += rsk(c, p); const geri = araUzat(runs, r, r.lo, n); used += g; rk += rr; ops.push(['uzat', r.id, 'hi', h0 + 1, n, g]); dfs(f); ops.pop(); rk -= rr; used -= g; geri(); } }
       else if (n < r.lo) { const l0 = r.lo, al = []; let g = 0; for (let p = n + 1; p < l0; p++) { const x = c * 13 + p - 1; if (cnt[x]) { cnt[x]--; al.push(x); } else g++; }
-        if (g <= W && (mod === 'S' || r.sl + l0 - n <= 2)) { let rr = 0; if (g && risk) for (let p = n + 1; p < l0; p++) if (!al.includes(c * 13 + p - 1)) rr += rsk(c, p); r.lo = n; r.sl += l0 - n; used += g; rk += rr; ops.push(['uzat', r.id, 'lo', l0 - 1, n, g]); dfs(f); ops.pop(); rk -= rr; used -= g; r.sl -= l0 - n; r.lo = l0; }
+        if (g <= W && (mod === 'S' || r.sl + l0 - n <= 2)) { let rr = 0; if (g && risk) for (let p = n + 1; p < l0; p++) if (!al.includes(c * 13 + p - 1)) rr += rsk(c, p); const geri = araUzat(runs, r, n, r.hi); used += g; rk += rr; ops.push(['uzat', r.id, 'lo', l0 - 1, n, g]); dfs(f); ops.pop(); rk -= rr; used -= g; geri(); }
         for (const x of al) cnt[x]++; } }
     for (const s of sets) { if (s.n !== n || (s.mask & (1 << c))) continue;
       if (s.k < 4) { s.mask |= 1 << c; s.k++; let rr = 0; if (s.b && risk) { for (let x = 0; x < 4; x++) if (!(s.mask & (1 << x))) rr = rsk(x, n); } rk += rr; ops.push(['kut', s.id, f]); dfs(f); ops.pop(); rk -= rr; s.k--; s.mask &= ~(1 << c); }
@@ -2886,7 +2910,7 @@ function birlesikAra(P, amac, sinir) {
 // Planı gerçek kurallarla uygular (kopyada ya da gerçek oyunda). Olmayan adım varsa false.
 function birlesikUygula(P, pl, sadeceAc) {
   const side = () => (P.sideTile && !P.sideUsed ? P.sideTile : null), al = (f, haric) => { const c = (f / 13) | 0, n = f % 13 + 1, s = side(); if (s && !s.wild && s.c === c && s.n === n && P.hand.includes(s) && !(haric && haric.includes(s))) return s; const u = P.hand.filter(t => !t.wild && t.c === c && t.n === n && !(haric && haric.includes(t))); return u.find(t => !t.gost) || u[0]; };
-  const ms0 = G.meldSeq, okey = (haric, yan) => { const u = P.hand.filter(t => t.wild && !haric.includes(t)); return (yan ? u.find(t => !yerdenOkey(P, t)) : u.find(t => yerdenOkey(P, t))) || (yan ? null : u[0]); }, M = id => { const q = id < 0 ? ms0 - 1 - id : id; return G.table.find(m => m.id === q); };
+  const ms0 = G.meldSeq, okey = (haric, yan) => { const u = P.hand.filter(t => t.wild && !haric.includes(t)); return (yan ? u.find(t => !yerdenOkey(P, t)) : u.find(t => yerdenOkey(P, t))) || (yan ? null : u[0]); }, M = id => perParca(id < 0 ? ms0 - 1 - id : id), ucu = (id, yon, p) => M(id).find(m => (yon > 0 ? m.items[m.items.length - 1].p === p - 1 : m.items[0].p === p + 1));
   const per = (o, kul) => { const its = [], s = side(), nat = [];
     if (o[0] === 'run') { for (let k = 0, p = o[2]; k < o[3]; k++, p++) { if (o[6] & (1 << p)) its.push({ c: o[1], n: p, p, w: 1 }); else { const t = al(o[1] * 13 + p - 1, kul); if (!t) return null; kul.push(t); nat.push(t); its.push({ t, c: o[1], n: p, p }); } } }
     else { const mis = [0, 1, 2, 3].filter(c => !o[2].includes(c)); for (const c of o[2]) { const t = al(c * 13 + o[1] - 1, kul); if (!t) return null; kul.push(t); nat.push(t); its.push({ t, c, n: o[1] }); } for (let q = 0; q < o[3]; q++) its.push({ c: mis[q], n: o[1], w: 1 }); its.sort((a, b) => a.c - b.c); }
@@ -2909,11 +2933,11 @@ function birlesikUygula(P, pl, sadeceAc) {
     let oldu = false;
     for (const o of kalan.slice()) {
       const h0 = P.hand.length; let t = null, bit = false;
-      if (o[0] === 'cal') { t = al(o[2]); const m = M(o[1]), ix = m && t ? findSwapIdx(m, t) : -1; if (ix >= 0) { const j = swapOkey(P.i, m, ix, t); removeFromHand(P, t); noteUse(P, t); P.hand.push(j); bit = true; } }
-      else if (o[0] === 'kut') { t = al(o[2]); const m = M(o[1]), x = m && t && extOpts(P, m, t); if (x) { processTile(P.i, t, m, x[0]); bit = true; } }
-      else if (o[0] === 'uzat') { const m = M(o[1]), yon = o[2] === 'hi' ? 1 : -1; if (m && (o[5] === 0 || P.hand.filter(z => z.wild).length >= o[5])) { bit = true; for (let p = o[3]; yon > 0 ? p <= o[4] : p >= o[4]; p += yon) { const son = p === o[4], q = al(m.items[0].c * 13 + p - 1), z = q || okey([], false); if (!z || (son && !q)) { bit = false; break; } const x = extOpts(P, m, z), y = x && x.find(u => u.p === p); if (!y) { bit = false; break; } processTile(P.i, z, m, y); } if (!bit) return false; } }
-      else if (o[0] === 'kutw') { const m = M(o[1]), z = okey([], false), x = m && z && P.hand.length > 1 && extOpts(P, m, z); if (x) { processTile(P.i, z, m, x[0]); bit = true; } }
-      else if (o[0] === 'uzat2') { const m = M(o[1]); let gw = 0; for (let p = o[3]; o[2] > 0 ? p <= o[4] : p >= o[4]; p += o[2]) if (o[5] & (1 << p)) gw++; if (m && P.hand.filter(z => z.wild).length >= gw) { bit = true; for (let p = o[3]; o[2] > 0 ? p <= o[4] : p >= o[4]; p += o[2]) { const z = o[5] & (1 << p) ? okey([], false) : al(m.items[0].c * 13 + p - 1), x = z && extOpts(P, m, z), y = x && x.find(u => u.p === p); if (!y) return false; processTile(P.i, z, m, y); } } }
+      if (o[0] === 'cal') { t = al(o[2]); const m = t && M(o[1]).find(x => findSwapIdx(x, t) >= 0), ix = m ? findSwapIdx(m, t) : -1; if (ix >= 0) { const j = swapOkey(P.i, m, ix, t); removeFromHand(P, t); noteUse(P, t); P.hand.push(j); bit = true; } }
+      else if (o[0] === 'kut') { t = al(o[2]); const m = M(o[1])[0], x = m && t && extOpts(P, m, t); if (x) { processTile(P.i, t, m, x[0]); bit = true; } }
+      else if (o[0] === 'uzat') { const yon = o[2] === 'hi' ? 1 : -1, m0 = ucu(o[1], yon, o[3]); if (m0 && (o[5] === 0 || P.hand.filter(z => z.wild).length >= o[5])) { bit = true; for (let p = o[3]; yon > 0 ? p <= o[4] : p >= o[4]; p += yon) { const m = ucu(o[1], yon, p); if (!m) return false; const son = p === o[4], q = al(m.items[0].c * 13 + p - 1), z = q || okey([], false); if (!z || (son && !q)) { bit = false; break; } const x = extOpts(P, m, z), y = x && x.find(u => u.p === p); if (!y) { bit = false; break; } processTile(P.i, z, m, y); } if (!bit) return false; } }
+      else if (o[0] === 'kutw') { const m = M(o[1])[0], z = okey([], false), x = m && z && P.hand.length > 1 && extOpts(P, m, z); if (x) { processTile(P.i, z, m, x[0]); bit = true; } }
+      else if (o[0] === 'uzat2') { const m0 = ucu(o[1], o[2], o[3]); let gw = 0; for (let p = o[3]; o[2] > 0 ? p <= o[4] : p >= o[4]; p += o[2]) if (o[5] & (1 << p)) gw++; if (m0 && P.hand.filter(z => z.wild).length >= gw) { bit = true; for (let p = o[3]; o[2] > 0 ? p <= o[4] : p >= o[4]; p += o[2]) { const m = ucu(o[1], o[2], p); if (!m) return false; const z = o[5] & (1 << p) ? okey([], false) : al(m.items[0].c * 13 + p - 1), x = z && extOpts(P, m, z), y = x && x.find(u => u.p === p); if (!y) return false; processTile(P.i, z, m, y); } } }
       else if (o[0] === 'cift') { const a = al(o[1]); const b = !a ? null : o[2] === 'es' ? al(o[1], [a]) : o[2] === 'g' ? P.hand.find(z => z.gost && !z.wild && z !== a) : okey([a], a === side()); if (a && b && !yasakGrup(P, [a, b]) && !gostYan(P, [a, b])) { addPairs(P.i, [[a, b]]); bit = P.hand.length < h0; } }
       else { const m = per(o, []); if (m && !yasakGrup(P, m.items.map(x => x.t)) && P.hand.length > m.items.length) { layMelds(P.i, [m]); bit = P.hand.length < h0; } }
       if (bit) { kalan.splice(kalan.indexOf(o), 1); oldu = true; }
@@ -2988,7 +3012,7 @@ function bhKapi(P, tas, masa, mod, need, sinir) {
     for (let f = 0; f < 52 && bos < 2; f++) for (let q = 0; q < cnt[f]; q++) {
       const c = (f / 13) | 0, n = f % 13 + 1; let ok = 0;
       if (pairOk) ok = cnt[f] > 1 ? 2 : 1;
-      for (const r of runs) { if (ok > 1) break; if (r.c !== c) continue; if (r.w.includes(n)) ok = 2; let ek = 0; if (n > r.hi) { for (let p = r.hi + 1; p < n; p++) if (!cnt[c * 13 + p - 1]) ek++; } else if (n < r.lo) { for (let p = n + 1; p < r.lo; p++) if (!cnt[c * 13 + p - 1]) ek++; } else continue; if (!ek) ok = 2; else if (ek <= Wc) ok = Math.max(ok, 1); }
+      for (const r of runs) { if (ok > 1) break; if (r.c !== c) continue; if (r.w.includes(n)) ok = 2; let ek = 0; if (n > r.hi) { for (let p = r.hi + 1; p < n; p++) if (!cnt[c * 13 + p - 1]) ek++; } else if (n < r.lo) { for (let p = n + 1; p < r.lo; p++) if (!cnt[c * 13 + p - 1]) ek++; } else { if (ok < 2 && araBolunur(r, cnt, Wc)) ok = 2; continue; } if (!ek) ok = 2; else if (ek <= Wc) ok = Math.max(ok, 1); }
       if (ok < 2) for (const s of sets) if (s.n === n && !(s.mask & (1 << c)) && (s.k < 4 || s.w)) { ok = 2; break; }
       if (ok < 2) for (const p of prs) if (p.f === f) { ok = 2; break; }
       if (ok < 2 && mod === 'S') { let r = 0; for (let x = 0; x < 4; x++) if (cnt[x * 13 + n - 1]) r++; if (r >= 3) ok = 2; else if (r + Wc >= 3) ok = Math.max(ok, 1);
@@ -3031,9 +3055,9 @@ function bhKapi(P, tas, masa, mod, need, sinir) {
     const c = (f / 13) | 0, n = f % 13 + 1, W = Wc0 - used; cnt[f]--;
     for (const r of runs) { if (r.c !== c) continue;
       if (r.w.includes(n)) { const w0 = r.w; r.w = w0.filter(x => x !== n); gain++; dfs(f); gain--; r.w = w0; }
-      if (n > r.hi) { const g = n - r.hi - 1, h0 = r.hi; if (mod === 'S' || r.sh + g + 1 <= 2) { r.hi = n; r.sh += g + 1; if (g <= W) { used += g; dfs(f); used -= g; } if (g >= 1 && xf < 0 && g - 1 <= W) { used += g - 1; for (let p = h0 + 1; p < n; p++) { xf = c * 13 + p - 1; dfs(f); } xf = -1; used -= g - 1; } r.sh -= g + 1; r.hi = h0; } }
+      if (n > r.hi) { const g = n - r.hi - 1, h0 = r.hi; if (mod === 'S' || r.sh + g + 1 <= 2) { const geri = araUzat(runs, r, r.lo, n); if (g <= W) { used += g; dfs(f); used -= g; } if (g >= 1 && xf < 0 && g - 1 <= W) { used += g - 1; for (let p = h0 + 1; p < n; p++) { xf = c * 13 + p - 1; dfs(f); } xf = -1; used -= g - 1; } geri(); } }
       else if (n < r.lo) { const l0 = r.lo, al = [], bo = []; for (let p = n + 1; p < l0; p++) { const x = c * 13 + p - 1; if (cnt[x]) { cnt[x]--; al.push(x); } else bo.push(x); } const g = bo.length;
-        if (mod === 'S' || r.sl + l0 - n <= 2) { r.lo = n; r.sl += l0 - n; if (g <= W) { used += g; dfs(f); used -= g; } if (g >= 1 && xf < 0 && g - 1 <= W) { used += g - 1; for (const x of bo) { xf = x; dfs(f); } xf = -1; used -= g - 1; } r.sl -= l0 - n; r.lo = l0; }
+        if (mod === 'S' || r.sl + l0 - n <= 2) { const geri = araUzat(runs, r, n, r.hi); if (g <= W) { used += g; dfs(f); used -= g; } if (g >= 1 && xf < 0 && g - 1 <= W) { used += g - 1; for (const x of bo) { xf = x; dfs(f); } xf = -1; used -= g - 1; } geri(); }
         for (const x of al) cnt[x]++; } }
     for (const s of sets) { if (s.n !== n || (s.mask & (1 << c))) continue;
       if (s.k < 4) { s.mask |= 1 << c; s.k++; dfs(f); s.k--; s.mask &= ~(1 << c); }

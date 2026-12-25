@@ -20,7 +20,7 @@ export const RULES = [
   "t": "El açma",
   "i": [
    "Seri: en az 3 taşlı perlerle (aynı renk ardışık ya da farklı renkte aynı sayı) en az 101 puan. 1 taşı yalnızca başta (1-2-3) kullanılır ve 1 puandır; 12-13-1 per olmaz.",
-   "Elinden indirdiğin 6 ve üzeri taşlı seri masada ikiye bölünür: siyah 1-2-3-4-5-6, masada 1-2-3 ve 4-5-6 olur (11 ve üzeri taş üçe bölünür). Puanın değişmez. Masadaki seri taş işlenerek uzarsa bölünmez.",
+   "6 ve üzeri taşlı seri masada ikiye bölünür: siyah 1-2-3-4-5-6, 1-2-3 ve 4-5-6 olur. Elinden indirdiğin seri de, taş işlenerek 6 taşa ulaşan seri de böyle bölünür. Açış puanın değişmez; ama ortadaki taşlar da (burada siyah 3 ve 4) işlek olur.",
    "Çift: en az 5 çift. Çift açan hem çift hem seri perlere işleyebilir; ama bir turda bir perin her ucuna (sağ ve sol) en fazla 2 taş işleyebilir, okey çalabilir.",
    "Katlamalı modda masadaki en yüksek açılışı geçmek gerekir (seri puanı ya da çift sayısı). Eşli oyunda eşinin açılışı sayılmaz, yalnız rakiplerin açılışını geçmen yeterlidir. Elini açtığın turda, taş atmadan sonradan indirdiğin per ve çiftler de açılışına eklenir ve limit buna göre yükselir. O turda okey ya da gösterge çaldıktan sonra indirdiklerin eklenmez.",
    "Istakada yan yana (boşluksuz) duran taşlar bir per sayılır. Yardımlı oyunda işlek taşın altında mor ünlem olur: onu atarsan 101 ceza yersin.",
