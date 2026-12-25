@@ -1,0 +1,69 @@
+# Yeni Android tabletlerde ekran yönü: oyun yatay mı açılıyor (yalnız sanal tablet; mağazaya / canlıya hiçbir şey gitmez)
+name: tablet36
+on:
+  workflow_dispatch:
+  push:
+    branches: [simge]
+    paths: ['.github/tablet36.txt']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  derle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: hepsi, path: kaynak }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Derle (yalnız sanal tablet için)
+        run: |
+          cd kaynak/mobil; git log -1 --format='%h %s'; npm ci --silent
+          node -e "const f='app.json',j=JSON.parse(require('fs').readFileSync(f));j.expo.updates={enabled:false};require('fs').writeFileSync(f,JSON.stringify(j,null,2))"
+          npx expo prebuild -p android --no-install 2>&1 | tail -5; grep -n "appCategory\|screenOrientation\|resizeable" android/app/src/main/AndroidManifest.xml; cd android; echo 'org.gradle.jvmargs=-Xmx5g -XX:MaxMetaspaceSize=1g' >> gradle.properties
+          ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon -x lint -x lintVitalRelease > /tmp/g.log 2>&1 || { grep -E "error:|FAILURE|What went wrong" -A6 /tmp/g.log | head -60; exit 1; }
+          cp app/build/outputs/apk/release/*.apk /tmp/b.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: apkb, path: /tmp/b.apk, retention-days: 1 }
+  tablet:
+    needs: derle
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { ad: t36k, profil: "Nexus 7" }
+          - { ad: t36b, profil: "pixel_tablet" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apkb, path: /tmp }
+      - name: İşaretsiz paketi al
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          . .github/tablet36.txt; gh run download $KOSU -n apk -D /tmp/a -R ${{ github.repository }}; mv /tmp/a/*.apk /tmp/a.apk; ls -la /tmp/*.apk
+          A=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)/aapt2; mkdir -p /tmp/s
+          for k in a b; do echo "== $k"; $A dump badging /tmp/$k.apk | grep -iE "^package|sdkVersion|targetSdk|application-isGame|supports-any|^application:"; $A dump xmltree --file AndroidManifest.xml /tmp/$k.apk | grep -iE "screenOrientation|appCategory|resizeable|allow_restricted"; done | tee /tmp/s/paket.txt
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          profile: ${{ matrix.profil }}
+          ram-size: 4096M
+          cores: 3
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          script: bash .github/araclar/tablet36.sh
+      - name: Sonuçları dala yaz
+        if: always()
+        run: |
+          cd /tmp/s; for f in *.png; do convert "$f" -resize 1000x1000 -quality 78 "${f%.png}.jpg" 2>/dev/null && rm "$f"; done || true; ls
+          git init -q . && git checkout -q -b s && git add -A && git -c user.name=robot -c user.email=robot@example.com commit -qm "sanal tablet ${{ matrix.ad }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" s:hepsi-${{ matrix.ad }}
