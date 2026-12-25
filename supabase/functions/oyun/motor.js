@@ -688,9 +688,6 @@ function announceGost(i) {
   H.render();
   return { ok: true, msg: 'Gösterge bende' };
 }
-// uzun seri masada bölününce oyuncuya söylenir
-const bolMsg = melds => (melds.some(m => m.type === 'run' && m.items.length > 5) ? ' 6 ve üzeri taşlı serin masada bölündü.' : '');
-const BOL_MSG = ' Seri 6 taş oldu, masada ikiye bölündü.';
 const LAST_MSG = 'Elini bitirmek için son taşını atmalısın: elinde en az bir taş kalmalı.';
 const BITIR_MSG = ' Son taşını at, eli bitir!';
 // Eldeki bütün taşlar perlere giriyorsa bitiş taşı elde bırakılır: 4 taşlı ya da daha uzun bir perin ucu (uçta okey varsa o: okeyle bitiş ×2).
@@ -787,9 +784,9 @@ function openCharge(P, tiles, kind, gate, pairs) {
   if (P.sideRef && P.sideRef.entry && P.sideTile && !P.sideUsed && tiles.includes(P.sideTile)) islekGeri(P);   // açar/per indirirse 101 durur
   if (P.sideRef && P.sideRef.entry && penOn('yanAc')) gate = 'yanAc';
   if (!P.sideTile || P.sideUsed || !tiles.includes(P.sideTile) || !penOn(gate)) return;
-  if (pairs && pairs.some(pr => gostYan(P, pr))) {   // taş göstergeyle çift oldu: atana ceza yazılmaz, oyuncular hata sanmasın diye söylenir
+  if (pairs && pairs.some(pr => gostYan(P, pr))) {   // taş göstergeyle çift oldu: atana ceza yazılmaz. Açana dayı sordu; masadakiler hata sanmasın diye uyarı şeridinde görür
     logEv(P.i, 'yandan aldığı taşı göstergeyle çift yaptı (ceza yazılmaz)');
-    H.toast(youTxt(P, 'Yandan aldığın taşı göstergeyle birleştirdin: ceza yazılmadı', P.name + ' yandan aldığı taşı göstergeyle birleştirdi: ceza yazılmaz'), 'info');
+    H.toast(youTxt(P, '', P.name + ' yandan aldığı taşı göstergeyle birleştirdi: ceza yazılmadı'), 'alert');
     return;
   }
   const V = G.players[(P.i + 3) % 4], t = P.sideTile;
@@ -989,14 +986,13 @@ function extOpts(P, m, t) {
 const LIMIT_MSG = 'Çift açtığın için bir turda bir perin her ucuna en fazla 2 taş işleyebilirsin. Kalanı sonraki turda işlersin.';
 // Masadaki seri işlenerek 6 taşa ulaşınca da ikiye bölünür: sol parça aynı per olarak kalır, sağ parça hemen yanına yeni per olur (kok: ayrıldığı per).
 function masaBol(m) {
-  const par = m.kind === 'series' ? seriBol(m) : [m]; if (par.length < 2) return false;
+  const par = m.kind === 'series' ? seriBol(m) : [m]; if (par.length < 2) return;
   const lim = m.lim, yeni = par.slice(1).map(q => ({ id: G.meldSeq++, kok: m.id, owner: m.owner, kind: 'series', type: 'run', items: q.items }));
   m.items = par[0].items; if (lim) { m.lim = Object.assign({}, lim, { hi: 0 }); yeni[yeni.length - 1].lim = Object.assign({}, lim, { lo: 0 }); }   // çift açanın uç sınırı dış uçlarda sürer
-  G.table.splice(G.table.indexOf(m) + 1, 0, ...yeni); return true;
+  G.table.splice(G.table.indexOf(m) + 1, 0, ...yeni);
 }
 // bu perin kendisi ve ondan ayrılan parçalar
 function perParca(id) { const s = new Set([id]); let n; do { n = s.size; for (const m of G.table) if (m.kok !== undefined && s.has(m.kok)) s.add(m.id); } while (s.size > n); return G.table.filter(m => s.has(m.id)); }
-// taşı işler; seri bölündüyse true döner
 function processTile(i, t, m, opt) {
   const P = G.players[i]; bumpClock(); H.ev('process', { i });
   removeFromHand(P, t);
@@ -1010,7 +1006,7 @@ function processTile(i, t, m, opt) {
   if (P.sideRef && P.sideRef.entry && P.sideTile === t) logEv(i, 'işlek taşı pere işledi (atanın 101 cezası duruyor)');
   else openCharge(P, [t], 'seri', 'herTas');
   noteUse(P, t);
-  return masaBol(m);
+  masaBol(m);
 }
 // Atış. Yanlışa atma cezasını burada keser.
 function doDiscard(i, tile) {
@@ -1214,7 +1210,7 @@ function hOpen(prefer, strict) {
       logEv(ME, (want === 'seri' ? 'El açtı: ' + pd.val + ' puan' : 'Çift açtı: ' + pd.val + ' çift'));
       P.openSnap = pd.snap; P.pend = null;
       H.sfx('open'); H.render();
-      return { ok: true, msg: want === 'seri' ? 'Elini açtın: ' + P.openVal + ' puan.' + bolMsg(pl.an.melds) : 'Çift açtın: ' + P.openVal + ' çift.', kind: want };
+      return { ok: true, msg: want === 'seri' ? 'Elini açtın: ' + P.openVal + ' puan.' : 'Çift açtın: ' + P.openVal + ' çift.', kind: want };
     }
     H.sfx('open'); H.render();
     return { ok: true, msg: 'Açılış ' + pd.val + '/' + need + (want === 'cift' ? ' çift' : '') + ': taş atmadan bir ' + (want === 'cift' ? 'çift' : 'per') + ' daha indir. Tamamlamadan taş atarsan yanlış açma cezası (+101) yazılır; düzeltmek için Geri Topla.', pending: true };
@@ -1254,7 +1250,7 @@ function hOpen(prefer, strict) {
   if (pl.kind === 'seri' && pl.an.melds.some(m => m.items.some(x => x.t.fromPair))) return fail('Çiftten aldığın gösterge ile seri açamazsın.');
   if (pl.kind === 'seri') {
     const pts = openSeries(ME, pl.an.melds);
-    msg = 'Elini açtın: ' + pts + ' puan.' + bolMsg(pl.an.melds);
+    msg = 'Elini açtın: ' + pts + ' puan.';
   } else {
     const n = openPairs(ME, pl.an.pairs);
     msg = 'Çift açtın: ' + n + ' çift. Artık çift ve seri perlere işleyebilirsin (bir turda perin her ucuna en fazla 2 taş).';
@@ -1273,7 +1269,7 @@ function hProcess(tileIds, meldId, side) {   // side: 'lo' (sol uç) / 'hi' (sa�
   if (!P.opened) return fail('Önce elini açmalısın, sonra taş işleyebilirsin.');
   markTurn(P, snap0);
   if (!tileIds.length) return fail('İşlemek için önce rafından bir taş seç.');
-  let count = 0, lastErr = '', bol = false;
+  let count = 0, lastErr = '';
   for (const id of tileIds) {
     const t = P.slots.find(x => x && x.id === id);
     if (!t) continue;
@@ -1284,7 +1280,7 @@ function hProcess(tileIds, meldId, side) {   // side: 'lo' (sol uç) / 'hi' (sa�
       if (m.kind !== 'series') continue;
       if (yasakGrup(P, m.items.map(x => x.t).concat(t)) && extendOptions(m, t)) { yasak = true; continue; }
       const o = extOpts(P, m, t);
-      if (o) { if (processTile(ME, t, m, (side && o.find(x => x.side === side)) || o[0])) bol = true; count++; done = true; logEv(ME, tileName(t) + ' işledi'); break; }
+      if (o) { processTile(ME, t, m, (side && o.find(x => x.side === side)) || o[0]); count++; done = true; logEv(ME, tileName(t) + ' işledi'); break; }
       if (extendOptions(m, t)) blocked = true;
     }
     if (!done && yasak) lastErr = YASAK_MSG;
@@ -1295,7 +1291,7 @@ function hProcess(tileIds, meldId, side) {   // side: 'lo' (sol uç) / 'hi' (sa�
   H.sfx('open');
   if (handOf(P).length === 0) { restoreSnap(P, snap0); H.render(); return fail(LAST_MSG); }
   H.render();
-  return { ok: true, count, msg: count + ' taş işlendi.' + (bol ? BOL_MSG : '') + (lastErr ? ' ' + lastErr : '') };
+  return { ok: true, count, msg: count + ' taş işlendi.' + (lastErr ? ' ' + lastErr : '') };
 }
 function hLay() {
   const e = humanTurnErr('discard'); if (e) return e;
@@ -1312,7 +1308,7 @@ function hLay() {
   H.sfx('open');
   if (handOf(P).length === 0) { restoreSnap(P, snap0); H.render(); return fail(LAST_MSG); }
   H.render();
-  return { ok: true, msg: an.melds.length + ' per indirdin.' + bolMsg(an.melds) + (handOf(P).length === 1 ? BITIR_MSG : '') };
+  return { ok: true, msg: an.melds.length + ' per indirdin.' + (handOf(P).length === 1 ? BITIR_MSG : '') };
 }
 // Perdeki okeyi gerçek taşla değiş: okeyi perde bırakan oyuncuya 101 ceza yazılır
 function swapOkey(i, m, idx, t, t2) {
@@ -1352,7 +1348,7 @@ function hProcessAll() {
   const snap0 = takeSnap(P);
   if (!P.opened) return fail('Önce elini açmalısın, sonra taş işleyebilirsin.');
   markTurn(P, snap0);
-  let count = 0, swaps = 0, changed = true, guard = 0, bol = false;
+  let count = 0, swaps = 0, changed = true, guard = 0;
   while (changed && guard++ < 60) {
     changed = false;
     const el = P.slots.filter(Boolean), sy = P.sideTile && !P.sideUsed ? el.indexOf(P.sideTile) : -1;
@@ -1362,7 +1358,7 @@ function hProcessAll() {
       if (el.length > 1) for (const m of G.table) {   // son taş elde kalır: el, o taş atılarak biter
         if (m.kind !== 'series') continue;
         const o = extOpts(P, m, t);
-        if (o) { if (processTile(ME, t, m, o[0])) bol = true; logEv(ME, tileName(t) + ' işledi'); count++; changed = true; break; }
+        if (o) { processTile(ME, t, m, o[0]); logEv(ME, tileName(t) + ' işledi'); count++; changed = true; break; }
       }
       if (changed) break;
       // okey / gösterge alma: masadaki okeyin yerine tutan taş konur, okey ele gelir
@@ -1381,7 +1377,7 @@ function hProcessAll() {
   H.sfx('open');
   if (handOf(P).length === 0) { restoreSnap(P, snap0); H.render(); return fail(LAST_MSG); }
   H.render();
-  return { ok: true, count, msg: (swaps ? (count - swaps ? (count - swaps) + ' taş işlendi, ' : '') + 'okey aldın!' : count + ' taş işlendi.') + (bol ? BOL_MSG : '') + (handOf(P).length === 1 ? BITIR_MSG : '') };
+  return { ok: true, count, msg: (swaps ? (count - swaps ? (count - swaps) + ' taş işlendi, ' : '') + 'okey aldın!' : count + ' taş işlendi.') + (handOf(P).length === 1 ? BITIR_MSG : '') };
 }
 function hSwap(tileId, meldId, idx) {
   const e = humanTurnErr(null); if (e) return e;

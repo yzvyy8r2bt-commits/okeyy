@@ -135,8 +135,6 @@ function announceGost(i) {
   H.render();
   return { ok: true, msg: 'Gösterge bende' };
 }
-// uzun seri masada bölününce oyuncuya söylenir
-const bolMsg = melds => (melds.some(m => m.type === 'run' && m.items.length > 5) ? ' 6 ve üzeri taşlı serin masada bölündü.' : '');
 const LAST_MSG = 'Elini bitirmek için son taşını atmalısın: elinde en az bir taş kalmalı.';
 const BITIR_MSG = ' Son taşını at, eli bitir!';
 // Eldeki bütün taşlar perlere giriyorsa bitiş taşı elde bırakılır: 4 taşlı ya da daha uzun bir perin ucu (uçta okey varsa o: okeyle bitiş ×2).
@@ -233,9 +231,9 @@ function openCharge(P, tiles, kind, gate, pairs) {
   if (P.sideRef && P.sideRef.entry && P.sideTile && !P.sideUsed && tiles.includes(P.sideTile)) islekGeri(P);   // açar/per indirirse 101 durur
   if (P.sideRef && P.sideRef.entry && penOn('yanAc')) gate = 'yanAc';
   if (!P.sideTile || P.sideUsed || !tiles.includes(P.sideTile) || !penOn(gate)) return;
-  if (pairs && pairs.some(pr => gostYan(P, pr))) {   // taş göstergeyle çift oldu: atana ceza yazılmaz, oyuncular hata sanmasın diye söylenir
+  if (pairs && pairs.some(pr => gostYan(P, pr))) {   // taş göstergeyle çift oldu: atana ceza yazılmaz. Açana dayı sordu; masadakiler hata sanmasın diye uyarı şeridinde görür
     logEv(P.i, 'yandan aldığı taşı göstergeyle çift yaptı (ceza yazılmaz)');
-    H.toast(youTxt(P, 'Yandan aldığın taşı göstergeyle birleştirdin: ceza yazılmadı', P.name + ' yandan aldığı taşı göstergeyle birleştirdi: ceza yazılmaz'), 'info');
+    H.toast(youTxt(P, '', P.name + ' yandan aldığı taşı göstergeyle birleştirdi: ceza yazılmadı'), 'alert');
     return;
   }
   const V = G.players[(P.i + 3) % 4], t = P.sideTile;
@@ -659,7 +657,7 @@ function hOpen(prefer, strict) {
       logEv(ME, (want === 'seri' ? 'El açtı: ' + pd.val + ' puan' : 'Çift açtı: ' + pd.val + ' çift'));
       P.openSnap = pd.snap; P.pend = null;
       H.sfx('open'); H.render();
-      return { ok: true, msg: want === 'seri' ? 'Elini açtın: ' + P.openVal + ' puan.' + bolMsg(pl.an.melds) : 'Çift açtın: ' + P.openVal + ' çift.', kind: want };
+      return { ok: true, msg: want === 'seri' ? 'Elini açtın: ' + P.openVal + ' puan.' : 'Çift açtın: ' + P.openVal + ' çift.', kind: want };
     }
     H.sfx('open'); H.render();
     return { ok: true, msg: 'Açılış ' + pd.val + '/' + need + (want === 'cift' ? ' çift' : '') + ': taş atmadan bir ' + (want === 'cift' ? 'çift' : 'per') + ' daha indir. Tamamlamadan taş atarsan yanlış açma cezası (+101) yazılır; düzeltmek için Geri Topla.', pending: true };
@@ -699,7 +697,7 @@ function hOpen(prefer, strict) {
   if (pl.kind === 'seri' && pl.an.melds.some(m => m.items.some(x => x.t.fromPair))) return fail('Çiftten aldığın gösterge ile seri açamazsın.');
   if (pl.kind === 'seri') {
     const pts = openSeries(ME, pl.an.melds);
-    msg = 'Elini açtın: ' + pts + ' puan.' + bolMsg(pl.an.melds);
+    msg = 'Elini açtın: ' + pts + ' puan.';
   } else {
     const n = openPairs(ME, pl.an.pairs);
     msg = 'Çift açtın: ' + n + ' çift. Artık çift ve seri perlere işleyebilirsin (bir turda perin her ucuna en fazla 2 taş).';
@@ -757,7 +755,7 @@ function hLay() {
   H.sfx('open');
   if (handOf(P).length === 0) { restoreSnap(P, snap0); H.render(); return fail(LAST_MSG); }
   H.render();
-  return { ok: true, msg: an.melds.length + ' per indirdin.' + bolMsg(an.melds) + (handOf(P).length === 1 ? BITIR_MSG : '') };
+  return { ok: true, msg: an.melds.length + ' per indirdin.' + (handOf(P).length === 1 ? BITIR_MSG : '') };
 }
 // Perdeki okeyi gerçek taşla değiş: okeyi perde bırakan oyuncuya 101 ceza yazılır
 function swapOkey(i, m, idx, t, t2) {

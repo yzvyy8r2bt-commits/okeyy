@@ -44,7 +44,7 @@ console.log('1) Uzun seri bölünür');
   const el = [...seri(S, 1, 6), null, T(K, 13), T(S, 13), T(M, 13), null, T(K, 12), T(S, 12), T(M, 12), null, T(K, 10), T(S, 10), T(M, 10), null, T(S, 4), T(K, 2)];
   let G = kur({ el }), P = G.players[0], once = P.slots.map(t => t && t.id).join(); let r = GM.hOpen('seri', true); G = yaz(); P = G.players[0];
   ok(r.ok && P.opened && P.openVal === 126 && uclar(G).join(' ') === '1-2-3 4-5-6', 'siyah 1-6 ile açınca masada 1-2-3 ve 4-5-6', { r, u: uclar(G), v: P.openVal });
-  ok(/bölündü/.test(r.msg), 'oyuncuya söyleniyor: ' + r.msg); ok(G.table.every(m => m.owner === 0) && new Set(G.table.map(m => m.id)).size === G.table.length, 'her parçanın sahibi ve kimliği var');
+  ok(G.table.every(m => m.owner === 0) && new Set(G.table.map(m => m.id)).size === G.table.length, 'her parçanın sahibi ve kimliği var');
   ok(E.isWrongDiscard(T(S, 4), G.table) && E.isWrongDiscard(T(S, 3), G.table) && E.isWrongDiscard(T(S, 7), G.table) && !E.isWrongDiscard(T(S, 5), G.table) && !E.isWrongDiscard(T(S, 2), G.table), 'işlek olanlar: siyah 3, 4 ve 7 (2 ve 5 değil)');
   r = GM.hProcessAll(); G = yaz(); ok(r.ok && uclar(G).join(' ') === '1-2-3-4 4-5-6', 'eldeki ikinci siyah 4 ilk parçaya işleniyor', uclar(G));
   r = GM.hRegather(); G = yaz(); ok(r.ok && !G.players[0].opened && G.table.length === 0 && G.players[0].slots.map(t => t && t.id).join() === once, 'Geri Topla: bütün taşlar eski yerine geliyor', r);
@@ -57,7 +57,7 @@ console.log('1) Uzun seri bölünür');
 }
 {
   // açtıktan sonra indirilen per, ters dizilmiş (13'ten aşağı) ve okeyli
-  let G = kur({ el: [...seri(M, 5, 13).reverse(), null, T(K, 2)], acik: 'seri', sag: 'seri' }), r = GM.hLay(); G = yaz(); ok(r.ok && uclar(G).join(' ') === '5-6-7-8-9 10-11-12-13' && /bölündü/.test(r.msg), 'sonradan inen 9 taş 5+4 iner (ters dizili)', { r, u: uclar(G) });
+  let G = kur({ el: [...seri(M, 5, 13).reverse(), null, T(K, 2)], acik: 'seri', sag: 'seri' }), r = GM.hLay(); G = yaz(); ok(r.ok && uclar(G).join(' ') === '5-6-7-8-9 10-11-12-13', 'sonradan inen 9 taş 5+4 iner (ters dizili)', { r, u: uclar(G) });
   G = kur({ el: [T(M, 4), T(M, 5), OK(), T(M, 7), T(M, 8), OK(), null, T(K, 2)], acik: 'seri', sag: 'seri' }); r = GM.hLay(); G = yaz(); ok(r.ok && uclar(G).join(' ') === '4-5-6 7-8-9' && G.table[0].items[2].t.wild && G.table[1].items[2].t.wild, 'okeyler yerinde kalır: 4-5-(6) ve 7-8-(9)', uclar(G));
   ok(E.canSwapAt(G.table[0], 2, T(M, 6)) && E.canSwapAt(G.table[1], 2, T(M, 9)) && !E.canSwapAt(G.table[0], 2, T(M, 9)), 'her okeyi kendi taşı alır');
   G = kur({ el: [T(M, 9), null, T(K, 2)], masa: [seri(M, 4, 8)], acik: 'seri', sag: 'seri' }); r = GM.hProcess([G.players[0].slots[0].id]); G = yaz(); ok(r.ok && uclar(G).join(' ') === '4-5-6 7-8-9' && G.table.length === 2 && G.table.every(m => m.owner === 1), 'işlenerek 6 taşa uzayan seri de ikiye bölünür: 4-5-6 ve 7-8-9', { u: uclar(G), r });
@@ -73,7 +73,7 @@ console.log('1) Uzun seri bölünür');
   // yan yana dizilen uzun seri tek per sayılır: son taş elde kalıp el bitebilsin (6 taşın hepsi elde: 5'i iner, biri atılır)
   let G = kur({ el: seri(S, 4, 9), acik: 'seri', sag: 'seri' }), r = GM.hLay(); G = yaz(); ok(r.ok && GM.handOf(G.players[0]).length === 1 && uclar(G).length === 1, 'elde yalnız 6 taşlı seri: 5 taş iner, biri elde', { r, u: uclar(G) }); GM.hDiscard(GM.handOf(G.players[0])[0].id); ok(GM.getG().phase === 'over', 'son taş atılınca el biter');
   // ayrı ayrı dizilen iki per ayrı iner
-  G = kur({ el: [...seri(S, 1, 3), null, ...seri(S, 4, 8), null, T(K, 2)], acik: 'seri', sag: 'seri' }); r = GM.hLay(); G = yaz(); ok(r.ok && uclar(G).join(' ') === '1-2-3 4-5-6-7-8' && !/bölündü/.test(r.msg), 'aralıklı dizilen 1-2-3 ve 4-8 dizildiği gibi iner', { r, u: uclar(G) });
+  G = kur({ el: [...seri(S, 1, 3), null, ...seri(S, 4, 8), null, T(K, 2)], acik: 'seri', sag: 'seri' }); r = GM.hLay(); G = yaz(); ok(r.ok && uclar(G).join(' ') === '1-2-3 4-5-6-7-8', 'aralıklı dizilen 1-2-3 ve 4-8 dizildiği gibi iner', { r, u: uclar(G) });
 }
 
 console.log('2) Yandan alınan taş + gösterge');
@@ -84,7 +84,7 @@ const ciftDene = (ad, { pen, es, cop, mode, bekCeza, bekSor, kopya }) => {
   let G = kur({ el: [...dort(), taslar[0], null, null, T(M, 11), T(K, 4)], yan, pen, cop, mode }); const t = al(); yanina(G.players[0], t, taslar[0]);
   G = yaz(); const sor = GM.gostSor(); G = yaz(); const r = GM.hOpen('cift', true); G = yaz(); const P = G.players[0], V = G.players[3];
   ok(r.ok && P.opened && P.openVal === 5 && P.sideUsed && V.penalty === bekCeza && sor === bekSor, ad + ': açtı, soldakine ' + bekCeza + (bekSor ? ', dayı sorar' : ', dayı sormaz'), { r, ceza: V.penalty, log: V.penLog.map(e => e.label), sor, used: P.sideUsed });
-  if (es === 'gost') ok(soz.some(m => /ceza yazılmadı \| Sen .*ceza yazılmaz/.test(m)) === bekSor, '   duyuru ' + (bekSor ? 'var: ' + (soz.find(m => /ceza yazıl/.test(m)) || '') : 'yok (zaten ceza yok)'), soz);
+  if (es === 'gost') ok(soz.some(m => /^ \| Sen .*göstergeyle birleştirdi: ceza yazılmadı$/.test(m)) === bekSor, '   masadakilere duyuru ' + (bekSor ? 'var: ' + (soz.find(m => /ceza yazıl/.test(m)) || '') : 'yok (zaten ceza yok)'), soz);
   const at = P.slots.find(x => x && x.n === 11); const d = GM.hDiscard(at.id); ok(d.ok && GM.getG().turn === 1, '   taşını atıp sırayı geçirebiliyor', d);
 };
 ciftDene('her taş cezalı, göstergeyle', { es: 'gost', pen: {}, bekCeza: 0, bekSor: true });
