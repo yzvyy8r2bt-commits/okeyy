@@ -1,0 +1,3 @@
+DAL=bakim
+HEDEF=tamekran
+PAKET=expo-navigation-bar

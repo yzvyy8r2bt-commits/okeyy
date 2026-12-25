@@ -1,0 +1,23 @@
+# bir dala npm paketi ekler (package.json + kilit dosyası) ve sonucu yeni dala yazar; canlıya dokunmaz
+name: paket-ekle
+on:
+  push:
+    branches: [simge]
+    paths: ['.github/paket-ekle.txt']
+permissions:
+  contents: write
+jobs:
+  ekle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - id: d
+        run: . .github/paket-ekle.txt; echo "dal=$DAL" >> $GITHUB_OUTPUT; echo "hedef=$HEDEF" >> $GITHUB_OUTPUT; echo "paket=$PAKET" >> $GITHUB_OUTPUT
+      - uses: actions/checkout@v4
+        with: { ref: "${{ steps.d.outputs.dal }}", path: k }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          cd k/mobil; npm ci --silent; npx expo install "${{ steps.d.outputs.paket }}" 2>&1 | tail -4; git status --short; git diff --stat; git diff package.json app.json
+          git checkout -q -B "${{ steps.d.outputs.hedef }}"; git add package.json package-lock.json app.json; git -c user.name=robot -c user.email=robot@example.com commit -qm "Paket eklendi: ${{ steps.d.outputs.paket }}"; git push -q -f origin "${{ steps.d.outputs.hedef }}"; git log --oneline -1
