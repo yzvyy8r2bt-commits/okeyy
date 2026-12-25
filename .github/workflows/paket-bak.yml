@@ -1,0 +1,17 @@
+# bir npm paketinin tür tanımlarını ve eklentisini günlüğe yazar (yalnız okumak için)
+name: paket-bak
+on:
+  push:
+    branches: [simge]
+    paths: ['.github/paket-bak.txt']
+jobs:
+  bak:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          . .github/paket-bak.txt; cd mobil; npm ci --silent; npx expo install "$PAKET" 2>&1 | tail -3; grep -n "$PAKET" package.json
+          cd node_modules/$PAKET; ls -R . | grep -v map | head -80; echo ===; cat build/*.d.ts | head -300; echo === PLUGIN; cat plugin/build/*.d.ts plugin/build/*.js 2>/dev/null | head -260; echo === KOTLIN; find . -name "*.kt" | head; find . -name "*.kt" -exec cat {} + | head -260
