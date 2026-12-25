@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { View, Pressable, StyleSheet, ScrollView, Modal, TextInput, Image, useWindowDimensions, Animated, Easing, Keyboard, Platform, Share } from 'react-native';
 import { Text } from './Yazi';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { C, Btn, Toggle, Coin, NUM_FONT, Sheet, tone, Skin, SlotBox, ArrowBtn, slotOf, Frame9, KapatX, Bildirim, Simge } from './ui';
+import { C, Btn, Toggle, Coin, NUM_FONT, Sheet, tone, Skin, SlotBox, ArrowBtn, slotOf, Frame9, KapatX, Bildirim, Simge, yanCubuk } from './ui';
 import * as L from './lobby';
 import { FEATURES } from './config';
 import { DOKU, GOREV, SIMGE } from './media';
@@ -1480,7 +1480,10 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
 
       {/* gelen kahvehane daveti */}
       {davet.length && !wait ? (
-        <View style={{ position: 'absolute', top: 12 * u + ins.top, alignSelf: 'center', width: 58 * u, alignItems: 'center', gap: 1.6 * u, paddingVertical: 3.2 * u, paddingHorizontal: 3.4 * u, zIndex: 1400, elevation: 140 }}>
+        <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 1400, elevation: 140, alignItems: 'center', paddingTop: 12 * u + ins.top, paddingRight: Math.max(0, yanCubuk(ins)), paddingLeft: Math.max(0, -yanCubuk(ins)) }}>
+        {/* arkası kararır: açık bir pencerenin (kurallar, arkadaşlar…) yazılarıyla üst üste binmiş gibi durmasın */}
+        <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(12,5,0,0.62)' }} />
+        <View style={{ width: 58 * u, alignItems: 'center', gap: 1.6 * u, paddingVertical: 3.2 * u, paddingHorizontal: 3.4 * u }}>
           <Frame9 src={DOKU.ipucu} k={3 * u} />
           <Simge src={SIMGE.cay} s={9 * u} />
           <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: GOLD, fontWeight: '900', fontSize: 4 * u, maxWidth: 50 * u }}>{davet[0].kimden}</Text>
@@ -1489,6 +1492,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
             <Btn u={u} label="Kapat" onPress={() => { N.davetKapat(davet[0].id); setDavet(x => x.slice(1)); }} style={{ minWidth: 20 * u }} />
             <Btn u={u} pri label="Katıl" onPress={() => davetKatil(davet[0])} style={{ minWidth: 26 * u }} />
           </View>
+        </View>
         </View>
       ) : null}
 
