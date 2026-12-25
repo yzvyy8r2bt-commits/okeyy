@@ -95,14 +95,11 @@ export default function Acilis({ u, win, ins, tip, hazir, sesli, onBitti, childr
     <Pressable accessible={false} onPress={() => { if (!pencere && hazir) bitir(); }} style={{ flex: 1, backgroundColor: '#1a0c06', overflow: 'hidden' }}>
       <Image source={tur === 'resim' && !oynuyor.current && !filmVar() ? FILM.resim : FILM.kare} resizeMode="cover" fadeDuration={0} style={{ position: 'absolute', left: 0, top: 0, width: W, height: H }} />
       {tur === 'film' && hazir ? <Film w={W} h={H} onBasla={basladi} onHata={hata} /> : null}
-      {pencere ? (
-        <View style={{ position: 'absolute', left: 0, top: 0, width: W, height: H, backgroundColor: 'rgba(12,4,0,0.6)', alignItems: 'center', justifyContent: 'center' }}>
-          <Image source={DOKU.logoKare} resizeMode="contain" style={{ width: 40 * u, height: 40 * u }} />
-          {children}
-        </View>
+      <Image source={DOKU.logoKare} resizeMode="contain" style={{ position: 'absolute', left: (sol0 + sol - logo) / 2, top: H / 2 - logo / 2 - 3 * u, width: logo, height: logo }} />
+      {pencere ? (   // yeni güncelleme penceresi ipucunun yerinde durur: Dayı'nın önü kapanmaz
+        <View pointerEvents="box-none" style={{ position: 'absolute', left: sag, top: 0, width: kartG, height: H - 6 * u, justifyContent: 'center' }}>{children}</View>
       ) : (
         <>
-          <Image source={DOKU.logoKare} resizeMode="contain" style={{ position: 'absolute', left: (sol0 + sol - logo) / 2, top: H / 2 - logo / 2 - 3 * u, width: logo, height: logo }} />
           <View pointerEvents="none" style={{ position: 'absolute', left: sag, top: H / 2 - 9 * S * 0.13, width: kartG, paddingVertical: 2.2 * u, paddingHorizontal: 3 * u }}>
             <Frame9 src={DOKU.ipucu} k={3.6 * u} />
             <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 0.8 * u }}>
