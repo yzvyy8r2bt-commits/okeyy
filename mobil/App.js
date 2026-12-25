@@ -1721,6 +1721,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
   };
   const [handEnd, setHandEnd] = useState(null);
   const handEndRef = useRef(null); handEndRef.current = handEnd;
+  const leaveRef = useRef(null);
   const [scoreOpen, setScoreOpen] = useState(false);
   const [cezaOpen, setCezaOpen] = useState(false);
   const [setOpen, setSetOpen] = useState(false);
@@ -1856,7 +1857,8 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
     setHandEnd(null);
     setSettle({ r: { pay, fee }, net: pay[0] - NET.bet, up: null });
     if (kazandimMi(res.toplam ? rot(res.toplam) : null, pay)) { sfx('okey'); buzz(); }   // oyunu kazanan kutlanır
-    N.me().then(p => { if (p) setSettle(st => (st ? { ...st, bal: p.cip } : st)); });
+    const bakiye = k => N.me().catch(() => null).then(p => { if (p) setSettle(st => (st ? { ...st, bal: p.cip } : st)); else if (k > 0 && NET.on && NET.sonucAcik) setTimeout(() => bakiye(k - 1), 2500); });
+    bakiye(40);   // internet tam o anda yoksa gelince yeniden sorulur ("Bakiye: …" takılı kalmasın)
     N.haberler(['seviye']).then(h => { if (h.length) setSettle(st => (st ? { ...st, up: { lv: Math.max(...h.map(x => x.deger || 0)), reward: h.reduce((a, x) => a + (x.cip || 0), 0) } } : st)); }).catch(() => {});   // seviye ödülünü sunucu ekler
     // görevler sunucuda sayıldı: tamamlananları bildir
     setTimeout(() => N.gorevlerim().then(d => { if (!d) return; const m = L.gorevFark(L.GSRV, d); L.setGSRV(d); m.forEach(x => toast(x, 'task')); }).catch(() => {}), 1200);
@@ -1864,8 +1866,8 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
   useEffect(() => {
     if (!NET.on) return;
     if (!L.GSRV) N.gorevlerim().then(d => L.setGSRV(d)).catch(() => {});   // oyun sonu karşılaştırması için
-    let dead = false, busy = false;
-    NET.onView = () => bumpRack();
+    let dead = false, busy = false, yokN = 0;
+    NET.kalkiyor = false; NET.onView = () => bumpRack();
     // sıra bana geçince (yeni elde ve oyunun ilk elinde de) bir kez ses + titreşim
     const siraBak = () => { const gg = G(), k = gg && gg.turn === 0 && gg.phase !== 'over' ? gg.handNo + ':' + gg.turnNo : null; if (k && k !== NET.siraK) { NET.siraK = k; GM.H.turn(); } };
     const ilkSira = setTimeout(() => { if (!dead) siraBak(); }, 700);
@@ -1895,7 +1897,12 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
       if (dead || busy) return; busy = true;
       try {
         const h = await N.tableHead(NET.masa);
-        if (dead || !h) return;
+        if (dead) return;
+        // süresi 4 kez dolup masadan kaldırılan oyuncu donmuş masaya bakmasın: nedeni yazılıp lobiye dönülür (özel masada satır artık hiç görünmez)
+        yokN = h === false || (h && Array.isArray(h.koltuk) && NET.seat != null && !h.koltuk[NET.seat]) ? yokN + 1 : 0;
+        if (yokN >= (h && h.durum === 'bitti' ? 1 : 2) && NET.on && !NET.sonucAcik && !NET.kalkiyor) { leaveRef.current({ atildi: true, bahis: NET.bet || 0 }); return; }
+        if (yokN === 1) setTimeout(() => { if (!dead) poll(); }, 1200);   // bir kez daha bak, geçici bir cevapla masadan çıkarma
+        if (!h) return;
         NET.deadline = N.telZaman(h.son_tarih) || 0;
         NET.total = G() && G().phase === 'over' ? 10000 : 45000;
         if (h.surum !== NET.surum && !NET.busy) {
@@ -2295,6 +2302,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
 
 
   const leave = (flash) => { if (NET.on) { NET.on = false; onLeave(flash); return; } const gg = G(); if (gg) { gg.phase = 'over'; gg.epoch++; } onLeave(flash); };
+  leaveRef.current = leave;
   const nextHand = () => {
     if (!handEnd || nhDone.current === handEnd) return;
     nhDone.current = handEnd;
@@ -2847,7 +2855,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
                 <Btn u={u} pri label={eg ? 'Derse Dön' : 'Oyuna Dön'} onPress={() => setMenuOpen(false)} />
                 <Btn u={u} label="Ayarlar" onPress={() => { setMenuOpen(false); setSetOpen(true); }} />
                 <Btn u={u} label="Kurallar" onPress={() => { setMenuOpen(false); setRulesOpen('rules'); }} />
-                <Btn u={u} label={eg ? 'Eğitimden Çık' : 'Masadan Kalk'} style={{ backgroundColor: 'rgba(255,107,94,0.25)', borderColor: 'rgba(255,107,94,0.6)' }} onPress={() => { setMenuOpen(false); if (NET.on) { const ms = NET.masa; N.leave(ms).catch(() => null).then(() => leave({ m: table.bet ? 'Masadan kalktın. Yerine bot oynuyor, ortaya koyduğun ' + L.chipFmt(table.bet) + ' çip geri gelmez.' : 'Masadan kalktın. Yerine bot oynuyor.', bad: !!table.bet })); return; } if (table.egitim) { leave(); return; } L.recordGame(false, 0); leave(L.MODE.offline ? { m: 'Masadan kalktın' } : { m: 'Masadan kalktın: ' + L.chipFmt(table.bet) + ' çip gitti', bad: true }); }} />
+                <Btn u={u} label={eg ? 'Eğitimden Çık' : 'Masadan Kalk'} style={{ backgroundColor: 'rgba(255,107,94,0.25)', borderColor: 'rgba(255,107,94,0.6)' }} onPress={() => { setMenuOpen(false); if (NET.on) { const ms = NET.masa; NET.kalkiyor = true; N.leave(ms).catch(() => null).then(() => leave({ m: table.bet ? 'Masadan kalktın. Yerine bot oynuyor, ortaya koyduğun ' + L.chipFmt(table.bet) + ' çip geri gelmez.' : 'Masadan kalktın. Yerine bot oynuyor.', bad: !!table.bet })); return; } if (table.egitim) { leave(); return; } L.recordGame(false, 0); leave(L.MODE.offline ? { m: 'Masadan kalktın' } : { m: 'Masadan kalktın: ' + L.chipFmt(table.bet) + ' çip gitti', bad: true }); }} />
               </View>
             </View>
           ) : null}
@@ -2927,6 +2935,7 @@ function Root() {
   }, [screen]);
   const [table, setTable] = useState(null);
   const [flash, setFlash] = useState(null);
+  const [atildi, setAtildi] = useState(null);   // süresi 4 kez dolup masadan kaldırıldı: lobide nedeni yazar
   // YENİ OYUNCU: eğitim zorunlu değil. Lobiye ilk gelişte dayı karşılar, isterse ceza/ödül eğitimlerine başlar
   const [hosgeldin, setHosgeldin] = useState(false);
   useEffect(() => {
@@ -2939,6 +2948,7 @@ function Root() {
     if (egit) { const d = SN.dersKur(0); start(d.table, d.cfg); }
   };
   useGeri(hosgeldin && screen === 'lobby', () => hosKapat(false));
+  useGeri(!!atildi && screen === 'lobby', () => setAtildi(null));
   // lobiye gelince: sunucunun notları (birikmiş seviye ödülü, iade) ve 5. oyundan sonra BİR KEZ "hesabını koru" hatırlatması
   const [haber, setHaber] = useState(null);   // { tur: 'seviye_birikmis' | 'iade', cip, deger }
   const [koru, setKoru] = useState(false);
@@ -3068,7 +3078,7 @@ function Root() {
   }
   if (screen === 'game' && table && table.net) {
     return <Game key={table.id} set={set} saveSet={saveSet} table={table}
-      onLeave={() => { NET.on = false; setScreen(L.onlAcik() || +table.salon === L.KAHVE_SALON ? 'lobby' : 'online'); }}
+      onLeave={(f) => { NET.on = false; setScreen(L.onlAcik() || +table.salon === L.KAHVE_SALON ? 'lobby' : 'online'); if (f && f.atildi) setAtildi(f); else setFlash(f ? { ...f, at: Date.now() } : null); }}
       onAgain={async () => {
         const ms = NET.masa; NET.on = false;
         const r = await N.again(ms).catch(() => null);
@@ -3134,7 +3144,14 @@ function Root() {
           </Text>
         </DayiKart>
       ) : null}
-      {haber && !hosgeldin && screen === 'lobby' ? (
+      {atildi && screen === 'lobby' ? (
+        <DayiKart u={u} w={136} baslik="Masadan kaldırıldın" dugmeler={<Btn u={u} pri label="Tamam" onPress={() => setAtildi(null)} />}>
+          <Text allowFontScaling={false} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: '#2b1a10', fontWeight: '800', fontSize: 2.7 * u, lineHeight: 3.7 * u, marginTop: 1 * u }}>
+            {'Süren 4 kez doldu, yerine bilgisayar oynuyor.' + (atildi.bahis ? '\n\nOrtaya koyduğun ' + L.chipFmt(atildi.bahis) + ' çip geri gelmez.' : '')}
+          </Text>
+        </DayiKart>
+      ) : null}
+      {haber && !atildi && !hosgeldin && screen === 'lobby' ? (
         <DayiKart u={u} w={136} baslik={haber.tur === 'iade' ? 'Satın alman iade edildi' : 'Birikmiş ödülün geldi!'} dugmeler={<Btn u={u} pri label="Tamam" onPress={() => setHaber(null)} />}>
           <Text allowFontScaling={false} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: '#2b1a10', fontWeight: '800', fontSize: 2.8 * u, lineHeight: 3.9 * u, marginTop: 1 * u }}>
             {haber.tur === 'iade' ? 'Mağaza paranı geri verdiği için ' + L.chipFmt(haber.cip) + ' çip hesabından düşüldü.'
@@ -3142,7 +3159,7 @@ function Root() {
           </Text>
           {haber.tur === 'iade' ? null : <Text allowFontScaling={false} style={{ color: '#1b7a2f', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 5.4 * u, marginTop: 0.8 * u }}>+{L.chipFmt(haber.cip)} çip</Text>}
         </DayiKart>
-      ) : koru && !hosgeldin && screen === 'lobby' ? (
+      ) : koru && !atildi && !hosgeldin && screen === 'lobby' ? (
         <DayiKart u={u} w={136} baslik="Hesabını koruyalım" dugmeler={<>
           <Btn u={u} label="Sonra" onPress={() => setKoru(false)} />
           <Btn u={u} pri label="Hesabımı Koru" onPress={() => { setKoru(false); setSetOpen('koru'); }} /></>}>
