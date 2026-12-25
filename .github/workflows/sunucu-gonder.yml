@@ -12,6 +12,8 @@ on:
 
 jobs:
   gonder:
+    # yalnız ana daldan: onaylanmamış bir iş dalından yanlışlıkla başlatılırsa canlı sunucu değişmesin
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
