@@ -1,0 +1,61 @@
+# Lobideki bütün pencereler
+appId: com.kahveusulu.okey101
+---
+- runFlow: { when: { visible: "(Tamam|Sonra|Daha Sonra|Şimdi Değil)" }, commands: [ { tapOn: { text: "(Tamam|Sonra|Daha Sonra|Şimdi Değil)", optional: true } } ] }
+- tapOn: { point: "${KUPA}" }
+- waitForAnimationToEnd: { timeout: 3500 }
+- takeScreenshot: 20_liderlik
+- back
+- waitForAnimationToEnd: { timeout: 1200 }
+- tapOn: { point: "${HEDIYE}" }
+- waitForAnimationToEnd: { timeout: 3500 }
+- takeScreenshot: 21_gorevler
+- back
+- waitForAnimationToEnd: { timeout: 1200 }
+- tapOn: { point: "${AYAR}" }
+- waitForAnimationToEnd: { timeout: 2500 }
+- takeScreenshot: 22_ayarlar
+- tapOn: { text: "Kurallar", optional: true }
+- waitForAnimationToEnd: { timeout: 2000 }
+- takeScreenshot: 23_kurallar
+- back
+- waitForAnimationToEnd: { timeout: 1000 }
+- back
+- waitForAnimationToEnd: { timeout: 1200 }
+- tapOn: { point: "${CIP}" }
+- waitForAnimationToEnd: { timeout: 4500 }
+- takeScreenshot: 24_magaza
+- back
+- waitForAnimationToEnd: { timeout: 1200 }
+- tapOn: { point: "${PROFIL}" }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: 25_profil
+- back
+- waitForAnimationToEnd: { timeout: 1200 }
+- tapOn: { point: "${ARKADAS}" }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: 26_arkadaslar
+- back
+- waitForAnimationToEnd: { timeout: 1200 }
+- tapOn: { text: "Ceza/Ödül Bilgisi", optional: true }
+- waitForAnimationToEnd: { timeout: 2000 }
+- takeScreenshot: 27_ceza_bilgi
+- back
+- waitForAnimationToEnd: { timeout: 1200 }
+- tapOn: { text: "Çaylaklar", optional: true }
+- waitForAnimationToEnd: { timeout: 3500 }
+- takeScreenshot: 28_salon
+- tapOn: { text: "Masa Filtrele", optional: true }
+- waitForAnimationToEnd: { timeout: 1500 }
+- takeScreenshot: 29_filtre
+- back
+- waitForAnimationToEnd: { timeout: 1000 }
+- tapOn: { text: "Masa Aç", optional: true }
+- waitForAnimationToEnd: { timeout: 1500 }
+- takeScreenshot: 30_masa_ac
+- back
+- waitForAnimationToEnd: { timeout: 1000 }
+- takeScreenshot: 31_salon_son
+- back
+- waitForAnimationToEnd: { timeout: 1500 }
+- takeScreenshot: 32_lobi_son

@@ -1,0 +1,40 @@
+# Yeni oyuncu: açılış filmi, (varsa) güncelleme, misafir girişi, ilk ders, lobi
+appId: com.kahveusulu.okey101
+---
+- launchApp:
+    clearState: true
+    permissions: { all: allow }
+- extendedWaitUntil: { visible: "(Misafir Girişi|Şimdi güncelle)", timeout: 90000 }
+- takeScreenshot: 01_acilis
+- runFlow:
+    when: { visible: "Şimdi güncelle" }
+    commands:
+      - tapOn: "Şimdi güncelle"
+      - extendedWaitUntil: { visible: "Oyunu Yeniden Başlat", timeout: 150000 }
+      - takeScreenshot: 02_guncelleme_indi
+      - tapOn: "Oyunu Yeniden Başlat"
+      - extendedWaitUntil: { visible: "Misafir Girişi", timeout: 90000 }
+- takeScreenshot: 03_giris
+- tapOn: "Misafir Girişi"
+- extendedWaitUntil: { visible: "(Çık ✕|Hemen Oyna|.*Rekorlu masada.*)", timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 2500 }
+- takeScreenshot: 04_ilk_ders
+- runFlow:
+    when: { visible: "Çık ✕" }
+    commands:
+      - tapOn: { point: "${DECK}" }
+      - waitForAnimationToEnd: { timeout: 2000 }
+      - takeScreenshot: 05_ders_tas_cekti
+      - swipe: { start: "${YENI}", end: "${HEDEF}", duration: 900 }
+      - waitForAnimationToEnd: { timeout: 1500 }
+      - takeScreenshot: 06_ders_tasi_koydu
+      - tapOn: { text: "Seri Aç", optional: true }
+      - waitForAnimationToEnd: { timeout: 2500 }
+      - takeScreenshot: 07_ders_acti
+      - tapOn: { text: "Çık ✕", optional: true }
+      - waitForAnimationToEnd: { timeout: 2000 }
+      - takeScreenshot: 08_cikis
+      - tapOn: { text: "(Evet.*|Eğitimden Çık|Çık|Tamam)", optional: true }
+- extendedWaitUntil: { visible: "Hemen Oyna", timeout: 40000 }
+- waitForAnimationToEnd: { timeout: 2500 }
+- takeScreenshot: 09_lobi

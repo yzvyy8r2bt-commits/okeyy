@@ -1,0 +1,35 @@
+# Botlarla bir el: Hemen Oyna, bekleme odası, taş çek, taş at
+appId: com.kahveusulu.okey101
+---
+- extendedWaitUntil: { visible: "Hemen Oyna", timeout: 20000 }
+- tapOn: "Hemen Oyna"
+- waitForAnimationToEnd: { timeout: 5000 }
+- takeScreenshot: 40_bekleme
+- extendedWaitUntil: { visible: "Yazboz", timeout: 90000 }
+- waitForAnimationToEnd: { timeout: 9000 }
+- takeScreenshot: 41_masa
+- repeat:
+    times: 9
+    commands:
+      - tapOn: { point: "${DECK}" }
+      - swipe: { start: "${TAS1}", end: "${AT}", duration: 700 }
+      - tapOn: { point: "${DECK}" }
+      - swipe: { start: "${TAS2}", end: "${AT}", duration: 700 }
+- takeScreenshot: 42_oyun
+- tapOn: { text: "Yazboz", optional: true }
+- waitForAnimationToEnd: { timeout: 1500 }
+- takeScreenshot: 43_yazboz
+- back
+- waitForAnimationToEnd: { timeout: 1000 }
+- tapOn: { text: "Sohbet", optional: true }
+- waitForAnimationToEnd: { timeout: 1500 }
+- takeScreenshot: 44_sohbet
+- back
+- repeat:
+    times: 9
+    commands:
+      - tapOn: { point: "${DECK}" }
+      - swipe: { start: "${TAS1}", end: "${AT}", duration: 700 }
+      - tapOn: { point: "${DECK}" }
+      - swipe: { start: "${TAS2}", end: "${AT}", duration: 700 }
+- takeScreenshot: 45_oyun_ilerledi
