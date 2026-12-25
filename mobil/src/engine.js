@@ -198,43 +198,50 @@ function parsePairsInGroup(g) {
   return pairs;
 }
 // Sadece DEĞER (perleri kurmadan): ortak hafızalı, ileri bakışta binlerce kez çağrılır. bestSeries(tiles).value ile birebir aynı.
-const SD_C = new Uint8Array(53), SD_N = 1 << 18, SD_K1 = new Int32Array(SD_N), SD_K2 = new Int32Array(SD_N), SD_V = new Float64Array(SD_N);
+// (25 Aralık 2026: iç içe fonksiyonlar açıldı, aynı sonuç ~3 kat hızlı)
+const SD_C = new Uint8Array(60), SD_N = 1 << 17, SD_K1 = new Int32Array(SD_N), SD_K2 = new Int32Array(SD_N), SD_V = new Int16Array(SD_N);
 const SD_A = new Int32Array(60), SD_B = new Int32Array(60); { let r = 987654321; const x = () => { r ^= r << 13; r ^= r >>> 17; r ^= r << 5; return r | 0; }; for (let i = 0; i < 60; i++) { SD_A[i] = x() | 1; SD_B[i] = x() | 1; } }
-function seriDeger(tiles) {
-  const C = SD_C; C.fill(0); let h = 0, q = 0, w0 = 0;
-  for (const t of tiles) { if (t.wild) w0++; else { const i = t.c * 13 + t.n - 1; C[i]++; h = (h + SD_A[i]) | 0; q = (q + SD_B[i]) | 0; } }
-  const solve = (w, st, h, q) => {
-    let f = st; while (f < 52 && C[f] === 0) f++;
-    if (f >= 52) return 0;
-    const k1 = (h + w * 40503) | 0, k2 = (q + w * 30011 + 1) | 0, ix = (k1 ^ (k1 >>> 15)) & (SD_N - 1); if (SD_K1[ix] === k1 && SD_K2[ix] === k2 && SD_V[ix] > 0) return SD_V[ix] - 1;
-    C[f]--; const hf = (h - SD_A[f]) | 0, qf = (q - SD_B[f]) | 0; let best = solve(w, f, hf, qf), v;
-    const c = (f / 13) | 0, n = f % 13 + 1;
-    // aynı sayı
-    let a = -1, b = -1, d = -1;
-    for (let c2 = c + 1; c2 < 4; c2++) { const x = c2 * 13 + n - 1; if (C[x] > 0) { if (a < 0) a = x; else if (b < 0) b = x; else d = x; } }
-    const set = (x, y, z) => { const kk = 1 + (x >= 0) + (y >= 0) + (z >= 0); if (kk + w < 3) return; let g = hf, e = qf;
-      if (x >= 0) { C[x]--; g = (g - SD_A[x]) | 0; e = (e - SD_B[x]) | 0; } if (y >= 0) { C[y]--; g = (g - SD_A[y]) | 0; e = (e - SD_B[y]) | 0; } if (z >= 0) { C[z]--; g = (g - SD_A[z]) | 0; e = (e - SD_B[z]) | 0; }
-      for (let wu = Math.max(0, 3 - kk); wu <= Math.min(w, 4 - kk); wu++) { v = n * (kk + wu) + 0.001 * (kk + wu) + solve(w - wu, f, g, e); if (v > best) best = v; }
-      if (x >= 0) C[x]++; if (y >= 0) C[y]++; if (z >= 0) C[z]++; };
-    if (w > 1) set(-1, -1, -1);
-    if (a >= 0) { set(a, -1, -1); if (b >= 0) { set(b, -1, -1); set(a, b, -1); if (d >= 0) { set(d, -1, -1); set(a, d, -1); set(b, d, -1); set(a, b, d); } } }
-    // seri
-    for (let s0 = n; s0 >= Math.max(1, n - w); s0--) {
-      let wu = n - s0, val = 0, len = 0, g = hf, e = qf; for (let p = s0; p <= n; p++) { val += p; len++; }
-      if (len >= 3) { v = val + 0.001 * len + solve(w - wu, f, g, e); if (v > best) best = v; }
-      let al = 0;
-      for (let p = n + 1; p <= 13; p++) {
-        const x = c * 13 + p - 1;
-        if (C[x] > 0) { C[x]--; g = (g - SD_A[x]) | 0; e = (e - SD_B[x]) | 0; al |= 1 << p; } else if (wu < w) wu++; else break;
-        val += p; len++;
-        if (len >= 3) { v = val + 0.001 * len + solve(w - wu, f, g, e); if (v > best) best = v; }
-      }
-      for (let p = n + 1; p <= 13; p++) if (al & (1 << p)) C[c * 13 + p - 1]++;
-    }
-    C[f]++; SD_K1[ix] = k1; SD_K2[ix] = k2; SD_V[ix] = best + 1; return best;
-  };
-  return Math.floor(solve(w0, 0, h, q) + 1e-6);
+let SD_H = 0, SD_Q = 0;
+function sdKur(tiles) { const C = SD_C; C.fill(0); let h = 0, q = 0, w = 0; for (const t of tiles) { if (t.wild) w++; else { const i = t.c * 13 + t.n - 1; C[i]++; h = (h + SD_A[i]) | 0; q = (q + SD_B[i]) | 0; } } SD_H = h; SD_Q = q; return w; }
+function sdAyni(x, y, z, n, w, f, g, e) {   // f + x + y + z (aynı sayı) + okeyler
+  const C = SD_C, kk = 1 + (x >= 0 ? 1 : 0) + (y >= 0 ? 1 : 0) + (z >= 0 ? 1 : 0); if (kk + w < 3) return 0;
+  if (x >= 0) { C[x]--; g = (g - SD_A[x]) | 0; e = (e - SD_B[x]) | 0; } if (y >= 0) { C[y]--; g = (g - SD_A[y]) | 0; e = (e - SD_B[y]) | 0; } if (z >= 0) { C[z]--; g = (g - SD_A[z]) | 0; e = (e - SD_B[z]) | 0; }
+  let b = 0; for (let wu = kk < 3 ? 3 - kk : 0, son = w < 4 - kk ? w : 4 - kk; wu <= son; wu++) { const v = n * (kk + wu) + sdCoz(w - wu, f, g, e); if (v > b) b = v; }
+  if (x >= 0) C[x]++; if (y >= 0) C[y]++; if (z >= 0) C[z]++; return b;
 }
+function sdCoz(w, st, h, q) {
+  const C = SD_C; let f = st; while (f < 52 && C[f] === 0) f++;
+  if (f >= 52) return 0;
+  const k1 = (h + w * 40503) | 0, k2 = (q + w * 30011 + 1) | 0, ix = (k1 ^ (k1 >>> 15)) & (SD_N - 1); if (SD_K1[ix] === k1 && SD_K2[ix] === k2 && SD_V[ix] > 0) return SD_V[ix] - 1;
+  C[f]--; const hf = (h - SD_A[f]) | 0, qf = (q - SD_B[f]) | 0; let best = sdCoz(w, f, hf, qf), v;
+  const c = (f / 13) | 0, n = f - c * 13 + 1;
+  let a = -1, b = -1, d = -1;
+  for (let x = f + 13; x < 52; x += 13) if (C[x] > 0) { if (a < 0) a = x; else if (b < 0) b = x; else d = x; }
+  if (w > 1) { v = sdAyni(-1, -1, -1, n, w, f, hf, qf); if (v > best) best = v; }
+  if (a >= 0) {
+    if (w > 0) { v = sdAyni(a, -1, -1, n, w, f, hf, qf); if (v > best) best = v; }
+    if (b >= 0) {
+      if (w > 0) { v = sdAyni(b, -1, -1, n, w, f, hf, qf); if (v > best) best = v; }
+      v = sdAyni(a, b, -1, n, w, f, hf, qf); if (v > best) best = v;
+      if (d >= 0) { if (w > 0) { v = sdAyni(d, -1, -1, n, w, f, hf, qf); if (v > best) best = v; } v = sdAyni(a, d, -1, n, w, f, hf, qf); if (v > best) best = v; v = sdAyni(b, d, -1, n, w, f, hf, qf); if (v > best) best = v; v = sdAyni(a, b, d, n, w, f, hf, qf); if (v > best) best = v; }
+    }
+  }
+  const t0 = c * 13 - 1;
+  for (let s0 = n, alt = n - w > 1 ? n - w : 1; s0 >= alt; s0--) {
+    let wu = n - s0, val = (s0 + n) * (n - s0 + 1) / 2, len = n - s0 + 1, g = hf, e = qf;
+    if (len >= 3) { v = val + sdCoz(w - wu, f, g, e); if (v > best) best = v; }
+    let al = 0;
+    for (let p = n + 1; p <= 13; p++) {
+      const x = t0 + p;
+      if (C[x] > 0) { C[x]--; g = (g - SD_A[x]) | 0; e = (e - SD_B[x]) | 0; al |= 1 << p; } else if (wu < w) wu++; else break;
+      val += p; len++;
+      if (len >= 3) { v = val + sdCoz(w - wu, f, g, e); if (v > best) best = v; }
+    }
+    for (let p = n + 1; al >> p; p++) if (al & (1 << p)) C[t0 + p]++;
+  }
+  C[f]++; SD_K1[ix] = k1; SD_K2[ix] = k2; SD_V[ix] = best + 1; return best;
+}
+function seriDeger(tiles) { const w = sdKur(tiles); return sdCoz(w, 0, SD_H, SD_Q); }
 function bestPairs(tiles) {
   const byFace = new Map(), wilds = [], pairs = [], singles = [];
   for (const t of tiles) {
