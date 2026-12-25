@@ -1,0 +1,14 @@
+com.kahveusulu.okey101: 12883
+i17 ilk com.apple.CoreSimulator.SimDeviceType.iPhone-17: 1 açık
+com.kahveusulu.okey101: 13922
+i17 ikinci com.apple.CoreSimulator.SimDeviceType.iPhone-17: 1 açık
+com.kahveusulu.okey101: 17100
+se ilk com.apple.CoreSimulator.SimDeviceType.iPhone-SE--2nd-generation-: 1 açık
+com.kahveusulu.okey101: 18347
+se ikinci com.apple.CoreSimulator.SimDeviceType.iPhone-SE--2nd-generation-: 1 açık
+com.kahveusulu.okey101: 23776
+ipad ilk com.apple.CoreSimulator.SimDeviceType.iPad-Air-11-inch-M2: 1 açık
+com.kahveusulu.okey101: 24619
+ipad ikinci com.apple.CoreSimulator.SimDeviceType.iPad-Air-11-inch-M2: 1 açık
+Retired
+UsageTrackingAgent-2026-12-25-061508.ips
