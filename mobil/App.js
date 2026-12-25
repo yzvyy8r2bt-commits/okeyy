@@ -1127,7 +1127,7 @@ function StPick({ u, title, val, onPrev, onNext, pen }) {
   const pt = pen && val === 'Açık' ? { bg: 'rgba(40,140,90,0.35)', fg: '#7ef0b5' } : pen && val === 'Kapalı' ? { bg: 'rgba(140,40,40,0.32)', fg: '#ff9a9a' } : null;
   return (
     <View style={{ marginBottom: 0.8 * u }}>
-      <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2 * u, textAlign: 'center', marginBottom: 0.4 * u }}>{title}</Text>
+      <Text allowFontScaling={false} style={{ color: '#e8d6b4', fontSize: 2.4 * u, textAlign: 'center', marginBottom: 0.3 * u }}>{title}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 0.8 * u }}>
         <ArrowBtn u={u} dir={-1} s={6.6 * u} onPress={onPrev} />
         <SlotBox u={u} label={val} onPress={onNext} fs={3.2 * u} font={NUM_FONT} />

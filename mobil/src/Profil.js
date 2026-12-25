@@ -43,7 +43,7 @@ export function ArkKart({ u, a, lv, istat }) {
       {istat.map(([k, v], j) => (
         <View key={k} style={{ position: 'absolute', left: kw * kutular[j][0], width: kw * kutular[j][1], top: kh * 0.691, height: kh * 0.167, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 0.4 * u }}>
           <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={{ color: '#ffe39a', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 2.7 * u }}>{v}</Text>
-          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: '#d9c19a', fontWeight: '700', fontSize: 1.7 * u }}>{k}</Text>
+          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: '#d9c19a', fontWeight: '700', fontSize: 2.1 * u }}>{k}</Text>
         </View>
       ))}
     </View>
