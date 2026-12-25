@@ -11,9 +11,9 @@ else MIS="658 869"; GEC="591 592"; UST=119; X=(611 748 794 844 892); PRO="100 11
 bellek() { adb shell dumpsys meminfo $P | grep -E "TOTAL PSS|TOTAL:|TOTAL " | head -1 | tee -a $D; }
 an başlat; ac; sleep 7; cek film; sleep 14; cek giris; bas $MIS; sleep 12; cek misafir; bas $GEC; sleep 2; cek lobi_ilk; an "güncelleme beklenir"; sleep 35; cek guncelleme; bellek
 adb shell am force-stop $P; sleep 2; ac; sleep 24; cek acilis2; bas $GEC; sleep 2; cek lobi; an pencereler
-bas ${X[2]} $UST; sleep 3; cek liderlik; geri; bas ${X[3]} $UST; sleep 3; cek gorevler; geri; bas ${X[4]} $UST; sleep 3; cek ayarlar; geri; bas ${X[1]} $UST; sleep 4; cek magaza; geri; bas $PRO; sleep 3; cek profil; geri; bas ${Y[0]} $ALT; sleep 3; cek arkadaslar; geri; bas ${Y[2]} $ALT; sleep 3; cek egitimler; geri; bas ${Y[3]} $ALT; sleep 3; cek bilgi; geri; bas ${X[0]} $UST; sleep 3; cek reklam; geri; cek pencere_son
+bas ${X[2]} $UST; sleep 3; cek liderlik; geri; bas ${X[3]} $UST; sleep 3; cek gorevler; geri; bas ${X[4]} $UST; sleep 3; cek ayarlar; geri; bas ${X[1]} $UST; sleep 4; cek magaza; geri; bas $PRO; sleep 3; cek profil; geri; bas ${Y[0]} $ALT; sleep 3; cek arkadaslar; geri; bas ${Y[3]} $ALT; sleep 3; cek bilgi; geri; bas ${X[0]} $UST; sleep 3; cek reklam; geri; cek pencere_son
 bas $SAL; sleep 4; cek salon; kay 700 600 300 600 400; sleep 2; cek salon_kaydi; geri; cek lobi_son; bellek
-an "hemen oyna"; adb shell dumpsys gfxinfo $P reset >/dev/null 2>&1; bas ${Y[1]} $ALT; sleep 3; cek bekleme1; sleep 9; cek bekleme2; sleep 12; cek masa1; sleep 10; cek masa2; b=$(date +%s); ev=0; ag=0; son=0
+an "hemen oyna"; adb shell dumpsys gfxinfo $P reset >/dev/null 2>&1; bas ${Y[1]} $ALT; sleep 3; cek bekleme1; sleep 9; cek bekleme2; sleep 12; cek masa1; sleep 10; cek masa2; sleep 15; cek masa3; sleep 15; cek masa4; b=$(date +%s); ev=0; ag=0; son=0
 while [ $(( $(date +%s) - b )) -lt ${OYNA:-420} ]; do g=$(( $(date +%s) - b )); bas $DEST; sleep 0.8; k=$((RANDOM%12)); r=$((RANDOM%2)); kay $((SX+k*SG)) ${SY[$r]} $AT 450; sleep 0.8
   if [ $((g/30)) -gt $son ]; then son=$((g/30)); cek oyun_$(printf %03d $g); fi
   if [ $ev = 0 ] && [ $g -gt 100 ]; then ev=1; an "ana ekrana dön"; adb shell input keyevent 3; sleep 10; ac; sleep 5; cek geri_donus; an "geri geldi"; fi
