@@ -1,0 +1,19 @@
+16
+Physical size: 800x1280
+Physical density: 213
+== paket a · yon0_acilis
+cur=800x1280 mRotation=0       4 mBounds=Rect(0, 0 - 800, 1280)       1 mBounds=Rect(0, 0 - 0, 0) 
+== paket a · yon0_cevrildi
+cur=1280x800 mRotation=1       4 mBounds=Rect(0, 0 - 1280, 800)       1 mBounds=Rect(0, 0 - 0, 0) 
+== paket a · yon1_acilis
+cur=800x1280 mRotation=0       4 mBounds=Rect(0, 0 - 800, 1280)       1 mBounds=Rect(0, 0 - 0, 0) 
+== paket a · yon1_cevrildi
+cur=800x1280 mRotation=0       4 mBounds=Rect(0, 0 - 800, 1280)       1 mBounds=Rect(0, 0 - 0, 0) 
+== paket b · yon0_acilis
+cur=800x1280 mRotation=0       4 mBounds=Rect(0, 340 - 800, 940)       1 mBounds=Rect(0, 0 - 800, 1280)       1 mBounds=Rect(0, 0 - 0, 0) 
+== paket b · yon0_cevrildi
+cur=1280x800 mRotation=1       4 mBounds=Rect(0, 0 - 1280, 800)       1 mBounds=Rect(0, 0 - 0, 0) 
+== paket b · yon1_acilis
+cur=800x1280 mRotation=0       4 mBounds=Rect(0, 340 - 800, 940)       1 mBounds=Rect(0, 0 - 800, 1280)       1 mBounds=Rect(0, 0 - 0, 0) 
+== paket b · yon1_cevrildi
+cur=800x1280 mRotation=0       4 mBounds=Rect(0, 340 - 800, 940)       1 mBounds=Rect(0, 0 - 800, 1280)       1 mBounds=Rect(0, 0 - 0, 0) 
