@@ -1,0 +1,58 @@
+# Sanal iPhone'larda içine robot eklenmiş DENEME derlemesi gezer (mağazaya / canlıya hiçbir şey gitmez). .github/iphone-tur.txt → DAL=...
+name: iphone-tur
+on:
+  workflow_dispatch:
+  push:
+    branches: [simge]
+    paths: ['.github/iphone-tur.txt']
+permissions:
+  contents: write
+jobs:
+  derle:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - id: d
+        run: . .github/iphone-tur.txt; echo "dal=$DAL" >> $GITHUB_OUTPUT
+      - uses: actions/checkout@v4
+        with: { ref: "${{ steps.d.outputs.dal }}", path: kaynak }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Robotu ekle ve derle
+        run: |
+          node .github/araclar/iphone_yama.js kaynak/mobil; cd kaynak/mobil && npm ci --silent
+          node -e "const f='app.json',j=JSON.parse(require('fs').readFileSync(f));j.expo.updates={enabled:false};require('fs').writeFileSync(f,JSON.stringify(j,null,2))"
+          npx expo prebuild -p ios --no-install 2>&1 | tail -4; cd ios && (pod install 2>&1 | tail -6); W=$(ls -d *.xcworkspace); set -o pipefail
+          xcodebuild -workspace "$W" -scheme "${W%.xcworkspace}" -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/dd ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO build > /tmp/derle.log 2>&1 || { grep -E "error:|\*\* BUILD" /tmp/derle.log | head -30; tail -30 /tmp/derle.log; exit 1; }
+          cd /tmp/dd/Build/Products/Release-iphonesimulator && ls -d *.app && tar czf /tmp/app.tgz *.app
+      - uses: actions/upload-artifact@v4
+        with: { name: app, path: /tmp/app.tgz, retention-days: 1 }
+  gez:
+    needs: derle
+    runs-on: macos-26
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { ad: se, tip: "^iPhone SE", ios: "26" }
+          - { ad: i17, tip: "^iPhone 17$", ios: "26" }
+          - { ad: i11, tip: "^iPhone 11$", ios: "17" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: app, path: /tmp }
+      - name: Eski iOS sürümünü indir
+        if: matrix.ad == 'i11'
+        continue-on-error: true
+        timeout-minutes: 18
+        run: xcodebuild -downloadPlatform iOS -buildVersion 17.5 2>&1 | tail -2
+      - name: Gez
+        env: { AD: "${{ matrix.ad }}", TIP: "${{ matrix.tip }}", IOS: "${{ matrix.ios }}" }
+        run: mkdir -p /tmp/app && tar xzf /tmp/app.tgz -C /tmp/app && bash .github/araclar/iphone_tur.sh
+      - name: Sonuçları dala yaz
+        if: always()
+        run: |
+          cd /tmp/s; ls | head -5; git init -q . && git checkout -q -b s && git add -A && git -c user.name=robot -c user.email=robot@example.com commit -qm "sanal iPhone turu ${{ matrix.ad }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" s:iphone-tur-${{ matrix.ad }}

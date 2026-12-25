@@ -1,0 +1,5 @@
+// kaynak/mobil içinde çalışır: robotu yalnız bu deneme derlemesine ekler
+const fs = require('fs'), d = process.argv[2]; const bir = (s, a, b) => { if (s.split(a).length !== 2) throw new Error('yama tutmadı: ' + a.slice(0, 80)); return s.replace(a, () => b); };
+let a = fs.readFileSync(d + '/App.js', 'utf8'); a = bir(a, "if (Platform.OS !== 'web' || typeof window === 'undefined') return;", ''); a = bir(a, 'window.__R = { GM, L,', 'global.__R = { act, GM, L,'); fs.writeFileSync(d + '/App.js', a);
+fs.writeFileSync(d + '/robot0.js', "global.__KOKLER = new Set(); global.__REACT_DEVTOOLS_GLOBAL_HOOK__ = { renderers: new Map(), supportsFiber: true, isDisabled: false, inject() { return 1; }, onCommitFiberRoot(id, root) { global.__KOKLER.add(root); }, onCommitFiberUnmount() {}, onPostCommitFiberRoot() {}, setStrictMode() {}, checkDCE() {} };\n");
+fs.copyFileSync(__dirname + '/iphone_robot.js', d + '/robot.js'); fs.writeFileSync(d + '/index.js', "import './robot0';\n" + fs.readFileSync(d + '/index.js', 'utf8') + "\nrequire('./robot');\n"); console.log('robot eklendi');
