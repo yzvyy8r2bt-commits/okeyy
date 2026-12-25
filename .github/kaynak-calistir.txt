@@ -1,5 +1,5 @@
 DAL=hepsi
 TAM=1
 OZEL=1
-OYNA=240
-#5
+OYNA=200
+#6
