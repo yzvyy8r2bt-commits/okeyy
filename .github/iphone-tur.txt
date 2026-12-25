@@ -1,2 +1,3 @@
-DAL=bakim
+DAL=hepsi
 #1
+# son hal 1814
