@@ -10,7 +10,7 @@ let ready = false;
 const KOPYA = { draw: 3, discard: 3, place: 3, open: 2, penalty: 2 };
 // Ses yükseklikleri dengesi (dosyalar ölçülerek): sohbet ve bildirim sesleri taş seslerini bastırıyordu
 const YUKSEKLIK = { mesaj: 0.5, okey: 0.8, win: 0.85, turn: 0.9, open: 0.75, tap: 0.6 };
-function mod() { try { setAudioModeAsync({ playsInSilentMode: false, interruptionMode: 'mixWithOthers' }).catch(() => {}); } catch (e) { /* yok */ } }
+function mod() { try { return setAudioModeAsync({ playsInSilentMode: false, interruptionMode: 'mixWithOthers' }).catch(() => {}); } catch (e) { return Promise.resolve(); } }
 function init() {
   if (ready) return;
   ready = true;
@@ -59,8 +59,11 @@ export function musicAd(ad) { MS.ad = !!ad; if (!ad) sesYenile(); syncMusic(); }
 // açılış filminin sesi (taş tıkırtısı, Dayı'nın gülüşü). Filmden ayrı çalınır: oyundaki ses ayarına ve telefonun sessiz tuşuna uyar.
 let FS = null;
 export function filmSesiHazirla() {
-  return setAudioModeAsync({ playsInSilentMode: false, interruptionMode: 'mixWithOthers' }).catch(() => {}).then(() => { try { if (!FS) FS = createAudioPlayer(FILM.ses); } catch (e) { FS = null; } });
+  return mod().then(() => { try { if (!FS) FS = createAudioPlayer(FILM.ses); } catch (e) { FS = null; } });
 }
-export function filmSesi(cal) {
-  try { if (cal) { if (FS) FS.play(); } else if (FS) { const p = FS; FS = null; p.pause(); p.remove(); } } catch (e) { FS = null; }
+// iPhone'da film oynatıcı (sessiz bile olsa) ses ayarını "sessizde de çal"a çeviriyor: oyunun ayarı her seferinde geri kurulur
+export function filmSesiCal() { mod().then(() => { try { if (FS) FS.play(); } catch (e) { FS = null; } }); }
+export function filmBitti() {
+  try { if (FS) { const p = FS; FS = null; p.pause(); p.remove(); } } catch (e) { FS = null; }
+  mod(); setTimeout(() => mod().then(() => musicFilm(false)), 350); setTimeout(mod, 1200);
 }

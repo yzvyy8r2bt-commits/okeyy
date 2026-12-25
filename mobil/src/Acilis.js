@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, Platform, Pressable, Text, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { DOKU, FILM } from './media';
-import { filmSesi, filmSesiHazirla, musicFilm } from './sound';
+import { filmBitti, filmSesiCal, filmSesiHazirla, musicFilm } from './sound';
 import { Frame9, Skin } from './ui';
 
 const SURE = 4600;        // film en az bu kadar görünür: taşlar dizilir, Dayı güler, "buyur" der (dokunan hemen geçer)
@@ -34,7 +34,7 @@ function Film({ w, h, onBasla, onHata }) {
   });
   const [gor, setGor] = useState(false);
   const basladi = useRef(false);
-  const basla = () => { if (basladi.current) return; basladi.current = true; setGor(true); onBasla(); };
+  const basla = () => { if (basladi.current) return; basladi.current = true; setGor(true); try { if (!oyna.playing) oyna.play(); } catch (e) { /* oynuyor */ } onBasla(); };
   useEffect(() => {
     const d = [
       oyna.addListener('playToEnd', () => { try { oyna.currentTime = TEKRAR; oyna.play(); } catch (e) { /* son karede kalır */ } }),
@@ -71,7 +71,7 @@ export default function Acilis({ u, win, ins, tip, hazir, sesli, onBitti, childr
         return AsyncStorage.setItem(ANAHTAR, JSON.stringify({ n: n + 1, t: Date.now() })).then(() => filmSesiHazirla()).then(() => { if (!olu) setTur('film'); });
       }).catch(() => { musicFilm(false); resim(); });
     }
-    return () => { olu = true; clearTimeout(sayac.current); filmSesi(false); musicFilm(false); };
+    return () => { olu = true; clearTimeout(sayac.current); if (filmVar()) filmBitti(); };
   }, []);
 
   // film 2 sn içinde başlamazsa (çok yavaş telefon) resimle devam edilir
@@ -82,7 +82,7 @@ export default function Acilis({ u, win, ins, tip, hazir, sesli, onBitti, childr
   const basladi = () => {
     if (oynuyor.current || bitti.current) return;
     oynuyor.current = true; clearTimeout(bekci.current);
-    if (sesliRef.current) filmSesi(true);
+    if (sesliRef.current) filmSesiCal();
     say(SURE); doldur(SURE - 150);
     basari.current = setTimeout(() => AsyncStorage.removeItem(ANAHTAR).catch(() => {}), 1500);
   };
@@ -90,6 +90,7 @@ export default function Acilis({ u, win, ins, tip, hazir, sesli, onBitti, childr
   const W = win.width, H = win.height, pencere = !!children;
   const S = Math.max(W / 16, H / 9), sag = W / 2 + 16 * S * 0.175;   // Dayı'nın sağ yanı (çay bardağı) burada biter
   const kartG = Math.min(56 * u, W - Math.max(ins.right, 1.5 * u) - 1.5 * u - sag);
+  const sol0 = Math.max(ins.left, 1.5 * u), sol = W / 2 - 16 * S * 0.2, logo = Math.min(34 * u, sol - sol0 - 3 * u);   // Dayı'nın uzattığı el en çok buraya geliyor
   return (
     <Pressable accessible={false} onPress={() => { if (!pencere && hazir) bitir(); }} style={{ flex: 1, backgroundColor: '#1a0c06', overflow: 'hidden' }}>
       <Image source={tur === 'resim' && !oynuyor.current && !filmVar() ? FILM.resim : FILM.kare} resizeMode="cover" fadeDuration={0} style={{ position: 'absolute', left: 0, top: 0, width: W, height: H }} />
@@ -101,6 +102,7 @@ export default function Acilis({ u, win, ins, tip, hazir, sesli, onBitti, childr
         </View>
       ) : (
         <>
+          <Image source={DOKU.logoKare} resizeMode="contain" style={{ position: 'absolute', left: (sol0 + sol - logo) / 2, top: H / 2 - logo / 2 - 3 * u, width: logo, height: logo }} />
           <View pointerEvents="none" style={{ position: 'absolute', left: sag, top: H / 2 - 9 * S * 0.13, width: kartG, paddingVertical: 2.2 * u, paddingHorizontal: 3 * u }}>
             <Frame9 src={DOKU.ipucu} k={3.6 * u} />
             <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 0.8 * u }}>
