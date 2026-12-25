@@ -1,0 +1,16 @@
+      3  3570  3570 E ExpoVideo: Current activity does not support picture-in-picture. Make sure you have configured the `expo-video` config plugin correctly.
+      1  5287  5333 W ReactNativeJS: ImageBackground is deprecated and will be removed in a future release. Use a View with an absolutely positioned Image instead. See https://reactnative.dev/docs/imagebackground
+      1  5287  5333 I dev.expo.updates: {"timestamp":1798242385173,"message":"UpdatesModule: getConstants called","code":"None","level":"info"}
+      1  5287  5333 I ReactNativeJS: Running "main"
+      1  5287  5287 W dev.expo.updates: {"timestamp":1798242384336,"message":"The expo-updates system is explicitly disabled. To enable it, set the enabled setting to true.","code":"InitializationError","level":"warn"}
+      1  3570  3644 W ReactNativeJS: ImageBackground is deprecated and will be removed in a future release. Use a View with an absolutely positioned Image instead. See https://reactnative.dev/docs/imagebackground
+      1  3570  3644 I dev.expo.updates: {"timestamp":1798242289810,"message":"UpdatesModule: getConstants called","code":"None","level":"info"}
+      1  3570  3644 I ReactNativeJS: Running "main"
+      1  3570  3570 W dev.expo.updates: {"timestamp":1798242288018,"message":"The expo-updates system is explicitly disabled. To enable it, set the enabled setting to true.","code":"InitializationError","level":"warn"}
+      1   519  2276 I MediaSessionStack: removeSession | record: com.kahveusulu.okey101/androidx.media3.session.id.ExpoVideoBasicMediaSession_116045345 (userId=0)
+      1   519  2248 I MediaSessionStack: onPlaybackStateChanged - Pushing session to top | record: com.kahveusulu.okey101/androidx.media3.session.id.ExpoVideoBasicMediaSession_116045345 (userId=0)
+      1   519  2165 I MediaSessionStack: onPlaybackStateChanged - Pushing session to top | record: com.kahveusulu.okey101/androidx.media3.session.id.ExpoVideoBasicMediaSession_244491271 (userId=0)
+      1   519  1089 I MediaSessionStack: removeSession | record: com.kahveusulu.okey101/androidx.media3.session.id.ExpoVideoBasicMediaSession_244491271 (userId=0)
+      1   519   894 D MediaSessionService: Media button session is changed to com.kahveusulu.okey101/androidx.media3.session.id.ExpoVideoBasicMediaSession_116045345 (userId=0)
+      1   519   884 I MediaSessionStack: addSession to bottom of stack | record: com.kahveusulu.okey101/androidx.media3.session.id.ExpoVideoBasicMediaSession_116045345 (userId=0)
+      1   519   534 I MediaSessionStack: addSession to bottom of stack | record: com.kahveusulu.okey101/androidx.media3.session.id.ExpoVideoBasicMediaSession_244491271 (userId=0)
