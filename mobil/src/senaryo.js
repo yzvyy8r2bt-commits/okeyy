@@ -186,7 +186,7 @@ function gosterge() {
         izin: (G, h, a) => (h === 'hDraw' && a[0] === 'side' && !aldi(G) ? null : aldi(G) ? 'Sarı 12\'yi öbür sarı 12\'nin hemen yanına koy.' : 'Desteden çekme. Soldaki parlayan sarı 12\'yi al.'), bitti: G => aldi(G) && ciftSay(G) >= 5 },
       { poz: 'gosterge', metin: '5 çiftin hazır. "Çift Aç"a bas!', hedef: 'cift',
         izin: (G, h, a) => (h !== 'hOpen' || a[0] !== 'cift' ? 'Şimdi "Çift Aç"a bas.' : ciftSay(G) >= 5 ? null : 'Çiftlerin bozuldu, eş taşları yan yana koy.'), bitti: G => benim(G).opened },
-      { poz: 'bitis', son: true, metin: 'Çift açtın! Göstergenin 10 katı puanından silindi: ' + fmt(GM.gostReward(11, 4)) + ' (4 el ve üstü oyunlarda). Attığı taşla açtığın Ali\'ye 12×20 = ' + fmt(GM.sidePenalty(12, 'cift')) + ' ceza. Yandan aldığın taş göstergeyle değil, eşiyle çift olur.' },
+      { poz: 'bitis', son: true, metin: 'Çift açtın! Göstergenin 10 katı puanından silindi: ' + fmt(GM.gostReward(11, 4)) + ' (4 el ve üstü oyunlarda). Attığı taşla açtığın Ali\'ye 12×20 = ' + fmt(GM.sidePenalty(12, 'cift')) + ' ceza. Yandan aldığın taşı göstergeyle çift yapsaydın ceza yazılmazdı.' },
     ],
   };
 }

@@ -138,6 +138,16 @@ function orderedRun(tiles) {
   const items = tiles.map((t, k) => ({ t, c: color, n: start + k, p: start + k }));
   return { kind: 'series', type: 'run', items, value: items.reduce((a, i) => a + i.p, 0) };
 }
+// Masaya inen 6 ve üzeri taşlı seri bölünür: 6 → 3+3, 7 → 4+3, 8 → 4+4, 9 → 5+4, 10 → 5+5; hiçbir parça 6 taş olmaz (11 ve üstü üçe bölünür).
+// Aynı sayı peri (küt) zaten en fazla 4 taştır. Sonradan işlenerek uzayan seri bölünmez.
+// SERI_BOL[taş sayısı]: ikinci (ve üçüncü) parçanın kaçıncı taştan başladığı
+const SERI_BOL = Array.from({ length: 14 }, (_, n) => { const kac = Math.ceil(n / 5), out = []; if (n > 5) for (let q = 0, i = 0; q < kac - 1; q++) { i += Math.ceil((n - i) / (kac - q)); out.push(i); } return out; });
+function seriBol(m) {
+  const n = m.items.length;
+  if (m.type !== 'run' || n < 6) return [m];
+  const its = m.items.slice().sort((x, y) => x.p - y.p), yer = [0].concat(SERI_BOL[n], n);
+  return yer.slice(1).map((son, q) => { const par = its.slice(yer[q], son); return Object.assign({}, m, { items: par, value: par.reduce((s, x) => s + x.p, 0) }); });
+}
 function rackMeld(tiles) {
   if (tiles.length === 3 && tiles.filter(t => t.wild).length === 2) {
     const ri = tiles.findIndex(t => !t.wild);
@@ -162,7 +172,7 @@ function parseGroup(g) {
     for (let j = i - 3; j >= 0 && i - j <= 13; j--) {
       if (dp[j] < 0) continue;
       const a = rackMeld(g.slice(j, i));
-      if (a && dp[j] + a.value > dp[i]) { dp[i] = dp[j] + a.value; from[i] = { j, a }; }
+      if (a && dp[j] + a.value >= dp[i]) { dp[i] = dp[j] + a.value; from[i] = { j, a }; }   // eşitlikte uzun per: yan yana 9 taş üç ayrı per değil tek seridir (masada seriBol böler)
     }
   }
   if (n === 0 || dp[n] < 0) return { melds: [], value: 0 };
@@ -544,7 +554,7 @@ function scoreHand(players, winner, opts) {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     COLOR_NAMES, COLS, ROWS, setRng, rand, mulberry, shuffle, tileName, faceName, makeDeck, dealHand,
-    analyzeRun, analyzeSet, analyzeMeld, rackMeld, parseGroup, isPair, pj, parsePairsInGroup, bestPairs,
+    analyzeRun, analyzeSet, analyzeMeld, rackMeld, seriBol, SERI_BOL, parseGroup, isPair, pj, parsePairsInGroup, bestPairs,
     rackAnalysis, bestSeries, seriDeger, runBounds, extendOptions, applyExtend, canSwapAt, findSwapIdx, doSwap, setSwapNeed, setSwapPair, doSwap2,
     isWrongDiscard, layoutGroups, arrangeSlots, sortTiles, groupByColor, partnerScore, scoreHand
   };

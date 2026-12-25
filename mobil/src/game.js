@@ -231,6 +231,11 @@ function openCharge(P, tiles, kind, gate, pairs) {
   if (P.sideRef && P.sideRef.entry && P.sideTile && !P.sideUsed && tiles.includes(P.sideTile)) islekGeri(P);   // açar/per indirirse 101 durur
   if (P.sideRef && P.sideRef.entry && penOn('yanAc')) gate = 'yanAc';
   if (!P.sideTile || P.sideUsed || !tiles.includes(P.sideTile) || !penOn(gate)) return;
+  if (pairs && pairs.some(pr => gostYan(P, pr))) {   // taş göstergeyle çift oldu: atana ceza yazılmaz. Açana dayı sordu; masadakiler hata sanmasın diye uyarı şeridinde görür
+    logEv(P.i, 'yandan aldığı taşı göstergeyle çift yaptı (ceza yazılmaz)');
+    H.toast(youTxt(P, '', P.name + ' yandan aldığı taşı göstergeyle birleştirdi: ceza yazılmadı'), 'alert');
+    return;
+  }
   const V = G.players[(P.i + 3) % 4], t = P.sideTile;
   const mul = kind === 'cift' ? 20 : 10;
   const amt = t.n * mul;
@@ -242,13 +247,13 @@ function openCharge(P, tiles, kind, gate, pairs) {
   H.sfx('penalty');
 }
 // Elde (rakip eli dahil) taşın bir çiftte yer alabileceği çiftleri kur
-// yandan alınan (bu tur kullanılmamış) taş göstergeyle çift yapılamaz
-const GOST_YAN_MSG = 'Yandan aldığın taşı göstergeyle çift yapamazsın.';
+// Bu çift yandan alınan (bu tur kullanılmamış) taş + gösterge mi? Çift olur ama taşı atana ceza yazılmaz (openCharge).
 function gostYan(P, pr) { return !!(P && P.sideTile && !P.sideUsed && pr.includes(P.sideTile) && pr.some(x => x !== P.sideTile && x.gost && !x.wild)); }
-function pairsWith(hand, tile) {
+// gost: eşi ve okeyi yoksa göstergeyle de eşlensin (oyuncu için; bot ceza yazdırmayan bu çift için yandan taş almaz)
+function pairsWith(hand, tile, gost) {
   const rest = hand.filter(x => x !== tile);
   let partner = null;
-  if (!pj(tile)) partner = rest.find(x => !pj(x) && x.c === tile.c && x.n === tile.n) || rest.find(x => x.wild);   // yandan alınan taş göstergeyle çift olmaz
+  if (!pj(tile)) partner = rest.find(x => !pj(x) && x.c === tile.c && x.n === tile.n) || rest.find(x => x.wild) || (gost && rest.find(x => x.gost));
   else partner = rest.find(x => !pj(x)) || rest.find(x => pj(x));
   if (!partner) return null;
   const rem = rest.filter(x => x !== partner);
@@ -278,10 +283,10 @@ function canUseSide(P, tile) {
     const bs = bestSeries(hand, tile);
     const laidS = bs.melds.reduce((a, m) => a + m.items.length, 0);
     if (bs.usesMust && (bs.value >= seriesNeed(P.i) || (bs.melds.length && hand.length - laidS === 1))) return true;
-    const pw = pairsWith(hand, tile);
+    const pw = pairsWith(hand, tile, true);
     return !!(pw && pw.length >= pairsNeed(P.i));
   }
-  if (P.openKind === 'cift') return !!pairsWith(hand, tile) || G.table.some(m => (m.kind === 'series' && extOpts(P, m, tile)) || (!tile.wild && findSwapIdx(m, tile) >= 0));
+  if (P.openKind === 'cift') return !!pairsWith(hand, tile, true) || G.table.some(m => (m.kind === 'series' && extOpts(P, m, tile)) || (!tile.wild && findSwapIdx(m, tile) >= 0));
   for (const m of G.table) {
     if (!tile.wild && findSwapIdx(m, tile) >= 0) return true;
     if (m.kind !== 'series') continue;
@@ -324,13 +329,14 @@ function layMelds(i, melds) {
   melds = melds.filter(m => !yasakGrup(P, m.items.map(x => x.t)));
   if (!melds.length) return;
   openCharge(P, melds.reduce((a, m) => a.concat(m.items.map(x => x.t)), []), 'seri', 'herTas');
-  for (const a of melds) {
+  const parca = melds.reduce((a, m) => a.concat(seriBol(m)), []);   // 6 ve üzeri taşlı seri masada bölünür
+  for (const a of parca) {
     for (const it of a.items) { removeFromHand(P, it.t); noteUse(P, it.t); }
     G.table.push({ id: G.meldSeq++, owner: i, kind: 'series', type: a.type, items: okTag(a.items.map(x => Object.assign({ by: i }, x)), 'per') });
   }
   bumpClock();
   growOpen(P, 'seri', melds.reduce((s, a) => s + (a.value || a.items.reduce((v, x) => v + (x.p || x.n || 0), 0)), 0));
-  logEv(i, melds.length + ' per indirdi');
+  logEv(i, parca.length + ' per indirdi');
 }
 
 /* ---------- Temel hamleler (insan ve bot ortak) ---------- */
@@ -371,20 +377,20 @@ function openSeries(i, melds) {
   const P = G.players[i];
   let pts = 0;
   openCharge(P, melds.reduce((a, m) => a.concat(m.items.map(x => x.t)), []), 'seri');
-  for (const a of melds) {
-    pts += a.value;
+  for (const a of melds) pts += a.value;
+  const parca = melds.reduce((a, m) => a.concat(seriBol(m)), []);   // 6 ve üzeri taşlı seri masada bölünür
+  for (const a of parca) {
     for (const it of a.items) { removeFromHand(P, it.t); noteUse(P, it.t); }
     G.table.push({ id: G.meldSeq++, owner: i, kind: 'series', type: a.type, items: okTag(a.items.map(x => Object.assign({ by: i }, x)), 'acis') });
   }
   P.opened = true; P.openKind = 'seri'; P.openVal = pts; P.openedThisTurn = true; bumpClock(); H.ev('open', { i, kind: 'seri', val: pts });
   if (pts > G.maxSeries) { G.maxSeries = pts; G.maxSeriesBy = P.name; }
   awardRecord(P, 'seri', pts);
-  logEv(i, 'El açtı: ' + melds.length + ' per, ' + pts + ' puan');
+  logEv(i, 'El açtı: ' + parca.length + ' per, ' + pts + ' puan');
   return pts;
 }
 function openPairs(i, pairs) {
   const P = G.players[i];
-  pairs = pairs.filter(pr => !gostYan(P, pr));
   openCharge(P, pairs.reduce((a, p) => a.concat(p), []), 'cift', undefined, pairs);
   for (const pr of pairs) {
     for (const t of pr) { removeFromHand(P, t); noteUse(P, t); }
@@ -400,7 +406,7 @@ function openPairs(i, pairs) {
 }
 function addPairs(i, pairs) {
   const P = G.players[i];
-  pairs = pairs.filter(pr => !yasakGrup(P, pr) && !gostYan(P, pr));
+  pairs = pairs.filter(pr => !yasakGrup(P, pr));
   if (!pairs.length) return;
   openCharge(P, pairs.reduce((a, p) => a.concat(p), []), P.openKind === 'cift' ? 'cift' : 'seri', 'herTas', pairs);
   for (const pr of pairs) {
@@ -581,7 +587,6 @@ function hDraw(src) {
 function openPlanInfo(prefer, strict) {
   const P = G.players[ME];
   const an = rackAnalysis(P.slots);
-  an.pairs = an.pairs.filter(pr => !gostYan(P, pr));
   const ay = sonTasAyir(P, an.melds); if (ay !== an.melds) { an.melds = ay; an.points = ay.reduce((a, m) => a + m.value, 0); }   // hepsi pere giriyorsa bitiş taşı elde kalır
   const needS = seriesNeed(ME), needP = pairsNeed(ME);
   // Tek seferde bütün taşlarını açıp (işleme yapmadan) bitirebiliyorsan sayı tutmasa bile açabilirsin (elinde bitiş taşı kalmalı)
@@ -613,7 +618,7 @@ function hOpen(prefer, strict) {
     if (want === 'seri') {
       for (const a of pl.an.melds) {
         for (const it of a.items) { removeFromHand(P, it.t); pd.tiles.push(it.t); }
-        G.table.push({ id: G.meldSeq++, owner: ME, kind: 'series', type: a.type, items: a.items.map(x => Object.assign({ by: ME }, x)) });
+        for (const q of seriBol(a)) G.table.push({ id: G.meldSeq++, owner: ME, kind: 'series', type: q.type, items: q.items.map(x => Object.assign({ by: ME }, x)) });
       }
     } else {
       for (const pr of pl.an.pairs) {
@@ -864,7 +869,6 @@ function hProcessPairs(tileIds) {
     if (!pairs.length) return fail('İşlenecek çift yok. Istakada yan yana iki aynı taş dizmelisin.');
   }
   if (pairs.some(pr => yasakGrup(P, pr))) return fail(YASAK_MSG);
-  if (pairs.some(pr => gostYan(P, pr))) return fail(GOST_YAN_MSG);
   let note = '';
   if (P.openKind !== 'cift') {
     // seri açan, masada çift açan varken istediği kadar çift indirebilir (yandan alınan taşın çifti önce)
@@ -987,6 +991,14 @@ function hReturnSide() {
   H.sfx('discard'); H.render();
   return { ok: true, msg: nm + ' geri bırakıldı. Bu turda desteden çekmelisin.' };
 }
+// ÇİFT AÇ'a basılınca inecek çiftlerden biri "yandan alınan taş + gösterge" mi ve bu masada o taşa ceza yazılabilir miydi?
+// Evetse önce dayı sorar (App.js): ceza yazılmayacağını bilsin, hata sanmasın.
+function gostSor() {
+  const P = G && G.players[ME];
+  if (!P || P.bot || !P.slots || G.turn !== ME || G.phase !== 'discard' || !P.sideTile || P.sideUsed) return false;
+  if (!penOn(P.opened && !(P.sideRef && P.sideRef.entry) ? 'herTas' : 'yanAc')) return false;
+  return rackAnalysis(P.slots).pairs.some(pr => gostYan(P, pr));
+}
 // Geri Topla: bu turda açılan el (ve sonrasındaki işlemler) geri alınır
 function hRegather() {
   const e = humanTurnErr('discard'); if (e) return e;
@@ -1020,7 +1032,7 @@ function hArrange(kind) {
     if (plan.leftover.length) groups.push(sortTiles(plan.leftover));
   } else if (kind === 'cift') {
     const sd = P.sideTile && !P.sideUsed && tiles.includes(P.sideTile) ? P.sideTile : null;
-    const pw = sd ? pairsWith(tiles, sd) : null;
+    const pw = sd ? pairsWith(tiles, sd, true) : null;
     const bp = pw ? { pairs: pw, leftover: tiles.filter(t => !pw.some(p => p.includes(t))) } : bestPairs(tiles);
     groups = bp.pairs.slice();
     if (bp.leftover.length) groups.push(sortTiles(bp.leftover));
@@ -2211,7 +2223,7 @@ function bhAra(P, tas, masa, mod, need, amac, sinir, ust) {
     for (const r of runs) if (r.c === c && ((r.hi < 13 && n === r.hi + 1) || (r.lo > 1 && n === r.lo - 1) || r.w.includes(n))) return true;
     for (const x of sets) if (x.n === n && !(x.mask & (1 << c)) && (x.k < 4 || x.w)) return true;
     for (const p of prs) if (p.f === f && !p.al) return true;
-    for (const o of ops) { if (o[0] === 'run' && o[1] === c) { if (n === o[2] - 1 || n === o[2] + o[3] || (o[6] & (1 << n))) return true; } else if (o[0] === 'set' && o[1] === n && !o[2].includes(c)) return true; else if (o[0] === 'cift' && o[1] === f && o[2] !== 'es') return true; }
+    for (const o of ops) { if (o[0] === 'run' && o[1] === c) { if (n === o[2] - 1 || n === o[2] + o[3] || (o[6] & (1 << n)) || SERI_BOL[o[3]].some(b => n === o[2] + b || n === o[2] + b - 1)) return true; } else if (o[0] === 'set' && o[1] === n && !o[2].includes(c)) return true; else if (o[0] === 'cift' && o[1] === f && o[2] !== 'es') return true; }
     return false; };
   const leaf = () => {
     const bal = Wh + gain - used; if (bal < 0) return;
@@ -2311,7 +2323,7 @@ function birlesikAra(P, amac, sinir) {
     if (ws.length && G.deck.length) { const w = ws[0], kalan0 = P.hand.filter(t => t !== w && t !== side); for (let n = 1; n <= 13; n++) { const by = [null, null, null, null]; for (const t of kalan0) if (!t.wild && t.n === n && !by[t.c]) by[t.c] = t; for (let x = 0; x < 4; x++) for (let y = x + 1; y < 4; y++) if (by[x] && by[y]) kum.push({ kut: [by[x], by[y], w], n, x, y }); } }
     const gor = new Set(); for (const k of kum) { if (gor.size > 110) break; const dis = k.kut || k, kalan = P.hand.filter(t => !dis.includes(t)), p = bestSeries(kalan, side || undefined); if (k.kut) { const mis = [0, 1, 2, 3].find(c => c !== k.x && c !== k.y); p.melds.push({ kind: 'series', type: 'set', value: 3 * k.n, items: [{ t: k.kut[0], c: k.x, n: k.n }, { t: k.kut[1], c: k.y, n: k.n }, { t: k.kut[2], c: mis, n: k.n }].sort((a, b) => a.c - b.c) }); p.value += 3 * k.n; } if (!p.melds.length || p.value < sn || (side && !p.usesMust) || !araTemiz(p)) continue; if (side) forceTileIn(p, side);
       const ic = new Set(); for (const m of p.melds) for (const x of m.items) ic.add(x.t); const art = P.hand.filter(t => !ic.has(t)); if (!art.length) continue; const an = art.map(t => t.id).sort((a, b) => a - b).join(); if (gor.has(an)) continue; gor.add(an);
-      const yeni = p.melds.map((m, q) => ({ id: -1 - q, kind: 'series', type: m.type, items: m.items, owner: P.i })), su = P.sideUsed; P.sideUsed = P.sideUsed || !!side; const o = bhAra(P, art, G.table.concat(yeni), 'S', 0, 'az', Math.max(300, sinir >> 4), ust); P.sideUsed = su; ek(o, p.melds); if (o.length && o[0].v < ust) ust = o[0].v; }
+      const acik = p.melds.reduce((a, m) => a.concat(seriBol(m)), []), yeni = acik.map((m, q) => ({ id: -1 - q, kind: 'series', type: m.type, items: m.items, owner: P.i })), su = P.sideUsed; P.sideUsed = P.sideUsed || !!side; const o = bhAra(P, art, G.table.concat(yeni), 'S', 0, 'az', Math.max(300, sinir >> 4), ust); P.sideUsed = su; ek(o, acik); if (o.length && o[0].v < ust) ust = o[0].v; }
   }
   if (pc >= pn) { const tum = side ? pairsWith(P.hand, side) : bestPairs(P.hand).pairs; if (tum) for (let k = pn; k <= tum.length; k++) { const prs = tum.slice(0, k); if (P.hand.length - k * 2 < 1) break; const ic = new Set(prs.flat()), art = P.hand.filter(t => !ic.has(t)); const o = bhAra(P, art, G.table, 'C', 0, 'az', Math.max(300, sinir >> 3), ust); for (const p of o) { p.acC = prs; pl.push(p); } if (o.length && o[0].v < ust) ust = o[0].v; } }
   return pl.sort((a, b) => a.v - b.v).slice(0, 5);
@@ -2330,7 +2342,9 @@ function birlesikUygula(P, pl, sadeceAc) {
     if (pl.ac) openSeries(P.i, pl.ac.map(m => Object.assign({}, m, { items: m.items.slice() })));
     else if (pl.acC) openPairs(P.i, pl.acC.map(p => p.slice()));
     else if (pl.mod === 'S') { const ac = kalan.filter(o => (o[0] === 'run' || o[0] === 'set') && (!o.son || o.seg)), kul = [], ms = [], ek = [];
-      for (const o of ac) { let q = o; if (o.son) { const no = -1 - ms.length; if (o[0] === 'set') { q = ['set', o[1], o[2], 0, o[1] * o[2].length]; ek.push(['kutw', no]); } else { const [x, y] = o.seg, son = o[2] + o[3] - 1; let v = 0; for (let p = x; p <= y; p++) v += p; q = ['run', o[1], x, y - x + 1, v, 0, 0]; if (y < son) ek.push(['uzat2', no, 1, y + 1, son, o[6]]); if (x > o[2]) ek.push(['uzat2', no, -1, x - 1, o[2], o[6]]); } } const m = per(q, kul); if (!m) return false; ms.push(m); }
+      for (const o of ac) { let q = o; if (o.son) { if (o[0] === 'set') q = ['set', o[1], o[2], 0, o[1] * o[2].length]; else { const [x, y] = o.seg; let v = 0; for (let p = x; p <= y; p++) v += p; q = ['run', o[1], x, y - x + 1, v, 0, 0]; } }
+        const m = per(q, kul); if (!m) return false; const par = seriBol(m), ilk = -1 - ms.length, sonu = ilk - par.length + 1;   // uzun seri masaya parça parça iner: sola ilk, sağa son parça uzatılır
+        if (o.son) { if (o[0] === 'set') ek.push(['kutw', ilk]); else { const [x, y] = o.seg, son = o[2] + o[3] - 1; if (y < son) ek.push(['uzat2', sonu, 1, y + 1, son, o[6]]); if (x > o[2]) ek.push(['uzat2', ilk, -1, x - 1, o[2], o[6]]); } } ms.push(...par); }
       if (!ms.length || ms.some(m => m.items.some(x => x.t.fromPair))) return false; openSeries(P.i, ms); kalan = kalan.filter(o => !ac.includes(o)).concat(ek); }
     else { const kul = [], prs = [], ac = []; for (const o of kalan.filter(o => o[0] === 'cift').sort((a, b) => (a[2] === 'w') - (b[2] === 'w'))) { const a = al(o[1], kul); if (!a) return false; const b = o[2] === 'es' ? al(o[1], kul.concat(a)) : o[2] === 'g' ? P.hand.find(t => t.gost && !t.wild && !kul.includes(t)) : okey(kul.concat(a), false); if (!b) continue; kul.push(a, b); prs.push([a, b]); ac.push(o); } if (prs.length < pairsNeed(P.i)) return false; openPairs(P.i, prs); kalan = kalan.filter(o => !ac.includes(o)); }
     if (!P.opened) return false;
@@ -2684,7 +2698,7 @@ function gorevOyunSonu(g, k, salonId, net, ozel) {
 function importState(str) { G = linkState(typeof str === 'string' ? JSON.parse(str) : str); return G; }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { gorevSay, gorevOyunSonu, otoHamle, otoSec, sureSn, H, everOpened, setMe, getMe: () => ME, exportState, importState, newGame, nextHand, getG: () => G, startHand, hDraw, hOpen, hProcess, hSwap, hProcessPairs, hProcessAll, hLay, canPairLay, hRegather, hReturnSide, hDiscard, hArrange, hMove, hInsert,
+  module.exports = { gorevSay, gorevOyunSonu, otoHamle, otoSec, sureSn, H, everOpened, setMe, getMe: () => ME, exportState, importState, newGame, nextHand, getG: () => G, startHand, hDraw, hOpen, hProcess, hSwap, hProcessPairs, hProcessAll, hLay, canPairLay, hRegather, hReturnSide, hDiscard, hArrange, hMove, hInsert, gostSor,
     topOpenOf, needOf, sidePenalty, gostReward, recordReward, recTier, OKEY_STEAL,
     swapOkey, doDiscard, finishHand, endHandDraw, openSeries, openPairs, addPairs, layMelds, takeSide, drawFromDeck, announceGost, canAnnounce, isGostTwin, openCharge, botTurn, continueFlow, seriesNeed, pairsNeed, handOf, advanceTurn, ikizCikti, okeyleYanUygun, ciftAcisPlani, penOn, DENEY, extOpts, gorunenSay };
 }

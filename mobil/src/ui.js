@@ -1,10 +1,11 @@
 // Ortak arayüz parçaları (masa ve lobi)
 import React, { useEffect, useRef } from 'react';
-import { View, Pressable, StyleSheet, Animated, Easing, Image, PixelRatio } from 'react-native';
+import { View, Pressable, StyleSheet, Animated, Easing, Image, PixelRatio, Platform } from 'react-native';
 import { Text } from './Yazi';
 import { NUM_FONT } from './Tile';
 import { DOKU } from './media';
 import { useGeri } from './geri';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 export { NUM_FONT };
 
 export const C = {
@@ -204,9 +205,16 @@ export function Nabiz({ u, r = 1.4, pay = 0.5 }) {
     </Animated.View>
   );
 }
+// Android'in ekran kenarındaki gezinme çubuğu yalnız bir yandadır: pencereler kalan yere ortalanır, ✕ düğmesi çubuğun altında kalmaz
+export function yanCubuk(ins) { const f = Math.round((ins.right || 0) - (ins.left || 0)); return Platform.OS === 'ios' || Math.abs(f) < 8 ? 0 : f; }
 export function Sheet({ visible, children }) {
-  const a = useRef(new Animated.Value(0)).current;
+  const a = useRef(new Animated.Value(0)).current, f = yanCubuk(useSafeAreaInsets());
   useEffect(() => { if (visible) { a.setValue(0); Animated.timing(a, { toValue: 1, duration: 160, useNativeDriver: true }).start(); } }, [visible]);
   if (!visible) return null;
-  return <Animated.View style={[StyleSheet.absoluteFill, { zIndex: 500, elevation: 50, opacity: a }]}>{children}</Animated.View>;
+  return (
+    <Animated.View style={[StyleSheet.absoluteFill, { zIndex: 500, elevation: 50, opacity: a }]}>
+      {f ? <View pointerEvents="none" style={[{ position: 'absolute', top: 0, bottom: 0, width: Math.abs(f), backgroundColor: 'rgba(0,0,0,0.6)' }, f > 0 ? { right: 0 } : { left: 0 }]} /> : null}
+      <View style={{ flex: 1, marginRight: Math.max(0, f), marginLeft: Math.max(0, -f) }}>{children}</View>
+    </Animated.View>
+  );
 }

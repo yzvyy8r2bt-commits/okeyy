@@ -140,17 +140,19 @@ function IkBtn({ u, src, s = 9, onPress, dis }) {
 }
 
 // ---- Arkadaşlar penceresi (ahşap-altın görseller) ----
+// bekleyen arkadaşlık isteği en üstte dursun (çevrimdışı olandan gelen istek listenin sonunda kayboluyordu)
+const arkSirala = l => { const i = a => (a.durum !== 'kabul' && a.gelen ? 0 : 1); return l.map((a, k) => [a, k]).sort((x, y) => i(x[0]) - i(y[0]) || x[1] - y[1]).map(x => x[0]); };
 function ArkPencere({ u, visible, onClose, baslik, children, girdiAltta }) {
   const win = useWindowDimensions(), ins = useSafeAreaInsets(), kh = useKlavye();
   const AR = 1087 / 591;
-  const ph = Math.min(win.height * 0.92, (win.width - ins.left - ins.right - 4 * u) / AR), pw = ph * AR;
+  const ph = Math.min(win.height * 0.92, (win.width - ins.left - ins.right - 9 * u) / AR), pw = ph * AR;   // 9u: ✕ düğmesi pencerenin dışına taşıyor, ekranda kalsın
   // klavye açılınca pencere yukarı kayar ki yazı kutusu görünsün (içerik yeniden kurulmaz: odak kaçmaz)
   const ustNormal = (win.height - ph) / 2, aramaAlt = ph * 0.27 + 8 * u;
   const ust = kh ? Math.min(ustNormal, win.height - kh - (girdiAltta ? ph * 0.91 : aramaAlt)) : ustNormal;
   return (
     <Sheet visible={visible}>
       <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)' }} onPress={onClose}>
-        <Pressable onPress={() => {}} style={{ position: 'absolute', left: (win.width - pw) / 2, top: ust, width: pw, height: ph, paddingTop: ph * 0.265, paddingBottom: ph * 0.1, paddingHorizontal: pw * 0.075 }}>
+        <Pressable onPress={() => {}} style={{ position: 'absolute', left: '50%', marginLeft: -pw / 2, top: ust, width: pw, height: ph, paddingTop: ph * 0.265, paddingBottom: ph * 0.1, paddingHorizontal: pw * 0.075 }}>
           <Image source={DOKU.ark.pencere} resizeMode="stretch" style={{ position: 'absolute', top: 0, left: 0, width: pw, height: ph }} />
           {baslik ? <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ position: 'absolute', top: ph * 0.205, left: 0, right: 0, textAlign: 'center', color: GOLD, fontWeight: '900', fontSize: 2.2 * u }}>{baslik}</Text> : null}
           <KapatX u={u} onPress={onClose} />
@@ -174,7 +176,7 @@ const PEN_INFO = [
   ['Okey çalma cezası', 'Perde bıraktığın okeyi başka biri yerine gerçek taşı koyup alırsa sana +101 ceza yazılır. Kendi okeyini alırsan ya da eşin alırsa ceza yok.'],
   ['Her taş cezalı', 'Elini açmış oyuncu, senin attığın taşı yandan alıp yeni per ya da çift indirirse sana taş sayısı ×10 ceza yazılır (çiftte ×20). Ör: 7 attın → +70. Bu açıkken Yandan açma cezası da açıktır.'],
   ['Yandan açma cezalı', 'Attığın taşı alan oyuncu o taşla elini açarsa sana taş sayısı ×10 ceza yazılır, çift açarsa ×20. Ör: 9 attın, onunla seri açtı → +90.'],
-  ['Gösterge', 'Ortadaki göstergenin eşi sendeyse elin başında, ilk taşı çekmeden taşa basılı tutup "Gösterge bende" de. Gösterge çiftte joker gibi olur. 4 el ve üstü oyunlarda göstergenin 10 katı silinir (ör. 4 → −40).'],
+  ['Gösterge', 'Ortadaki göstergenin eşi sendeyse elin başında, ilk taşı çekmeden taşa basılı tutup "Gösterge bende" de. Gösterge çiftte joker gibi olur. 4 el ve üstü oyunlarda göstergenin 10 katı silinir (ör. 4 → −40). Yandan aldığın taşı göstergeyle çift yaparsan rakibine ceza yazılmaz.'],
   ['Katlamalı 101', 'El açmak için masadaki en yüksek açılışı geçmelisin (seri puanı ya da çift sayısı). Eşli oyunda eşinin açılışı sayılmaz. Katlamasız 101\'de 101 puan ya da 5 çift yeter.'],
 ];
 function PenInfo({ u, visible, onClose, onAmca }) {
@@ -1414,7 +1416,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
             <ArkBtn u={u} tur={1} label="Ekle" w={12 * u} onPress={() => arkEkle(arkAd.trim())} />
           </View>
           <ScrollView style={{ flex: 1, marginTop: 1 * u }} contentContainerStyle={{ gap: 0.8 * u, paddingBottom: 0.6 * u }}>
-            {arkList === null ? <Sub u={u}>Yükleniyor…</Sub> : !arkList.length ? <Sub u={u} style={{ fontSize: 2.6 * u, marginTop: 4 * u }}>Henüz arkadaşın yok. Arkadaşının kullanıcı adını yazıp ekle.</Sub> : arkList.map(a => (
+            {arkList === null ? <Sub u={u}>Yükleniyor…</Sub> : !arkList.length ? <Sub u={u} style={{ fontSize: 2.6 * u, marginTop: 4 * u }}>Henüz arkadaşın yok. Arkadaşının kullanıcı adını yazıp ekle.</Sub> : arkSirala(arkList).map(a => (
               <Pressable key={a.id} onPress={() => setArkProf(a)} style={({ pressed }) => ({ height: 8.4 * u, flexDirection: 'row', alignItems: 'center', paddingRight: 1.4 * u, opacity: pressed ? 0.85 : 1 })}>
                 <Skin src={DOKU.ark.satir} cr={1.2} />
                 <View style={{ width: 10.1 * u, paddingLeft: 0.3 * u, marginTop: -0.3 * u, alignItems: 'center', justifyContent: 'center' }}>

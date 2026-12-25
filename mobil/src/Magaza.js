@@ -3,7 +3,7 @@ import React from 'react';
 import { View, Pressable, Image, ImageBackground, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from './Yazi';
-import { Sheet, KapatX, NUM_FONT, Coin } from './ui';
+import { Sheet, KapatX, NUM_FONT, Coin, yanCubuk } from './ui';
 import { MAGAZA as M } from './media';
 import * as L from './lobby';
 import * as ST from './store';
@@ -23,7 +23,7 @@ function FiyatBtn({ w, label, fs }) {
 
 export default function Magaza({ u, visible, onClose, fiyat, alim, buy, hediyeIcin, hediyeUst }) {
   const win = useWindowDimensions(), ins = useSafeAreaInsets();
-  const W = win.width - ins.left - ins.right, H = win.height - ins.top - ins.bottom;
+  const W = win.width - ins.left - ins.right, H = win.height - ins.top - ins.bottom, f = yanCubuk(ins), pL = ins.left - Math.max(0, -f), pR = ins.right - Math.max(0, f);   // çubuğun payını Sheet bırakıyor
   const g = Math.max(4, W * 0.008);
   const ozelVar = !hediyeIcin;
   // kart boyu: 7 kart yan yana sığsın; yükseklik başlık + özel kartlara yer bıraksın
@@ -34,7 +34,7 @@ export default function Magaza({ u, visible, onClose, fiyat, alim, buy, hediyeIc
   const fp = id => fiyat[id] || (ST.PAKETLER.find(p => p.id === id) || {}).fiyat;
   return (
     <Sheet visible={visible}>
-      <View style={{ flex: 1, backgroundColor: 'rgba(12,5,2,0.86)', paddingTop: ins.top, paddingBottom: ins.bottom, paddingLeft: ins.left, paddingRight: ins.right, alignItems: 'center', justifyContent: 'space-evenly' }}>
+      <View style={{ flex: 1, backgroundColor: 'rgba(12,5,2,0.86)', paddingTop: ins.top, paddingBottom: ins.bottom, paddingLeft: pL, paddingRight: pR, alignItems: 'center', justifyContent: 'space-evenly' }}>
         {/* başlık tabelası ve çip bakiyesi */}
         <View style={{ alignItems: 'center' }}>
           <ImageBackground source={M.tabela} resizeMode="stretch" style={{ width: tw, height: th, alignItems: 'center', justifyContent: 'center' }}>
@@ -86,7 +86,7 @@ export default function Magaza({ u, visible, onClose, fiyat, alim, buy, hediyeIc
           </View>
         ) : null}
         <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: '#d9c39a', fontSize: 1.8 * u }}>Çipler sadece oyun içinde kullanılır; gerçek paraya çevrilemez.</Text>
-        <KapatX u={u} onPress={onClose} top={ins.top + 1.2 * u} right={ins.right + 1.6 * u} />
+        <KapatX u={u} onPress={onClose} top={ins.top + 1.2 * u} right={pR + 1.6 * u} />
       </View>
     </Sheet>
   );
