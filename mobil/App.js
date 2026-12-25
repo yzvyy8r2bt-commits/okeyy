@@ -2978,9 +2978,9 @@ function Root() {
       <StatusBar hidden />
       <Acilis u={u} win={win} ins={ins} tip={tip} hazir={ready} sesli={set.sound !== false} onBitti={() => setSplashDone(true)}>
         {upd ? (
-          <View style={{ marginTop: 2.4 * u, alignItems: 'center', paddingVertical: 1.8 * u, paddingHorizontal: 3 * u, borderRadius: 2 * u, }}>
+          <View style={{ alignItems: 'center', paddingVertical: 2.8 * u, paddingHorizontal: 3 * u }}>
             <Frame9 src={DOKU.ipucu} k={3.6 * u} />
-            <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '900', fontSize: 3.2 * u }}>Yeni güncelleme var</Text>
+            <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '900', fontSize: 3.6 * u }}>Yeni güncelleme var</Text>
             {upd.mb ? <Text allowFontScaling={false} style={{ color: '#fff3dc', fontSize: 2.6 * u, marginTop: 0.6 * u }}>Boyutu: yaklaşık {fmtMB(upd.mb)}</Text> : null}
             {updDone ? (
               <View style={{ alignItems: 'center', marginTop: 1.6 * u }}>
@@ -2993,7 +2993,7 @@ function Root() {
             ) : updBusy ? (
               <Text allowFontScaling={false} style={{ color: '#fff3dc', fontWeight: '800', fontSize: 2.8 * u, marginTop: 1.6 * u }}>Güncelleme indiriliyor…</Text>
             ) : (
-              <View style={{ flexDirection: 'row', gap: 2 * u, marginTop: 1.6 * u }}>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 1.6 * u, marginTop: 1.6 * u }}>
                 <Pressable onPress={doUpdate} style={{ paddingVertical: 1.4 * u, paddingHorizontal: 4 * u, borderRadius: 1.6 * u, backgroundColor: C.amber }}>
                   <Text allowFontScaling={false} style={{ color: '#2d1800', fontWeight: '900', fontSize: 2.8 * u }}>Şimdi güncelle</Text>
                 </Pressable>
@@ -3002,7 +3002,7 @@ function Root() {
                 </Pressable> : null}
               </View>
             )}
-            {updErr ? <Text allowFontScaling={false} style={{ color: '#ffaaa2', fontSize: 2.4 * u, marginTop: 1 * u }}>İndirilemedi. İnternetini kontrol edip tekrar dene.</Text> : null}
+            {updErr ? <Text allowFontScaling={false} style={{ color: '#ffaaa2', fontSize: 2.4 * u, marginTop: 1 * u, textAlign: 'center' }}>İndirilemedi. İnternetini kontrol edip tekrar dene.</Text> : null}
             {updHata >= 2 ? <Pressable onPress={updGec} style={{ marginTop: 1.2 * u }}><Text allowFontScaling={false} style={{ color: '#ffd77a', fontSize: 2.4 * u, textDecorationLine: 'underline' }}>Şimdilik güncellemeden devam et</Text></Pressable> : null}
           </View>
         ) : null}
