@@ -3,6 +3,9 @@
 name: emulator-deneme
 on:
   workflow_dispatch:
+    inputs:
+      kod: { description: "Hangi paket (boşsa son paket)", default: "" }
+      senaryo: { description: "film: açılış denemesi · guncelle: eski paket güncellemeyi alıp yeniden açılıyor mu", default: film, type: choice, options: [film, guncelle] }
   push:
     branches: [simge]
     paths: ['.github/emulator-calistir.txt']
@@ -26,9 +29,12 @@ jobs:
           token: ${{ secrets.EXPO_TOKEN }}
       - name: Paketi indir ve sanal telefon için hazırla
         run: |
-          mkdir -p /tmp/s; cd mobil; npm ci --silent
-          eas build:list --platform android --status finished --build-profile production --limit 1 --json --non-interactive > /tmp/b.json
-          node -e "const x=require('/tmp/b.json')[0];console.log('PAKET',x.appVersion,x.appBuildVersion,x.gitCommitHash,x.createdAt);require('fs').writeFileSync('/tmp/u',x.artifacts.applicationArchiveUrl||x.artifacts.buildUrl)" | tee /tmp/s/paket.txt
+          mkdir -p /tmp/s
+          KOD="${{ inputs.kod }}"; SENARYO="${{ inputs.senaryo }}"; [ "${{ github.event_name }}" = push ] && . .github/emulator-calistir.txt
+          echo "SENARYO=${SENARYO:-film}" >> $GITHUB_ENV; export KOD
+          cd mobil; npm ci --silent
+          eas build:list --platform android --status finished --build-profile production --limit 10 --json --non-interactive > /tmp/b.json
+          node -e "const x=require('/tmp/b.json').find(b=>!process.env.KOD||b.appBuildVersion===process.env.KOD);console.log('PAKET',x.appVersion,x.appBuildVersion,x.gitCommitHash,x.createdAt);require('fs').writeFileSync('/tmp/u',x.artifacts.applicationArchiveUrl||x.artifacts.buildUrl)" | tee /tmp/s/paket.txt
           curl -sSfL "$(cat /tmp/u)" -o /tmp/p.aab
           curl -sSfL https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar -o /tmp/bt.jar
           keytool -genkeypair -keystore /tmp/d.ks -storepass android -keypass android -alias d -keyalg RSA -keysize 2048 -validity 100 -dname CN=deneme 2>/dev/null

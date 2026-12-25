@@ -1,0 +1,2 @@
+KOD=5
+SENARYO=guncelle
