@@ -1,0 +1,5 @@
+    mResumedActivity: ActivityRecord{c9f799e u0 com.kahveusulu.okey101/.MainActivity t7}
+ ResumedActivity:ActivityRecord{c9f799e u0 com.kahveusulu.okey101/.MainActivity t7}
+  ResumedActivity: ActivityRecord{c9f799e u0 com.kahveusulu.okey101/.MainActivity t7}
+6638
+çökme: 0
