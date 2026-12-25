@@ -1,0 +1,6 @@
+Running on oyun-se - iOS 26.5 - C4243C18-E73A-4875-B516-E81867578DCE
+ > Flow oyna3
+Repeat 14 times...
+  Tap on point (71%,55%)... COMPLETED
+  Swipe from (42%,90%) to (95%,61%) in 500 ms... COMPLETED
+Repeat 14 times... COMPLETED

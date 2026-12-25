@@ -1,0 +1,48 @@
+com.kahveusulu.okey101: 22147
+== se giris 11:57:10
+se giris çıkış 1
+== se ayar 12:01:45
+se ayar çıkış 1
+== se basla 12:04:23
+se basla çıkış 1
+== se oyna1 12:06:31
+se oyna1 çıkış 0
+== se oyna2 12:08:04
+se oyna2 çıkış 0
+== se oyna3 12:09:57
+se oyna3 çıkış 0
+== se oyna4 12:11:16
+se oyna4 çıkış 0
+se açık: 1
+com.kahveusulu.okey101: 67030
+== i17 giris 12:15:47
+i17 giris çıkış 1
+== i17 ayar 12:18:09
+i17 ayar çıkış 1
+== i17 basla 12:19:11
+i17 basla çıkış 1
+== i17 oyna1 12:20:51
+i17 oyna1 çıkış 0
+== i17 oyna2 12:22:13
+i17 oyna2 çıkış 0
+== i17 oyna3 12:23:54
+i17 oyna3 çıkış 0
+== i17 oyna4 12:25:19
+i17 oyna4 çıkış 0
+i17 açık: 1
+com.kahveusulu.okey101: 4278
+== eski giris 12:28:54
+eski giris çıkış 1
+== eski ayar 12:30:33
+eski ayar çıkış 1
+== eski basla 12:31:10
+eski basla çıkış 1
+== eski oyna1 12:32:21
+eski oyna1 çıkış 0
+== eski oyna2 12:33:14
+eski oyna2 çıkış 0
+== eski oyna3 12:34:15
+eski oyna3 çıkış 0
+== eski oyna4 12:35:05
+eski oyna4 çıkış 0
+eski açık: 1

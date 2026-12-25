@@ -1,0 +1,6 @@
+Running on oyun-eski - iOS 17.5 - 3FAD62C7-C5D6-4498-A771-39B782464D8D
+ > Flow oyna4
+Repeat 14 times...
+  Tap on point (71%,55%)... COMPLETED
+  Swipe from (53%,77%) to (95%,61%) in 500 ms... COMPLETED
+Repeat 14 times... COMPLETED

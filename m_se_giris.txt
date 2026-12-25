@@ -1,0 +1,7 @@
+Running on oyun-se - iOS 26.5 - C4243C18-E73A-4875-B516-E81867578DCE
+ > Flow giris
+Assert that "Misafir Girişi" is visible... COMPLETED
+Tap on "Misafir Girişi"...
+==== Debug output (logs & screenshots) ====
+
+/Users/runner/.maestro/tests/2026-12-25_115719
