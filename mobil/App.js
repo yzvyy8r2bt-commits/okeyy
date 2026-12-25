@@ -1,7 +1,7 @@
 // Kahve Usulü 101 Okey — App Store / Play Store sürümü (Expo)
 // Masa düzeni web sürümüyle birebir: tüm ölçüler u = ekran yüksekliği / 100
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Pressable, StyleSheet, ScrollView, useWindowDimensions, Modal, Animated, Easing, AppState, TextInput, Platform, Image, Alert, BackHandler, Linking } from 'react-native';
+import { View, Pressable, StyleSheet, ScrollView, useWindowDimensions, Modal, Animated, Easing, AppState, TextInput, Platform, Image, Alert, BackHandler, Linking, StatusBar as RNStatusBar } from 'react-native';
 import { Text } from './src/Yazi';
 import { DOKU, AMCA, SIMGE } from './src/media';
 import { StatusBar } from 'expo-status-bar';
@@ -2978,6 +2978,8 @@ function Root() {
     });
   }, []);
   useEffect(() => { const sub = AppState.addEventListener('change', st => musicActive(st === 'active')); return () => sub.remove(); }, []);   // arka planda müzik susar
+  // eski Android'ler (10 ve altı) ana ekrandan dönünce saat/pil çubuğunu geri getiriyor: "Ayarlar" yazısının üstüne biniyordu. Dönüşte yeniden gizle
+  useEffect(() => { if (Platform.OS !== 'android') return undefined; const gizle = () => { try { RNStatusBar.setHidden(true); } catch (e) { /* önemsiz */ } }; const sub = AppState.addEventListener('change', st => { if (st === 'active') { gizle(); setTimeout(gizle, 500); } }); return () => sub.remove(); }, []);
   useEffect(() => { musicInGame(screen === 'game'); }, [screen]);   // masada oyun oynarken müzik susar
   const saveSet = (st) => { setSet(st); FEEL.vibrate = st.vibrate !== false; SOUND.on = st.sound !== false; setMusic(st.music); AsyncStorage.setItem(SET_KEY, JSON.stringify(st)).catch(() => {}); };
   const start = (t, cfg) => {
