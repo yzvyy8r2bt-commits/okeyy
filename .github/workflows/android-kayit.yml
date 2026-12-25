@@ -1,9 +1,7 @@
-# Geçici: son Android paketinin hata kaydını gösterir
+# Son Android paketinin hata kaydını gösterir (paket hazırlanamazsa sebebi burada)
 name: android-kayit
 on:
-  push:
-    branches: [simge]
-    paths: ['.github/workflows/android-kayit.yml']
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
