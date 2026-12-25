@@ -1669,6 +1669,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
   const [statusKind, setStatusKind] = useState('bad');
   const [big, setBig0] = useState(null);   // masanın ortasındaki büyük duyuru
   const [siraK, setSiraK] = useState(0);   // "SIRA SENDE" şeridi
+  const [kopuk, setKopuk] = useState(false);   // çevrimiçi oyunda sunucudan 12 sn'dir ses yok: oyuncu donmuş sanmasın
   const [duy, setDuy] = useState(null);     // ekrandaki büyük duyuru
   const duyQ = useRef([]);
   const duyEkle = useCallback((t, sub, tone, o) => {
@@ -1881,7 +1882,9 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
   useEffect(() => {
     if (!NET.on) return;
     if (!L.GSRV) N.gorevlerim().then(d => L.setGSRV(d)).catch(() => {});   // oyun sonu karşılaştırması için
-    let dead = false, busy = false, yokN = 0;
+    let dead = false, busy = false, yokN = 0, sonC = Date.now(), kopN = 0;   // sonC: sunucudan gelen son cevap
+    const kopBak = setInterval(() => { kopN = Date.now() - sonC > 12000 && AppState.currentState === 'active' ? kopN + 1 : 0; setKopuk(kopN >= 2); }, 1000);
+    const kopDon = AppState.addEventListener('change', st => { if (st === 'active') { sonC = Date.now(); kopN = 0; } });   // uygulamaya dönünce sayaç baştan
     NET.kalkiyor = false; NET.onView = () => bumpRack();
     // sıra bana geçince (yeni elde ve oyunun ilk elinde de) bir kez ses + titreşim
     const siraBak = () => { const gg = G(), k = gg && gg.turn === 0 && gg.phase !== 'over' ? gg.handNo + ':' + gg.turnNo : null; if (k && k !== NET.siraK) { NET.siraK = k; GM.H.turn(); } };
@@ -1912,6 +1915,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
       if (dead || busy) return; busy = true;
       try {
         const h = await N.tableHead(NET.masa);
+        if (h !== null) sonC = Date.now();
         if (dead) return;
         // süresi 4 kez dolup masadan kaldırılan oyuncu donmuş masaya bakmasın: nedeni yazılıp lobiye dönülür (özel masada satır artık hiç görünmez)
         yokN = h === false || (h && Array.isArray(h.koltuk) && NET.seat != null && !h.koltuk[NET.seat]) ? yokN + 1 : 0;
@@ -1934,6 +1938,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
     };
     // canlı bağlantı: değişiklik olur olmaz gelir; yoklama yedek olarak 2 sn'de bir çalışır
     const takeView = (v) => {
+      sonC = Date.now();
       if (dead || !v || v.surum <= NET.surum) return;
       if (NET.busy) { if (!NET.bekV || v.surum > NET.bekV.surum) NET.bekV = v; return; }   // kendi hamlemin cevabı beklenirken gelen görünüm: cevap gelince bakılır
       applyView(v.gorunum, v.surum); bumpRack();
@@ -1942,6 +1947,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
     };
     NET.takeView = takeView; NET.yenile = () => poll();
     const takeHead = (h) => {
+      sonC = Date.now();
       if (dead || !h) return;
       NET.deadline = N.telZaman(h.son_tarih) || 0;
       if (Array.isArray(h.olaylar) && h.olay_no > NET.evNo) playEvents(h.olaylar);
@@ -1955,7 +1961,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
     // canlı bağlantı açıkken yoklama seyrek (6 sn), koptuysa sık (2 sn): sunucuya gereksiz istek gitmesin
     let pn = 0;
     poll(); const id = setInterval(() => { pn++; if (!stop.canli || !stop.canli() || pn % 3 === 0) poll(); }, 2000);
-    return () => { dead = true; clearTimeout(ilkSira); clearInterval(id); stop(); NET.onResult = null; NET.onView = null; NET.takeView = null; NET.yenile = null; };
+    return () => { dead = true; clearInterval(kopBak); kopDon.remove(); clearTimeout(ilkSira); clearInterval(id); stop(); NET.onResult = null; NET.onView = null; NET.takeView = null; NET.yenile = null; };
   }, []);
 
   // (handNo 0'dan, rec.no 1'den başlar) sunucu yeni eli dağıttıysa (ayrıntı okunurken 10 sn doldu ya da uygulamaya sonradan dönüldü) el sonu kendisi kapanır
@@ -2901,6 +2907,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
         </DayiKart>
       ) : null}
       {statusMsg && pencere ? <Bildirim u={u} ins={ins} msg={statusMsg} bad={statusKind === 'bad'} tur={statusKind === 'alert' ? 'uyari' : 'iyi'} /> : null}
+      {kopuk && !settle && !(statusMsg && pencere) ? <Bildirim u={u} ins={ins} msg="İnternetin koptu, yeniden bağlanılıyor…" tur="uyari" /> : null}
       <Duyuru u={u} d={duy} g={g} onBitti={duyBitti} />
     </View>
   );
