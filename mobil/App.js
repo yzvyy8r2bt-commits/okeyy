@@ -1053,8 +1053,8 @@ function Mat({ u, title, limit, side, children, style }) {
       style={[styles.mat, { borderRadius: 2.2 * u, padding: 1.2 * u }, style]}>
       <Frame9 src={DOKU.pano} k={4.4 * u} />
       <Text allowFontScaling={false} style={[styles.matTitle, { top: 2.6 * u, right: 4 * u, fontSize: 1.7 * u }]}>{title}</Text>
-      {limit ? (   // açma limiti: masanın üst kenarına oturan yuvarlak rozet; taşların başladığı yerin üstünde kalır
-        <View pointerEvents="none" style={[styles.limWrap, { top: -2.6 * u, left: 1.6 * u, flexDirection: 'column' }]}>
+      {limit ? (   // açma limiti: masanın üst kenarına oturan yuvarlak rozet; taşların başladığı yerin üstünde kalır (üstteki Sohbet düğmesinin altına girmesin)
+        <View pointerEvents="none" style={[styles.limWrap, { top: -1.8 * u, left: 1.6 * u, flexDirection: 'column' }]}>
           <View style={[styles.limPill, { height: 5 * u, minWidth: 8 * u, borderRadius: 2.5 * u, borderWidth: 0.35 * u, paddingHorizontal: 1.2 * u }]}>
             <Text allowFontScaling={false} style={{ color: '#fff', fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3.4 * u, includeFontPadding: false }}>{limit}</Text>
           </View>
