@@ -1,5 +1,5 @@
 // App Store incelemesi: uygulama sürümü ve çip paketleri TEK başvuruda. Günlüğe iletişim bilgisi yazmaz.
-// ADIM=bak (yalnız okur) | taslak (başvuruyu hazırlar, göndermez) | gonder (hazır başvuruyu incelemeye gönderir)
+// ADIM=bak (yalnız okur) | taslak (başvuruyu hazırlar, göndermez) | bekle (taslak gibi; gizlilik formu yayınlanana kadar 25 dk dener, göndermez) | gonder (hazır başvuruyu incelemeye gönderir)
 const crypto = require('crypto'), fs = require('fs');
 const KID = process.env.EXPO_ASC_KEY_ID, ISS = process.env.EXPO_ASC_ISSUER_ID, key = fs.readFileSync('/tmp/asc.p8', 'utf8');
 const ADIM = process.env.ADIM || 'bak', Y = JSON.parse(fs.readFileSync('mobil/magaza/app-store.json'));
@@ -36,12 +36,18 @@ const ogeler = async id => {
   if (ADIM === 'bak') return;
 
   let t = bas.find(x => x.attributes.state === 'READY_FOR_REVIEW' && !x.attributes.submittedDate);
-  if (ADIM === 'taslak') {
+  if (ADIM === 'taslak' || ADIM === 'bekle') {
     try { const d = await api('GET', '/v1/appStoreVersions/' + v.id + '/appStoreReviewDetail'); await api('PATCH', '/v1/appStoreReviewDetails/' + d.data.id, { data: { type: 'appStoreReviewDetails', id: d.data.id, attributes: { notes: Y.inceleme_notu.join('\n') } } }); console.log('TAMAM inceleme notu'); } catch (e) { console.log('OLMADI inceleme notu', e.message); }
     if (!t) { t = (await api('POST', '/v1/reviewSubmissions', { data: { type: 'reviewSubmissions', attributes: { platform: 'IOS' }, relationships: { app: rel('apps', app) } } })).data; console.log('TAMAM başvuru taslağı açıldı', t.id); }
     const var_ = await ogeler(t.id);
-    const ekle = async (ad, r) => { try { await api('POST', '/v1/reviewSubmissionItems', { data: { type: 'reviewSubmissionItems', relationships: { reviewSubmission: rel('reviewSubmissions', t.id), ...r } } }); console.log('TAMAM eklendi', ad); return true; } catch (e) { console.log('OLMADI', ad, e.message); return false; } };
-    if (!var_.some(o => o.id === v.id)) { if (!await ekle('sürüm ' + Y.surum, { appStoreVersion: rel('appStoreVersions', v.id) })) { console.log('Sürüm eklenemedi, ürünlere geçilmedi.'); process.exitCode = 1; return; } }
+    const ekle = async (ad, r, sus) => { try { await api('POST', '/v1/reviewSubmissionItems', { data: { type: 'reviewSubmissionItems', relationships: { reviewSubmission: rel('reviewSubmissions', t.id), ...r } } }); console.log('TAMAM eklendi', ad); return true; } catch (e) { if (!sus || !/APP_TRACKS_USERS/.test(e.message)) console.log('OLMADI', ad, e.message); return /APP_TRACKS_USERS/.test(e.message) ? null : false; } };
+    if (!var_.some(o => o.id === v.id)) {
+      const surum = sus => ekle('sürüm ' + Y.surum, { appStoreVersion: rel('appStoreVersions', v.id) }, sus), son = Date.now() + 25 * 60e3;
+      let ok = await surum(ADIM === 'bekle');
+      while (ok === null && ADIM === 'bekle' && Date.now() < son) { await bekle(20e3); ok = await surum(true); }
+      console.log('sürüm eklendi mi:', !!ok, new Date().toISOString());
+      if (!ok) { console.log('Sürüm eklenemedi, ürünlere geçilmedi.'); process.exitCode = 1; return; }
+    }
     for (const u of urunler) {
       const s = u.s.find(x => x.attributes.state === 'PREPARE_FOR_SUBMISSION' || x.attributes.state === 'DEVELOPER_REJECTED');
       if (u.s.some(x => var_.some(o => o.id === x.id))) { console.log('zaten var', u.ad); continue; }

@@ -11,7 +11,7 @@ on:
         description: Yalnız gonder için (bak okur, taslak hazırlar, gonder incelemeye yollar)
         default: bak
         type: choice
-        options: [bak, taslak, gonder]
+        options: [bak, taslak, bekle, gonder]
 jobs:
   durum:
     runs-on: ubuntu-latest
