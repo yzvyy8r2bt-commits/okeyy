@@ -1472,7 +1472,7 @@ function ModeStrip({ u, g }) {
       {/* küçük şerit: altta */}
       {modes.length ? <Animated.View style={{ position: 'absolute', left: 2.2 * u, right: 2.2 * u, bottom: 2.6 * u, alignItems: 'flex-start', opacity: a.interpolate({ inputRange: [0, 0.35, 1], outputRange: [1, 0, 0], extrapolate: 'clamp' }) }}>
         <View style={{ maxWidth: '100%', height: 3 * u, borderRadius: 1.5 * u, paddingHorizontal: 1.2 * u, justifyContent: 'center', backgroundColor: 'rgba(48,22,7,0.82)', borderWidth: 1, borderColor: 'rgba(226,181,90,0.6)' }}>
-          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: '#ffe9b8', fontWeight: '800', fontSize: 2 * u }}>{modes.join(' / ')}</Text>
+          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: '#ffe9b8', fontWeight: '800', fontSize: 2 * u, textAlign: 'center' }}>{modes.join(' / ')}</Text>
         </View>
       </Animated.View> : null}
       {/* Dayı ve konuşma balonu */}
