@@ -1,0 +1,13 @@
+      3  4955  4955 E ExpoVideo: Current activity does not support picture-in-picture. Make sure you have configured the `expo-video` config plugin correctly.
+      3  4454  4454 E ExpoVideo: Current activity does not support picture-in-picture. Make sure you have configured the `expo-video` config plugin correctly.
+      1  4955  4987 W ReactNativeJS: ImageBackground is deprecated and will be removed in a future release. Use a View with an absolutely positioned Image instead. See https://reactnative.dev/docs/imagebackground
+      1  4955  4987 I dev.expo.updates: {"timestamp":1798201674056,"message":"UpdatesModule: getConstants called","code":"None","level":"info"}
+      1  4955  4987 I ReactNativeJS: Running "main"
+      1  4955  4955 W dev.expo.updates: {"timestamp":1798201673231,"message":"The expo-updates system is explicitly disabled. To enable it, set the enabled setting to true.","code":"InitializationError","level":"warn"}
+      1  4454  4484 W ReactNativeJS: ImageBackground is deprecated and will be removed in a future release. Use a View with an absolutely positioned Image instead. See https://reactnative.dev/docs/imagebackground
+      1  4454  4484 I dev.expo.updates: {"timestamp":1798201584559,"message":"UpdatesModule: getConstants called","code":"None","level":"info"}
+      1  4454  4484 I ReactNativeJS: Running "main"
+      1  4454  4454 W dev.expo.updates: {"timestamp":1798201583889,"message":"The expo-updates system is explicitly disabled. To enable it, set the enabled setting to true.","code":"InitializationError","level":"warn"}
+      1  2005  2847 D MediaSessionService: Media button session is changed to com.kahveusulu.okey101/androidx.media3.session.id.ExpoVideoBasicMediaSession_164316165 (userId=0)
+      1  2005  2005 D MediaSessionService: Media button session is changed to com.kahveusulu.okey101/androidx.media3.session.id.ExpoVideoBasicMediaSession_222379778 (userId=0)
+      1  2005  2005 D MediaSessionService: Media button session is changed to com.kahveusulu.okey101/androidx.media3.session.id.ExpoVideoBasicMediaSession_164316165 (userId=0)
