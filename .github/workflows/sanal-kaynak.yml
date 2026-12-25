@@ -41,7 +41,7 @@ jobs:
       matrix:
         include:
           - { ad: a7, api: 24, profil: "Nexus 5", ram: 1536M, cihaz: kisa, hedef: google_apis }
-          - { ad: a9, api: 28, profil: "Nexus 5", ram: 2048M, cihaz: kisa, hedef: google_apis }
+          - { ad: tab, api: 30, profil: "Nexus 7", ram: 2560M, cihaz: tablet, hedef: google_apis }
           - { ad: a14, api: 34, profil: pixel_6, ram: 4096M, cihaz: uzun, hedef: google_apis }
     steps:
       - uses: actions/checkout@v4

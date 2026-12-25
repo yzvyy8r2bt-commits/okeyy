@@ -1,5 +1,5 @@
-DAL=tamekran
+DAL=hepsi
 TAM=1
 OZEL=1
 OYNA=240
-#4
+#5
