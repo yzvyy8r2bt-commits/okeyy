@@ -22,9 +22,19 @@ function saatBak(r, t0) {   // HTTP cevabındaki Date başlığı (saniye hassas
 }
 export const telZaman = iso => (iso ? Date.parse(iso) - SAAT.fark : null);   // sunucudaki bir anın telefon saatindeki karşılığı
 
+// Süreli istek: internet sessizce kopunca (hat açık görünür ama cevap gelmez) istek sonsuza dek bekliyor, bir öncekinin bitmesini
+// bekleyen masa yoklaması da bir daha çalışmıyordu; internet gelse bile oyun donmuş kalıyordu. Süre dolunca istek bırakılır, sıradaki yenisini yollar.
+function sureli(adres, ayar, ms) {
+  return new Promise((ver, hata) => {
+    const k = typeof AbortController === 'undefined' ? null : new AbortController();
+    const z = setTimeout(() => { hata(new Error('zaman aşımı')); try { k && k.abort(); } catch { /* yok */ } }, ms);
+    fetch(adres, k ? { ...ayar, signal: k.signal } : ayar).then(r => { clearTimeout(z); ver(r); }, e => { clearTimeout(z); hata(e); });
+  });
+}
+
 async function authPost(path, body) {
   const t0 = Date.now();
-  const r = saatBak(await fetch(SB_URL + '/auth/v1/' + path, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) }), t0);
+  const r = saatBak(await sureli(SB_URL + '/auth/v1/' + path, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) }, 15000), t0);
   const j = await r.json().catch(() => ({}));
   if (!j.access_token) { const e = new Error(j.msg || j.error_description || 'Giriş yapılamadı'); e.durum = r.status; e.kod = j.error_code || j.error; throw e; }
   // önceki hesap başka bir hesapla değişiyorsa eskisinin anahtarı yedekte kalsın (hesap kaybolmasın)
@@ -154,13 +164,17 @@ export async function hasSession() { try { const j = JSON.parse(await AsyncStora
 // ---------- gerçek zamanlı sunucu (sürekli açık bağlantı) ----------
 // Oyun sürerken hamleler bu hattan gider; masa sunucunun hafızasında durur, cevap ~0,1 sn.
 // Sunucu adresi veritabanındaki ayarlardan okunur; yoksa ya da bağlantı kurulamazsa eski yol (tek tek istek) kullanılır.
-const CANLI = { url: undefined, urlT: 0, ws: null, girdi: false, masa: null, onPush: null, bek: new Map(), id: 0, retry: null, ping: null, olmadi: 0, arka: false };   // olmadi: üst üste kurulamayan bağlantı sayısı, arka: uygulama arka plana gitti mi
+const CANLI = { url: undefined, urlT: 0, ws: null, girdi: false, masa: null, onPush: null, bek: new Map(), id: 0, retry: null, ping: null, olmadi: 0, arka: false, son: 0 };   // olmadi: üst üste kurulamayan bağlantı sayısı, arka: uygulama arka plana gitti mi
 const CANLI_ISLER = { hamle: 'hamle', hazir: 'hazir', kalk: 'kalk', sure: 'sure', hediye_gonder: 'hediye_gonder', sohbet: 'sohbet' };
 async function canliUrl() {
   if (CANLI.url !== undefined && Date.now() < CANLI.urlT) return CANLI.url;
-  const r = await read('ayarlar?select=deger&ad=eq.ws_url');
-  CANLI.url = (r && r[0] && r[0].deger) || null; CANLI.urlT = Date.now() + (CANLI.url ? 5 * 60e3 : 30e3);   // adres yoksa 30 sn sonra yine bak
-  return CANLI.url;
+  const oku = async () => {
+    const r = await read('ayarlar?select=deger&ad=eq.ws_url'); if (r === null && CANLI.url) return CANLI.url;   // cevap gelmedi: bilinen adres kalsın
+    CANLI.url = (r && r[0] && r[0].deger) || null; CANLI.urlT = Date.now() + (CANLI.url ? 5 * 60e3 : 30e3);   // adres yoksa 30 sn sonra yine bak
+    return CANLI.url;
+  };
+  if (CANLI.url) { CANLI.urlT = Date.now() + 30e3; oku().catch(() => {}); return CANLI.url; }   // bilinen adresle hemen bağlan, yenisini arkadan sor
+  return oku();
 }
 // Bağlantı o an yeniden kuruluyorsa (uygulamaya dönünce, internet değişince ~1 sn) hamle onu bekler;
 // yedek yola hemen gidince iki sunucu ayrı ayrı yazıyor, "taş çektim ama önce taş çek dedi" hatası çıkıyordu.
@@ -173,15 +187,15 @@ function canliBekle(ms) {
   });
 }
 function canliGonder(o) { try { if (CANLI.ws && CANLI.ws.readyState === 1) { CANLI.ws.send(JSON.stringify(o)); return true; } } catch { /* kapandı */ } return false; }
-function canliIste(o, ms = 5000) {
+function canliIste(o, ms = 5000, yokla = false) {   // yokla: yalnız hat sağlam mı diye bakar (saat her seferinde yeniden ayarlanmasın)
   return new Promise(res => {
-    const id = ++CANLI.id, t0 = Date.now();
+    const id = ++CANLI.id, t0 = Date.now(), ws = CANLI.ws;
     const tm = setTimeout(() => {
       CANLI.bek.delete(id); res(null);
-      // cevap gelmediyse bağlantı yarı kopmuş olabilir (telefon uyudu, internet değişti): kapatıp hemen yeniden bağlan
-      const ws = CANLI.ws; if (ws) { try { ws.close(); } catch { /* yok */ } if (CANLI.ws === ws) { CANLI.ws = null; CANLI.girdi = false; clearTimeout(CANLI.retry); if (CANLI.masa) CANLI.retry = setTimeout(canliAc, 300); } }
+      // cevap gelmediyse bağlantı yarı kopmuş olabilir (telefon uyudu, internet değişti): kapatıp hemen yeniden bağlan (bu arada yeni hat kurulduysa ona dokunma)
+      if (ws && CANLI.ws === ws) { try { ws.close(); } catch { /* yok */ } if (CANLI.ws === ws) { CANLI.ws = null; CANLI.girdi = false; clearTimeout(CANLI.retry); if (CANLI.masa) CANLI.retry = setTimeout(canliAc, 300); } }
     }, ms);
-    CANLI.bek.set(id, j => { clearTimeout(tm); if (j && j.t === 'pong' && j.z) saatYaz(j.z, (t0 + Date.now()) / 2, 400); res(j); });
+    CANLI.bek.set(id, j => { clearTimeout(tm); if (j && j.t === 'pong' && j.z && !yokla) saatYaz(j.z, (t0 + Date.now()) / 2, 400); res(j); });
     if (!canliGonder({ ...o, id })) { clearTimeout(tm); CANLI.bek.delete(id); res(null); }
   });
 }
@@ -202,6 +216,7 @@ async function canliAc() {
     canliIste({ t: 'ping' });   // sunucunun saatini öğren
   };
   ws.onmessage = (e) => {
+    CANLI.son = Date.now();
     let o; try { o = JSON.parse(e.data); } catch { return; }
     if (o.t === 'c' || (o.t === 'pong' && o.id)) { const f = CANLI.bek.get(o.id); CANLI.bek.delete(o.id); if (f) f(o); return; }
     if (o.z) saatYaz(o.z, Date.now(), 1500);
@@ -218,7 +233,7 @@ async function canliAc() {
   ws.onclose = kapandi;
   ws.onerror = () => { try { ws.close(); } catch { /* yok */ } kapandi(); };
   clearInterval(CANLI.ping);
-  CANLI.ping = setInterval(() => canliGonder({ t: 'ping' }), 20000);
+  CANLI.ping = setInterval(() => { if (CANLI.girdi) canliIste({ t: 'ping' }, 6000, true); else canliGonder({ t: 'ping' }); }, 10000);   // cevap gelmezse hat ölüdür: canliIste kapatıp yeniden bağlanır
 }
 function canliIzle(masa, onPush) { CANLI.masa = +masa; CANLI.olmadi = 0; CANLI.onPush = onPush; if (CANLI.ws) { CANLI.girdi = false; canliIste({ t: 'izle', masa: +masa }).then(z => { if (z && z.ok && CANLI.masa === +masa) CANLI.girdi = true; }); } else canliAc(); }
 function canliBirak(masa) {
@@ -228,6 +243,7 @@ function canliBirak(masa) {
   const ws = CANLI.ws; CANLI.ws = null; try { ws && ws.close(); } catch { /* yok */ }
 }
 export const canliAcik = () => CANLI.girdi;
+export const canliSon = () => CANLI.son;   // canlı hattan en son ne zaman ses geldi
 // uygulama arka plandan dönünce: eski bağlantı çoğu zaman ölüdür, hemen yenisi açılsın
 try {
   require('react-native').AppState.addEventListener('change', st => {
@@ -255,7 +271,7 @@ export async function call(a, body, tries = 2) {
   for (let k = 0; k < tries; k++) {
     try {
       const tok = await token(), t0 = Date.now();
-      const r = saatBak(await fetch(SB_URL + '/functions/v1/oyun', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json', 'x-region': 'eu-central-1' }, body: JSON.stringify({ a, ...(body || {}) }) }), t0);
+      const r = saatBak(await sureli(SB_URL + '/functions/v1/oyun', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json', 'x-region': 'eu-central-1' }, body: JSON.stringify({ a, ...(body || {}) }) }, 20000), t0);
       if (r.status === 401 && k + 1 < tries) { S.exp = 0; continue; }
       const j = await r.json().catch(() => null);
       if (j) return belirsiz && a === 'hamle' && !(j.ok && j.r && j.r.ok) ? { ...j, belirsiz: true } : j;   // ilk yoldan yapılmış hamleye "zaten çektin" denmesin
@@ -267,7 +283,7 @@ export async function call(a, body, tries = 2) {
 export async function read(path) {
   try {
     const tok = await token(), t0 = Date.now();
-    const r = saatBak(await fetch(SB_URL + '/rest/v1/' + path, { headers: { apikey: KEY, Authorization: 'Bearer ' + tok } }), t0);
+    const r = saatBak(await sureli(SB_URL + '/rest/v1/' + path, { headers: { apikey: KEY, Authorization: 'Bearer ' + tok } }, 9000), t0);
     if (!r.ok) return null;
     return await r.json();
   } catch { return null; }
@@ -423,7 +439,7 @@ export async function oturum() { try { return await token(); } catch (e) { retur
 async function rpc(ad, body) {
   try {
     const tok = await token(), t0 = Date.now();
-    const r = saatBak(await fetch(SB_URL + '/rest/v1/rpc/' + ad, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) }), t0);
+    const r = saatBak(await sureli(SB_URL + '/rest/v1/rpc/' + ad, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) }, 12000), t0);
     return await r.json().catch(() => null);
   } catch (e) { return null; }
 }
@@ -461,7 +477,7 @@ export async function fotolar(ids) {
 export async function sureOdul() {
   try {
     const tok = await token();
-    const r = await fetch(SB_URL + '/rest/v1/rpc/sure_odul_al', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: '{}' });
+    const r = await sureli(SB_URL + '/rest/v1/rpc/sure_odul_al', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: '{}' }, 12000);
     const j = await r.json().catch(() => null);
     return j && j.ok ? j : { ok: false, msg: (j && j.msg) || 'Ödül alınamadı.' };
   } catch (e) { return { ok: false, msg: 'Sunucuya bağlanılamadı.' }; }
@@ -469,7 +485,7 @@ export async function sureOdul() {
 export async function liderlik(tur) {
   try {
     const tok = await token();
-    const r = await fetch(SB_URL + '/rest/v1/rpc/liderlik', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ tur }) });
+    const r = await sureli(SB_URL + '/rest/v1/rpc/liderlik', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ tur }) }, 12000);
     const j = await r.json().catch(() => null);
     return Array.isArray(j) ? { ok: true, list: j } : { ok: false, msg: 'Liste alınamadı.' };
   } catch (e) { return { ok: false, msg: 'Sunucuya bağlanılamadı.' }; }
