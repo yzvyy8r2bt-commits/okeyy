@@ -34,6 +34,7 @@ import { useEkranAcik } from './src/ekran';
 import { useGeri, geriBas } from './src/geri';
 import { useGeriSay, KOD_ARA } from './src/say';
 import { FotoBuyuk, FotoBas } from './src/FotoBuyuk';
+import { YanCevir } from './src/YanCevir';
 import OnlineLobby from './src/OnlineLobby';
 
 const G = () => GM.getG();
@@ -3202,6 +3203,7 @@ export default function App() {
       <SafeAreaProvider>
         <Root />
         <FotoBuyuk />
+        <YanCevir />
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
