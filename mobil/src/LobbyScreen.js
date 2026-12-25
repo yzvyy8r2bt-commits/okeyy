@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { View, Pressable, StyleSheet, ScrollView, Modal, TextInput, Image, useWindowDimensions, Animated, Easing, Keyboard, Platform, Share } from 'react-native';
 import { Text } from './Yazi';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { C, Btn, Toggle, Coin, NUM_FONT, Sheet, tone, Skin, SlotBox, ArrowBtn, slotOf, Frame9, KapatX, Bildirim, Simge } from './ui';
+import { C, Btn, Toggle, Coin, NUM_FONT, Sheet, tone, Skin, SlotBox, ArrowBtn, slotOf, Frame9, KapatX, Bildirim, Simge, yanCubuk } from './ui';
 import * as L from './lobby';
 import { FEATURES } from './config';
 import { DOKU, GOREV, SIMGE } from './media';
@@ -947,10 +947,10 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
                   <View key={d} style={{ flex: big ? 1.35 : 1, alignItems: 'center', paddingTop: 1.4 * u, paddingBottom: 1.4 * u, gap: 0.5 * u, transform: [{ scale: cur ? 1.06 : 1 }] }}>
                     <Frame9 src={cur ? DOKU.gun.bugun : done ? DOKU.gun.alindi : DOKU.gun.kart} k={(cur ? 2.6 : 2.2) * u} style={done ? { opacity: 0.75 } : null} />
                     {done ? <Image source={DOKU.gun.onay} resizeMode="contain" style={{ position: 'absolute', top: -1.4 * u, right: -1.2 * u, width: 4.6 * u, height: 4.6 * u }} /> : null}
-                    <Text allowFontScaling={false} style={{ color: cur ? '#ffd77a' : '#e8cfa0', fontWeight: '900', fontSize: 2 * u }}>{d}. gün</Text>
+                    <Text allowFontScaling={false} style={{ color: cur ? '#ffd77a' : '#e8cfa0', fontWeight: '900', fontSize: 2.4 * u }}>{d}. gün</Text>
                     <Image source={DOKU.sus.cip} resizeMode="contain" style={{ width: (big ? 11 : 5.4 + k * 0.5) * u, height: (big ? 7.4 : 4.4 + k * 0.3) * u, opacity: done ? 0.7 : 1 }} />
                     <Text allowFontScaling={false} style={{ color: done ? '#cbb48a' : GOLD, fontFamily: NUM_FONT, fontWeight: '900', fontSize: (big ? 3.4 : 2.8) * u }}>{L.chipShort(v)}</Text>
-                    <Text allowFontScaling={false} style={{ color: done ? '#7ef0a0' : cur ? '#ffc93c' : '#a08a6a', fontSize: 1.8 * u, fontWeight: '900' }}>{done ? 'Alındı' : cur ? 'BUGÜN' : big ? 'Büyük ödül' : ' '}</Text>
+                    <Text allowFontScaling={false} style={{ color: done ? '#7ef0a0' : cur ? '#ffc93c' : '#a08a6a', fontSize: 2.1 * u, fontWeight: '900' }}>{done ? 'Alındı' : cur ? 'BUGÜN' : big ? 'Büyük ödül' : ' '}</Text>
                   </View>
                 );
               })}
@@ -1025,7 +1025,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
                         const t = c.id === 'gunluk' ? 3 : ch.reduce((a, x) => a + x[3].length, 0);
                         return (
                           <Pressable key={c.id} onPress={() => setTcat(c.id)} style={{ width: '18.9%', borderRadius: 1.2 * u, paddingVertical: 1.1 * u, alignItems: 'center', backgroundColor: tcat === c.id ? C.amber : 'rgba(255,255,255,0.08)' }}>
-                            <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2 * u, color: tcat === c.id ? C.amberInk : 'rgba(255,255,255,0.6)', letterSpacing: 0.1 * u }}>{c.name.toLocaleUpperCase('tr-TR')} <Text style={{ fontSize: 1.5 * u }}>{d}/{t}</Text></Text>
+                            <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2.3 * u, color: tcat === c.id ? C.amberInk : 'rgba(255,255,255,0.75)', letterSpacing: 0.1 * u }}>{c.name.toLocaleUpperCase('tr-TR')} <Text style={{ fontSize: 2 * u }}>{d}/{t}</Text></Text>
                           </Pressable>
                         );
                       })}
@@ -1036,7 +1036,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
                           <Image source={GOREV.gunlukgorev} style={{ width: 9 * u, height: 9 * u }} />
                           <View style={{ flex: 1 }}>
                             <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: C.ink, fontWeight: '900', fontSize: 2.6 * u }}>Bugünün Görevleri</Text>
-                            <Text allowFontScaling={false} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: C.muted, fontSize: 1.8 * u }}>{GS ? 'Her gün 3 yeni görev. Her biri 2.000 çip + 30 DP; üçü bitince 5.000 çip + 50 DP bonus. Yenilenmesine ' + Math.max(0, Math.floor((GS.kalan || 0) / 3600)) + ' sa ' + Math.max(0, Math.floor((GS.kalan || 0) % 3600 / 60)) + ' dk kaldı.' : 'Günlük görevler çevrimiçi hesapla oynanır.'}</Text>
+                            <Text allowFontScaling={false} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: C.muted, fontSize: 2.1 * u }}>{GS ? 'Her gün 3 yeni görev. Her biri 2.000 çip + 30 DP; üçü bitince 5.000 çip + 50 DP bonus. Yenilenmesine ' + Math.max(0, Math.floor((GS.kalan || 0) / 3600)) + ' sa ' + Math.max(0, Math.floor((GS.kalan || 0) % 3600 / 60)) + ' dk kaldı.' : 'Günlük görevler çevrimiçi hesapla oynanır.'}</Text>
                           </View>
                         </View>
                         {(gun || []).map(g => (
@@ -1060,12 +1060,12 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
                           <View key={ch[0]} style={{ width: '23.9%', backgroundColor: bg, borderRadius: 1.4 * u, padding: u, alignItems: 'center', gap: 0.4 * u, borderWidth: all ? 2 : 1, borderColor: all ? C.good : 'rgba(255,255,255,0.15)' }}>
                             <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: '#fff', fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2.2 * u }}>{ch[6]} <Text style={{ color: '#ffe39a' }}>{all ? '★' : L.ROMAN[k]}</Text></Text>
                             {GOREV[ch[0]] ? <Image source={GOREV[ch[0]]} style={{ width: 11 * u, height: 11 * u, marginVertical: 0.3 * u }} /> : <Text allowFontScaling={false} style={{ fontSize: 4.2 * u, lineHeight: 5 * u }}>{ch[5]}</Text>}
-                            <Text allowFontScaling={false} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: 'rgba(255,255,255,0.85)', fontSize: 1.55 * u, textAlign: 'center', minHeight: 3.8 * u }}>{all ? 'Bu görevin tüm aşamalarını bitirdin!' : ch[7].replace('{n}', L.chipShort(tgt))}</Text>
+                            <Text allowFontScaling={false} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: 'rgba(255,255,255,0.9)', fontSize: 1.9 * u, textAlign: 'center', minHeight: 4.6 * u }}>{all ? 'Bu görevin tüm aşamalarını bitirdin!' : ch[7].replace('{n}', L.chipShort(tgt))}</Text>
                             <View style={{ flexDirection: 'row', gap: 0.3 * u }}>{ch[3].map((_, j) => <View key={j} style={{ width: 1.1 * u, height: 1.1 * u, borderRadius: u, backgroundColor: j < k ? '#ffe39a' : 'rgba(0,0,0,0.35)' }} />)}</View>
-                            {all ? <Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '700', fontSize: 1.6 * u }}>Ustalaştın ✓</Text> : (
+                            {all ? <Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '700', fontSize: 1.9 * u }}>Ustalaştın ✓</Text> : (
                               <>
                                 <View style={{ alignSelf: 'stretch', height: 0.9 * u, borderRadius: 9, backgroundColor: 'rgba(0,0,0,0.35)', overflow: 'hidden' }}><View style={{ width: Math.round(v * 100 / tgt) + '%', height: '100%', backgroundColor: C.good }} /></View>
-                                <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: '#fff', fontWeight: '700', fontSize: 1.6 * u }}>{L.chipShort(v)} / {L.chipShort(tgt)} · {L.DIFF[ch[4]].name}</Text>
+                                <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: '#fff', fontWeight: '700', fontSize: 1.9 * u }}>{L.chipShort(v)} / {L.chipShort(tgt)} · {L.DIFF[ch[4]].name}</Text>
                                 <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.35)', paddingHorizontal: 0.9 * u, paddingVertical: 0.4 * u, borderRadius: u }}>
                                   <Coin s={1.8 * u} /><Text allowFontScaling={false} style={{ color: '#fff', fontFamily: NUM_FONT, fontWeight: '800', fontSize: 1.9 * u }}>{L.chipShort(r.chip)} · +{r.dp} DP</Text>
                                 </View>
@@ -1076,7 +1076,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
                       })}
                     </View>
                     )}
-                    <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 1.9 * u, marginTop: u }}>Her görevin birkaç aşaması var; hedef büyüdükçe ödül de büyür. Zor görevler daha çok deneyim puanı (DP) verir.</Text>
+                    <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.2 * u, marginTop: u }}>Her görevin birkaç aşaması var; hedef büyüdükçe ödül de büyür. Zor görevler daha çok deneyim puanı (DP) verir.</Text>
                   </View>
                 );
               })()}
@@ -1480,7 +1480,10 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
 
       {/* gelen kahvehane daveti */}
       {davet.length && !wait ? (
-        <View style={{ position: 'absolute', top: 12 * u + ins.top, alignSelf: 'center', width: 58 * u, alignItems: 'center', gap: 1.6 * u, paddingVertical: 3.2 * u, paddingHorizontal: 3.4 * u, zIndex: 1400, elevation: 140 }}>
+        <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 1400, elevation: 140, alignItems: 'center', paddingTop: 12 * u + ins.top, paddingRight: Math.max(0, yanCubuk(ins)), paddingLeft: Math.max(0, -yanCubuk(ins)) }}>
+        {/* arkası kararır: açık bir pencerenin (kurallar, arkadaşlar…) yazılarıyla üst üste binmiş gibi durmasın */}
+        <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(12,5,0,0.62)' }} />
+        <View style={{ width: 58 * u, alignItems: 'center', gap: 1.6 * u, paddingVertical: 3.2 * u, paddingHorizontal: 3.4 * u }}>
           <Frame9 src={DOKU.ipucu} k={3 * u} />
           <Simge src={SIMGE.cay} s={9 * u} />
           <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: GOLD, fontWeight: '900', fontSize: 4 * u, maxWidth: 50 * u }}>{davet[0].kimden}</Text>
@@ -1489,6 +1492,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
             <Btn u={u} label="Kapat" onPress={() => { N.davetKapat(davet[0].id); setDavet(x => x.slice(1)); }} style={{ minWidth: 20 * u }} />
             <Btn u={u} pri label="Katıl" onPress={() => davetKatil(davet[0])} style={{ minWidth: 26 * u }} />
           </View>
+        </View>
         </View>
       ) : null}
 
