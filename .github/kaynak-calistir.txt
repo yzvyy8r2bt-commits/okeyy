@@ -1,2 +1,5 @@
 DAL=tamekran
-#3
+TAM=1
+OZEL=1
+OYNA=240
+#4
