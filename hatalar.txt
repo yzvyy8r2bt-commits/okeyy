@@ -1,0 +1,14 @@
+      1  6303  6303 E AndroidRuntime: java.lang.SecurityException: WifiService: Neither user 2000 nor current process has android.permission.CHANGE_WIFI_STATE.
+      1  6303  6303 E AndroidRuntime: java.lang.RuntimeException: Bad file descriptor
+      1  6303  6303 E AndroidRuntime: *** FATAL EXCEPTION IN SYSTEM PROCESS: main
+      1  6252  6252 E AndroidRuntime: java.lang.SecurityException: WifiService: Neither user 2000 nor current process has android.permission.CHANGE_WIFI_STATE.
+      1  6252  6252 E AndroidRuntime: java.lang.RuntimeException: Bad file descriptor
+      1  6252  6252 E AndroidRuntime: *** FATAL EXCEPTION IN SYSTEM PROCESS: main
+      1  4044  4073 W ReactNativeJS: ImageBackground is deprecated and will be removed in a future release. Use a View with an absolutely positioned Image instead. See https://reactnative.dev/docs/imagebackground
+      1  4044  4073 I dev.expo.updates: {"timestamp":1798198682047,"message":"UpdatesModule: getConstants called","code":"None","level":"info"}
+      1  4044  4073 I ReactNativeJS: Running "main"
+      1  4044  4044 W dev.expo.updates: {"timestamp":1798198681728,"message":"The expo-updates system is explicitly disabled. To enable it, set the enabled setting to true.","code":"InitializationError","level":"warn"}
+      1  3636  3665 W ReactNativeJS: ImageBackground is deprecated and will be removed in a future release. Use a View with an absolutely positioned Image instead. See https://reactnative.dev/docs/imagebackground
+      1  3636  3665 I dev.expo.updates: {"timestamp":1798198604545,"message":"UpdatesModule: getConstants called","code":"None","level":"info"}
+      1  3636  3665 I ReactNativeJS: Running "main"
+      1  3636  3636 W dev.expo.updates: {"timestamp":1798198604322,"message":"The expo-updates system is explicitly disabled. To enable it, set the enabled setting to true.","code":"InitializationError","level":"warn"}
