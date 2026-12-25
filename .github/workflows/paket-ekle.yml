@@ -1,0 +1,35 @@
+# Geçici (yalnız simge dalı): expo-video'yu SDK'ya uygun sürümüyle ekler, package-lock'u yeniler.
+name: paket-ekle
+on:
+  push:
+    branches: [simge]
+    paths: ['.github/workflows/paket-ekle.yml']
+permissions:
+  contents: write
+jobs:
+  ekle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: mobil
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          npm ci --silent
+          cp package-lock.json /tmp/eski-lock.json
+          npx expo install expo-video
+          node -e "const f='package.json',p=JSON.parse(require('fs').readFileSync(f)),v=require('./node_modules/expo-video/package.json').version;p.dependencies['expo-video']=v;require('fs').writeFileSync(f,JSON.stringify(p,null,2)+'\n');console.log('EXPO-VIDEO',v)"
+          npm install --package-lock-only --silent
+          node -e "const a=require('/tmp/eski-lock.json').packages,b=require('./package-lock.json').packages;const k=new Set([...Object.keys(a),...Object.keys(b)]);for(const x of k){const p=(a[x]||{}).version,q=(b[x]||{}).version;if(p!==q)console.log('DEGISEN',x,p||'yok','->',q||'yok')}"
+          echo "=== ANDROID MANIFEST"; cat node_modules/expo-video/android/src/main/AndroidManifest.xml
+          echo "=== MODUL ADI"; grep -rn "Name(\"" node_modules/expo-video/android/src/main/java/expo/modules/video/VideoModule.kt node_modules/expo-video/ios/VideoModule.swift | head
+          echo "=== SES OTURUMU"; sed -n '/func setAppropriateAudioSession/,/^  }/p' node_modules/expo-video/ios/VideoManager.swift; grep -n "setCategory" -r node_modules/expo-video/ios | head
+          echo "=== ARAYUZ"; grep -n "surfaceType\|onFirstFrameRender\|audioMixingMode\|fullscreenOptions\|allowsFullscreen\|nativeControls\|contentFit?" -r node_modules/expo-video/build/VideoView.types.d.ts node_modules/expo-video/build/VideoPlayer.types.d.ts | head -20
+          echo "=== WEB ILK KARE"; grep -n "onFirstFrameRender\|playingChange\|playToEnd" -r node_modules/expo-video/src/VideoView.web.tsx node_modules/expo-video/src/VideoPlayer.web.tsx | head -20
+      - run: |
+          git config user.name "github-actions"; git config user.email "actions@github.com"
+          git add mobil/package.json mobil/package-lock.json 2>/dev/null || git add package.json package-lock.json
+          git commit -m "expo-video eklendi (açılış videosu)" && git push
