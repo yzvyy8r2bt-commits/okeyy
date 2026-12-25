@@ -1,0 +1,4 @@
+    topResumedActivity=ActivityRecord{5769079 u0 com.kahveusulu.okey101/.MainActivity t9}
+  ResumedActivity: ActivityRecord{5769079 u0 com.kahveusulu.okey101/.MainActivity t9}
+4874
+çökme: 0
