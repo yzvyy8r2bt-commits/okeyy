@@ -3102,7 +3102,7 @@ function Root() {
   }
   if (screen === 'game' && table && table.net) {
     return <Game key={table.id} set={set} saveSet={saveSet} table={table}
-      onLeave={(f) => { NET.on = false; setScreen(L.onlAcik() || +table.salon === L.KAHVE_SALON ? 'lobby' : 'online'); if (f && f.atildi) setAtildi(f); else setFlash(f ? { ...f, at: Date.now() } : null); }}
+      onLeave={(f) => { NET.on = false; setScreen(L.onlAcik() || +table.salon === L.KAHVE_SALON ? 'lobby' : 'online'); if (f && f.atildi) setAtildi(f); }}
       onAgain={async () => {
         const ms = NET.masa; NET.on = false;
         const r = await N.again(ms).catch(() => null);
