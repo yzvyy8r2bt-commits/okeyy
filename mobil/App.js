@@ -1680,6 +1680,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
     setDuy(d => d || duyQ.current.shift());
   }, []);
   const duyBitti = useCallback(() => { const n = duyQ.current.shift() || null; DUY.aktif = !!n; setDuy(n); }, []);
+  useEffect(() => { DUY.aktif = false; return () => { DUY.aktif = false; }; }, []);   // levha ekrandayken masadan çıkılırsa işaret açık kalmasın (yeni oyunda SIRA SENDE ve botlar beklerdi)
   const stTur = useRef('bad'); stTur.current = statusKind;
   // "SIRA SENDE" ekranda ceza/ödül levhası varken onunla üst üste binmez: levhalar bitince, oyuncu hâlâ taş çekmediyse çıkar
   const siraGoster = useCallback(() => {
