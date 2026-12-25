@@ -1,0 +1,12 @@
+      3  4812  4812 E ExpoVideo: Current activity does not support picture-in-picture. Make sure you have configured the `expo-video` config plugin correctly.
+      1  4812  4845 W ReactNativeJS: ImageBackground is deprecated and will be removed in a future release. Use a View with an absolutely positioned Image instead. See https://reactnative.dev/docs/imagebackground
+      1  4812  4845 I dev.expo.updates: {"timestamp":1798211634466,"message":"UpdatesModule: getConstants called","code":"None","level":"info"}
+      1  4812  4845 I ReactNativeJS: Running "main"
+      1  4812  4812 W dev.expo.updates: {"timestamp":1798211634242,"message":"The expo-updates system is explicitly disabled. To enable it, set the enabled setting to true.","code":"InitializationError","level":"warn"}
+      1  4217  4262 W ReactNativeJS: ImageBackground is deprecated and will be removed in a future release. Use a View with an absolutely positioned Image instead. See https://reactnative.dev/docs/imagebackground
+      1  4217  4262 I dev.expo.updates: {"timestamp":1798211552683,"message":"UpdatesModule: getConstants called","code":"None","level":"info"}
+      1  4217  4262 I ReactNativeJS: Running "main"
+      1  4217  4217 W dev.expo.updates: {"timestamp":1798211552003,"message":"The expo-updates system is explicitly disabled. To enable it, set the enabled setting to true.","code":"InitializationError","level":"warn"}
+      1   492  1775 D MediaSessionService: Media button session is changed to com.kahveusulu.okey101/androidx.media3.session.id.ExpoVideoBasicMediaSession_56224411 (userId=0)
+      1   492   585 D MediaSessionService: Media button session is changed to com.kahveusulu.okey101/androidx.media3.session.id.ExpoVideoBasicMediaSession_210491370 (userId=0)
+      1   492   492 D MediaSessionService: Media button session is changed to com.kahveusulu.okey101/androidx.media3.session.id.ExpoVideoBasicMediaSession_56224411 (userId=0)
