@@ -458,18 +458,18 @@ function YazbozKagit({ u, g, cols, name, onClose }) {
         ))}
         {g.hands.map((h, r) => (
           <View key={r} style={{ position: 'absolute', top: top + r * rh, left: 0, width: pw, height: rh }}>
-            <Text allowFontScaling={false} style={[yaz, { position: 'absolute', left: 0, width: colX(0), textAlign: 'center', color: '#6b7088', fontSize: fs * 0.8, lineHeight: rh }]}>{r + 1}</Text>
+            <Text allowFontScaling={false} style={[yaz, { position: 'absolute', left: pw * 0.018, width: colX(0) - pw * 0.018, textAlign: 'center', color: '#6b7088', fontSize: fs * 0.8, lineHeight: rh }]}>{r + 1}</Text>
             {cols.map((c, k) => (
-              <Text key={k} allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[yaz, { position: 'absolute', left: colX(k), width: colW(k) - 1.4 * u, textAlign: 'right', color: c.includes(h.winner) ? red : ink, fontSize: fs, lineHeight: rh }]}>{fmt(c.reduce((a, i) => a + h.per[i].total, 0))}</Text>
+              <Text key={k} allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[yaz, { position: 'absolute', left: colX(k), width: colW(k) - 1.4 * u - (k === cols.length - 1 ? pw * 0.014 : 0), textAlign: 'right', color: c.includes(h.winner) ? red : ink, fontSize: fs, lineHeight: rh }]}>{fmt(c.reduce((a, i) => a + h.per[i].total, 0))}</Text>
             ))}
           </View>
         ))}
         {/* toplam: kurşun kalemle çekilmiş çizginin altında */}
-        <View style={{ position: 'absolute', top: top + g.hands.length * rh + rh * 0.12, left: colX(0) + 0.6 * u, width: pw * (Z.cols[cols.length] - Z.cols[0]) - 1.2 * u, height: 0.35 * u, borderRadius: 1, backgroundColor: 'rgba(43,48,64,0.75)' }} />
+        <View style={{ position: 'absolute', top: top + g.hands.length * rh + rh * 0.12, left: colX(0) + 0.6 * u, width: pw * (Z.cols[cols.length] - Z.cols[0] - 0.014) - 1.2 * u, height: 0.35 * u, borderRadius: 1, backgroundColor: 'rgba(43,48,64,0.75)' }} />
         <View style={{ position: 'absolute', top: top + g.hands.length * rh + rh * 0.2, left: 0, width: pw, height: rh * 1.1 }}>
-          <Text allowFontScaling={false} style={[yaz, { position: 'absolute', left: 0, width: colX(0), textAlign: 'center', color: ink, fontSize: fs * 0.7, lineHeight: rh * 1.1 }]}>Top.</Text>
+          <Text allowFontScaling={false} style={[yaz, { position: 'absolute', left: pw * 0.018, width: colX(0) - pw * 0.018, textAlign: 'center', color: ink, fontSize: fs * 0.62, lineHeight: rh * 1.1 }]}>Top.</Text>
           {cols.map((c, k) => (
-            <Text key={k} allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[yaz, { position: 'absolute', left: colX(k), width: colW(k) - 1.4 * u, textAlign: 'right', color: ink, fontWeight: '900', fontSize: fs * 1.15, lineHeight: rh * 1.1, textDecorationLine: 'underline' }]}>{fmt(c.reduce((a, i) => a + g.totals[i], 0))}</Text>
+            <Text key={k} allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[yaz, { position: 'absolute', left: colX(k), width: colW(k) - 1.4 * u - (k === cols.length - 1 ? pw * 0.014 : 0), textAlign: 'right', color: ink, fontWeight: '900', fontSize: fs * 1.15, lineHeight: rh * 1.1, textDecorationLine: 'underline' }]}>{fmt(c.reduce((a, i) => a + g.totals[i], 0))}</Text>
           ))}
         </View>
       </Pressable>
