@@ -179,7 +179,7 @@ export default function Bekleme({ u, ins, win, masa, t: t0, ben, onStart, onLeav
       </Pressable>}
 
       {/* orta panel: masa bilgisi ve bekleme */}
-      <View style={{ position: 'absolute', left: pX, width: pW, top: H / 2 - pH / 2, height: pH, paddingTop: pH * 0.18, paddingBottom: pH * 0.165, paddingHorizontal: pW * 0.06, alignItems: 'center', justifyContent: 'space-evenly' }}>
+      <View style={{ position: 'absolute', left: pX, width: pW, top: H / 2 - pH / 2, height: pH, paddingTop: pH * 0.18, paddingBottom: pH * 0.19, paddingHorizontal: pW * 0.06, alignItems: 'center', justifyContent: 'space-evenly' }}>
         <Image pointerEvents="none" source={DOKU.bekle.panel} resizeMode="stretch" style={{ position: 'absolute', top: 0, left: 0, width: pW, height: pH }} />
         {ozel || !t.bet ? <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: GOLD, fontFamily: NUM_FONT, fontWeight: '900', fontSize: 4 * u, textShadowColor: '#000', textShadowRadius: 3 }}>{ozel ? 'Kendi Kahvehanen · Çipsiz' : 'Çipsiz'}</Text>
           : <View style={{ width: 9 * u * 3.2, height: 9 * u * 3.2 * 150 / 480, alignItems: 'center', justifyContent: 'center' }}>
