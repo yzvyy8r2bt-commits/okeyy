@@ -39,6 +39,7 @@
     },
     "plugins": [
       "./plugins/arka-plan-sesi-yok",
+      "./plugins/oyun-kategorisi",
       "expo-screen-orientation",
       "expo-apple-authentication",
       [
