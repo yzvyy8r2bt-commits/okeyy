@@ -1,7 +1,7 @@
 // Ses efektleri: web sürümündeki sentez seslerinden üretilmiş kısa dosyalar
 import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 
-import { SFX, MUSIC } from './media';
+import { SFX, MUSIC, FILM } from './media';
 const SRC = SFX;
 export const SOUND = { on: true };
 const P = {};
@@ -41,9 +41,9 @@ export function sfx(k) {
 // arka plan müziği: kahvehane havasında, Hicaz makamında bağlama/ud tınısı + darbuka (kendi üretimimiz, telifsiz)
 // sadece lobide çalar: masada oyun başlayınca ve reklam oynarken susar, sonra yeniden çalar
 let MP = null;
-const MS = { on: false, app: true, game: false, ad: false };
+const MS = { on: false, app: true, game: false, ad: false, film: false };
 function syncMusic() {
-  const play = MS.on && MS.app && !MS.game && !MS.ad;
+  const play = MS.on && MS.app && !MS.game && !MS.ad && !MS.film;
   try {
     if (play && !MP) { init(); MP = createAudioPlayer(MUSIC); MP.loop = true; MP.volume = 0.5; }
     if (!MP) return;
@@ -52,5 +52,15 @@ function syncMusic() {
 }
 export function setMusic(on) { if (MS.on === !!on) return; MS.on = !!on; syncMusic(); }
 export function musicActive(active) { MS.app = !!active; if (active) sesYenile(); syncMusic(); }
+export function musicFilm(film) { if (MS.film === !!film) return; MS.film = !!film; syncMusic(); }   // açılış filmi sürerken müzik bekler
 export function musicInGame(inGame) { MS.game = !!inGame; syncMusic(); }
 export function musicAd(ad) { MS.ad = !!ad; if (!ad) sesYenile(); syncMusic(); }
+
+// açılış filminin sesi (taş tıkırtısı, Dayı'nın gülüşü). Filmden ayrı çalınır: oyundaki ses ayarına ve telefonun sessiz tuşuna uyar.
+let FS = null;
+export function filmSesiHazirla() {
+  return setAudioModeAsync({ playsInSilentMode: false, interruptionMode: 'mixWithOthers' }).catch(() => {}).then(() => { try { if (!FS) FS = createAudioPlayer(FILM.ses); } catch (e) { FS = null; } });
+}
+export function filmSesi(cal) {
+  try { if (cal) { if (FS) FS.play(); } else if (FS) { const p = FS; FS = null; p.pause(); p.remove(); } } catch (e) { FS = null; }
+}

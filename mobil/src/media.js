@@ -13,6 +13,8 @@ export const SFX = {
   mesaj: require('../assets/sfx/mesaj.wav'),   // gelen mesaj bildirimi (iki tonlu çan)
 };
 export const MUSIC = require('../assets/sfx/music.wav');
+// açılış filmi: video (sessiz), sesi, ilk karesi ve film oynatıcısı olmayan eski paketler için aynı sahnenin resmi
+export const FILM = { video: require('../assets/acilis/film.mp4'), ses: require('../assets/acilis/film.m4a'), kare: require('../assets/acilis/kare.jpg'), resim: require('../assets/acilis/resim.jpg') };
 export const GIFT_IMG = {
   'altin-kolye': require('../assets/gifts/altin-kolye.png'),
   'altin-semaver': require('../assets/gifts/altin-semaver.png'),

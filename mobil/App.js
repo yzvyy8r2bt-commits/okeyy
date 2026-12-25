@@ -20,6 +20,7 @@ import LoginScreen from './src/LoginScreen';
 const LOGIN_KEY = 'okey101.login';
 import { GIFT_CATS, GiftIcon, curGift, giftBlock, placeGift, loadPerm } from './src/gifts';
 import { C, Btn, Toggle, Pick, cyc, Coin, Sheet, tone, SlotBox, ArrowBtn, Frame9, Skin, VSkin, KapatX, Bildirim, Simge, Nabiz } from './src/ui';
+import Acilis from './src/Acilis';
 import { GestureHandlerRootView, Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Rack, { rackGeom, slotAt, grupYerlestir } from './src/Rack';
@@ -2870,9 +2871,6 @@ function Root() {
   const [ready, setReady] = useState(false);
   const [splashDone, setSplashDone] = useState(false);
   const [tip] = useState(() => TIPS[Math.floor(Math.random() * TIPS.length)]);
-  useEffect(() => { const t = setTimeout(() => setSplashDone(true), 2500); return () => clearTimeout(t); }, []);   // ipucu okunabilsin
-  const prog = useRef(new Animated.Value(0)).current;   // yükleme çubuğu: 2,5 sn'de dolar
-  useEffect(() => { Animated.timing(prog, { toValue: 1, duration: 2400, useNativeDriver: false }).start(); }, []);
   const [upd, setUpd] = useState(undefined);   // undefined: bakılıyor, null: yok, {mb}: yeni güncelleme var
   const [updBusy, setUpdBusy] = useState(false);
   const [updErr, setUpdErr] = useState(false);
@@ -2975,57 +2973,41 @@ function Root() {
       play: (cfg) => { L.MODE.offline = !cfg.cipli; const t = L.tablesOf(0)[0]; start(t, { ...L.tableCfg(t, 'C03031903'), speed: 'fast', ...cfg }); } };
   });
 
-  if (!ready || !splashDone || upd === undefined || upd) return (   // açılış: logo + ipucu (online sürümde bağlanma süresi burada geçer)
-    <View style={[styles.root, { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 * u, backgroundColor: '#1a0c06' }]}>
-      <Image pointerEvents="none" source={DOKU.acilis} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, width: win.width, height: win.height }} />
-      <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, width: win.width, height: win.height, backgroundColor: 'rgba(12,4,0,0.45)' }} />
-      <Image source={DOKU.logoKare} resizeMode="contain" style={{ width: 40 * u, height: 40 * u }} />
-      <View style={{ marginTop: 2.4 * u, width: 118 * u, paddingVertical: 2 * u, paddingLeft: 13 * u, paddingRight: 4 * u, minHeight: 15 * u, justifyContent: 'center' }}>
-        <Frame9 src={DOKU.ipucu} k={3.6 * u} />
-        <Image source={DOKU.ampul} resizeMode="contain" style={{ position: 'absolute', left: 2.4 * u, top: '50%', marginTop: -4.6 * u, width: 9 * u, height: 9.2 * u }} />
-        <Text allowFontScaling={false} style={{ color: '#ffc93c', fontWeight: '900', fontSize: 2.6 * u, letterSpacing: 0.3 * u, marginBottom: 0.4 * u }}>İPUCU</Text>
-        <Text allowFontScaling={false} style={{ color: '#fff3dc', fontSize: 2.9 * u, lineHeight: 4 * u }}>{tip}</Text>
-      </View>
-      {upd ? (
-        <View style={{ marginTop: 2.4 * u, alignItems: 'center', paddingVertical: 1.8 * u, paddingHorizontal: 3 * u, borderRadius: 2 * u, }}>
-          <Frame9 src={DOKU.ipucu} k={3.6 * u} />
-          <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '900', fontSize: 3.2 * u }}>Yeni güncelleme var</Text>
-          {upd.mb ? <Text allowFontScaling={false} style={{ color: '#fff3dc', fontSize: 2.6 * u, marginTop: 0.6 * u }}>Boyutu: yaklaşık {fmtMB(upd.mb)}</Text> : null}
-          {updDone ? (
-            <View style={{ alignItems: 'center', marginTop: 1.6 * u }}>
-              <Text allowFontScaling={false} style={{ color: '#7ef0b5', fontWeight: '900', fontSize: 3 * u }}>✓ Güncelleme indirildi</Text>
-              <Text allowFontScaling={false} style={{ color: '#fff3dc', fontWeight: '800', fontSize: 2.8 * u, marginTop: 0.8 * u, textAlign: 'center' }}>Yeni sürümü kullanmak için oyun yeniden açılmalı.</Text>
-              <Pressable onPress={() => restartNow().catch(() => setUpdHata(h => h + 1))} style={{ marginTop: 1.6 * u, paddingVertical: 1.4 * u, paddingHorizontal: 5 * u, borderRadius: 1.6 * u, backgroundColor: C.amber }}>
-                <Text allowFontScaling={false} style={{ color: '#2d1800', fontWeight: '900', fontSize: 3 * u }}>Oyunu Yeniden Başlat</Text>
-              </Pressable>
-            </View>
-          ) : updBusy ? (
-            <Text allowFontScaling={false} style={{ color: '#fff3dc', fontWeight: '800', fontSize: 2.8 * u, marginTop: 1.6 * u }}>Güncelleme indiriliyor…</Text>
-          ) : (
-            <View style={{ flexDirection: 'row', gap: 2 * u, marginTop: 1.6 * u }}>
-              <Pressable onPress={doUpdate} style={{ paddingVertical: 1.4 * u, paddingHorizontal: 4 * u, borderRadius: 1.6 * u, backgroundColor: C.amber }}>
-                <Text allowFontScaling={false} style={{ color: '#2d1800', fontWeight: '900', fontSize: 2.8 * u }}>Şimdi güncelle</Text>
-              </Pressable>
-              {Platform.OS === 'android' ? <Pressable onPress={() => BackHandler.exitApp()} style={{ paddingVertical: 1.4 * u, paddingHorizontal: 4 * u, borderRadius: 1.6 * u, borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' }}>
-                <Text allowFontScaling={false} style={{ color: '#fff3dc', fontWeight: '800', fontSize: 2.8 * u }}>İptal</Text>
-              </Pressable> : null}
-            </View>
-          )}
-          {updErr ? <Text allowFontScaling={false} style={{ color: '#ffaaa2', fontSize: 2.4 * u, marginTop: 1 * u }}>İndirilemedi. İnternetini kontrol edip tekrar dene.</Text> : null}
-          {updHata >= 2 ? <Pressable onPress={updGec} style={{ marginTop: 1.2 * u }}><Text allowFontScaling={false} style={{ color: '#ffd77a', fontSize: 2.4 * u, textDecorationLine: 'underline' }}>Şimdilik güncellemeden devam et</Text></Pressable> : null}
-        </View>
-      ) : (
-        <View style={{ marginTop: 3 * u, alignItems: 'center' }}>
-          <View style={{ width: 90 * u, height: 5.2 * u }}>
-            <Skin src={DOKU.cubuk} />
-            <Animated.View style={{ position: 'absolute', top: 0, left: 0, bottom: 0, overflow: 'hidden', width: prog.interpolate({ inputRange: [0, 1], outputRange: [5.2 * u, 90 * u] }) }}>
-              <View style={{ width: 90 * u, height: 5.2 * u }}><Skin src={DOKU.cubukDolu} /></View>
-            </Animated.View>
+  if (!ready || !splashDone || upd === undefined || upd) return (   // açılış: Dayı'nın filmi + ipucu (online sürümde bağlanma süresi burada geçer)
+    <>
+      <StatusBar hidden />
+      <Acilis u={u} win={win} ins={ins} tip={tip} hazir={ready} sesli={set.sound !== false} onBitti={() => setSplashDone(true)}>
+        {upd ? (
+          <View style={{ marginTop: 2.4 * u, alignItems: 'center', paddingVertical: 1.8 * u, paddingHorizontal: 3 * u, borderRadius: 2 * u, }}>
+            <Frame9 src={DOKU.ipucu} k={3.6 * u} />
+            <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '900', fontSize: 3.2 * u }}>Yeni güncelleme var</Text>
+            {upd.mb ? <Text allowFontScaling={false} style={{ color: '#fff3dc', fontSize: 2.6 * u, marginTop: 0.6 * u }}>Boyutu: yaklaşık {fmtMB(upd.mb)}</Text> : null}
+            {updDone ? (
+              <View style={{ alignItems: 'center', marginTop: 1.6 * u }}>
+                <Text allowFontScaling={false} style={{ color: '#7ef0b5', fontWeight: '900', fontSize: 3 * u }}>✓ Güncelleme indirildi</Text>
+                <Text allowFontScaling={false} style={{ color: '#fff3dc', fontWeight: '800', fontSize: 2.8 * u, marginTop: 0.8 * u, textAlign: 'center' }}>Yeni sürümü kullanmak için oyun yeniden açılmalı.</Text>
+                <Pressable onPress={() => restartNow().catch(() => setUpdHata(h => h + 1))} style={{ marginTop: 1.6 * u, paddingVertical: 1.4 * u, paddingHorizontal: 5 * u, borderRadius: 1.6 * u, backgroundColor: C.amber }}>
+                  <Text allowFontScaling={false} style={{ color: '#2d1800', fontWeight: '900', fontSize: 3 * u }}>Oyunu Yeniden Başlat</Text>
+                </Pressable>
+              </View>
+            ) : updBusy ? (
+              <Text allowFontScaling={false} style={{ color: '#fff3dc', fontWeight: '800', fontSize: 2.8 * u, marginTop: 1.6 * u }}>Güncelleme indiriliyor…</Text>
+            ) : (
+              <View style={{ flexDirection: 'row', gap: 2 * u, marginTop: 1.6 * u }}>
+                <Pressable onPress={doUpdate} style={{ paddingVertical: 1.4 * u, paddingHorizontal: 4 * u, borderRadius: 1.6 * u, backgroundColor: C.amber }}>
+                  <Text allowFontScaling={false} style={{ color: '#2d1800', fontWeight: '900', fontSize: 2.8 * u }}>Şimdi güncelle</Text>
+                </Pressable>
+                {Platform.OS === 'android' ? <Pressable onPress={() => BackHandler.exitApp()} style={{ paddingVertical: 1.4 * u, paddingHorizontal: 4 * u, borderRadius: 1.6 * u, borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' }}>
+                  <Text allowFontScaling={false} style={{ color: '#fff3dc', fontWeight: '800', fontSize: 2.8 * u }}>İptal</Text>
+                </Pressable> : null}
+              </View>
+            )}
+            {updErr ? <Text allowFontScaling={false} style={{ color: '#ffaaa2', fontSize: 2.4 * u, marginTop: 1 * u }}>İndirilemedi. İnternetini kontrol edip tekrar dene.</Text> : null}
+            {updHata >= 2 ? <Pressable onPress={updGec} style={{ marginTop: 1.2 * u }}><Text allowFontScaling={false} style={{ color: '#ffd77a', fontSize: 2.4 * u, textDecorationLine: 'underline' }}>Şimdilik güncellemeden devam et</Text></Pressable> : null}
           </View>
-          <Text allowFontScaling={false} style={{ color: '#f3dcb0', fontWeight: '700', fontSize: 2.4 * u, marginTop: u, textShadowColor: '#000', textShadowRadius: 3 }}>Yükleniyor…</Text>
-        </View>
-      )}
-    </View>
+        ) : null}
+      </Acilis>
+    </>
   );
   if (screen === 'login') {
     return (
