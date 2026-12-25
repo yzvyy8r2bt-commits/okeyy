@@ -39,6 +39,7 @@
     },
     "plugins": [
       "./plugins/arka-plan-sesi-yok",
+      "./plugins/oyun-kategorisi",
       "expo-screen-orientation",
       "expo-apple-authentication",
       [
@@ -85,6 +86,14 @@
           "iosAppId": "ca-app-pub-2899763394218544~1138280550",
           "androidAppId": "ca-app-pub-2899763394218544~9968916288",
           "userTrackingUsageDescription": "Sana uygun reklamlar gösterebilmemiz için izin verir misin? İzin vermesen de reklam izleyip çip kazanabilirsin."
+        }
+      ],
+      [
+        "expo-navigation-bar",
+        {
+          "hidden": true,
+          "enforceContrast": false,
+          "style": "light"
         }
       ]
     ],
