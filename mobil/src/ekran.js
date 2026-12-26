@@ -18,6 +18,7 @@ export function useEkranAcik(ad) {
 // Tuşların gizlenmesi "ExpoNavigationBar" modülü olan pakette çalışır (paket 9 ve sonrası); eski pakette bu satır hiçbir şey yapmaz.
 let NB;
 function tusModul() { if (NB !== undefined) return NB; try { NB = require('expo-modules-core').requireOptionalNativeModule('ExpoNavigationBar') || null; } catch { NB = null; } return NB; }
+export const tusGizli = () => !!(tusModul() && tusModul().setHidden);   // bu pakette tuşlar gizleniyor mu
 export function tamEkran() {
   try { StatusBar.setHidden(true); } catch { /* önemsiz */ }
   try { const m = tusModul(); if (m && m.setHidden) Promise.resolve(m.setHidden(true)).catch(() => {}); } catch { /* önemsiz */ }

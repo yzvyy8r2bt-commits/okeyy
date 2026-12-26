@@ -5,7 +5,7 @@ import { Text } from './Yazi';
 import { NUM_FONT } from './Tile';
 import { DOKU } from './media';
 import { useGeri } from './geri';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from './guvenli';
 export { NUM_FONT };
 
 export const C = {
@@ -68,13 +68,14 @@ export function Frame9({ src, k: k0, style }) {
     </View>
   );
 }
-export function Btn({ u, label, onPress, pri, sm, disabled, style, wood = true, icon }) {   // varsayılan: resimli ahşap / turuncu düğme
+export function Btn({ u, label, onPress, pri, sm, disabled, style, wood = true, icon, hitSlop, kirmizi }) {   // kirmizi: geri dönüşü olan ama dikkat isteyen iş (çıkış, hesap silme)
+    // varsayılan: resimli ahşap / turuncu düğme
   return (
-    <Pressable disabled={disabled} onPress={onPress} style={({ pressed }) => [
+    <Pressable disabled={disabled} onPress={onPress} hitSlop={hitSlop} needsOffscreenAlphaCompositing={!!disabled} style={({ pressed }) => [
       styles.btn, { minHeight: (sm ? 6.6 : 7.4) * u, paddingHorizontal: (sm ? 1.6 : 2 * 1) * u, borderRadius: 1.6 * u },
       pri && [styles.btnPri, { borderBottomWidth: 0.4 * u }],
       wood && { backgroundColor: 'transparent', borderWidth: 0, borderBottomWidth: 0, paddingHorizontal: (sm ? 2.4 : 2.8) * u }, disabled && { opacity: 0.36 }, pressed && { transform: [{ translateY: 1 }], opacity: 0.85 }, style]}>
-      {wood ? <Skin src={pri ? DOKU.btn.tur : DOKU.btn.ahsap} /> : null}
+      {wood ? <Skin src={kirmizi ? DOKU.ark.btn3 : pri ? DOKU.btn.tur : DOKU.btn.ahsap} cr={kirmizi ? 0.53 : undefined} /> : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 0.8 * u, flexShrink: 1 }}>
         {icon ? <Image source={icon} resizeMode="contain" style={{ width: 4 * u, height: 4 * u }} /> : null}
         <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.btnTxt, { flexShrink: 1 }, { fontSize: (sm ? 2.8 : 2.9) * u }, wood && !pri && { color: '#f6e7c8' }, pri && { color: C.amberInk }]}>{label}</Text>
@@ -143,6 +144,37 @@ export function Pick({ u, title, val, onPrev, onNext }) {
   );
 }
 
+// Bütün pencerelerin ortak başlığı ve iç boşluğu
+export const PEN = (u, dik = 3.2) => ({ borderRadius: 2.4 * u, paddingHorizontal: 4.6 * u, paddingVertical: dik * u });
+export function Baslik({ u, children, style }) {
+  return <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '900', fontSize: 4.4 * u, lineHeight: 5.6 * u, textAlign: 'center', marginBottom: 0.8 * u, marginHorizontal: 5 * u }, style]}>{children}</Text>;
+}
+// Kurdeleli başlık: yazı kurdelenin içinde (Oyun Bitti, Günlük Hediye). simge: tacın yerinde duran küçük resim
+export function Serit({ u, w = 62, children, simge }) {
+  const h = w * 150 / 640;
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', top: -h * 0.56 * u, left: 0, right: 0, alignItems: 'center', zIndex: 5 }}>
+      <View style={{ width: w * u, height: h * u, alignItems: 'center', justifyContent: 'center' }}>
+        <Image source={DOKU.son.serit} resizeMode="contain" style={{ position: 'absolute', width: '100%', height: '100%' }} />
+        {simge ? <Image source={simge} resizeMode="contain" style={{ position: 'absolute', top: -h * 0.34 * u, width: h * 0.76 * u, height: h * 0.76 * u }} /> : null}
+        <Text allowFontScaling={false} numberOfLines={1} style={{ color: '#fff3dc', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 4.4 * u, lineHeight: 5.4 * u, marginTop: h * 0.25 * u, textShadowColor: 'rgba(60,0,0,0.8)', textShadowRadius: 3, textShadowOffset: { width: 0, height: 2 } }}>{children}</Text>
+      </View>
+    </View>
+  );
+}
+// Altın çerçeveli sekmeler (Ayarlar, Görevler): [[anahtar, yazı, küçük ek]]
+export function Sekmeler({ u, list, sec, onSec, h = 6.8, fs = 2.8, gap = 1.2, style }) {
+  return (
+    <View style={[{ flexDirection: 'row', gap: gap * u }, style]}>
+      {list.map(([k, ad, ek]) => (
+        <Pressable key={String(k)} onPress={() => onSec(k)} hitSlop={{ top: 6, bottom: 6 }} style={({ pressed }) => ({ flex: 1, height: h * u, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 1.4 * u, opacity: pressed ? 0.85 : 1 })}>
+          <Skin src={k === sec ? DOKU.sekmesec : DOKU.sekme} />
+          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: k === sec ? '#3a1d00' : '#f6e7c8', fontWeight: '900', fontSize: fs * u }}>{ad}{ek ? <Text style={{ fontSize: fs * 0.88 * u }}> {ek}</Text> : null}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
 // yazının yanında küçük simge
 export function Simge({ src, s, style }) { return <Image source={src} resizeMode="contain" style={[{ width: s, height: s }, style]} />; }
 // altın çip simgesi
@@ -170,14 +202,15 @@ export function KapatX({ u, onPress, top, right }) {
   );
 }
 // Kısa bildirim: ahşap tabela, her pencerenin önünde (iyi: yeşil ✓, kötü: kırmızı !). Lobi, bekleme ve masada aynı
-export function Bildirim({ u, ins, msg, bad, tur, sag }) {   // sag: sağda açık panelin genişliği (bildirim solda kalan yere ortalanır)
+// ust: üstten uzaklık (u) — lobide üst çubuğun altında durur · alt: açık pencerenin başlığını kapatmasın diye ekranın altında
+export function Bildirim({ u, ins, msg, bad, tur, sag, ust = 1.6, alt }) {   // sag: sağda açık panelin genişliği (bildirim solda kalan yere ortalanır)
   const a = useRef(new Animated.Value(0)).current;
   useEffect(() => { if (!msg) return; a.setValue(0); Animated.timing(a, { toValue: 1, duration: 180, useNativeDriver: true }).start(); }, [msg]);
   if (!msg) return null;
   const k = bad ? 'kotu' : tur || 'iyi', renk = k === 'kotu' ? '#d8372a' : k === 'uyari' ? '#e8991c' : '#23a35a';
   return (
-    <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: sag || 0, top: 1.6 * u + ((ins && ins.top) || 0), alignItems: 'center', zIndex: 1500, elevation: 150 }}>
-      <Animated.View style={{ maxWidth: '78%', flexDirection: 'row', alignItems: 'center', gap: 1.4 * u, paddingVertical: 1.7 * u, paddingLeft: 2 * u, paddingRight: 3 * u, opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [-3 * u, 0] }) }], shadowColor: '#000', shadowOpacity: 0.6, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }}>
+    <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: sag || 0, ...(alt ? { bottom: 0.8 * u + ((ins && ins.bottom) || 0) } : { top: ust * u + ((ins && ins.top) || 0) }), alignItems: 'center', zIndex: 1500, elevation: 150 }}>
+      <Animated.View style={{ maxWidth: '78%', flexDirection: 'row', alignItems: 'center', gap: 1.4 * u, paddingVertical: 1.7 * u, paddingLeft: 2 * u, paddingRight: 3 * u, opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [(alt ? 3 : -3) * u, 0] }) }], shadowColor: '#000', shadowOpacity: 0.6, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }}>
         <Frame9 src={DOKU.ipucu} k={3 * u} />
         <View style={{ width: 5 * u, height: 5 * u, borderRadius: 2.5 * u, backgroundColor: renk, borderWidth: 0.35 * u, borderColor: '#ffe3a0', alignItems: 'center', justifyContent: 'center' }}>
           <Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 3 * u, lineHeight: 3.8 * u }}>{k === 'iyi' ? '✓' : '!'}</Text>
@@ -207,13 +240,14 @@ export function Nabiz({ u, r = 1.4, pay = 0.5 }) {
 }
 // Android'in ekran kenarındaki gezinme çubuğu yalnız bir yandadır: pencereler kalan yere ortalanır, ✕ düğmesi çubuğun altında kalmaz
 export function yanCubuk(ins) { const f = Math.round((ins.right || 0) - (ins.left || 0)); return Platform.OS === 'ios' || Math.abs(f) < 8 ? 0 : f; }
-export function Sheet({ visible, children }) {
+// zemin: pencerenin karartma rengi; çentik/çubuk tarafında kalan şerit de aynı renk olur
+export function Sheet({ visible, children, zemin = 'rgba(0,0,0,0.6)' }) {
   const a = useRef(new Animated.Value(0)).current, f = yanCubuk(useSafeAreaInsets());
   useEffect(() => { if (visible) { a.setValue(0); Animated.timing(a, { toValue: 1, duration: 160, useNativeDriver: true }).start(); } }, [visible]);
   if (!visible) return null;
   return (
     <Animated.View style={[StyleSheet.absoluteFill, { zIndex: 500, elevation: 50, opacity: a }]}>
-      {f ? <View pointerEvents="none" style={[{ position: 'absolute', top: 0, bottom: 0, width: Math.abs(f), backgroundColor: 'rgba(0,0,0,0.6)' }, f > 0 ? { right: 0 } : { left: 0 }]} /> : null}
+      {f ? <View pointerEvents="none" style={[{ position: 'absolute', top: 0, bottom: 0, width: Math.abs(f), backgroundColor: zemin }, f > 0 ? { right: 0 } : { left: 0 }]} /> : null}
       <View style={{ flex: 1, marginRight: Math.max(0, f), marginLeft: Math.max(0, -f) }}>{children}</View>
     </Animated.View>
   );

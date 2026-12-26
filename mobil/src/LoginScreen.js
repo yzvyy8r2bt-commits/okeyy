@@ -5,7 +5,7 @@ import * as N from './net';
 import * as L from './lobby';
 import { appleVar, appleJeton } from './apple';
 import { restartNow } from './updater';
-import { Text } from './Yazi';
+import { Text, kutuYazi } from './Yazi';
 import { NUM_FONT, Skin, Frame9, KapatX, Bildirim } from './ui';
 import { DOKU } from './media';
 import { tick, bump } from './feel';
@@ -69,7 +69,7 @@ export default function LoginScreen({ u, ins, onGuest, onOffline, onHelp, onGizl
 
   const padX = Math.max(ins.left, ins.right, 3 * u);
   const win = useWindowDimensions();
-  const L_S = Math.min(54 * u, win.height - 34 * u);   // logo boyu: altta düğmelere yer kalır
+  const L_S = Math.min(46 * u, win.height - 48 * u), L_W = L_S * 1.36;   // mağazadaki simge (Dayı) ve altında oyunun adı; altta düğmelere yer kalır
 
   return (
     <View style={styles.root}>
@@ -84,7 +84,10 @@ export default function LoginScreen({ u, ins, onGuest, onOffline, onHelp, onGizl
 
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 25 * u }}>
         {/* çevrimiçi deneme: logoya 2 saniye basılı tut */}
-        <Pressable onLongPress={() => { bump(); onOnline && onOnline(); }} delayLongPress={2000}><Image source={DOKU.logoKare} resizeMode="contain" style={{ width: L_S, height: L_S }} /></Pressable>
+        <Pressable onLongPress={() => { bump(); onOnline && onOnline(); }} delayLongPress={2000}><View style={{ alignItems: 'center' }}>
+          <Image source={DOKU.logoDayi} resizeMode="contain" style={{ width: L_S, height: L_S }} />
+          <Image source={DOKU.logo} resizeMode="contain" style={{ width: L_W, height: L_W * 276 / 900, marginTop: -L_W * 0.045 }} />
+        </View></Pressable>
       </View>
 
       <View style={{ position: 'absolute', left: padX + 4 * u, right: padX + 4 * u, bottom: Math.max(ins.bottom, 2 * u) + 7.4 * u, flexDirection: 'row', justifyContent: 'center', gap: 2.4 * u }}>
@@ -113,7 +116,7 @@ export default function LoginScreen({ u, ins, onGuest, onOffline, onHelp, onGizl
               <View key={k} style={{ marginTop: 1.4 * u, alignSelf: 'stretch', height: 8 * u, borderRadius: 1.4 * u, borderWidth: Math.max(1.5, 0.3 * u), borderColor: '#e0a63a', backgroundColor: 'rgba(12,5,2,0.75)' }}>
                 <TextInput value={ep[k]} onChangeText={v => setEp(e => ({ ...e, [k]: v }))} placeholder={ph} placeholderTextColor="#a88f6c" secureTextEntry={gizli}
                   autoCapitalize="none" autoCorrect={false} keyboardType={k === 'email' ? 'email-address' : k === 'kod' ? 'number-pad' : 'default'} returnKeyType={k === 'email' ? 'next' : 'go'} onSubmitEditing={k === 'kod' ? kodGir : k === 'email' && !ep.kodVar ? kodIste : undefined}
-                  style={{ flex: 1, color: '#fff', fontSize: 3 * u, paddingHorizontal: 1.6 * u, outlineStyle: 'none' }} />
+                  style={{ flex: 1, color: '#fff', fontSize: 3 * u, paddingHorizontal: 1.6 * u, outlineStyle: 'none', ...kutuYazi() }} />
               </View>
             ))}
             {ep.msg ? <Text allowFontScaling={false} style={{ color: ep.tamam ? '#8fe39a' : '#ff9d8a', fontSize: 2.4 * u, marginTop: u, textAlign: 'center' }}>{ep.msg}</Text> : null}

@@ -2,11 +2,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { sfx, sesHazirla, musicAd } from './sound';
 import { buzz } from './feel';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from './guvenli';
 import { View, Pressable, StyleSheet, ScrollView, Modal, TextInput, Image, useWindowDimensions, Animated, Easing, Keyboard, Platform, Share } from 'react-native';
-import { Text } from './Yazi';
+import { Text, boySigar, kutuYazi } from './Yazi';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { C, Btn, Toggle, Coin, NUM_FONT, Sheet, tone, Skin, SlotBox, ArrowBtn, slotOf, Frame9, KapatX, Bildirim, Simge, yanCubuk } from './ui';
+import { C, Btn, Toggle, Coin, NUM_FONT, Sheet, tone, Skin, SlotBox, ArrowBtn, slotOf, Frame9, KapatX, Bildirim, Simge, yanCubuk, PEN, Baslik, Serit, Sekmeler } from './ui';
 import * as L from './lobby';
 import { FEATURES } from './config';
 import { DOKU, GOREV, SIMGE } from './media';
@@ -113,7 +113,7 @@ function Dlg({ u, visible, children, wide, onClose, klavye }) {
   return (
     <Sheet visible={visible}>
       <View style={[styles.modalBg, kh ? { justifyContent: 'flex-start', paddingTop: 0.8 * u, paddingBottom: kh } : null]}>
-        <View style={[styles.modal, { width: wide ? '86%' : '62%', maxHeight: kh ? '100%' : '94%', borderRadius: 2.4 * u, padding: kh ? 1.4 * u : 2.4 * u }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
+        <View style={[styles.modal, { width: wide ? '86%' : '62%', maxHeight: kh ? '100%' : '94%', ...PEN(u, kh ? 1.6 : 3) }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
           <KapatX u={u} onPress={onClose} />
           {/* yazı kutusu olan pencerede kaydırma kutusu hep aynı kalır: klavye açılınca içerik yeniden kurulursa kutu odağı kaybeder, klavye açılıp kapanır */}
           {klavye ? <ScrollView keyboardShouldPersistTaps="handled" scrollEnabled={!!kh} style={{ flexGrow: 0 }}>{children}</ScrollView> : children}
@@ -163,7 +163,7 @@ function ArkPencere({ u, visible, onClose, baslik, children, girdiAltta }) {
   );
 }
 // profil kartı görseli: yuvarlak resim yuvası ve dört istatistik kutusu (oranlar görselden ölçüldü)
-const H2 = ({ u, children }) => <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '900', fontSize: 4 * u, textAlign: 'center' }}>{children}</Text>;
+const H2 = ({ u, children }) => <Baslik u={u}>{children}</Baslik>;   // bütün pencerelerde aynı başlık
 const Sub = ({ u, children, style }) => <Text allowFontScaling={false} style={[{ color: C.muted, fontSize: 2.1 * u, textAlign: 'center', marginTop: 0.6 * u }, style]}>{children}</Text>;
 
 // salon simgeleri: Çaycı, Müdavim, Usta, Efsane, Kral
@@ -224,6 +224,7 @@ function ArrowPick({ u, label, opts, val, onPick, pen }) {
 }
 
 export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSettings, flash, onLogout, onOnline, onNetStart, onBekle }) {
+  const klavyeBoy = useKlavye();
   const WIN = useWindowDimensions();   // arka plan resmi tüm ekranı kaplasın
   const [, setTick] = useState(0);
   const re = () => setTick(t => t + 1);
@@ -682,8 +683,12 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
             return (
               <Pressable key={s.id} onPress={() => (s.ozel ? setKahveAc(true) : enterSalon(i))} style={({ pressed }) => ({ width: cw, height: chh, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
                 <Image pointerEvents="none" source={DOKU.salon[i]} resizeMode="stretch" style={{ position: 'absolute', left: 0, top: 0, width: cw, height: chh }} />
-                {!ok ? <View pointerEvents="none" style={{ position: 'absolute', top: '3.6%', height: '64%', left: '3.6%', right: '3.6%', borderTopLeftRadius: chh * 0.13, borderTopRightRadius: chh * 0.13, backgroundColor: 'rgba(10,5,2,0.62)', alignItems: 'center', paddingTop: chh * 0.2 }}>
-                  <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={[{ color: '#ffd0c4', fontWeight: '900', fontSize: chh * 0.09, backgroundColor: 'rgba(120,20,10,0.85)', paddingHorizontal: chh * 0.06, paddingVertical: chh * 0.02, borderRadius: chh * 0.05, overflow: 'hidden', textAlign: 'center' }]}>{L.tooRich(s) ? 'Çipin fazla' : 'Çipin yetmiyor'}</Text>
+                {!ok ? <View pointerEvents="none" style={{ position: 'absolute', top: '3.6%', height: '64%', left: '3.6%', right: '3.6%', borderTopLeftRadius: chh * 0.13, borderTopRightRadius: chh * 0.13, backgroundColor: 'rgba(10,5,2,0.3)' }} /> : null}
+                {!ok ? <View pointerEvents="none" style={{ position: 'absolute', top: '7%', left: 0, right: 0, alignItems: 'center' }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: chh * 0.025, backgroundColor: 'rgba(28,12,4,0.86)', borderWidth: 1, borderColor: 'rgba(255,215,122,0.55)', paddingLeft: chh * 0.03, paddingRight: chh * 0.05, height: chh * 0.13, borderRadius: chh * 0.065 }}>
+                    <Simge src={SIMGE.kilit} s={chh * 0.1} />
+                    <Text allowFontScaling={false} numberOfLines={1} style={{ color: '#ffe9b8', fontWeight: '900', fontSize: chh * 0.066 }}>{L.tooRich(s) ? 'Çipin fazla' : 'Çipin yetmiyor'}</Text>
+                  </View>
                 </View> : null}
                 <View pointerEvents="none" style={{ position: 'absolute', left: '8%', right: '8%', top: '55.5%', height: '12.5%', justifyContent: 'center' }}>
                   <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={[{ textAlign: 'center', color: '#ffe08a', fontFamily: NUM_FONT, fontWeight: '900', fontSize: chh * 0.1 }, golge]}>{s.name}</Text>
@@ -808,9 +813,9 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
     const seat = (i, pos, row) => t.seats[i]
       ? <Pressable key={i} onPress={() => masaProfil(t.seats[i])} style={[styles.seat, pos, row && { flexDirection: 'row' }]}>
           <Av u={u} name={t.seats[i]} size={12} />
-          {yan ? null : <View style={{ paddingHorizontal: 2.6 * u, paddingVertical: 0.7 * u, alignItems: 'center', ...(row ? { marginLeft: -1.6 * u } : { marginTop: -1.6 * u }) }}>
+          {yan ? null : <View style={{ paddingHorizontal: 2.6 * u, paddingVertical: 0.7 * u, minWidth: 19 * u, alignItems: 'center', ...(row ? { marginLeft: -1.6 * u } : { marginTop: -1.6 * u }) }}>
             <Skin src={DOKU.btn.etiket} />
-            <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={{ color: '#fff', fontWeight: '900', fontSize: 3.4 * u, maxWidth: 22 * u }}>{t.seats[i]}</Text>
+            <Text ufak allowFontScaling={false} numberOfLines={1} style={{ color: '#fff', fontWeight: '900', fontSize: boySigar(t.seats[i], 3.4, 23) * u, textAlign: 'center' }}>{t.seats[i]}</Text>
             <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '800', fontSize: 2.4 * u, marginTop: -0.3 * u }}>Seviye {L.seviye(t.seats[i])}</Text>
           </View>}
         </Pressable>
@@ -909,12 +914,14 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         <MenuBtn u={u} src={DOKU.mb.masaac_30} w={30} label="Masa Aç" onPress={openCreate} />
         <MenuBtn u={u} src={DOKU.mb.hemen_36} w={36} label="Hemen Oyna" onPress={quick} />
         <MenuBtn u={u} src={DOKU.mb.filtre_36} w={36} label={fCount ? 'Masa Filtrele · ' + fCount : 'Masa Filtrele'} onPress={() => setFOpen(true)} />
-        <MenuBtn u={u} src={DOKU.mb.ceza_33} w={33} label="Ceza Bilgisi" onPress={() => setPenInfo(true)} />
+        <MenuBtn u={u} src={DOKU.mb.ceza_44} w={44} label="Ceza/Ödül Bilgisi" onPress={() => setPenInfo(true)} />
       </View>
     </>
   );
 
   // ---------- pencereler ----------
+  // açık pencere varken bildirim başlığı kapatmasın diye ekranın altında; yoksa üst şeridin hemen altında
+  const pencere = !!(gift || prof || logoutAsk || shop || lid || ptOpen || adOpen || rename !== null || fOpen || penInfo || create || kahveAc || ark || masaProf);
   const ready = L.giftReady(), day = L.shownDay();
   const cs = create && (create.kahve ? L.KAHVE : L.SALONS[salon]);
   const maxOk = cs ? Math.max(cs.min, Math.min(cs.max, Math.floor(L.cips() / L.ENTRY_MULT / cs.step) * cs.step)) : 0;
@@ -926,19 +933,14 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(20,8,2,0.28)' }} />
       {top}
       {view === 'home' ? home : salonView}
-      <Bildirim u={u} ins={ins} msg={msg && msg.m} bad={!!(msg && msg.bad)} />
+      <Bildirim u={u} ins={ins} msg={msg && msg.m} bad={!!(msg && msg.bad)} ust={11.4} alt={pencere && !klavyeBoy} />
 
       {/* günlük hediye */}
       <Sheet visible={gift}>
         <View style={styles.modalBg}>
-          <View style={{ width: '88%', maxHeight: '92%', paddingTop: 7.4 * u, paddingBottom: 3 * u, paddingHorizontal: 4 * u, marginTop: 6 * u }}><Frame9 src={DOKU.son.panel} k={7 * u} />
+          <View style={{ width: '88%', maxHeight: '92%', paddingTop: 7.2 * u, paddingBottom: 3.2 * u, paddingHorizontal: 4.6 * u, marginTop: 7 * u }}><Frame9 src={DOKU.panel} k={5.5 * u} />
             <KapatX u={u} onPress={() => setGift(false)} />
-            <View pointerEvents="none" style={{ position: 'absolute', top: -9.4 * u, left: 0, right: 0, alignItems: 'center' }}>
-              <View style={{ width: 66 * u, height: 15.6 * u, alignItems: 'center', justifyContent: 'flex-end' }}>
-                <Image source={DOKU.gun.serit} resizeMode="contain" style={{ position: 'absolute', width: '100%', height: '100%' }} />
-              </View>
-            </View>
-            <Text allowFontScaling={false} style={{ color: '#ffc93c', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 4.4 * u, textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 3, textShadowOffset: { width: 0, height: 2 } }}>Günlük Hediye</Text>
+            <Serit u={u} w={68} simge={SIMGE.hediye}>Günlük Hediye</Serit>
             <Text allowFontScaling={false} style={{ color: '#f3dcb0', fontWeight: '700', fontSize: 2.1 * u, textAlign: 'center', marginTop: 0.4 * u }}>Her gün art arda gel, hediyen büyüsün! Bir günü kaçırırsan 1. günden başlarsın; 7. günden sonra seri yeniden başlar.</Text>
             <View style={{ flexDirection: 'row', gap: 1.2 * u, marginVertical: 2.2 * u }}>
               {L.DAILY_STREAK.map((v, k) => {
@@ -975,7 +977,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       {/* profil: solda kartım (arkadaş kartıyla aynı görsel), sağda seviye; ikinci sekmede görevler */}
       <Sheet visible={prof}>
         <View style={styles.modalBg}>
-          <View style={[styles.modal, { width: 158 * u, maxWidth: '92%', maxHeight: '92%', padding: 3 * u }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
+          <View style={[styles.modal, { width: 160 * u, maxWidth: '92%', ...(ptab === 'tasks' ? { height: '92%' } : { maxHeight: '92%' }), ...PEN(u) }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
             <KapatX u={u} onPress={() => setProf(false)} />
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1.4 * u, marginRight: 7 * u, marginBottom: 1.8 * u }}>
               {[['stat', 'Profilim'], ['tasks', 'Görevler']].map(([id, t]) => (
@@ -1018,18 +1020,10 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
                 return (
                   <View>
                     <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.1 * u, marginBottom: 0.8 * u }}>Tamamlanan aşama: <Text style={{ color: C.ink, fontWeight: '800' }}>{done} / {total}</Text></Text>
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 0.8 * u, marginBottom: u }}>
-                      {L.TASK_CATS.map(c => {
-                        const ch = L.CHAINS.filter(x => x[1] === c.id);
-                        const d = c.id === 'gunluk' ? (gun || []).filter(x => x.tamam).length : ch.reduce((a, x) => a + (st.stage[x[0]] || 0), 0);
-                        const t = c.id === 'gunluk' ? 3 : ch.reduce((a, x) => a + x[3].length, 0);
-                        return (
-                          <Pressable key={c.id} onPress={() => setTcat(c.id)} style={{ width: '18.9%', borderRadius: 1.2 * u, paddingVertical: 1.1 * u, alignItems: 'center', backgroundColor: tcat === c.id ? C.amber : 'rgba(255,255,255,0.08)' }}>
-                            <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2.3 * u, color: tcat === c.id ? C.amberInk : 'rgba(255,255,255,0.75)', letterSpacing: 0.1 * u }}>{c.name.toLocaleUpperCase('tr-TR')} <Text style={{ fontSize: 2 * u }}>{d}/{t}</Text></Text>
-                          </Pressable>
-                        );
-                      })}
-                    </View>
+                    <Sekmeler u={u} h={5.8} fs={2.4} gap={0.8} style={{ marginBottom: 1.2 * u }} sec={tcat} onSec={setTcat} list={L.TASK_CATS.map(c => {
+                      const ch = L.CHAINS.filter(x => x[1] === c.id);
+                      return [c.id, c.name, c.id === 'gunluk' ? (gun || []).filter(x => x.tamam).length + '/3' : ch.reduce((a, x) => a + (st.stage[x[0]] || 0), 0) + '/' + ch.reduce((a, x) => a + x[3].length, 0)];
+                    })} />
                     {tcat === 'gunluk' ? (
                       <View style={{ gap: u }}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1.4 * u }}>
@@ -1091,7 +1085,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         <Sub u={u}>Giriş ekranına dönülecek. Oradan başka bir hesapla (Apple, e-posta) ya da misafir olarak girebilirsin.</Sub>
         <Sub u={u} style={{ color: C.ink }}>Misafir hesabındaki çiplerin ve ilerlemen bu telefonda saklı kalır, silinmez.</Sub>
         <View style={[styles.mrow, { marginTop: 2 * u }]}>
-          <Btn u={u} pri label="Çıkış Yap" onPress={() => { setLogoutAsk(false); setTimeout(() => onLogout && onLogout(), 400); }} />
+          <Btn u={u} kirmizi label="Çıkış Yap" onPress={() => { setLogoutAsk(false); setTimeout(() => onLogout && onLogout(), 400); }} />
           <Btn u={u} label="Vazgeç" onPress={() => setLogoutAsk(false)} />
         </View>
       </Dlg>
@@ -1126,8 +1120,8 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       {/* oyun süresi ödülleri */}
       <Liderlik u={u} visible={lid} onClose={() => setLid(false)} />
       <Dlg u={u} visible={ptOpen} wide onClose={() => setPtOpen(false)}>
-        <Text allowFontScaling={false} style={{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 5 * u, letterSpacing: 0.2 * u }}>OYUN SÜRESİ ÖDÜLLERİ</Text>
-        <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.2 * u, marginTop: 0.4 * u }}>Toplam oyun süren: <Text style={{ color: C.amber, fontWeight: '800' }}>{L.ptFmt(pt.sec)}</Text>. Süre sadece masada oyun oynarken işler; oyun bitince durur, yeni oyunda kaldığı yerden devam eder. Son ödülden sonra hepsi en baştan yeniden başlar.{(pt.round || 1) > 1 ? ' (' + pt.round + '. tur)' : ''}</Text>
+        <Baslik u={u}>Oyun Süresi Ödülleri</Baslik>
+        <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.2 * u, textAlign: 'center' }}>Toplam oyun süren: <Text style={{ color: C.amber, fontWeight: '800' }}>{L.ptFmt(pt.sec)}</Text>. Süre sadece masada oyun oynarken işler; oyun bitince durur, yeni oyunda kaldığı yerden devam eder. Son ödülden sonra hepsi en baştan yeniden başlar.{(pt.round || 1) > 1 ? ' (' + pt.round + '. tur)' : ''}</Text>
         <ScrollView style={{ marginTop: 1.4 * u, flexGrow: 0 }}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 0.8 * u }}>
             {L.PT_GOALS.map((g, k) => {
@@ -1143,7 +1137,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
             })}
           </View>
         </ScrollView>
-        <Btn u={u} pri label="Kapat" style={{ marginTop: 1.6 * u, minHeight: 7.4 * u }} onPress={() => setPtOpen(false)} />
+        <Btn u={u} label="Kapat" style={{ marginTop: 1.6 * u, minHeight: 7.4 * u }} onPress={() => setPtOpen(false)} />
       </Dlg>
 
       {/* reklam izle */}
@@ -1172,7 +1166,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       {/* deneme reklamı (mağaza sürümünde gerçek reklam gelecek) */}
       <Sheet visible={adPlay !== null}>
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', alignItems: 'center', justifyContent: 'center' }}>
-          <View style={[styles.modal, { width: '62%', borderRadius: 2.4 * u, padding: 3.2 * u, alignItems: 'center', gap: 1.4 * u }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
+          <View style={[styles.modal, { width: '62%', ...PEN(u), alignItems: 'center', gap: 1.4 * u }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
             <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 1.8 * u }}>Deneme reklamı · mağaza sürümünde gerçek reklam gelecek</Text>
             <Simge src={SIMGE.cay} s={12 * u} />
             <Text allowFontScaling={false} style={{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 4.4 * u }}>Kahve Usulü 101 Okey</Text>
@@ -1200,7 +1194,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
           {w.isimHak > 0 ? 'İsim değiştirme hakkın: ' + w.isimHak + '. Her isim tek kişiye aittir.' : 'İsim değiştirme hakkın kalmadı. Mağazadan İsim Değiştirme Kartı alabilirsin.'}
         </Text>
         <TextInput ref={isimRef} value={rename || ''} onChangeText={t => { setRename(t); setIsimHata(''); }} maxLength={14} editable={!isimBek} showSoftInputOnFocus onPressIn={() => isimRef.current && isimRef.current.focus()} autoCorrect={false} autoCapitalize="none" returnKeyType="done" onSubmitEditing={() => w.isimHak > 0 && isimKaydet()}
-          style={{ marginTop: 1.4 * u, color: C.ink, fontSize: 3 * u, borderWidth: 1, borderColor: isimHata ? '#e5392b' : C.line, borderRadius: 1.2 * u, padding: 1.2 * u, backgroundColor: 'rgba(0,0,0,0.35)' }} />
+          style={{ marginTop: 1.4 * u, color: C.ink, fontSize: 3 * u, borderWidth: 1, borderColor: isimHata ? '#e5392b' : C.line, borderRadius: 1.2 * u, padding: 1.2 * u, backgroundColor: 'rgba(0,0,0,0.35)', ...kutuYazi() }} />
         {isimHata ? <Text allowFontScaling={false} style={{ color: '#ff8a7a', fontWeight: '800', fontSize: 2.2 * u, marginTop: 0.8 * u }}>{isimHata}</Text> : null}
         <View style={[styles.mrow, { marginTop: 2 * u }]}>
           {w.isimHak > 0
@@ -1247,10 +1241,10 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       <Sheet visible={!!create}>
         <View style={styles.modalBg}>
           {create ? (
-            <View style={[styles.modal, { width: '80%', maxHeight: '92%', borderRadius: 2.4 * u, paddingHorizontal: 3.4 * u, paddingVertical: 2.8 * u }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
+            <View style={[styles.modal, { width: '80%', maxHeight: '92%', ...PEN(u, 3) }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
               <KapatX u={u} onPress={() => setCreate(null)} />
-              <Text allowFontScaling={false} style={{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 6.4 * u, letterSpacing: 0.3 * u }}>{create.kahve ? 'KAHVEHANENİ KUR' : 'MASA AÇ · ' + cs.name.toLocaleUpperCase('tr-TR')}</Text>
-              <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.6 * u, marginBottom: 1.4 * u }}>{create.kahve ? 'Çipsiz özel masa. Ayarları sen seç; kurunca davet kodun çıkar, arkadaşlarını çağırırsın.' : L.MODE.offline ? 'Çevrimdışı masa: çip yok, istediğin gibi kur.' : 'Bahis: herkes ortaya koyar, en düşük puanlı oyuncu ortadakini alır.'}</Text>
+              <Baslik u={u}>{create.kahve ? 'Kahvehaneni Kur' : 'Masa Aç · ' + cs.name}</Baslik>
+              <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.4 * u, textAlign: 'center', marginBottom: 1.2 * u }}>{create.kahve ? 'Çipsiz özel masa. Ayarları sen seç; kurunca davet kodun çıkar, arkadaşlarını çağırırsın.' : L.MODE.offline ? 'Çevrimdışı masa: çip yok, istediğin gibi kur.' : 'Bahis: herkes ortaya koyar, en düşük puanlı oyuncu ortadakini alır.'}</Text>
               <ScrollView>
                 <View style={{ flexDirection: 'row', gap: 2.4 * u }}>
                   <View style={{ flex: 1 }}>
@@ -1312,7 +1306,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
           {kodYaz !== null ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1.2 * u, marginTop: 1.4 * u, justifyContent: 'center' }}>
               <TextInput value={kodYaz} onChangeText={t => setKodYaz(t.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5))} autoFocus autoCapitalize="characters" autoCorrect={false} placeholder="KOD" placeholderTextColor="#8a7a66" returnKeyType="go" onSubmitEditing={kodlaKatil}
-                style={{ width: 30 * u, fontFamily: NUM_FONT, fontWeight: '900', fontSize: 5 * u, letterSpacing: 0.8 * u, textAlign: 'center', color: GOLD, backgroundColor: 'rgba(0,0,0,0.45)', borderRadius: 1.4 * u, paddingVertical: 0.6 * u }} />
+                style={{ width: 30 * u, fontFamily: NUM_FONT, fontWeight: '900', fontSize: 5 * u, letterSpacing: 0.8 * u, textAlign: 'center', color: GOLD, backgroundColor: 'rgba(0,0,0,0.45)', borderRadius: 1.4 * u, paddingVertical: 0.6 * u, ...kutuYazi() }} />
               <Btn u={u} pri label="Katıl" onPress={kodlaKatil} />
             </View>
           ) : null}
@@ -1372,7 +1366,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
                 <Skin src={DOKU.ark.ara2} cr={1.0} />
                 {!msjYaz ? <Text pointerEvents="none" allowFontScaling={false} numberOfLines={1} style={{ position: 'absolute', left: 2.4 * u, right: 2 * u, color: '#a88f6c', fontSize: 2.6 * u, fontWeight: '800' }}>Mesajını yaz…</Text> : null}
                 <TextInput value={msjYaz} onChangeText={setMsjYaz} maxLength={300} returnKeyType="send" blurOnSubmit={false} onSubmitEditing={msjGonder}
-                  style={{ width: '100%', height: 5 * u, fontSize: 2.6 * u, fontWeight: '700', color: '#fff3dc', paddingVertical: 0 }} />
+                  style={{ width: '100%', height: 5 * u, fontSize: 2.6 * u, fontWeight: '700', color: '#fff3dc', paddingVertical: 0, ...kutuYazi() }} />
               </View>
               <ArkBtn u={u} tur={1} label="Gönder" w={15 * u} onPress={msjGonder} />
             </View>
@@ -1410,7 +1404,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
               {!arkAd ? <Text pointerEvents="none" allowFontScaling={false} numberOfLines={1} style={{ position: 'absolute', left: 6.6 * u, right: 2 * u, color: '#a88f6c', fontSize: 2.6 * u, fontWeight: '800' }}>Kullanıcı adıyla arkadaş ekle</Text> : null}
               <TextInput value={arkAd} onChangeText={setArkAd} maxLength={14} autoCapitalize="none" autoCorrect={false} returnKeyType="search"
                 onSubmitEditing={arkAra}
-                style={{ width: '100%', height: 5 * u, fontSize: 2.7 * u, fontWeight: '800', color: '#fff3dc', paddingVertical: 0 }} />
+                style={{ width: '100%', height: 5 * u, fontSize: 2.7 * u, fontWeight: '800', color: '#fff3dc', paddingVertical: 0, ...kutuYazi() }} />
             </View>
             <ArkBtn u={u} tur={2} label="Ara" w={12 * u} onPress={arkAra} />
             <ArkBtn u={u} tur={1} label="Ekle" w={12 * u} onPress={() => arkEkle(arkAd.trim())} />

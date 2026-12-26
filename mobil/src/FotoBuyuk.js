@@ -2,7 +2,7 @@
 // X'e, gri boşluğa ya da Android'in geri tuşuna basınca kapanır. Fotoğrafı olmayan oyuncuda (harfli resim) dokunma bir şey yapmaz.
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Image, Pressable, Animated, Easing, StyleSheet, useWindowDimensions } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from './guvenli';
 import { KapatX } from './ui';
 
 let ac = null;

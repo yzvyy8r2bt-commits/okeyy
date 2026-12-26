@@ -57,7 +57,7 @@ export default function Liderlik({ u, visible, onClose }) {
   const ilk = list.filter(r => r.sira <= 5), ben = list.find(r => r.ben && r.sira > 5);   // sadece ilk 5 (büyük satırlar) + benim sıram
   return (
     <Sheet visible={visible}>
-      <Pressable onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.62)', alignItems: 'center', justifyContent: 'center' }}>
+      <Pressable onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' }}>
         <Pressable onPress={() => {}} style={{ width: '78%', height: '86%', marginTop: 6 * u, paddingTop: 8 * u, paddingBottom: 3 * u, paddingHorizontal: 4 * u }}>
           <Frame9 src={DOKU.lid.panel} k={6.5 * u} />
           <Image source={DOKU.lid.serit} resizeMode="contain" style={{ position: 'absolute', alignSelf: 'center', top: -9 * u, width: 56 * u, height: 56 * u * 235 / 926 }} />

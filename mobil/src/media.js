@@ -86,7 +86,7 @@ export const DOKU = {
   cay: require('../assets/doku/cay.png'),
   bekle: { masa: require('../assets/doku/bk_masa.jpg'), davet: require('../assets/doku/bk_davet.png'), ayril: require('../assets/doku/bk_ayril.png'), ayrilBos: require('../assets/doku/bk_ayril_bos.png'), panel: require('../assets/doku/bk_panel.png'), bahis: require('../assets/doku/bk_bahis.png') },
   logo: require('../assets/doku/logo.png'),
-  acilis: require('../assets/doku/acilis_arka.jpg'), logoKare: require('../assets/doku/logo_kare.png'), ampul: require('../assets/doku/ampul.png'),
+  acilis: require('../assets/doku/acilis_arka.jpg'), logoDayi: require('../assets/doku/logo_dayi.png'), ampul: require('../assets/doku/ampul.png'),
   ipucu: { tl: require('../assets/doku/ipucu_tl.png'), t: require('../assets/doku/ipucu_t.png'), tr: require('../assets/doku/ipucu_tr.png'), l: require('../assets/doku/ipucu_l.png'), c: require('../assets/doku/ipucu_c.png'), r: require('../assets/doku/ipucu_r.png'), bl: require('../assets/doku/ipucu_bl.png'), b: require('../assets/doku/ipucu_b.png'), br: require('../assets/doku/ipucu_br.png') }, cubuk: [require('../assets/doku/cubuk_l.png'), require('../assets/doku/cubuk_m.png'), require('../assets/doku/cubuk_r.png')], cubukDolu: [require('../assets/doku/cubukdolu_l.png'), require('../assets/doku/cubukdolu_m.png'), require('../assets/doku/cubukdolu_r.png')],
   masaUst: require('../assets/doku/masa_ust.png'),
   yazboz: { tek: require('../assets/doku/yazboz4.png'), esli: require('../assets/doku/yazboz2.png'), kalem: require('../assets/doku/kalem.png') },

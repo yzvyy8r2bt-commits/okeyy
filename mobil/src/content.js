@@ -1,7 +1,7 @@
 // Web sürümündeki Kurallar ve Nasıl Oynanır metinleri (aynen)
 export const HOWTO = [
  "Amaç: Taşlarını per (aynı renk sıralı ya da farklı renk aynı sayı) ve çift yapıp elini açmak, sonra elindeki taşları bitirmek. Puanı en düşük olan kazanır.",
- "Sıran gelince: Desteden ya da solundaki oyuncunun attığı taşı ıstakana sürükle, sonra bir taşı sağ alttaki Attığın alanına sürükle.",
+ "Sıran gelince: Desteden ya da solundaki oyuncunun attığı taşı ıstakana sürükle, sonra bir taşı sağ alttaki AT kutusuna sürükle.",
  "El açmak: Perlerini ıstakada yan yana diz, Seri Aç de (101 puan ve üstü) ya da 5 çift dizip Çift Aç de. Katlamalıda masadaki limiti geçmelisin.",
  "İşlemek: Elini açtıktan sonra taşı masadaki perin ucuna sürükle.",
  "Okey: Göstergenin bir üstü okeydir, her taşın yerine geçer. Okeye basılı tutunca ters döner.",
@@ -114,7 +114,7 @@ export const RULES = [
  {
   "t": "Kontroller",
   "i": [
-   "Taşa dokun: seç. Sürükle: yerleştir; taşı atmak için Attığın alanına, işlemek için pere bırak.",
+   "Taşa dokun: seç. Sürükle: yerleştir; taşı atmak için sağ alttaki AT kutusuna, işlemek için pere bırak.",
    "Seri Diz ve Çift Diz, ıstakayı en iyi dizilimle düzenler."
   ]
  },

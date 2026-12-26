@@ -1,14 +1,14 @@
 // Çip mağazası: kahvehane temalı (ChatGPT tasarımı). Fiyatlar mağazadan (App Store / Google Play) gelir, yazılar burada yazılır.
 import React from 'react';
 import { View, Pressable, Image, ImageBackground, useWindowDimensions } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from './guvenli';
 import { Text } from './Yazi';
 import { Sheet, KapatX, NUM_FONT, Coin, yanCubuk } from './ui';
 import { MAGAZA as M } from './media';
 import * as L from './lobby';
 import * as ST from './store';
 
-const GOLD = '#ffe39a';
+const GOLD = '#ffe39a', ZEMIN = 'rgba(12,5,2,0.86)';   // karartma: çentik tarafındaki şeritte de aynı
 const CIPLER = [M.cip1, M.cip2, M.cip3, M.cip4, M.cip5, M.cip6, M.cip7];
 const KART_AR = 454 / 288, PARLA_W = 383 / 288 * 1.02, PARLA_H = 511 / 454 * 1.0;
 
@@ -33,8 +33,8 @@ export default function Magaza({ u, visible, onClose, fiyat, alim, buy, hediyeIc
   const tw = Math.min(W * 0.5, H * 0.17 * 900 / 194), th = tw * 194 / 900;
   const fp = id => fiyat[id] || (ST.PAKETLER.find(p => p.id === id) || {}).fiyat;
   return (
-    <Sheet visible={visible}>
-      <View style={{ flex: 1, backgroundColor: 'rgba(12,5,2,0.86)', paddingTop: ins.top, paddingBottom: ins.bottom, paddingLeft: pL, paddingRight: pR, alignItems: 'center', justifyContent: 'space-evenly' }}>
+    <Sheet visible={visible} zemin={ZEMIN}>
+      <View style={{ flex: 1, backgroundColor: ZEMIN, paddingTop: ins.top, paddingBottom: ins.bottom, paddingLeft: pL, paddingRight: pR, alignItems: 'center', justifyContent: 'space-evenly' }}>
         {/* başlık tabelası ve çip bakiyesi */}
         <View style={{ alignItems: 'center' }}>
           <ImageBackground source={M.tabela} resizeMode="stretch" style={{ width: tw, height: th, alignItems: 'center', justifyContent: 'center' }}>
