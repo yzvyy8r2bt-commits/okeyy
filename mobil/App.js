@@ -549,7 +549,7 @@ function EsMuhur({ u, v, s, style }) {
       <View style={{ position: 'absolute', left: s * 0.15 * u, right: s * 0.15 * u, top: s * 0.15 * u, bottom: s * 0.15 * u, borderRadius: s * u, backgroundColor: ceza ? '#5a0a08' : '#0f3d22' }} />
       <Image source={ceza ? DOKU.duyuru.muhur : DOKU.duyuru.halka} resizeMode="stretch" style={{ position: 'absolute', width: '100%', height: '100%' }} />
       <Text allowFontScaling={false} style={{ color: ceza ? '#ffc9b8' : '#c9ffd9', fontWeight: '900', fontSize: s * 0.13 * u, lineHeight: s * 0.17 * u }}>{ceza ? 'CEZA' : 'ÖDÜL'}</Text>
-      <Text allowFontScaling={false} style={{ color: RENK.beyaz, fontFamily: NUM_FONT, fontWeight: '900', fontSize: Math.min(0.24, 0.92 / t.length) * s * u, lineHeight: s * 0.3 * u }}>{t}</Text>
+      <Text ufak allowFontScaling={false} style={{ color: RENK.beyaz, fontFamily: NUM_FONT, fontWeight: '900', fontSize: Math.min(0.24, 0.92 / t.length) * s * u, lineHeight: s * 0.3 * u }}>{t}</Text>
     </Animated.View>
   );
 }
@@ -749,7 +749,7 @@ function Avatar({ u, i, name, size, foto }) {
   return (
     <View style={{ width: s, height: s, borderRadius: s, backgroundColor: AV[i], borderWidth: 0.45 * u, borderColor: 'rgba(255,255,255,0.85)', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
       {f ? <Image source={{ uri: f }} style={{ width: s, height: s }} />
-        : <Text allowFontScaling={false} style={{ color: RENK.beyaz, fontFamily: NUM_FONT, fontWeight: '800', fontSize: s * 0.62 }}>{(name || '?')[0].toUpperCase()}</Text>}
+        : <Text ufak allowFontScaling={false} style={{ color: RENK.beyaz, fontFamily: NUM_FONT, fontWeight: '800', fontSize: s * 0.62 }}>{(name || '?')[0].toUpperCase()}</Text>}
     </View>
   );
 }
@@ -976,7 +976,7 @@ function MiniPlate({ u, i, g, onInfo, children }) {
               <Text allowFontScaling={false} style={{ color: ink, fontFamily: NUM_FONT, fontWeight: '900', fontSize: 2 * u, lineHeight: 2.3 * u }}>{seri ? 'SERİ' : 'ÇİFT'}</Text>
               <Text allowFontScaling={false} style={{ color: ink, fontFamily: NUM_FONT, fontWeight: '900', fontSize: 3.4 * u, lineHeight: 3.8 * u }}>{P.openVal}</Text>
             </View>
-          ) : <Text ufak allowFontScaling={false} numberOfLines={1} style={{ color: RENK.metin, fontWeight: '800', fontSize: 2.2 * u, marginLeft: -0.7 * u, marginRight: -0.3 * u }}>Açmadı</Text>}
+          ) : <Text ufak allowFontScaling={false} style={{ width: 9.2 * u, textAlign: 'center', color: RENK.metin, fontWeight: '800', fontSize: 2.1 * u, marginLeft: -0.5 * u }}>Açmadı</Text>}
         </View>
         {children}
       </View>
@@ -2559,7 +2559,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
               {stateChips(u, P)}
             </Pressable>
             </View>
-            {eg ? null : <Pressable onPress={() => setGiftFor(0)} hitSlop={6} style={{ width: 9.6 * u, height: 9.6 * u, marginVertical: -1.8 * u, borderRadius: 1.6 * u, backgroundColor: 'rgba(0,0,0,0.3)', borderWidth: 1, borderStyle: 'dashed', borderColor: giftOf(0) ? 'rgba(255,255,255,0.16)' : 'rgba(255,187,51,0.55)', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            {eg ? null : <Pressable onPress={() => setGiftFor(0)} hitSlop={6} style={{ width: 9.6 * u, height: 9.6 * u, marginVertical: -1.8 * u, borderRadius: 1.6 * u, backgroundColor: 'rgba(0,0,0,0.3)', borderWidth: 1, borderStyle: 'dashed', borderColor: giftOf(0) ? 'rgba(255,255,255,0.16)' : 'rgba(255,187,51,0.55)', alignItems: 'center', justifyContent: 'center', paddingBottom: giftOf(0) ? 0 : 1.6 * u, flexShrink: 0 }}>
               {giftOf(0) ? <GiftIcon name={giftOf(0).em} size={9 * u} /> : (
                 <View style={{ alignItems: 'center' }}>
                   <GiftIcon name="Kalp" size={3.4 * u} />

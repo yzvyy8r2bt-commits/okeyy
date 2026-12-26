@@ -61,16 +61,16 @@ export default function TileFace({ tile, w, h, fs, mark, glow, gb, blank, hw }) 
               // Android: iki haneli sayının her rakamı ayrı yazılır, yazı tipi geniş olsa da alt satıra kaymaz
               <View style={{ flexDirection: 'row', justifyContent: 'center', width: w * 1.1, marginHorizontal: -w * 0.05 }}>
                 {String(tile.n).split('').map((d, k) => (
-                  <Text key={k} allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={[styles.num, { fontSize: nf, marginTop: -nf * DIGIT_TOP, marginBottom: -nf * DIGIT_BOT, color, marginHorizontal: -nf * 0.04 }]}>{d}</Text>
+                  <Text ufak key={k} allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={[styles.num, { fontSize: nf, marginTop: -nf * DIGIT_TOP, marginBottom: -nf * DIGIT_BOT, color, marginHorizontal: -nf * 0.04 }]}>{d}</Text>
                 ))}
               </View>
             ) : (
-              <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={[styles.num, { fontSize: nf, marginTop: -nf * DIGIT_TOP, marginBottom: -nf * DIGIT_BOT, color }]}>{tile.n}</Text>
+              <Text ufak allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={[styles.num, { fontSize: nf, marginTop: -nf * DIGIT_TOP, marginBottom: -nf * DIGIT_BOT, color }]}>{tile.n}</Text>
             )}
             {nokta}
           </>
         )}
-        {gb ? <Text style={[styles.gb, { fontSize: fs * 0.26 }]}>G</Text> : null}
+        {gb ? <Text ufak style={[styles.gb, { fontSize: fs * 0.26 }]}>G</Text> : null}
         {hw && !blank ? <Islek h={h} /> : null}
       </View>
       {mark ? <View style={[styles.mark, { bottom: h * 0.08, backgroundColor: mark === 'meld' ? '#19c47a' : '#e98a0c' }]} /> : null}
@@ -88,7 +88,7 @@ export function TileBack({ w, h, fs, count, hot }) {
       <View style={[styles.lip, { borderRadius: r, top: lip, backgroundColor: '#a9a9b4' }]} />
       <View style={[styles.face, { borderRadius: r, bottom: lip, backgroundColor: '#f3f3f6', borderColor: '#c9c9d2' }, hot && styles.hot]}>
         <View style={{ width: c * 1.45, height: c * 1.45, borderRadius: c, backgroundColor: '#dcdce2', alignItems: 'center', justifyContent: 'center' }}>
-          <Text allowFontScaling={false} style={[styles.num, { fontSize: c, color: '#14141a' }]}>{count}</Text>
+          <Text ufak allowFontScaling={false} style={[styles.num, { fontSize: c, color: '#14141a' }]}>{count}</Text>
         </View>
       </View>
     </View>

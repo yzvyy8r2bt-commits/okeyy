@@ -34,6 +34,7 @@ export default function Magaza({ u, visible, onClose, fiyat, alim, buy, hediyeIc
   const tw = Math.min(W * 0.5, H * 0.17 * 900 / 194), th = tw * 194 / 900;
   // çip yazıları çerçeveye değmesin: hepsi aynı boyda, en uzunu kartın içine rahat sığacak kadar
   const cipFs = Math.min(...ST.PAKETLER.map(pk => boySigar(L.chipShort(pk.cip) + ' çip', cw * 0.15, cw * 0.74)));
+  const fiyFs = Math.min(...ST.PAKETLER.map(pk => boySigar(fiyat[pk.id] || pk.fiyat, cw * 0.15, cw * 0.64)));   // bütün fiyatlar aynı boyda
   const ozFs = boySigar('İsim Değiştirme Kartı', oh * 0.15, ow * 0.46);
   const fp = id => fiyat[id] || (ST.PAKETLER.find(p => p.id === id) || {}).fiyat;
   return (
@@ -60,7 +61,7 @@ export default function Magaza({ u, visible, onClose, fiyat, alim, buy, hediyeIc
                   : <Image source={M.kart} resizeMode="stretch" style={{ position: 'absolute', width: cw, height: ch }} />}
                 <Image source={CIPLER[k]} resizeMode="contain" style={{ width: cw * 0.86, height: ch * 0.42, marginTop: ch * 0.15 }} />
                 <Text ufak allowFontScaling={false} numberOfLines={1} style={{ color: GOLD, fontFamily: NUM_FONT, fontWeight: '900', fontSize: cipFs, marginTop: ch * 0.018, textAlign: 'center', textShadowColor: RENK.siyah, textShadowRadius: 3 }}>{L.chipShort(pk.cip)} çip</Text>
-                <View style={{ position: 'absolute', bottom: ch * 0.1 }}><FiyatBtn w={cw * 0.82} fs={cw * 0.15} label={bekle ? 'Bekleniyor…' : fp(pk.id)} /></View>
+                <View style={{ position: 'absolute', bottom: ch * 0.1 }}><FiyatBtn w={cw * 0.82} fs={fiyFs} label={bekle ? 'Bekleniyor…' : fp(pk.id)} /></View>
                 {one ? (
                   <ImageBackground source={k === 4 ? M.kurdelekirmizi : M.kurdelealtin} resizeMode="stretch" style={{ position: 'absolute', top: -cw * 0.2, width: cw * 1.12, height: cw * 1.12 * 0.33, alignItems: 'center', justifyContent: 'center' }}>
                     <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: k === 4 ? RENK.beyaz : '#4a1f00', fontWeight: '900', fontSize: cw * 0.11, paddingHorizontal: cw * 0.2, marginTop: -cw * 0.04 }}>{pk.etiket}</Text>
@@ -78,7 +79,7 @@ export default function Magaza({ u, visible, onClose, fiyat, alim, buy, hediyeIc
               { p: ST.KAHVE_PAKET, img: M.kahvehane, ad: 'Kendi Kahvehanen', alt: '3 masa kurma hakkı' },
             ].map(o => (
               <Pressable key={o.p.id} disabled={!!alim} onPress={() => buy(o.p)} style={({ pressed }) => [{ width: ow, height: oh, flexDirection: 'row', alignItems: 'center', paddingLeft: ow * 0.05, paddingRight: ow * 0.065 }, pressed && { transform: [{ scale: 0.97 }] }, alim && alim !== o.p.id && { opacity: 0.5 }]}>
-                <Image source={M.yesil} resizeMode="stretch" style={{ position: 'absolute', width: ow, height: oh }} />
+                <Image source={M.yesil} resizeMode="stretch" style={{ position: 'absolute', left: 0, top: 0, width: ow, height: oh }} />
                 <Image source={o.img} resizeMode="contain" style={{ width: ow * 0.37, height: oh * 0.78 }} />
                 <View style={{ flex: 1, alignItems: 'center', gap: oh * 0.04, paddingLeft: ow * 0.025 }}>
                   <Text ufak allowFontScaling={false} numberOfLines={1} style={{ color: GOLD, fontFamily: NUM_FONT, fontWeight: '900', fontSize: ozFs, textAlign: 'center', textShadowColor: RENK.siyah, textShadowRadius: 3 }}>{o.ad}</Text>
