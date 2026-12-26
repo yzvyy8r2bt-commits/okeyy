@@ -1,0 +1,21 @@
+9
+Physical size: 1080x1920
+Physical density: 480
+[32 sn] başlat
+[78 sn] güncelleme beklenir
+        TOTAL   153661   100280    43408        0   107779    93645    14133
+[151 sn] pencereler
+        TOTAL   221433   166888    44016        0   155816   138642    17173
+[250 sn] hemen oyna
+[399 sn] oyun bitti
+[421 sn] robot artık oynamıyor
+[655 sn] bırakma bitti
+Total frames rendered: 5706
+Janky frames: 5706 (100.00%)
+50th percentile: 125ms
+90th percentile: 150ms
+95th percentile: 150ms
+99th percentile: 200ms
+        TOTAL   270307   215452    44072        0   213746   179315    34430
+4840
+[660 sn] çökme: 0 · donma: 0
