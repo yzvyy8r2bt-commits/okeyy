@@ -2564,7 +2564,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
               {giftOf(0) ? <GiftIcon name={giftOf(0).em} size={9 * u} /> : (
                 <View style={{ alignItems: 'center' }}>
                   <GiftIcon name="Kalp" size={3.4 * u} />
-                  <Text allowFontScaling={false} style={{ color: RENK.altin, fontWeight: '800', fontSize: 2 * u, lineHeight: 2.6 * u, marginTop: 0.3 * u }}>Hediye</Text>
+                  <Text ufak allowFontScaling={false} numberOfLines={1} style={{ color: RENK.altin, fontWeight: '800', fontSize: boySigar('Hediye', Math.max(9, 2 * u), 9.7 * u), lineHeight: 3 * u, marginTop: 0.3 * u }}>Hediye</Text>
                 </View>
               )}
             </Pressable>}

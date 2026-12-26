@@ -634,8 +634,8 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       <Pressable onPress={() => setProf(true)} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center' }, pressed && { opacity: 0.85 }]}>
         <View style={{ height: 8.4 * u, marginTop: 0.8 * u, marginLeft: 4.4 * u, paddingLeft: 5.4 * u, paddingRight: 2.8 * u, paddingBottom: 0.3 * u, justifyContent: 'center', minWidth: 26 * u }}>
           <Skin src={DOKU.btn.ahsap} />
-          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={{ color: RENK.krem, fontWeight: '900', fontSize: 3 * u, maxWidth: 24 * u }}>{w.name}</Text>
-          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: C.amber, fontWeight: '900', fontSize: 2.2 * u, lineHeight: 2.8 * u, marginTop: 0.2 * u, maxWidth: 24 * u }}>Seviye {lv.lv}</Text>
+          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={{ color: RENK.krem, fontWeight: '900', fontSize: 3 * u, lineHeight: 3.8 * u, maxWidth: 24 * u }}>{w.name}</Text>
+          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: C.amber, fontWeight: '900', fontSize: 2.2 * u, lineHeight: 2.75 * u, maxWidth: 24 * u }}>Seviye {lv.lv}</Text>
         </View>
         <View style={{ position: 'absolute', left: 0, borderRadius: 9 * u, borderWidth: 0.4 * u, borderColor: RENK.altinBaslik }}><Av u={u} name={w.name} size={8.6} foto={w.foto} /></View>
       </Pressable>
@@ -866,8 +866,8 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
           <View pointerEvents={salon <= 0 ? 'none' : 'auto'} style={{ opacity: salon <= 0 ? 0.35 : 1 }}><ArrowBtn u={u} dir={-1} s={7 * u} onPress={() => enterSalon(salon - 1)} /></View>
           <View style={{ alignItems: 'center', justifyContent: 'center', minWidth: 36 * u, height: 8.4 * u, paddingHorizontal: 3 * u, flexShrink: 0 }}>
             <Skin src={DOKU.btn.etiket} />
-            <Text allowFontScaling={false} numberOfLines={1} style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3.4 * u, color: C.amber }}>{s.name}</Text>
-            <Text allowFontScaling={false} numberOfLines={1} style={{ fontSize: 2.2 * u, marginTop: -0.7 * u, color: RENK.krem, fontWeight: '800' }}>Bahis {L.chipShort(s.min)} – {L.chipShort(s.max)}</Text>
+            <Text allowFontScaling={false} numberOfLines={1} style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3.4 * u, lineHeight: 4.2 * u, color: C.amber }}>{s.name}</Text>
+            <Text allowFontScaling={false} numberOfLines={1} style={{ fontSize: 2.2 * u, lineHeight: 2.75 * u, color: RENK.krem, fontWeight: '800' }}>Bahis {L.chipShort(s.min)} – {L.chipShort(s.max)}</Text>
           </View>
           <View pointerEvents={salon >= L.SALONS.length - 1 ? 'none' : 'auto'} style={{ opacity: salon >= L.SALONS.length - 1 ? 0.35 : 1 }}><ArrowBtn u={u} dir={1} s={7 * u} onPress={() => enterSalon(salon + 1)} /></View>
         </View>
