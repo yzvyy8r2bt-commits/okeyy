@@ -10,6 +10,7 @@ import { Text } from './Yazi';
 import { C, Btn, Coin, NUM_FONT, Frame9, KapatX, tone, Bildirim, Sekmeler } from './ui';
 import * as L from './lobby';
 import * as N from './net';
+import { yuz, yuzEski } from './yuzler';
 import { DOKU } from './media';
 import { sfx, sesHazirla } from './sound';
 import { bump, buzz } from './feel';
@@ -93,6 +94,10 @@ export default function Bekleme({ u, ins, win, masa, t: t0, ben, onStart, onLeav
     return () => { dead.current = true; clearInterval(a); clearInterval(b); clearInterval(c); };
   }, [masa]);
 
+  // masada oturanların profil resimleri (her isim bir kez sorulur)
+  const yuzler = h ? h.isim.filter((x, k) => x && k !== (uid ? h.koltuk.indexOf(uid) : 0) && yuzEski(x)).join('|') : '';
+  useEffect(() => { if (yuzler) Promise.all(yuzler.split('|').map(x => N.profil(x).catch(() => {}))).then(() => { if (!dead.current) tick(k => k + 1); }); }, [yuzler]);
+
   useEffect(() => {
     if (!panel) return;
     let d = false;
@@ -137,7 +142,7 @@ export default function Bekleme({ u, ins, win, masa, t: t0, ben, onStart, onLeav
     if (ad) return (
       <View style={[{ alignItems: 'center', gap: 0.4 * u }, style]}>
         <View style={{ borderRadius: 9 * u, borderWidth: 0.7 * u, borderColor: '#f3c24f', shadowColor: RENK.siyah, shadowOpacity: 0.6, shadowRadius: 5, elevation: 8 }}>
-          <Yuz u={u} ad={ad} size={rel === 0 ? 8 : 9} />
+          <Yuz u={u} ad={ad} foto={rel === 0 ? L.wallet().foto : yuz(ad)} size={rel === 0 ? 8 : 9} />
         </View>
         <View style={{ backgroundColor: 'rgba(30,12,4,0.9)', borderWidth: 0.3 * u, borderColor: '#f3c24f', borderRadius: 1.4 * u, paddingHorizontal: 1.6 * u, paddingVertical: 0.2 * u }}>
           <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ maxWidth: 18 * u, color: RENK.beyaz, fontWeight: '900', fontSize: 2.6 * u }}>{ad}</Text>

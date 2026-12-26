@@ -1,6 +1,7 @@
 // Çevrimiçi oyun: sunucuyla konuşma (Supabase). Ek kütüphane yok, sadece fetch.
 // Giriş: misafir (anonim) hesap; oturum anahtarı cihazda saklanır, süresi dolunca yenilenir.
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { yuz, yuzYaz } from './yuzler';
 
 export const SB_URL = 'https://auldmowasprpkdlbnhnj.supabase.co';
 const KEY = 'sb_publishable_Rfg2quKE6-4_Zz8qF-_bvw_SMQFsxQv';
@@ -315,7 +316,7 @@ export const bildir = (kim, sebep, aciklama) => rpc('oyuncu_bildir', { kim_: kim
 export const bildirAd = (ad, sebep, aciklama) => rpc('oyuncu_bildir_ad', { ad_: ad, sebep_: sebep, aciklama_: aciklama || null });
 export const engelle = kim => rpc('oyuncu_engelle', { kim_: kim });
 export const engelKaldir = kim => rpc('engel_kaldir', { kim_: kim });
-export const profil = ad => rpc('oyuncu_profili', { ad_: ad });
+export const profil = ad => rpc('oyuncu_profili', { ad_: ad }).then(r => { yuzYaz(ad, r && r.ad ? r.foto : yuz(ad)); return r; });   // resmi de hatırla (masalarda isimden bulunur)
 export const davetGonder = async (kime, masa, koltuk) => {
   const r = await rpc('davet_gonder', Number.isInteger(koltuk) ? { kime_: kime, masa_: masa, koltuk_: koltuk } : { kime_: kime, masa_: masa });
   if (r && r.ok) davetHaber(kime);
@@ -462,10 +463,21 @@ export async function fotoYukle(uri, tip) {
     return j && j.ok ? { ok: true, foto: adres } : { ok: false, msg: (j && j.msg) || 'Fotoğraf kaydedilemedi.' };
   } catch (e) { return { ok: false, msg: 'Fotoğraf yüklenemedi.' }; }
 }
+// hazır avatar seç: adresi hesaba yaz; önceden yüklenmiş fotoğraf varsa dosyası silinir
+export async function avatarKoy(adres) {
+  try {
+    const j = await rpc('foto_kaydet', { adres });
+    if (!j || !j.ok) return { ok: false, msg: (j && j.msg) || 'Avatar kaydedilemedi, internetini kontrol et.' };
+    fotoDosyaSil(); return { ok: true, foto: adres };
+  } catch (e) { return { ok: false, msg: 'Avatar kaydedilemedi, internetini kontrol et.' }; }
+}
+async function fotoDosyaSil() {
+  try { await fetch(SB_URL + '/storage/v1/object/profil/' + S.uid + '/foto.jpg', { method: 'DELETE', headers: { apikey: KEY, Authorization: 'Bearer ' + await token() } }); } catch { /* hesaptan çıktı; dosya hesap silinince de temizlenir */ }
+}
 // fotoğrafı kaldır: hesaptan çıkar, dosyayı da sunucudan sil
 export async function fotoSil() {
   const j = await rpc('foto_kaydet', { adres: null }); if (!j || !j.ok) return false;
-  try { await fetch(SB_URL + '/storage/v1/object/profil/' + S.uid + '/foto.jpg', { method: 'DELETE', headers: { apikey: KEY, Authorization: 'Bearer ' + await token() } }); } catch { /* hesaptan çıktı; dosya hesap silinince de temizlenir */ }
+  await fotoDosyaSil();
   return true;
 }
 // masadakilerin fotoğrafları: { id: adres }

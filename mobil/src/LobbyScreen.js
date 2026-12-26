@@ -20,6 +20,8 @@ import { useGeri } from './geri';
 import * as N from './net';
 import * as R from './reklam';
 import { fotoSec } from './foto';
+import { yuz, yuzEski, avatarVar } from './yuzler';
+import AvatarSec from './AvatarSec';
 
 const GOLD = RENK.altin;
 const pfB = u => ({ color: C.ink, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2.8 * u });
@@ -417,13 +419,19 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
     setFotoYuk(true);
     const r = await fotoSec();
     setFotoYuk(false);
-    if (r.ok) { w.foto = r.foto; L.saveWallet(); say('Profil fotoğrafın güncellendi'); re(); }
+    if (r.ok) { w.foto = r.foto; L.saveWallet(); setFotoMenu(false); say('Profil resmin güncellendi'); re(); }
     else if (!r.iptal) say(r.msg || 'Fotoğraf yüklenemedi.', true);
+  };
+  const [fotoMenu, setFotoMenu] = useState(false);   // "Avatar Seç / Galeriden Seç" penceresi
+  const avatarKoy = async (adres) => {
+    if (fotoYuk) return;
+    setFotoYuk(true); const r = await N.avatarKoy(adres); setFotoYuk(false);
+    if (r.ok) { w.foto = r.foto; L.saveWallet(); setFotoMenu(false); say('Profil resmin güncellendi'); re(); } else say(r.msg, true);
   };
   const fotoKaldir = async () => {
     if (fotoYuk) return;
     setFotoYuk(true); const oldu = await N.fotoSil().catch(() => false); setFotoYuk(false);
-    if (oldu) { w.foto = null; L.saveWallet(); say('Profil fotoğrafın kaldırıldı'); re(); } else say('Fotoğraf kaldırılamadı, internetini kontrol et.', true);
+    if (oldu) { w.foto = null; L.saveWallet(); setFotoMenu(false); say('Profil resmin kaldırıldı'); re(); } else say('Fotoğraf kaldırılamadı, internetini kontrol et.', true);
   };
   const [create, setCreate] = useState(null);     // { bet, mode, team, hands, hard, pen }
   const [wait, setWait] = useState(null);         // { t, cfg, left }
@@ -737,7 +745,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   const tableCard = (t) => {
     const ok = L.canSit(t.bet);
     const seat = (i, pos) => t.seats[i]
-      ? <View key={i} style={[styles.seat, pos]}><Av u={u} name={t.seats[i]} size={4.4} sm /><Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={{ color: '#e7fffb', fontSize: 2 * u, maxWidth: 12 * u }}>{t.seats[i]}</Text></View>
+      ? <View key={i} style={[styles.seat, pos]}><Av u={u} name={t.seats[i]} foto={yuz(t.seats[i])} size={4.4} sm /><Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={{ color: '#e7fffb', fontSize: 2 * u, maxWidth: 12 * u }}>{t.seats[i]}</Text></View>
       : <Pressable key={i} disabled={!ok} onPress={() => sitAt(t, i)} style={[styles.seat, pos, styles.free, { width: 7.2 * u, height: 7.2 * u, borderRadius: 7.2 * u }, !ok && { backgroundColor: '#3b4a48' }]}>
           <Text allowFontScaling={false} style={{ fontWeight: '800', fontSize: 2 * u, color: ok ? '#052b1e' : '#9fb3ae' }}>Otur</Text>
         </Pressable>;
@@ -773,7 +781,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
 
   const pgi = Math.max(0, Math.min(pg, list.length - 1));
   // ortadaki masada oturanların gerçek seviyesi (her isim bir kez sorulur)
-  const sevIsim = view === 'salon' && L.onlAcik() && list[pgi] ? list[pgi].seats.filter(x => x && !L.seviyeVar(x)).join('|') : '';
+  const sevIsim = view === 'salon' && L.onlAcik() && list[pgi] ? list[pgi].seats.filter(x => x && (!L.seviyeVar(x) || yuzEski(x))).join('|') : '';
   useEffect(() => {
     if (!sevIsim) return;
     let dead = false;
@@ -813,7 +821,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
     // yan koltuklar dikey (avatar üstte, isim altta), üst/alt koltuklar yatay: süslerle çakışmasın
     const seat = (i, pos, row) => t.seats[i]
       ? <Pressable key={i} onPress={() => masaProfil(t.seats[i])} style={[styles.seat, pos, row && { flexDirection: 'row' }]}>
-          <Av u={u} name={t.seats[i]} size={12} />
+          <Av u={u} name={t.seats[i]} foto={yuz(t.seats[i])} size={12} />
           {yan ? null : <View style={{ paddingHorizontal: 2.6 * u, paddingVertical: 0.7 * u, minWidth: 19 * u, alignItems: 'center', ...(row ? { marginLeft: -1.6 * u } : { marginTop: -1.6 * u }) }}>
             <Skin src={DOKU.btn.etiket} />
             <Text ufak allowFontScaling={false} numberOfLines={1} style={{ color: RENK.beyaz, fontWeight: '900', fontSize: boySigar(t.seats[i], 3.4, 23) * u, textAlign: 'center' }}>{t.seats[i]}</Text>
@@ -922,7 +930,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
 
   // ---------- pencereler ----------
   // açık pencere varken bildirim başlığı kapatmasın diye ekranın altında; yoksa üst şeridin hemen altında
-  const pencere = !!(gift || prof || logoutAsk || shop || lid || ptOpen || adOpen || rename !== null || fOpen || penInfo || create || kahveAc || ark || masaProf);
+  const pencere = !!(gift || prof || logoutAsk || shop || lid || ptOpen || adOpen || rename !== null || fOpen || penInfo || create || kahveAc || ark || masaProf || fotoMenu);
   const ready = L.giftReady(), day = L.shownDay();
   const cs = create && (create.kahve ? L.KAHVE : L.SALONS[salon]);
   const maxOk = cs ? Math.max(cs.min, Math.min(cs.max, Math.floor(L.cips() / L.ENTRY_MULT / cs.step) * cs.step)) : 0;
@@ -994,9 +1002,9 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
                     <ArkKart u={u} a={{ ad: w.name, foto: w.foto }} lv={lv.lv} istat={[['Çip', L.chipShort(L.cips())], ['Oyun', L.chipFmt(ben.games)], ['Galibiyet', L.chipFmt(ben.wins)], ['Kazanma', '%' + pct]]} />
                     <View style={{ flexDirection: 'row', gap: 1.4 * u, marginTop: 1.2 * u }}>
                       <View style={{ flex: 1 }}><ArkBtn u={u} tur={1} label="İsim Değiştir" onPress={() => { setProf(false); setRename(w.name); }} /></View>
-                      <View style={{ flex: 1 }}><ArkBtn u={u} tur={2} icon={fotoYuk ? null : SIMGE.kamera} label={fotoYuk ? 'Yükleniyor…' : 'Fotoğraf Değiştir'} onPress={fotoDegis} /></View>
+                      <View style={{ flex: 1 }}><ArkBtn u={u} tur={2} icon={fotoYuk ? null : SIMGE.kamera} label={fotoYuk ? 'Yükleniyor…' : 'Fotoğraf Değiştir'} onPress={() => (avatarVar() && !L.MODE.offline ? setFotoMenu(true) : fotoDegis())} /></View>
                     </View>
-                    {w.foto && !L.MODE.offline ? <Pressable onPress={fotoKaldir} hitSlop={8} style={{ alignSelf: 'center', marginTop: 0.8 * u }}><Text allowFontScaling={false} style={{ color: '#ffcf8f', fontWeight: '800', fontSize: 2.4 * u, textDecorationLine: 'underline' }}>Fotoğrafı Kaldır</Text></Pressable> : null}
+                    {w.foto && !L.MODE.offline && !avatarVar() ? <Pressable onPress={fotoKaldir} hitSlop={8} style={{ alignSelf: 'center', marginTop: 0.8 * u }}><Text allowFontScaling={false} style={{ color: '#ffcf8f', fontWeight: '800', fontSize: 2.4 * u, textDecorationLine: 'underline' }}>Fotoğrafı Kaldır</Text></Pressable> : null}
                   </View>
                   <View style={{ flex: 1, gap: 1.4 * u }}>
                     <Text allowFontScaling={false} numberOfLines={1} style={{ color: C.amber, fontWeight: '900', fontSize: 4 * u }}>Seviye {lv.lv}</Text>
@@ -1187,6 +1195,8 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
           </View>
         </View>
       </Sheet>
+
+      <AvatarSec u={u} visible={fotoMenu} ad={w.name} foto={w.foto} mesgul={fotoYuk} onGaleri={fotoDegis} onAvatar={avatarKoy} onKaldir={fotoKaldir} onClose={() => setFotoMenu(false)} />
 
       {/* isim değiştir */}
       <Dlg u={u} klavye visible={rename !== null} onClose={() => { setRename(null); setIsimHata(''); }}>

@@ -352,56 +352,35 @@ function botHediye(t, from, to, ad, gecikme) {
     rest('POST', 'rpc/bot_cip', { ad_: t.m.isim[from], fark: -it.p }).catch(() => {});
   }), gecikme);
 }
-const BOT_CEVAP = {
-  'selam': ['Selamlar', 'Aleyküm selam', 'Hoş geldin', 'Selam'],
-  'bol şans': ['Sana da!', 'Sağ ol, sana da', 'Bol şanslar'],
-  'tebrik': ['Teşekkürler', 'Sağ ol', 'Eyvallah'],
-  'teşekkür': ['Rica ederim', 'Ne demek', 'Önemli değil'],
-  'seri': ['Bekle biraz', 'Düşünüyorum', 'Tamam tamam'],
-  'el nasıl': ['Fena değil', 'Kötü geldi', 'İdare eder', 'Bu el zor'],
-  'hadi': ['Düşünüyorum', 'Geliyor', 'Bir saniye'],
-  'iyi oyun': ['İyi oyunlar', 'Sana da', 'Sağ ol'],
-};
-function botCevap(t, metin, kimden) {
-  const k = metin.toLocaleLowerCase('tr');
-  const anahtar_ = Object.keys(BOT_CEVAP).find(a => k.includes(a)); if (!anahtar_) return;
-  const botlar = botKoltuk(t); if (!botlar.length || Math.random() > 0.6) return;
-  botKonus(t, rastgele(botlar), rastgele(BOT_CEVAP[anahtar_]), 1800 + Math.random() * 3500, true);
-  if (anahtar_ === 'selam' && botlar.length > 1 && Math.random() < 0.35) {   // bazen ikinci bot da selam verir
-    const b2 = rastgele(botlar); t.bs.son = 0; botKonus(t, b2, rastgele(['Selamlar', 'Selam', 'Hoş geldin']), 5000 + Math.random() * 3000, true);
-  }
+// Botlar masada yalnız "Tebrikler" ve "Teşekkürler" yazar (başka hiçbir şey yazmaz, sorulana cevap vermez)
+// Tebriğe sadece son eli kazanan bot teşekkür eder
+function botCevap(t, metin) {
+  if (!/tebrik|helal|eline sağlık/.test(metin.toLocaleLowerCase('tr')) || Math.random() > 0.6) return;
+  const el = t.d.hands && t.d.hands[t.d.hands.length - 1], w = el ? el.winner : null;
+  if (w === null || w === undefined || !botKoltuk(t).includes(w)) return;
+  botKonus(t, w, 'Teşekkürler', 1800 + Math.random() * 3500, true);
 }
-// Oyundaki olaylara tepki: başlangıç selamı, büyük ceza, el sonu
+// Oyundaki olaylara tepki: büyük cezada bazen hediye, el sonunda kazanana "Tebrikler"
 function botTepki(t, eski, G) {
   if (!G || !eski || !eski.players || !insanVar(t)) return;
   const botlar = botKoltuk(t); if (!botlar.length) return;
-  if (!t.selamVerildi) {
-    t.selamVerildi = true;
-    if (Math.random() < 0.3) botKonus(t, rastgele(botlar), rastgele(['Selamlar', 'Selam herkese', 'İyi oyunlar', 'Bol şans', 'Hayırlı oyunlar']), 4000 + Math.random() * 5000);
-  }
   for (let k = 0; k < 4; k++) {   // büyük ceza (101 ve üstü)
     const a = (eski.players[k] && eski.players[k].penLog || []).length, yeni = (G.players[k] && G.players[k].penLog || []);
     for (const e of yeni.slice(a)) {
       if (!e || !(e.amt >= 101)) continue;
-      if (botlar.includes(k)) { if (Math.random() < 0.25) botKonus(t, k, rastgele(['Of ya', 'Hay aksi', 'Göremedim ya', 'Olur böyle şeyler', 'Dikkat etmedim']), 2500 + Math.random() * 3000); }
-      else {
-        const b = rastgele(botlar.filter(x => x !== k).length ? botlar.filter(x => x !== k) : botlar);
-        const r = Math.random();
-        if (r < 0.12) botKonus(t, b, rastgele(['Geçmiş olsun', 'Oh olsun 😄', 'Dikkat et kardeşim', 'Yazık oldu', 'Olur öyle']), 2500 + Math.random() * 3000);
-        else if (r < 0.18) botHediye(t, b, k, rastgele(['Domates', 'Mendil', 'Terlik']), 3000 + Math.random() * 3000);
-      }
+      if (botlar.includes(k)) continue;
+      const digerleri = botlar.filter(x => x !== k);
+      if (digerleri.length && Math.random() < 0.06) botHediye(t, rastgele(digerleri), k, rastgele(['Domates', 'Mendil', 'Terlik']), 3000 + Math.random() * 3000);
     }
   }
   if (eski.phase !== 'over' && G.phase === 'over' && G.hands && G.hands.length) {   // el bitti
     const rec = G.hands[G.hands.length - 1], w = rec ? rec.winner : null;
     if (w !== null && w !== undefined && w >= 0) {
-      if (botlar.includes(w)) { if (Math.random() < 0.2) botKonus(t, w, rastgele(['Eyvallah', 'Bu el benimdi', 'Şans bizden yana', 'Oh be']), 2500 + Math.random() * 2500); }
-      else {
-        const b = rastgele(botlar), r = Math.random();
-        if (r < 0.35) botKonus(t, b, rastgele(['Tebrikler', 'Helal olsun', 'Güzel bitirdin', 'Eline sağlık', 'Tebrik ederim']), 2000 + Math.random() * 3000);
-        else if (r < 0.47) botHediye(t, b, w, rastgele(['Çay', 'Türk Kahvesi', 'Simit', 'Lokum']), 2500 + Math.random() * 3000);
-      }
-    } else if (Math.random() < 0.1) botKonus(t, rastgele(botlar), rastgele(['Kimse bitiremedi', 'Taşlar bitti ya', 'Uzun el oldu']), 2000 + Math.random() * 3000);
+      const digerleri = botlar.filter(x => x !== w), r = Math.random(); if (!digerleri.length) return;
+      if (botlar.includes(w)) { if (r < 0.2) botKonus(t, rastgele(digerleri), 'Tebrikler', 2000 + Math.random() * 3000); }
+      else if (r < 0.4) botKonus(t, rastgele(digerleri), 'Tebrikler', 2000 + Math.random() * 3000);
+      else if (r < 0.52) botHediye(t, rastgele(digerleri), w, rastgele(['Çay', 'Türk Kahvesi', 'Simit', 'Lokum']), 2500 + Math.random() * 3000);
+    }
   }
 }
 
@@ -533,7 +512,7 @@ async function isle(conn, o) {
         if (conn.sohbetT.length >= 4) return { ok: false, msg: 'Biraz yavaş yaz.' };
         conn.sohbetT.push(Date.now());
         sohbetYay(t, seat, metin);
-        botCevap(t, metin, seat);
+        botCevap(t, metin);
         return { ok: true };
       }
       case 'hediye_gonder': {
@@ -548,7 +527,7 @@ async function isle(conn, o) {
         yap(t, x => { const out = run(x, () => { const G = M.getG(); G._hediye = { ...(G._hediye || {}), [to]: h }; }); out.ev.push({ t: 'gift', args: [{ from: seat, to, ad: o.ad }] }); return out; });
         if (botKoltuk(t).includes(to) && Math.random() < 0.55) {   // bota hediye gelince bazen teşekkür eder
           if (t.bs) t.bs.son = 0;
-          botKonus(t, to, rastgele(['Teşekkürler 😊', 'Sağ ol', 'Eyvallah', 'Çok naziksin', 'Teşekkür ederim']), 2000 + Math.random() * 2500, true);
+          botKonus(t, to, 'Teşekkürler', 2000 + Math.random() * 2500, true);
         }
         rpc('gorev_isle', { p_oyuncu: conn.uid, p_artis: { gift_sent: 1 } }).catch(() => {});
         const p = await oyuncu(conn.uid);

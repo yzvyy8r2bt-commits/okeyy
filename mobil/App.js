@@ -36,6 +36,7 @@ import { useEkranAcik, tamEkran } from './src/ekran';
 import { useGeri, geriBas } from './src/geri';
 import { useGeriSay, KOD_ARA } from './src/say';
 import { FotoBuyuk, FotoBas } from './src/FotoBuyuk';
+import { yuz, yuzEski } from './src/yuzler';
 import { YanCevir } from './src/YanCevir';
 import OnlineLobby from './src/OnlineLobby';
 
@@ -307,16 +308,6 @@ function numNotes(notes) {
 }
 // ---------- sohbet ----------
 const QUICK = ['Selamlar', 'Bol şanslar!', 'Tebrikler!', 'Teşekkürler', 'Seri lütfen!', 'El nasıl?', 'Hadi oyna!', 'İyi oyunlar'];
-// botların cevapları (online sürümde gerçek oyuncular yazacak)
-const BOT_REPLY = {
-  'Selamlar': ['Selamlar', 'Aleyküm selam', 'Hoş geldin'],
-  'Bol şanslar!': ['Sana da!', 'Sağ ol, sana da', 'Bol şanslar!'],
-  'Tebrikler!': ['Teşekkürler', 'Sağ ol'],
-  'Seri lütfen!': ['Bekle biraz', 'Yapıyoruz', 'Taş gelmiyor ki'],
-  'El nasıl?': ['Fena değil', 'Kötü geldi', 'İdare eder', 'Çok iyi'],
-  'Hadi oyna!': ['Düşünüyorum', 'Tamam tamam'],
-  'İyi oyunlar': ['İyi oyunlar', 'Sana da'],
-};
 // oyuncunun yanında birkaç saniye duran konuşma balonu
 // sohbet balonu: oyuncunun kendi kutusunun içinde çıkar, masadaki taşları kapatmaz.
 // Uzun yazı kesilmez, kutuya sığana kadar küçülür (harf genişlikleri AlfaSlabOne'dan, em)
@@ -1673,9 +1664,9 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
       const r = await N.read('masalar?select=koltuk&id=eq.' + NET.masa);
       const k = r && r[0] && r[0].koltuk; if (!k || dead) return;
       const f = await N.fotolar(k); if (dead) return;
-      const gg = G(); if (gg) gg.players.forEach((p, j) => { if (j && p && p.name && !L.seviyeVar(p.name)) N.profil(p.name).then(x => { if (x && x.ad) L.seviyeYaz(p.name, x.xp); }).catch(() => {}); });   // masadakilerin gerçek seviyesi
-      FOTO.list = [0, 1, 2, 3].map(j => j === 0 ? (L.wallet().foto || null) : (f[k[(j + (NET.seat || 0)) % 4]] || null));
-      setFotoT(t => t + 1);
+      const yuzKoy = () => { if (dead) return; const g2 = G(); FOTO.list = [0, 1, 2, 3].map(j => j === 0 ? (L.wallet().foto || null) : (f[k[(j + (NET.seat || 0)) % 4]] || (g2 && g2.players[j] && yuz(g2.players[j].name)) || null)); setFotoT(t => t + 1); };
+      yuzKoy();
+      const gg = G(); if (gg) gg.players.forEach((p, j) => { if (j && p && p.name && (!L.seviyeVar(p.name) || yuzEski(p.name))) N.profil(p.name).then(x => { if (x && x.ad) L.seviyeYaz(p.name, x.xp); yuzKoy(); }).catch(() => {}); });   // masadakilerin gerçek seviyesi
     };
     al(); const id = setInterval(al, 30000);
     return () => { dead = true; clearInterval(id); };
@@ -1751,18 +1742,11 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
     bubT.current[i] = setTimeout(() => setBubbles(b => ({ ...b, [i]: null })), 3500);
   }, []);
   useEffect(() => () => Object.values(bubT.current).forEach(clearTimeout), []);
-  const botSay = (i, t, delay) => setTimeout(() => { const gg = G(); if (gg) say(i, t); }, delay);
   const sendChat = (t) => {
     say(0, t);
     if (NET.on) {   // çevrimiçi: masadaki herkese gider
       N.call('sohbet', { masa: NET.masa, metin: t }, 1).then(r => { if (r && r.ok === false && r.msg) toast(r.msg, 'bad'); }).catch(() => {});
       return;
-    }
-    const opts = BOT_REPLY[t];
-    if (!NET.on && opts && Math.random() < 0.85) {     // bir bot cevap verir
-      const i = 1 + Math.floor(Math.random() * 3);
-      botSay(i, opts[Math.floor(Math.random() * opts.length)], 900 + Math.random() * 1800);
-      if (t === 'Selamlar' && Math.random() < 0.5) botSay(1 + ((i) % 3), 'Selamlar', 2200 + Math.random() * 1500);
     }
   };
   const [handEnd, setHandEnd] = useState(null);
@@ -1876,7 +1860,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
       wait: async (ms) => { await sleep(ms); while (DUY.aktif) await sleep(120); },   // duyuru ekrandayken botlar da bekler
       ev: (name, d) => {
         if (NET.on || G().cfg.egitim) { /* çevrimiçi: bot tepkisi yok; eğitimde de yok (uyarı yazısını kapatıyordu) */ } else if (name === 'penalty' && d && d.amt >= 101) giftReact('penalty', d.i); else if (name === 'finish' && d) giftReact('win', d.i);
-        if (!NET.on && name === 'finish' && d && Math.random() < 0.6) { const o = [1, 2, 3].filter(k => k !== d.i); botSay(o[Math.floor(Math.random() * o.length)], d.i === 0 ? 'Tebrikler!' : 'Tebrikler ' + G().players[d.i].name, 1200); }
+        if (!NET.on && name === 'finish' && d && Math.random() < 0.6) { const o = [1, 2, 3].filter(k => k !== d.i); setTimeout(() => { if (G()) say(o[Math.floor(Math.random() * o.length)], 'Tebrikler'); }, 1200); }
         if (name === 'penalty' && d && d.i === 0 && d.amt > 0) warn();   // ceza titreşimi yalnız cezayı yiyene
         if (name === 'start') katEsli();
         if (name === 'start' && d && d.i === 0 && !NET.on) { buzz(); sfx('turn'); }
