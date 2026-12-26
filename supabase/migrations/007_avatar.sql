@@ -1,5 +1,5 @@
 -- 26 Aralık 2026: hazır avatarlar. Oyuncu galeriden fotoğraf yerine hazır avatar seçebilir; botların da profil resmi olur.
--- Resimler sitede durur: https://kahveusulu101.com/avatar/001.jpg
+-- Resimler sitede durur: https://kahveusulu101.com/avatar/e01.jpg
 alter table public.bot_oyuncu add column if not exists foto text;
 
 -- 1) kaydedilebilecek adres: yalnız kendi yüklediği resim ya da sitedeki hazır avatar
@@ -9,7 +9,7 @@ begin
   if auth.uid() is null then return json_build_object('ok', false, 'msg', 'Giriş yapılmamış.'); end if;
   if adres is not null
      and adres !~ ('^https://auldmowasprpkdlbnhnj\.supabase\.co/storage/v1/object/public/profil/' || auth.uid()::text || '/foto\.jpg(\?v=[0-9]{1,16})?$')
-     and adres !~ '^https://kahveusulu101\.com/avatar/[0-9]{3}\.jpg$' then
+     and adres !~ '^https://kahveusulu101\.com/avatar/[a-z]{0,2}[0-9]{2,3}\.jpg$' then
     return json_build_object('ok', false, 'msg', 'Geçersiz fotoğraf.');
   end if;
   update oyuncular set foto = adres where id = auth.uid();
