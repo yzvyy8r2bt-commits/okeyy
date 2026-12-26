@@ -16,6 +16,7 @@ const SN = require('./senaryo');
 import * as ST from './store';
 import Liderlik from './Liderlik';
 import { Av, ArkBtn, ArkKart } from './Profil';
+import { avatarNo } from './Avatar';
 import { useGeri } from './geri';
 import * as N from './net';
 import * as R from './reklam';
@@ -1503,7 +1504,9 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(12,5,0,0.62)' }} />
         <View style={{ width: 86 * u, alignItems: 'center', gap: 1.6 * u, paddingVertical: 3.2 * u, paddingHorizontal: 3.4 * u }}>
           <Frame9 src={DOKU.ipucu} k={3 * u} />
-          <Simge src={SIMGE.cay} s={9 * u} />
+          {/* davet edenin profil resmi, büyükçe: hazır avatarın kendi altın halkası var (saçı üstten taşar), öteki resimlere altın halka çizilir */}
+          {avatarNo(davet[0].foto) ? <View style={{ marginTop: 5 * u }}><Av u={u} name={davet[0].kimden} size={17} foto={davet[0].foto} /></View>
+            : <View style={{ borderRadius: 20 * u, borderWidth: 0.6 * u, borderColor: GOLD }}><Av u={u} name={davet[0].kimden} size={17} foto={davet[0].foto} /></View>}
           <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: GOLD, fontWeight: '900', fontSize: 4 * u, maxWidth: 50 * u }}>{davet[0].kimden}</Text>
           <Text allowFontScaling={false} style={{ color: RENK.beyaz, fontWeight: '900', fontSize: 2.8 * u, lineHeight: 3.8 * u, textAlign: 'center' }}>{davet[0].ozel ? 'seni kahvehanesine çağırıyor!' : 'seni masasına çağırıyor!'}</Text>
           {/* masanın bahsi ve bütün modları: katılmadan önce neye oturacağını görsün */}
