@@ -98,10 +98,8 @@ function topOpenOf(players, kind, i, team) {
 }
 // katlamalıda gereken en az açılış (seri puanı ya da çift sayısı)
 function needOf(mode, kind, top) { return mode === 'katlamali' ? Math.max(kind === 'seri' ? 101 : 5, top + 1) : (kind === 'seri' ? 101 : 5); }
-// yandan alınan taş / her taş cezası: taş × 10, çiftte × 20
+// yandan alınan taş / her taş cezası: taş × 10; çift açan çiftle kullanırsa × 20 (seri açan çift indirse de × 10)
 function sidePenalty(n, kind) { return n * (kind === 'cift' ? 20 : 10); }
-// gösterge ödülü (4 el ve üstü): göstergenin 10 katı silinir
-function gostReward(n, hands) { return (hands || 1) >= 4 ? -10 * n : 0; }
 // rekor ödülü tutarı (0, −101, −202)
 function recordReward(kind, val) { return -101 * recTier(kind, val); }
 function seriesNeed(i = 0) { return G.cfg.mode === 'katlamali' ? Math.max(101, topOpen('seri', i).v + 1) : 101; }
@@ -112,8 +110,8 @@ const PEN_DEFS = [
   ['gosterge', 'Gösterge', 'Göstergenin eşi elinde olan elin başında söyleyip çiftte joker gibi kullanır'],
   ['rekor', 'Rekorlu', '151+ seri ya da 7 çift −101, 161+ ya da 8+ çift −202 ödül'],
   ['okeyCal', 'Okey çalma', 'Perdeki okeyi çalınan oyuncuya 101 ceza'],
-  ['yanAc', 'Yandan taş alıp açma', 'Yandan alınan taşla açılırsa taşı atana taş×10 (çiftte ×20) ceza'],
-  ['herTas', 'Her taş ceza', 'Elini açtıktan sonra yandan alıp per veya çift indirdiğin taşın sahibine taş×10 (çiftte ×20) ceza']
+  ['yanAc', 'Yandan taş alıp açma', 'Yandan alınan taşla açılırsa taşı atana taş×10 (çift açarsa ×20) ceza'],
+  ['herTas', 'Her taş ceza', 'Elini açtıktan sonra yandan alıp per veya çift indirdiğin taşın sahibine taş×10 (çift açmışsan ×20) ceza']
 ];
 const OKEY_STEAL = 101;
 const PEN_KEYS = { gosterge: 1, rekor: 1, okeyCal: 1, yanAc: 1, herTas: 1 };
@@ -129,7 +127,6 @@ function announceGost(i) {
   if (!canAnnounce(P)) return fail('Gösterge ancak elin başında, ilk taşını çekmeden söylenebilir.');
   const t = handOf(P).find(isGostTwin);
   t.gost = true; P.gostSaid = true; H.ev('gost', { i });
-  if ((G.cfg.hands || 1) >= 4) addPenalty(P, 'gost', 'Gösterge ödülü', -10 * G.gosterge.n);   // göstergenin 10 katı silme: sadece 4 el ve üstü oyunlarda
   logEv(i, 'Gösterge bende');
   H.toast(youTxt(P, 'Gösterge bende! ' + tileName(t) + ' çiftte her taşla eşleşir.', P.name + ': Gösterge bende'), 'info');   // büyük duyuru masanın ortasında (H.ev gost)
   H.render();
@@ -2807,6 +2804,6 @@ function importState(str) { G = linkState(typeof str === 'string' ? JSON.parse(s
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { gorevSay, gorevOyunSonu, otoHamle, otoSec, sureSn, H, everOpened, setMe, getMe: () => ME, exportState, importState, newGame, nextHand, getG: () => G, startHand, hDraw, hOpen, hProcess, hSwap, hProcessPairs, hProcessAll, hLay, canPairLay, hRegather, hReturnSide, hDiscard, hArrange, hMove, hInsert, gostSor,
-    topOpenOf, needOf, sidePenalty, gostReward, recordReward, recTier, OKEY_STEAL,
+    topOpenOf, needOf, sidePenalty, recordReward, recTier, OKEY_STEAL,
     swapOkey, doDiscard, finishHand, endHandDraw, openSeries, openPairs, addPairs, layMelds, takeSide, drawFromDeck, announceGost, canAnnounce, isGostTwin, openCharge, botTurn, continueFlow, seriesNeed, pairsNeed, handOf, advanceTurn, ikizCikti, okeyleYanUygun, ciftAcisPlani, penOn, DENEY, extOpts, gorunenSay };
 }

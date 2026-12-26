@@ -35,13 +35,13 @@ function adimlar() {
     { baslik: 'Yandan açma cezalı', poz: 'yandan', t: 'anlat', metin: 'Ayşe senin 7\'ni aldı, onunla elini açtı. Sana taşın 10 katı ceza: ' + fmt(GM.sidePenalty(7, 'seri')) + '. Çift açsaydı 20 katı, ' + fmt(GM.sidePenalty(7, 'cift')) + ' olurdu.', rakip: 'Ayşe', rakipNot: 'Elini açtı', masa: [[T(K, 5), T(K, 6), T(K, 7)]], masaAd: 'Ayşe açtı', ceza: { tutar: GM.sidePenalty(7, 'seri'), kime: 'Sana ceza' } },
 
     { baslik: 'Her taş cezalı', poz: 'hertas', t: 'at', metin: 'Mehmet\'in eli açık. Mavi 5\'i at.', rakip: 'Mehmet', rakipNot: 'Eli açık', el: [m5, T(K, 12), T(S, 3)], hedef: m5.id },
-    { baslik: 'Her taş cezalı', poz: 'hertas', t: 'anlat', metin: 'Mehmet eli açıkken senin 5\'inle yeni per indirdi. Bu modda yine ceza: ' + fmt(GM.sidePenalty(5, 'seri')) + '. Çift indirseydi ' + fmt(GM.sidePenalty(5, 'cift')) + ' olurdu. Bu mod açıkken yandan açma cezası da açıktır.', rakip: 'Mehmet', rakipNot: 'Yeni per indirdi', masa: [[T(M, 3), T(M, 4), T(M, 5)]], masaAd: 'Mehmet indirdi', ceza: { tutar: GM.sidePenalty(5, 'seri'), kime: 'Sana ceza' } },
+    { baslik: 'Her taş cezalı', poz: 'hertas', t: 'anlat', metin: 'Mehmet eli açıkken senin 5\'inle yeni per indirdi. Bu modda yine ceza: ' + fmt(GM.sidePenalty(5, 'seri')) + '. Bu mod açıkken yandan açma cezası da açıktır.', rakip: 'Mehmet', rakipNot: 'Yeni per indirdi', masa: [[T(M, 3), T(M, 4), T(M, 5)]], masaAd: 'Mehmet indirdi', ceza: { tutar: GM.sidePenalty(5, 'seri'), kime: 'Sana ceza' } },
 
     { baslik: 'Okey çalma cezası', poz: 'okey', t: 'indir', metin: 'Gösterge sarı 9, okey sarı 10. Okeyli perini indir.', gosterge: T(Y, 9), el: [okPer[0], okey, okPer[2], T(S, 4)], sec: okPer.map(t => t.id) },
     { baslik: 'Okey çalma cezası', poz: 'okey', t: 'anlat', metin: 'Ali gerçek kırmızı 9\'u koyup okeyini aldı: sana ' + fmt(GM.OKEY_STEAL) + ' ceza! Okeyi sen ya da eşin alsaydı ceza olmazdı. Okeyli per indirirken iki kez düşün.', gosterge: T(Y, 9), rakip: 'Ali', rakipNot: 'Okeyini aldı', masa: [[T(K, 8), T(K, 9), T(K, 10)]], masaAd: 'Senin perin', ceza: { tutar: GM.OKEY_STEAL, kime: 'Sana ceza' } },
 
     { baslik: 'Gösterge', poz: 'gosterge', t: 'gost', metin: 'Gösterge mavi 4, eşi sende! Taş çekmeden o taşa basılı tut.', gosterge: g4, el: [T(K, 9), ikiz, T(S, 1)], hedef: ikiz.id },
-    { baslik: 'Gösterge bende!', poz: 'gosterge', t: 'anlat', metin: 'Aferin! Gösterge artık çiftte joker gibi. 4 el ve üstü oyunlarda göstergenin 10 katı puanından silinir: ' + fmt(GM.gostReward(4, 4)) + '.', gosterge: g4, ceza: { tutar: GM.gostReward(4, 4), kime: 'Puanından silinir' } },
+    { baslik: 'Gösterge bende!', poz: 'gosterge', t: 'anlat', metin: 'Aferin! Gösterge artık çiftte joker gibi: çift indirirken her taşla eş olur.', gosterge: g4 },
 
     { baslik: 'Yardımlı – Yardımsız', poz: 'yardim', t: 'indir', yardim: true, metin: 'Yardımlı masada perler yeşil çizgiyle görünür. Çizgili peri indir.', el: [...yPer, T(M, 12), T(Y, 1)], sec: yPer.map(t => t.id) },
     { baslik: 'Yardımlı – Yardımsız', poz: 'yardim', t: 'anlat', metin: 'Yardımsız masada çizgi, açış puanı ve "Tümünü İşle" yok; hepsini sen hesaplarsın. Yeni başlıyorsan yardımlı otur.' },

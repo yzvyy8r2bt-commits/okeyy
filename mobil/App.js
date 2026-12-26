@@ -132,8 +132,8 @@ const PEN_DEFS = [
   ['gosterge', 'Gösterge', 'Göstergenin eşi elinde olan elin başında söyleyip çiftte joker gibi kullanır'],
   ['rekor', 'Rekorlu', '151+ seri ya da 7 çift −101, 161+ ya da 8+ çift −202 ödül'],
   ['okeyCal', 'Okey çalma', 'Perdeki okeyi çalınan oyuncuya 101 ceza'],
-  ['yanAc', 'Yandan taş alıp açma', 'Yandan alınan taşla açılırsa taşı atana taş×10 (çiftte ×20) ceza'],
-  ['herTas', 'Her taş ceza', 'Elini açtıktan sonra yandan alıp per veya çift indirdiğin taşın sahibine taş×10 (çiftte ×20) ceza'],
+  ['yanAc', 'Yandan taş alıp açma', 'Yandan alınan taşla açılırsa taşı atana taş×10 (çift açarsa ×20) ceza'],
+  ['herTas', 'Her taş ceza', 'Elini açtıktan sonra yandan alıp per veya çift indirdiğin taşın sahibine taş×10 (çift açmışsan ×20) ceza'],
 ];
 const DEF_SET = { sound: true, vibrate: true, music: false, hands: 4, team: false, mode: 'katlamali', hard: false, pen: {}, qp: { hands: 'any', team: 'any', hard: 'any', mode: 'any', pen: {} } };
 const SET_KEY = 'okey101.settings';

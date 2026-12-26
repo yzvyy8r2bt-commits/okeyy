@@ -23,10 +23,10 @@ export const BOT_NAMES = ['taskiran', 'okeybaba', 'fatih1453', 'bozkurt1071', 'o
 export const MODE_CHIPS = [
   ['pen.rekor', 'Rekorlu', '151+ seri ya da 7 çift −101, 161+ ya da 8+ çift −202 ödül'],
   ['pen.okeyCal', 'Okey çalma cezası', 'Okeyi çalınan oyuncuya +101 ceza'],
-  ['pen.herTas', 'Her taş cezalı', 'Açtıktan sonra yandan alıp indirince: atana taş×10 (çift ×20)'],
-  ['pen.yanAc', 'Yandan açma cezalı', 'Yandan alınan taşla el açılırsa: atana taş×10 (çift ×20)'],
+  ['pen.herTas', 'Her taş cezalı', 'Açtıktan sonra yandan alıp indirince: atana taş×10 (çift açmışsa ×20)'],
+  ['pen.yanAc', 'Yandan açma cezalı', 'Yandan alınan taşla el açılırsa: atana taş×10 (çift açarsa ×20)'],
   ['hard', 'Yardımsız', 'İşlek taş işareti ve ipuçları gösterilmez'],
-  ['pen.gosterge', 'Gösterge', 'Eşi elinde olan başta söyler, çiftte joker olur (4+ elde ×10 ödül)'],
+  ['pen.gosterge', 'Gösterge', 'Eşi elinde olan başta söyler, çiftte joker olur'],
 ];
 
 // misafir kimliği: C + 6 rakam (ör. C37274815)

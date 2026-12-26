@@ -7,7 +7,7 @@ const eq = (a, b, m) => { if (a !== b) { console.log('HATA', m, a, '!=', b); pro
 eq(GM.recordReward('seri', 155), -101, 'rekor 155'); eq(GM.recordReward('seri', 173), -202, 'rekor 173'); eq(GM.recordReward('seri', 150), 0, 'rekor 150');
 eq(GM.recordReward('cift', 7), -101, 'rekor 7 çift'); eq(GM.recordReward('cift', 8), -202, 'rekor 8 çift');
 eq(GM.sidePenalty(7, 'seri'), 70, 'yandan 7'); eq(GM.sidePenalty(7, 'cift'), 140, 'yandan 7 çift'); eq(GM.sidePenalty(5, 'cift'), 100, 'her taş 5 çift');
-eq(GM.gostReward(4, 4), -40, 'gösterge 4'); eq(GM.gostReward(4, 1), 0, 'gösterge tek el');
+
 eq(GM.needOf('klasik', 'seri', 0), 101, 'katlamasız seri'); eq(GM.needOf('klasik', 'cift', 0), 5, 'katlamasız çift');
 eq(GM.needOf('katlamali', 'seri', 110), 111, 'katlamalı 110'); eq(GM.needOf('katlamali', 'cift', 6), 7, 'katlamalı 6 çift');
 const takim = [{ i: 0 }, { i: 1, opened: true, openKind: 'seri', openVal: 105 }, { i: 2, opened: true, openKind: 'seri', openVal: 120 }, { i: 3 }];

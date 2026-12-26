@@ -21,7 +21,7 @@ const DERS = [
   { yol: [() => ['hDiscard', tas(1, 7).id]], son: [[0, 'side', 70]] },
   { yol: [() => ['hDiscard', tas(0, 5).id]], son: [[0, 'side', 50]] },
   { yol: [() => ['hOpen', 'seri', true], () => ['hDiscard', tas(0, 4).id]], son: [[0, 'okey', 101]] },
-  { yol: [() => ['announceGost', 0], () => ['hDraw', 'side'], 'koy', () => ['hOpen', 'cift', true]], son: [[0, 'gost', -110], [3, 'side', 240]] },
+  { yol: [() => ['announceGost', 0], () => ['hDraw', 'side'], 'koy', () => ['hOpen', 'cift', true]], son: [[3, 'side', 240]] },
 ];
 (async () => {
   ok(DERS.length === DERS_SAYISI, DERS_SAYISI + ' ders');

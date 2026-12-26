@@ -78,7 +78,7 @@ const STEP = (seed) => {
       ['islek_okey', "g.players[3].name + ' İŞLEK TAŞ ATTI', 'Okey · +101 ceza', 'bad', { i: 3 }"],
       ['yanlis_acma', "g.players[0].name + ' ELİNİ YANLIŞ AÇTI', '+101 ceza', 'bad', { i: 0 }"],
       ['rekor', "g.players[1].name + ' REKOR KIRDI!', '161 puan · −202', 'rekor', { i: 1 }"],
-      ['odul', "g.players[0].name + ' ÖDÜL ALDI', 'Gösterge ödülü · −70', 'gold', { i: 0 }"],
+      ['odul', "g.players[0].name + ' ÖDÜL ALDI', 'Rekor ödülü · −101', 'gold', { i: 0 }"],
       ['elden', "g.players[2].name + ' ELDEN BİTTİ!', 'Puanlar ×2', 'gold', { i: 2 }"],
       ['okey_elden', "g.players[0].name + ' OKEYLE ELDEN BİTTİ!', 'Puanlar ×4', 'gold', { i: 0 }"],
       ['okey_bitti', "g.players[3].name + ' OKEY ATARAK BİTTİ!', 'Puanlar ×2', 'gold', { i: 3 }"],

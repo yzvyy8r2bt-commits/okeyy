@@ -127,7 +127,7 @@ function hertas() {
       { poz: 'hertas', metin: 'Mehmet elini açmış. Kırmızı 5\'i tut, sağdaki parlayan yere at.', tas: [k5], hedef: 'at',
         izin: (G, h, a) => (h === 'hDiscard' && a[0] === k5.id ? null : 'Bu derste kırmızı 5\'i at: tut, sağdaki parlayan yere bırak.'), bitti: G => G.turn !== 0 },
       { poz: 'hertas', metin: 'Bakalım Mehmet ne yapacak…', bitti: G => benim(G).penLog.some(e => e.k === 'side') },
-      { poz: 'yardim', son: true, metin: 'Mehmet\'in eli zaten açıktı, senin 5\'inle yeni per indirdi. Sana ' + fmt(GM.sidePenalty(5, 'seri')) + ' ceza! Çift indirseydi ' + fmt(GM.sidePenalty(5, 'cift')) + ' olurdu. Bu mod açıkken yandan açma cezası da yazılır.' },
+      { poz: 'yardim', son: true, metin: 'Mehmet\'in eli zaten açıktı, senin 5\'inle yeni per indirdi. Sana ' + fmt(GM.sidePenalty(5, 'seri')) + ' ceza! Bu mod açıkken yandan açma cezası da yazılır.' },
     ],
   };
 }
@@ -186,7 +186,7 @@ function gosterge() {
         izin: (G, h, a) => (h === 'hDraw' && a[0] === 'side' && !aldi(G) ? null : aldi(G) ? 'Sarı 12\'yi öbür sarı 12\'nin hemen yanına koy.' : 'Desteden çekme. Soldaki parlayan sarı 12\'yi al.'), bitti: G => aldi(G) && ciftSay(G) >= 5 },
       { poz: 'gosterge', metin: '5 çiftin hazır. "Çift Aç"a bas!', hedef: 'cift',
         izin: (G, h, a) => (h !== 'hOpen' || a[0] !== 'cift' ? 'Şimdi "Çift Aç"a bas.' : ciftSay(G) >= 5 ? null : 'Çiftlerin bozuldu, eş taşları yan yana koy.'), bitti: G => benim(G).opened },
-      { poz: 'bitis', son: true, metin: 'Çift açtın! Göstergenin 10 katı puanından silindi: ' + fmt(GM.gostReward(11, 4)) + ' (4 el ve üstü oyunlarda). Attığı taşla açtığın Ali\'ye 12×20 = ' + fmt(GM.sidePenalty(12, 'cift')) + ' ceza. Yandan aldığın taşı göstergeyle çift yapsaydın ceza yazılmazdı.' },
+      { poz: 'bitis', son: true, metin: 'Çift açtın! Gösterge, siyah 1\'e eş oldu. Attığı taşla açtığın Ali\'ye 12×20 = ' + fmt(GM.sidePenalty(12, 'cift')) + ' ceza. Yandan aldığın taşı göstergeyle çift yapsaydın ceza yazılmazdı.' },
     ],
   };
 }

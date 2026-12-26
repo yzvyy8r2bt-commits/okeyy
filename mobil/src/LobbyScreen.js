@@ -177,9 +177,9 @@ const SALON_ICON = ['🫖', '🍵', '☕', '🎩', '⭐', '🏆', '👑', '💎'
 const PEN_INFO = [
   ['Rekorlu', 'Büyük açana ödül verilir. 151–160 puanla seri ya da 7 çiftle açan −101, 161+ puanla ya da 8+ çiftle açan −202 kazanır. Daha yüksek açan çıkarsa ödül ona geçer.'],
   ['Okey çalma cezası', 'Perde bıraktığın okeyi başka biri yerine gerçek taşı koyup alırsa sana +101 ceza yazılır. Kendi okeyini alırsan ya da eşin alırsa ceza yok.'],
-  ['Her taş cezalı', 'Elini açmış oyuncu, senin attığın taşı yandan alıp yeni per ya da çift indirirse sana taş sayısı ×10 ceza yazılır (çiftte ×20). Ör: 7 attın → +70. Bu açıkken Yandan açma cezası da açıktır.'],
+  ['Her taş cezalı', 'Elini açmış oyuncu, senin attığın taşı yandan alıp yeni per ya da çift indirirse sana taş sayısı ×10 ceza yazılır (çift açmış oyuncu çift indirirse ×20). Ör: 7 attın → +70. Bu açıkken Yandan açma cezası da açıktır.'],
   ['Yandan açma cezalı', 'Attığın taşı alan oyuncu o taşla elini açarsa sana taş sayısı ×10 ceza yazılır, çift açarsa ×20. Ör: 9 attın, onunla seri açtı → +90.'],
-  ['Gösterge', 'Ortadaki göstergenin eşi sendeyse elin başında, ilk taşı çekmeden taşa basılı tutup "Gösterge bende" de. Gösterge çiftte joker gibi olur. 4 el ve üstü oyunlarda göstergenin 10 katı silinir (ör. 4 → −40). Yandan aldığın taşı göstergeyle çift yaparsan rakibine ceza yazılmaz.'],
+  ['Gösterge', 'Ortadaki göstergenin eşi sendeyse elin başında, ilk taşı çekmeden taşa basılı tutup "Gösterge bende" de. Gösterge çiftte joker gibi olur. Yandan aldığın taşı göstergeyle çift yaparsan rakibine ceza yazılmaz.'],
   ['Katlamalı 101', 'El açmak için masadaki en yüksek açılışı geçmelisin (seri puanı ya da çift sayısı). Eşli oyunda eşinin açılışı sayılmaz. Katlamasız 101\'de 101 puan ya da 5 çift yeter.'],
 ];
 function PenInfo({ u, visible, onClose, onAmca }) {
