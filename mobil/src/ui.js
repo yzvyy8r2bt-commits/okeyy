@@ -148,7 +148,7 @@ export function Pick({ u, title, val, onPrev, onNext }) {
 // Bütün pencerelerin ortak başlığı ve iç boşluğu
 export const PEN = (u, dik = 3.2) => ({ borderRadius: 2.4 * u, paddingHorizontal: 4.6 * u, paddingVertical: dik * u });
 export function Baslik({ u, children, style }) {
-  return <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '900', fontSize: 4.4 * u, lineHeight: 5.6 * u, textAlign: 'center', marginBottom: 0.8 * u, marginHorizontal: 5 * u, flexShrink: 0 }, style]}>{children}</Text>;
+  return <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '900', fontSize: 4.4 * u, lineHeight: 5.6 * u, textAlign: 'center', marginBottom: 0.8 * u, marginHorizontal: 5 * u, flexShrink: 0, alignSelf: 'stretch' }, style]}>{children}</Text>;
 }
 // Kurdeleli başlık: yazı kurdelenin içinde (Oyun Bitti, Günlük Hediye). simge: tacın yerinde duran küçük resim
 export function Serit({ u, w = 62, children, simge }) {

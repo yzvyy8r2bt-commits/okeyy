@@ -2560,7 +2560,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
               {stateChips(u, P)}
             </Pressable>
             </View>
-            {eg ? null : <Pressable onPress={() => setGiftFor(0)} hitSlop={6} style={{ width: 9.6 * u, height: 9.6 * u, marginVertical: -1.8 * u, borderRadius: 1.6 * u, backgroundColor: 'rgba(0,0,0,0.3)', borderWidth: 1, borderStyle: 'dashed', borderColor: giftOf(0) ? 'rgba(255,255,255,0.16)' : 'rgba(255,187,51,0.55)', alignItems: 'center', justifyContent: 'center', paddingBottom: giftOf(0) ? 0 : 1.6 * u, flexShrink: 0 }}>
+            {eg ? null : <Pressable onPress={() => setGiftFor(0)} hitSlop={6} style={{ width: 10.6 * u, height: 9.6 * u, marginVertical: -1.8 * u, borderRadius: 1.6 * u, backgroundColor: 'rgba(0,0,0,0.3)', borderWidth: 1, borderStyle: 'dashed', borderColor: giftOf(0) ? 'rgba(255,255,255,0.16)' : 'rgba(255,187,51,0.55)', alignItems: 'center', justifyContent: 'center', paddingBottom: giftOf(0) ? 0 : 1.6 * u, flexShrink: 0 }}>
               {giftOf(0) ? <GiftIcon name={giftOf(0).em} size={9 * u} /> : (
                 <View style={{ alignItems: 'center' }}>
                   <GiftIcon name="Kalp" size={3.4 * u} />
