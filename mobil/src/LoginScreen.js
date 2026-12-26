@@ -7,7 +7,7 @@ import * as L from './lobby';
 import { appleVar, appleJeton } from './apple';
 import { restartNow } from './updater';
 import { Text, kutuYazi } from './Yazi';
-import { NUM_FONT, Skin, Frame9, KapatX, Bildirim } from './ui';
+import { NUM_FONT, Skin, Frame9, KapatX, Bildirim, Baslik } from './ui';
 import { DOKU } from './media';
 import { tick, bump } from './feel';
 import { FEATURES } from './config';
@@ -111,7 +111,7 @@ export default function LoginScreen({ u, ins, onGuest, onOffline, onHelp, onGizl
           <View style={{ width: 104 * u, maxWidth: '86%', padding: 3.4 * u, alignItems: 'center' }}>
             <Frame9 src={DOKU.panel} k={5.5 * u} />
             <KapatX u={u} onPress={() => setEp(null)} />
-            <Text allowFontScaling={false} style={{ color: RENK.altinBaslik, fontWeight: '900', fontSize: 4.4 * u }}>E-posta ile Giriş</Text>
+            <Baslik u={u}>E-posta ile Giriş</Baslik>
             <Text allowFontScaling={false} style={{ color: RENK.metinSoluk, fontSize: 2.4 * u, lineHeight: 3.1 * u, textAlign: 'center', marginTop: 0.6 * u }}>Hesabını Ayarlar › Hesabını Koru bölümünden e-postana bağladıysan buradan girersin. Şifre yok, e-postana kod gelir.</Text>
             {(ep.kodVar ? [['email', 'E-posta', false], ['kod', 'E-postana gelen kod', false]] : [['email', 'E-posta', false]]).map(([k, ph, gizli]) => (
               <View key={k} style={{ marginTop: 1.4 * u, alignSelf: 'stretch', height: 8 * u, borderRadius: 1.4 * u, borderWidth: Math.max(1.5, 0.3 * u), borderColor: '#e0a63a', backgroundColor: 'rgba(12,5,2,0.75)' }}>

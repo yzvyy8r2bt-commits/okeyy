@@ -7,7 +7,7 @@ import { useGeri } from './geri';
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Pressable, ScrollView, Image, Share } from 'react-native';
 import { Text } from './Yazi';
-import { C, Btn, Coin, NUM_FONT, Frame9, KapatX, tone, Bildirim } from './ui';
+import { C, Btn, Coin, NUM_FONT, Frame9, KapatX, tone, Bildirim, Sekmeler } from './ui';
 import * as L from './lobby';
 import * as N from './net';
 import { DOKU } from './media';
@@ -221,16 +221,14 @@ export default function Bekleme({ u, ins, win, masa, t: t0, ben, onStart, onLeav
 
       {/* davet paneli */}
       {panel ? (
-        <View style={{ position: 'absolute', top: 0, bottom: 0, right: 0, width: Math.min(W * 0.58, 120 * u), backgroundColor: 'rgba(16,8,3,0.97)', borderLeftWidth: 0.5 * u, borderColor: GOLD, paddingTop: 1.4 * u + ins.top, paddingRight: ins.right + 1.6 * u, paddingLeft: 1.6 * u, zIndex: 50, elevation: 50 }}>
+        <View style={{ position: 'absolute', top: 0, bottom: 0, right: 0, width: Math.min(W * 0.58, 120 * u), backgroundColor: '#2a1107', overflow: 'hidden', paddingTop: 1.4 * u + ins.top, paddingRight: ins.right + 1.6 * u, paddingLeft: 3.6 * u, zIndex: 50, elevation: 50 }}>
+          <Image source={DOKU.panel.c} resizeMode="cover" style={{ position: 'absolute', left: 0, top: 0, width: '130%', height: '130%' }} />
+          <Image source={DOKU.panel.l} resizeMode="stretch" style={{ position: 'absolute', left: 0, top: 0, width: 5.5 * u, height: H }} />
           {hedefK !== null ? <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: GOLD, fontWeight: '900', fontSize: 2.4 * u, textAlign: 'center', marginBottom: 0.8 * u }}>
             {'Davet ettiğin kişi ' + (['senin yerine', 'sağına', 'karşına', 'soluna'][(hedefK - Math.max(0, benK) + 4) % 4]) + ' oturacak'}
           </Text> : null}
           <View style={{ flexDirection: 'row', gap: 1 * u, alignItems: 'center', marginBottom: 1 * u }}>
-            {[['ark', 'Arkadaşlarım'], ['lobi', 'Lobidekiler']].map(([k, ad]) => (
-              <Pressable key={k} onPress={() => setPanel(k)} style={{ flex: 1, alignItems: 'center', paddingVertical: 1.1 * u, borderRadius: 1.2 * u, backgroundColor: panel === k ? GOLD : 'rgba(255,255,255,0.08)', borderWidth: 0.25 * u, borderColor: GOLD }}>
-                <Text allowFontScaling={false} style={{ color: panel === k ? RENK.koyuYazi : RENK.beyaz, fontWeight: '900', fontSize: 2.8 * u }}>{ad}</Text>
-              </Pressable>
-            ))}
+            <Sekmeler u={u} list={[['ark', 'Arkadaşlarım'], ['lobi', 'Lobidekiler']]} sec={panel} onSec={setPanel} style={{ flex: 1 }} />
             <Pressable onPress={() => setPanel(null)} hitSlop={10} style={({ pressed }) => ({ width: 7.4 * u, height: 7.4 * u, transform: [{ scale: pressed ? 0.92 : 1 }] })}>
               <Image source={DOKU.kapat} resizeMode="contain" style={{ width: '100%', height: '100%' }} />
             </Pressable>

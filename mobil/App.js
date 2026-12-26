@@ -459,7 +459,7 @@ function YazbozKagit({ u, g, cols, name, onClose }) {
       <Pressable onPress={() => {}} style={{ width: pw, height: ph }}>
         <Image source={esli ? DOKU.yazboz.esli : DOKU.yazboz.tek} resizeMode="stretch" style={{ position: 'absolute', width: pw, height: ph }} />
         <KapatX u={u} onPress={onClose} />
-        <Text allowFontScaling={false} style={[yaz, { position: 'absolute', top: ph * 0.045, left: 0, right: 0, textAlign: 'center', color: '#1f3b8a', fontSize: ph * 0.03, letterSpacing: ph * 0.004 }]}>YAZ-BOZ</Text>
+        <Text allowFontScaling={false} style={[yaz, { position: 'absolute', top: ph * 0.045, left: 0, right: 0, textAlign: 'center', color: '#1f3b8a', fontSize: ph * 0.03, letterSpacing: ph * 0.004 }]}>YAZBOZ</Text>
         {cols.map((c, k) => (
           <View key={k} style={{ position: 'absolute', left: colX(k) + 0.6 * u, width: colW(k) - 1.2 * u, top: ph * (Z.head - 0.056), height: ph * 0.052, justifyContent: 'center' }}>
             <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={[yaz, { textAlign: 'center', color: ink, fontSize: ph * 0.029 }]}>{c.map(name).join(' & ')}</Text>
