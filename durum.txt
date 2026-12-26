@@ -1,0 +1,49 @@
+9
+Physical size: 1080x1920
+Physical density: 480
+[22 sn] başlat
+[69 sn] güncelleme beklenir
+        TOTAL   165032   110160    43984        0   109053    96497    12555
+[147 sn] pencereler
+        TOTAL   200116   144088    44780        0   140592   120529    20062
+[239 sn] hemen oyna
+[294 sn] internet kapat (hepsi)
+[313 sn] internet aç
+[318 sn] kare 1
+[325 sn] kare 2
+[331 sn] kare 3
+[338 sn] kare 4
+[345 sn] kare 5
+[351 sn] kare 6
+[357 sn] kare 7
+[364 sn] kare 8
+[390 sn] ana ekrana dön
+[411 sn] geri geldi
+[476 sn] yalnız wifi kapat (telefon hattına geçiş)
+[490 sn]   telefonda internet: sonuç 0
+[493 sn]   telefonda internet: sonuç 0
+[496 sn]   telefonda internet: sonuç 0
+[499 sn]   telefonda internet: sonuç 0
+[502 sn]   telefonda internet: sonuç 0
+[506 sn]   telefonda internet: sonuç 0
+[509 sn]   telefonda internet: sonuç 0
+[512 sn] wifi aç
+[512 sn]   telefonda internet: sonuç 0
+[515 sn]   telefonda internet: sonuç 0
+[518 sn]   telefonda internet: sonuç 0
+[521 sn]   telefonda internet: sonuç 0
+[524 sn]   telefonda internet: sonuç 0
+[528 sn]   telefonda internet: sonuç 0
+[531 sn]   telefonda internet: sonuç 0
+[538 sn] oyun bitti
+[569 sn] robot artık oynamıyor
+[829 sn] bırakma bitti
+Total frames rendered: 8876
+Janky frames: 8876 (100.00%)
+50th percentile: 109ms
+90th percentile: 150ms
+95th percentile: 150ms
+99th percentile: 150ms
+        TOTAL   235148   178712    44996        0   187170   141658    45511
+4847
+[836 sn] çökme: 0 · donma: 0

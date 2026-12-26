@@ -1,0 +1,4 @@
+PAKET 1.0.1 10 1cebbe0b5971bdaa979aff91fac9c27ae3c8057e 2026-12-26T05:34:11.341Z
+Anonymous analytics enabled. To opt out, set MAESTRO_CLI_NO_ANALYTICS environment variable to any value before running Maestro.
+
+2.14.0
