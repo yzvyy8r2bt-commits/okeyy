@@ -147,7 +147,7 @@ export function Pick({ u, title, val, onPrev, onNext }) {
 // Bütün pencerelerin ortak başlığı ve iç boşluğu
 export const PEN = (u, dik = 3.2) => ({ borderRadius: 2.4 * u, paddingHorizontal: 4.6 * u, paddingVertical: dik * u });
 export function Baslik({ u, children, style }) {
-  return <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '900', fontSize: 4.4 * u, lineHeight: 5.6 * u, textAlign: 'center', marginBottom: 0.8 * u, marginHorizontal: 5 * u }, style]}>{children}</Text>;
+  return <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '900', fontSize: 4.4 * u, lineHeight: 5.6 * u, textAlign: 'center', marginBottom: 0.8 * u, marginHorizontal: 5 * u, flexShrink: 0 }, style]}>{children}</Text>;
 }
 // Kurdeleli başlık: yazı kurdelenin içinde (Oyun Bitti, Günlük Hediye). simge: tacın yerinde duran küçük resim
 export function Serit({ u, w = 62, children, simge }) {
@@ -207,15 +207,15 @@ export function Bildirim({ u, ins, msg, bad, tur, sag, ust = 1.6, alt }) {   // 
   const a = useRef(new Animated.Value(0)).current;
   useEffect(() => { if (!msg) return; a.setValue(0); Animated.timing(a, { toValue: 1, duration: 180, useNativeDriver: true }).start(); }, [msg]);
   if (!msg) return null;
-  const k = bad ? 'kotu' : tur || 'iyi', renk = k === 'kotu' ? '#d8372a' : k === 'uyari' ? '#e8991c' : '#23a35a';
+  const k = bad ? 'kotu' : tur || 'iyi', renk = k === 'kotu' ? '#d8372a' : k === 'uyari' ? '#e8991c' : '#23a35a', b = alt ? 4 : 5;
   return (
-    <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: sag || 0, ...(alt ? { bottom: 0.8 * u + ((ins && ins.bottom) || 0) } : { top: ust * u + ((ins && ins.top) || 0) }), alignItems: 'center', zIndex: 1500, elevation: 150 }}>
-      <Animated.View style={{ maxWidth: '78%', flexDirection: 'row', alignItems: 'center', gap: 1.4 * u, paddingVertical: 1.7 * u, paddingLeft: 2 * u, paddingRight: 3 * u, opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [(alt ? 3 : -3) * u, 0] }) }], shadowColor: '#000', shadowOpacity: 0.6, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }}>
+    <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: sag || 0, ...(alt ? { bottom: 0.4 * u } : { top: ust * u + ((ins && ins.top) || 0) }), alignItems: 'center', zIndex: 1500, elevation: 150 }}>
+      <Animated.View style={{ maxWidth: '78%', flexDirection: 'row', alignItems: 'center', gap: (alt ? 1 : 1.4) * u, paddingVertical: (alt ? 0.9 : 1.7) * u, paddingLeft: 2 * u, paddingRight: 3 * u, opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [(alt ? 3 : -3) * u, 0] }) }], shadowColor: '#000', shadowOpacity: 0.6, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }}>
         <Frame9 src={DOKU.ipucu} k={3 * u} />
-        <View style={{ width: 5 * u, height: 5 * u, borderRadius: 2.5 * u, backgroundColor: renk, borderWidth: 0.35 * u, borderColor: '#ffe3a0', alignItems: 'center', justifyContent: 'center' }}>
-          <Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 3 * u, lineHeight: 3.8 * u }}>{k === 'iyi' ? '✓' : '!'}</Text>
+        <View style={{ width: b * u, height: b * u, borderRadius: b / 2 * u, backgroundColor: renk, borderWidth: 0.35 * u, borderColor: '#ffe3a0', alignItems: 'center', justifyContent: 'center' }}>
+          <Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: b * 0.6 * u, lineHeight: b * 0.76 * u }}>{k === 'iyi' ? '✓' : '!'}</Text>
         </View>
-        <Text allowFontScaling={false} style={{ flexShrink: 1, color: '#fff3dc', fontSize: 3.1 * u, lineHeight: 4.1 * u, fontWeight: '800' }}>{msg}</Text>
+        <Text allowFontScaling={false} style={{ flexShrink: 1, color: '#fff3dc', fontSize: (alt ? 2.7 : 3.1) * u, lineHeight: (alt ? 3.6 : 4.1) * u, fontWeight: '800' }}>{msg}</Text>
       </Animated.View>
     </View>
   );

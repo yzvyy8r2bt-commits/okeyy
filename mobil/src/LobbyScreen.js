@@ -113,7 +113,7 @@ function Dlg({ u, visible, children, wide, onClose, klavye }) {
   return (
     <Sheet visible={visible}>
       <View style={[styles.modalBg, kh ? { justifyContent: 'flex-start', paddingTop: 0.8 * u, paddingBottom: kh } : null]}>
-        <View style={[styles.modal, { width: wide ? '86%' : '62%', maxHeight: kh ? '100%' : '94%', ...PEN(u, kh ? 1.6 : 3) }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
+        <View style={[styles.modal, { width: wide ? '86%' : '62%', maxHeight: kh ? '100%' : '92%', ...PEN(u, kh ? 1.6 : 3) }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
           <KapatX u={u} onPress={onClose} />
           {/* yazı kutusu olan pencerede kaydırma kutusu hep aynı kalır: klavye açılınca içerik yeniden kurulursa kutu odağı kaybeder, klavye açılıp kapanır */}
           {klavye ? <ScrollView keyboardShouldPersistTaps="handled" scrollEnabled={!!kh} style={{ flexGrow: 0 }}>{children}</ScrollView> : children}
@@ -933,7 +933,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(20,8,2,0.28)' }} />
       {top}
       {view === 'home' ? home : salonView}
-      <Bildirim u={u} ins={ins} msg={msg && msg.m} bad={!!(msg && msg.bad)} ust={11.4} alt={pencere && !klavyeBoy} />
+      <Bildirim u={u} ins={ins} msg={msg && msg.m} bad={!!(msg && msg.bad)} ust={view === 'home' ? 11.4 : 19.6} alt={pencere && !klavyeBoy} />
 
       {/* günlük hediye */}
       <Sheet visible={gift}>
@@ -1020,10 +1020,10 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
                 return (
                   <View>
                     <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.1 * u, marginBottom: 0.8 * u }}>Tamamlanan aşama: <Text style={{ color: C.ink, fontWeight: '800' }}>{done} / {total}</Text></Text>
-                    <Sekmeler u={u} h={5.8} fs={2.4} gap={0.8} style={{ marginBottom: 1.2 * u }} sec={tcat} onSec={setTcat} list={L.TASK_CATS.map(c => {
+                    {[L.TASK_CATS.slice(0, 5), L.TASK_CATS.slice(5)].map((kat, no) => <Sekmeler key={no} u={u} h={6} fs={2.5} gap={0.8} style={{ marginBottom: (no ? 1.4 : 0.7) * u }} sec={tcat} onSec={setTcat} list={kat.map(c => {
                       const ch = L.CHAINS.filter(x => x[1] === c.id);
                       return [c.id, c.name, c.id === 'gunluk' ? (gun || []).filter(x => x.tamam).length + '/3' : ch.reduce((a, x) => a + (st.stage[x[0]] || 0), 0) + '/' + ch.reduce((a, x) => a + x[3].length, 0)];
-                    })} />
+                    })} />)}
                     {tcat === 'gunluk' ? (
                       <View style={{ gap: u }}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1.4 * u }}>
@@ -1399,9 +1399,9 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
           );
         })() : <>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1.2 * u, height: 6.4 * u }}>
-            <View style={{ flex: 1, height: 6.4 * u, justifyContent: 'center', paddingLeft: 6.6 * u, paddingRight: 2 * u }}>
+            <View style={{ flex: 1, height: 6.4 * u, justifyContent: 'center', paddingLeft: 7.2 * u, paddingRight: 2 * u }}>
               <Skin src={DOKU.ark.ara} cr={1.0} />
-              {!arkAd ? <Text pointerEvents="none" allowFontScaling={false} numberOfLines={1} style={{ position: 'absolute', left: 6.6 * u, right: 2 * u, color: '#a88f6c', fontSize: 2.6 * u, fontWeight: '800' }}>Kullanıcı adıyla arkadaş ekle</Text> : null}
+              {!arkAd ? <Text pointerEvents="none" allowFontScaling={false} numberOfLines={1} style={{ position: 'absolute', left: 7.2 * u, right: 2 * u, color: '#a88f6c', fontSize: 2.6 * u, fontWeight: '800' }}>Kullanıcı adıyla arkadaş ekle</Text> : null}
               <TextInput value={arkAd} onChangeText={setArkAd} maxLength={14} autoCapitalize="none" autoCorrect={false} returnKeyType="search"
                 onSubmitEditing={arkAra}
                 style={{ width: '100%', height: 5 * u, fontSize: 2.7 * u, fontWeight: '800', color: '#fff3dc', paddingVertical: 0, ...kutuYazi() }} />
