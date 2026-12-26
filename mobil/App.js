@@ -1392,9 +1392,9 @@ function SettingsModal({ u, visible, koru, set, saveSet, onClose, onRules, onHow
                 </View>
               </View>
             </> : <>
-            <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.4 * u, textAlign: 'center', marginBottom: u }}>Hemen Oyna dediğinde masa bu özelliklerle seçilir ya da açılır.</Text>
+            <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.4 * u, textAlign: 'center', marginBottom: 0.4 * u }}>Hemen Oyna dediğinde masa bu özelliklerle seçilir ya da açılır.</Text>
             <View style={{ flexDirection: 'row', gap: 2 * u }}>
-              <View style={[styles.stBox, { borderRadius: 1.6 * u, padding: 1.6 * u }]}>
+              <View style={[styles.stBox, { borderRadius: 1.6 * u, padding: 1.6 * u, paddingVertical: 0.7 * u }]}>
                 <StPick u={u} title="El sayısı" val={q.hands === 'any' ? ANY : q.hands + ' El'} onPrev={() => putQ('hands', cyc(QP_HANDS, q.hands, -1))} onNext={() => putQ('hands', cyc(QP_HANDS, q.hands, 1))} />
                 <StPick u={u} title="Tek / Eşli" val={q.team === 'any' ? ANY : q.team ? 'Eşli' : 'Tek'} onPrev={() => putQ('team', cyc([false, 'any', true], q.team, -1))} onNext={() => putQ('team', cyc([false, 'any', true], q.team, 1))} />
                 <StPick u={u} title="Yardımlı / Yardımsız" val={q.hard === 'any' ? ANY : q.hard ? 'Yardımsız' : 'Yardımlı'} onPrev={() => putQ('hard', cyc([false, 'any', true], q.hard, -1))} onNext={() => putQ('hard', cyc([false, 'any', true], q.hard, 1))} />
@@ -1405,7 +1405,7 @@ function SettingsModal({ u, visible, koru, set, saveSet, onClose, onRules, onHow
                   return <StPick key={k} u={u} pen title={n} val={v === 'any' ? ANY : v ? 'Açık' : 'Kapalı'} onPrev={() => go(-1)} onNext={() => go(1)} />;
                 })}
               </View>
-              <View style={[styles.stBox, { borderRadius: 1.6 * u, padding: 1.6 * u }]}>
+              <View style={[styles.stBox, { borderRadius: 1.6 * u, padding: 1.6 * u, paddingVertical: 0.7 * u }]}>
                 {QP_PEN.slice(1).map(([k, n]) => {   // oklarla: fark etmez → açık → kapalı
                   const v = q.pen[k] === undefined ? 'any' : q.pen[k];
                   const go = d => { const nv = cyc([false, 'any', true], v, d), np = { ...q.pen, [k]: nv }; if (k === 'herTas' && nv === true) np.yanAc = true; if (k === 'yanAc' && nv === false) np.herTas = false; putQ('pen', np); };
