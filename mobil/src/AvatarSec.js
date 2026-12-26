@@ -9,12 +9,12 @@ import { Av } from './Profil';
 import { useGeri } from './geri';
 import { AVATARLAR, avatarAdres, avatarKucuk, avatarNo } from './yuzler';
 
-const SUTUN = 7;
+const SUTUN = 9;
 export default function AvatarSec({ u, visible, ad, foto, mesgul, onGaleri, onAvatar, onKaldir, onClose }) {
   const [liste, setListe] = useState(false), [sek, setSek] = useState(0);
   useEffect(() => { if (visible) { setListe(false); const b = avatarNo(foto), k = AVATARLAR.findIndex(([, l]) => l.includes(b)); setSek(k < 0 ? 0 : k); } }, [visible]);
   useGeri(visible, () => (liste ? setListe(false) : onClose()));
-  const secili = avatarNo(foto), grup = AVATARLAR[sek] || ['', []], g = 1.4 * u, ic = 128 * u - 2 * 3 * u, s = (ic - g * (SUTUN - 1) - 1 * u) / SUTUN;
+  const secili = avatarNo(foto), grup = AVATARLAR[sek] || ['', []], g = 1.4 * u, ic = 160 * u - 2 * 3 * u, s = (ic - g * (SUTUN - 1) - 1 * u) / SUTUN;
   const buyuk = (src, yazi, alt, fn, pri) => (
     <Pressable onPress={fn} disabled={mesgul} style={({ pressed }) => ({ flex: 1, alignItems: 'center', gap: 0.9 * u, paddingVertical: 2 * u, paddingHorizontal: 1.4 * u, borderRadius: 2.4 * u, borderWidth: 0.45 * u,
       borderColor: pri ? RENK.altin : RENK.cerceve, backgroundColor: 'rgba(0,0,0,0.32)', opacity: mesgul ? 0.6 : pressed ? 0.8 : 1 })}>
@@ -27,7 +27,7 @@ export default function AvatarSec({ u, visible, ad, foto, mesgul, onGaleri, onAv
   return (
     <Sheet visible={visible}>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-        <View style={{ width: (liste ? 128 : 96) * u, maxWidth: '92%', height: liste ? '92%' : undefined, maxHeight: '92%', ...PEN(u, 3) }}><Frame9 src={DOKU.panel} k={5.5 * u} />
+        <View style={{ width: (liste ? 160 : 96) * u, maxWidth: '92%', height: liste ? '92%' : undefined, maxHeight: '92%', ...PEN(u, 3) }}><Frame9 src={DOKU.panel} k={5.5 * u} />
           <KapatX u={u} onPress={onClose} />
           <Baslik u={u}>{liste ? 'Avatar Seç' : 'Profil Resmi'}</Baslik>
           {liste ? <>
