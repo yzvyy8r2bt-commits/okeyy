@@ -1,0 +1,1 @@
+Filtering the log data using "composedMessage CONTAINS "ROBOT" OR (process CONTAINS[c] "kahve" AND logType == 17)"
