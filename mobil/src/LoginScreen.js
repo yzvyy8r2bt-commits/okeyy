@@ -70,7 +70,7 @@ export default function LoginScreen({ u, ins, onGuest, onOffline, onHelp, onGizl
 
   const padX = Math.max(ins.left, ins.right, 3 * u);
   const win = useWindowDimensions();
-  const L_S = Math.min(46 * u, win.height - 48 * u), L_W = L_S * 1.36;   // mağazadaki simge (Dayı) ve altında oyunun adı; altta düğmelere yer kalır
+  const L_S = Math.min(62 * u, win.height - 32 * u);   // oyunun tek logosu: Dayı ve 1-0-1 taşları; altta düğmelere yer kalır
 
   return (
     <View style={styles.root}>
@@ -85,10 +85,9 @@ export default function LoginScreen({ u, ins, onGuest, onOffline, onHelp, onGizl
 
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 25 * u }}>
         {/* çevrimiçi deneme: logoya 2 saniye basılı tut */}
-        <Pressable onLongPress={() => { bump(); onOnline && onOnline(); }} delayLongPress={2000}><View style={{ alignItems: 'center' }}>
+        <Pressable onLongPress={() => { bump(); onOnline && onOnline(); }} delayLongPress={2000}>
           <Image source={DOKU.logoDayi} resizeMode="contain" style={{ width: L_S, height: L_S }} />
-          <Image source={DOKU.logo} resizeMode="contain" style={{ width: L_W, height: L_W * 276 / 900, marginTop: -L_W * 0.045 }} />
-        </View></Pressable>
+        </Pressable>
       </View>
 
       <View style={{ position: 'absolute', left: padX + 4 * u, right: padX + 4 * u, bottom: Math.max(ins.bottom, 2 * u) + 7.4 * u, flexDirection: 'row', justifyContent: 'center', gap: 2.4 * u }}>

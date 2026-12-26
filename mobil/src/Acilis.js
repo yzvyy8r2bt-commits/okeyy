@@ -96,13 +96,11 @@ export default function Acilis({ u, win, ins, tip, hazir, sesli, onBitti, childr
   const W = win.width, H = win.height, pencere = !!children;
   const S = Math.max(W / 16, H / 9), sag = W / 2 + 16 * S * 0.175;   // Dayı'nın sağ yanı (çay bardağı) burada biter
   const kartG = Math.min(56 * u, W - Math.max(ins.right, 1.5 * u) - 1.5 * u - sag);
-  const sol0 = Math.max(ins.left, 1.5 * u), sol = W / 2 - 16 * S * 0.2, logo = Math.min(58 * u, sol - sol0 - 1 * u), logoH = logo * 276 / 900;   // Dayı'nın uzattığı el en çok buraya geliyor
   return (
     <Pressable accessible={false} onPress={() => { if (!pencere && hazir) bitir(); }} style={{ flex: 1, backgroundColor: RENK.zemin, overflow: 'hidden' }}>
       <Image source={tur === 'resim' && !oynuyor.current && !filmVar() ? FILM.resim : FILM.kare} resizeMode="cover" fadeDuration={0} onLoad={sahneGeldi} style={{ position: 'absolute', left: 0, top: 0, width: W, height: H }} />
       {tur === 'film' && hazir ? <Film w={W} h={H} onBasla={basladi} onHata={hata} /> : null}
       <Animated.View pointerEvents="box-none" style={{ position: 'absolute', left: 0, top: 0, width: W, height: H, opacity: gor }}>
-      <Image source={DOKU.logo} resizeMode="contain" style={{ position: 'absolute', left: (sol0 + sol - logo) / 2, top: H / 2 - logoH / 2 - 3 * u, width: logo, height: logoH }} />
       {pencere ? (   // yeni güncelleme penceresi ipucunun yerinde durur: Dayı'nın önü kapanmaz
         <View pointerEvents="box-none" style={{ position: 'absolute', left: sag, top: 0, width: kartG, height: H - 6 * u, justifyContent: 'center' }}>{children}</View>
       ) : (
