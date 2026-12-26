@@ -1,2 +1,6 @@
-KOD=9
-#7
+KOD=10
+TAM=1
+OZEL=1
+OYNA=190
+KES=3
+#8
