@@ -833,7 +833,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
           <Image pointerEvents="none" source={DOKU.sus.cip} resizeMode="contain" style={{ position: 'absolute', bottom: '10%', right: '9%', width: 11.6 * u, height: 9 * u }} />
           <Image pointerEvents="none" source={DOKU.sus.seker} resizeMode="contain" style={{ position: 'absolute', top: '11%', right: '11%', width: 9 * u, height: 10 * u }} />
           <Image pointerEvents="none" source={DOKU.sus.zar} resizeMode="contain" style={{ position: 'absolute', top: '13%', left: '13%', width: 7 * u, height: 7.8 * u, transform: [{ rotate: '-10deg' }] }} />
-          {yan ? null : <View style={[styles.mid, { left: '19%', right: '19%', top: '23%', bottom: '23%', gap: 1.2 * u }]}>
+          {yan ? null : <View style={[styles.mid, { left: '22%', right: '22%', top: '23%', bottom: '23%', gap: 1.2 * u }]}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 0.7 * u }}>
               {L.tableTags(t).map(x => (
                 <Text key={x} allowFontScaling={false} style={{ fontSize: 2.6 * u, fontWeight: '900', letterSpacing: 0.1 * u, color: RENK.beyaz, backgroundColor: tone(x) ? tone(x).bg : 'rgba(0,0,0,0.38)', borderWidth: tone(x) ? 0.25 * u : 0, borderColor: tone(x) ? tone(x).bd : 'transparent', paddingHorizontal: 1.2 * u, paddingVertical: 0.35 * u, borderRadius: 1.2 * u, overflow: 'hidden' }}>{String(x).toLocaleUpperCase('tr-TR')}</Text>
