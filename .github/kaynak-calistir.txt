@@ -1,5 +1,5 @@
-DAL=baglanti
+DAL=gorunum
 TAM=1
 OZEL=1
-OYNA=250
-#8
+OYNA=200
+#9

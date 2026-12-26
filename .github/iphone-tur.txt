@@ -1,3 +1,2 @@
-DAL=hepsi
-#1
-# son hal 1814
+DAL=gorunum
+#2
