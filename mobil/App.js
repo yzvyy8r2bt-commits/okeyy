@@ -1706,7 +1706,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
     DUY.aktif = true;
     // "… elini açtı" yazısı yeni çıktıysa önce o okunur, levha ondan sonra gelir (aynı anda üç mesaj olmasın)
     clearTimeout(duyT.current);
-    duyT.current = setTimeout(() => { const k = 1300 - (Date.now() - acAn.current); if (k > 0) duyT.current = setTimeout(duyGoster, k); else duyGoster(); }, 60);
+    duyT.current = setTimeout(() => { const k = 1300 - (Date.now() - acAn.current); if (k > 0) duyT.current = setTimeout(duyGoster, k); else duyGoster(); }, 160);
   }, []);
   const acAn = useRef(0), duyT = useRef(null), duyVar = useRef(null);
   const duyGoster = useCallback(() => { if (duyVar.current) return; const n = duyQ.current.shift() || null; duyVar.current = n; DUY.aktif = !!n; setDuy(n); }, []);
@@ -1820,7 +1820,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
     // ortadaki bildirim kutusu kaldırıldı: sadece uyarılar ıstakanın üstündeki durum satırında görünür
     if (kind !== 'bad' && kind !== 'task' && kind !== 'alert' && kind !== 'sonuc') return;   // sonuc: oyuncunun kendi yaptığı işin cevabı
     clearTimeout(stT.current); setStatusMsg(msg); setStatusKind(kind);
-    stT.current = setTimeout(() => setStatusMsg(null), 4500);
+    stT.current = setTimeout(() => setStatusMsg(null), DUY.aktif ? 6200 : 4500);   // levha varken şerit bekler, sonra okunacak kadar kalır
   }, []);
   // oyundayken de arkadaş mesajı gelirse sesli bildir (kim yazdıysa durum satırında görünür)
   useEffect(() => {
@@ -2227,6 +2227,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
     acAn.current = Date.now();
     setOpBan({ i, k: Date.now(), name: P2.name, txt: P2.openKind === 'cift' ? P2.openVal + ' ÇİFT' : 'SERİ ' + P2.openVal });
   }, [opKey]);
+  useEffect(() => { if (duy) setOpBan(o => (o && Date.now() - o.k > 700 ? null : o)); }, [duy && duy.k]);   // okundu, levhadan sonra bir daha çıkmasın
   useEffect(() => { if (!opBan) return; const t = setTimeout(() => setOpBan(null), 2800); return () => clearTimeout(t); }, [opBan && opBan.k]);
   const nhDone = useRef(null);   // aynı el sonu için iki kez basılmasın (geri sayım + dokunuş aynı anda)
   // ---- RAKİP TAŞ HAREKETİ: atılan taş oyuncudan köşesine, desteden çekilen taş oyuncuya, yandan alınan taş köşeden oyuncuya süzülür ----
@@ -2462,7 +2463,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
           </View>
           {(eg && !adim.son) || ilkBen ? null : <ModeStrip u={u} g={g} />}
           {ilkBen ? <IlkTasKarti u={u} g={g} /> : null}
-          {statusMsg && !pencere && !duy && !(eg && !adim.son) ? (   // uyarı şeridi: seri masasının altındaki boş yerde (taşları kapatmaz)
+          {statusMsg && !pencere && !duy && !DUY.aktif && !(eg && !adim.son) ? (   // uyarı şeridi: seri masasının altındaki boş yerde (taşları kapatmaz)
             <View pointerEvents="none" style={{ position: 'absolute', left: 1.6 * u, right: 1.6 * u, bottom: 1.3 * u, height: 6.2 * u, zIndex: 25, justifyContent: 'center', paddingHorizontal: 1.8 * u, borderRadius: 1.5 * u, borderWidth: 0.35 * u,
               backgroundColor: statusKind === 'bad' ? 'rgba(128,24,14,0.98)' : statusKind === 'alert' ? 'rgba(98,56,8,0.98)' : 'rgba(16,86,50,0.98)', borderColor: statusKind === 'bad' ? '#ff9b8a' : statusKind === 'alert' ? RENK.altinBaslik : '#8ff5c4' }}>
               <Text allowFontScaling={false} numberOfLines={statusMsg.length > 60 ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: RENK.krem, fontWeight: '800', textAlign: 'center', fontSize: (statusMsg.length > 60 ? 2.15 : 2.9) * u, lineHeight: (statusMsg.length > 60 ? 2.85 : 3.9) * u }}>{statusMsg}</Text>
