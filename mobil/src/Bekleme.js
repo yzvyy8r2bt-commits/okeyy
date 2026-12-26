@@ -258,7 +258,8 @@ export default function Bekleme({ u, ins, win, masa, t: t0, ben, onStart, onLeav
                   </View>
                   {(() => {   // gönderilince 7'den geriye sayar, sonra yeniden "DAVET ET" olur
                     const gz = gonderildi[k.oyuncu || k.ad], kal = gz > 0 ? Math.ceil((gz + DAVET_ARA - Date.now()) / 1000) : 0;
-                    return <Btn u={u} pri label={gz === -1 ? 'Davet Kapalı' : kal > 0 ? 'Gönderildi · ' + kal : 'DAVET ET'} disabled={gz === -1 || kal > 0} onPress={() => davetEt(k)} style={{ width: 23 * u, minHeight: 6.6 * u }} />;
+                    const dur = gz === -1 || kal > 0;   // beklerken ahşap düğme: yazı net okunsun
+                    return <Btn u={u} pri={!dur} label={gz === -1 ? 'Davet Kapalı' : kal > 0 ? 'Gönderildi · ' + kal : 'DAVET ET'} disabled={dur} onPress={() => davetEt(k)} style={[{ width: 24 * u, minHeight: 6.6 * u }, dur && { opacity: 0.8 }]} />;
                   })()}
                 </View>
               ))}
