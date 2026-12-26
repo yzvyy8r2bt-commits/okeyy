@@ -101,13 +101,15 @@ async function botOyna(state, dene = 0, kukla = false) {
     const tm = tempo(P.name);
     if (islek) G2._botMs = islek;   // işlekler tek tek: aralarında tam 1,5 sn
     else if (faz0 === 'draw') G2._botMs = Math.round(tm * (Math.random() < 0.12 ? 7000 + Math.random() * 5000 : 1500 + Math.random() * 3500));   // çekti, düşünüyor
-    else G2._botMs = Math.round(tm * Math.max(1, el0 - elSay()) * (700 + Math.random() * 800));   // elini açtı: taş başına 0,7–1,5 sn
+    // elini açtı: çoğu zaman 2 sn sonra devam eder (işleği varsa işler, yoksa taşını atar); dörtte birinde insan gibi taş başına 0,7–1,5 sn bekler
+    else G2._botMs = Math.random() < 0.25 ? Math.round(tm * Math.max(1, el0 - elSay()) * (700 + Math.random() * 800)) : ACINCA_MS;
   }
   return { G: G2, state: JSON.parse(M.exportState()), ev, takildi };
 }
 // her botun kendi temposu (adından): 0,6 hızlı … 1,5 ağır
 function tempo(ad) { let h = 7; for (const ch of String(ad || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return 0.6 + (h % 1000) / 1000 * 0.9; }
 const botSira = G => G && !G.finished && G.phase !== 'over' && G.players[G.turn] && G.players[G.turn].bot;
+const ACINCA_MS = 2000;
 const BOT_SN = 2200;   // bot hamlesi arası (ekranda görünsün diye kısa bekleme)
 function sonTarih(G) {
   if (!G || G.finished) return null;
