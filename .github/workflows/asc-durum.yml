@@ -6,12 +6,12 @@ on:
         description: Durumu oku ya da iade bildirim adresini yaz
         default: durum
         type: choice
-        options: [durum, bildirim, hazirla, gonder]
+        options: [durum, bildirim, hazirla, gonder, eposta]
       adim:
         description: Yalnız gonder için (bak okur, taslak hazırlar, gonder incelemeye yollar)
         default: bak
         type: choice
-        options: [bak, taslak, bekle, gonder]
+        options: [bak, taslak, bekle, gonder, yaz]
 jobs:
   durum:
     runs-on: ubuntu-latest
@@ -26,4 +26,4 @@ jobs:
           printf '%s' "${{ secrets.ASC_KEY_P8 }}" | sed -e 's/-----BEGIN PRIVATE KEY-----//' -e 's/-----END PRIVATE KEY-----//' | tr -d ' \r\n\t' > /tmp/k.b64
           { echo '-----BEGIN PRIVATE KEY-----'; fold -w 64 /tmp/k.b64; echo; echo '-----END PRIVATE KEY-----'; } | sed '/^$/d' > /tmp/asc.p8
       - run: node .github/araclar/asc_${{ inputs.is }}.js
-        env: { ADIM: '${{ inputs.adim }}' }
+        env: { ADIM: '${{ inputs.adim }}', KIP: '${{ inputs.adim }}' }

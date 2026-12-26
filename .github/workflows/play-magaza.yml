@@ -7,7 +7,7 @@ on:
         description: Ne yapılsın
         default: oku
         type: choice
-        options: [oku, dene, kaydet]
+        options: [oku, dene, kaydet, eposta-oku, eposta-yaz]
 permissions:
   contents: read
 jobs:
@@ -20,6 +20,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node .github/araclar/${{ (inputs.is == 'dene' || inputs.is == 'kaydet') && 'play_sayfa.js' || 'play_magaza.js' }}
+      - run: node .github/araclar/${{ startsWith(inputs.is, 'eposta') && 'play_eposta.js' || (inputs.is == 'dene' || inputs.is == 'kaydet') && 'play_sayfa.js' || 'play_magaza.js' }}
         env:
-          KIP: ${{ inputs.is }}
+          KIP: ${{ inputs.is == 'eposta-yaz' && 'yaz' || inputs.is }}
