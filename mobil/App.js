@@ -759,10 +759,11 @@ function stateChips(u, P, dar) {   // dar: yan kutu (SERİ ve ceza aynı satıra
   );
 }
 // hediye yeri: üzerindeki hediye ya da "Hediye" düğmesi
-function GiftSlot({ u, cur, size, onPress }) {
+const HED_YER = [null, null, null, null];   // hediye kutularının ekrandaki yeri (süzülen hediye oraya konar)
+function GiftSlot({ u, i, cur, size, onPress }) {
   if (!onPress) return null;   // eğitim masasında hediye yok
   return (
-    <Pressable onPress={onPress} hitSlop={8} style={{ alignItems: 'center', justifyContent: 'center' }}>
+    <Pressable ref={r => { HED_YER[i] = r; }} collapsable={false} onPress={onPress} hitSlop={8} style={{ alignItems: 'center', justifyContent: 'center' }}>
       {cur ? <GiftIcon name={cur.em} size={size * u} /> : (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 0.5 * u, borderWidth: 1, borderColor: 'rgba(255,187,51,0.55)', backgroundColor: 'rgba(255,187,51,0.12)', borderRadius: 2 * u, paddingHorizontal: 1.1 * u, paddingVertical: 0.4 * u }}>
           <GiftIcon name="Kalp" size={2.6 * u} />
@@ -770,6 +771,30 @@ function GiftSlot({ u, cur, size, onPress }) {
         </View>
       )}
     </Pressable>
+  );
+}
+// gönderilen hediye yollayandan alana yavaşça süzülür: hafif kavis, sağa sola salınım, ortada büyür
+const SUZUL_MS = 2600;
+function HediyeUcus({ u, H, e, onVar }) {
+  const a = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    let bitti = false; const son = () => { if (!bitti) { bitti = true; onVar(e); } };
+    Animated.timing(a, { toValue: 1, duration: SUZUL_MS, easing: Easing.inOut(Easing.sin), useNativeDriver: true }).start(son);
+    const t = setTimeout(son, SUZUL_MS + 800); return () => clearTimeout(t);
+  }, []);
+  const yol = useMemo(() => {
+    const { x0, y0, x1, y1 } = e, uz = Math.hypot(x1 - x0, y1 - y0), kav = Math.min(17 * u, 0.24 * uz) * ((y0 + y1) / 2 < H * 0.45 ? 1 : -1), t = Array.from({ length: 25 }, (_, k) => k / 24);
+    return { t, x: t.map(q => x0 + (x1 - x0) * q + Math.sin(q * Math.PI * 3) * 1.7 * u * Math.sin(q * Math.PI)), y: t.map(q => y0 + (y1 - y0) * q + kav * Math.sin(q * Math.PI)),
+      r: t.map(q => (Math.sin(q * Math.PI * 3) * 11 * (1 - q * 0.6)).toFixed(2) + 'deg') };
+  }, [e]);
+  const b = 9 * u;
+  return (
+    <Animated.View pointerEvents="none" style={{ position: 'absolute', left: -b / 2, top: -b / 2, width: b, height: b, zIndex: 400, elevation: 40,
+      opacity: a.interpolate({ inputRange: [0, 0.07, 1], outputRange: [0, 1, 1] }),
+      transform: [{ translateX: a.interpolate({ inputRange: yol.t, outputRange: yol.x }) }, { translateY: a.interpolate({ inputRange: yol.t, outputRange: yol.y }) },
+        { rotate: a.interpolate({ inputRange: yol.t, outputRange: yol.r }) }, { scale: a.interpolate({ inputRange: [0, 0.18, 0.5, 0.85, 1], outputRange: [0.5, 1.25, 1.65, 1.25, 1] }) }] }}>
+      <GiftIcon name={e.ad} size={b} />
+    </Animated.View>
   );
 }
 // yan oyuncu kutusu (.plate)
@@ -945,7 +970,7 @@ function SidePlate({ u, i, g, cur, onGift, onInfo, bet, say }) {
         {g.cfg.team ? <Text allowFontScaling={false} style={{ color: RENK.pembe, fontWeight: '800', fontSize: 2 * u, marginTop: -0.6 * u, letterSpacing: 0.15 * u }}>RAKİP</Text> : null}
       </Pressable>
       <View style={[styles.chips, { gap: 0.3 * u, marginHorizontal: -1.1 * u }]}>{stateChips(u, P, true)}</View>
-      <View style={[styles.shelf, { minHeight: 4.6 * u }, { marginHorizontal: -1.1 * u, alignItems: 'center', justifyContent: 'center' }]}><GiftSlot u={u} cur={cur} size={9} onPress={onGift} /></View>
+      <View style={[styles.shelf, { minHeight: 4.6 * u }, { marginHorizontal: -1.1 * u, alignItems: 'center', justifyContent: 'center' }]}><GiftSlot u={u} i={i} cur={cur} size={9} onPress={onGift} /></View>
     </View>
     <ChatBubble u={u} dar text={say} w={14.2} h={active ? 14.5 : 20} kutu={{ top: (active ? 13.4 : 8.4) * u, left: 0.4 * u, right: 0.4 * u, alignItems: 'center' }} />
     </View>
@@ -995,7 +1020,7 @@ function TopPlate({ u, g, cur, onGift, onInfo, bet, say }) {
       <View style={{ flexDirection: 'row', gap: 0.6 * u, alignItems: 'center', flexShrink: 0 }}>{stateChips(u, P)}</View>
       {active ? <ClockPill u={u} who="bot" /> : null}
       {onGift ? <View style={{ alignSelf: 'stretch', justifyContent: 'center', borderLeftWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.14)', paddingLeft: 0.8 * u, minWidth: 8 * u, alignItems: 'center', flexShrink: 0 }}>
-        <GiftSlot u={u} cur={cur} size={7.6} onPress={onGift} />
+        <GiftSlot u={u} i={2} cur={cur} size={7.6} onPress={onGift} />
       </View> : null}
     </View>
     <BetTag u={u} fx={bet} style={{ top: 8.2 * u }} />
@@ -1972,7 +1997,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
       if (h.durum === 'bitti' && h.sonuc && !NET.result) { NET.result = h.sonuc; if (!(handEndRef.current || NET.elBek) || NET.wantSettle) showNetSettle(h.sonuc); }
     };
     GM.H.sohbet = (d) => { if (d && d.i !== 0 && d.t) say(d.i, String(d.t)); };   // masadakilerin yazdıkları (kendi yazdığım zaten görünüyor)
-    GM.H.gift = (d) => { if (d && d.to === NET.seat && d.from !== NET.seat) { const gg = G(); const nm = gg ? gg.players[(d.from - NET.seat + 4) % 4].name : ''; sfx('tap'); bump(); toast(nm + ' sana ' + d.ad + ' gönderdi', 'alert'); } };
+    GM.H.gift = (d) => { if (d && d.to === NET.seat && d.from !== NET.seat) setTimeout(() => { if (dead) return; const gg = G(); const nm = gg ? gg.players[(d.from - NET.seat + 4) % 4].name : ''; sfx('tap'); bump(); toast(nm + ' sana ' + d.ad + ' gönderdi', 'alert'); }, SUZUL_MS - 100); };   // hediye varınca
     // yedek yoldan haber: "masada değişiklik var" → içine güvenme, hemen sunucuya bak
     const takeFast = (d) => { if (!dead && d && !(d.surum && d.surum <= NET.surum)) poll(); };
     const stop = N.listen(NET.masa, takeView, takeHead, takeFast);
@@ -2143,9 +2168,16 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
   const sideDrag = useMemo(() => drawDrag('side'), [drawDrag]);
 
   // ---------- hediyeler ----------
+  // yeni hediye önce süzülerek gelir; varana kadar oyuncunun kutusunda eskisi görünür. Masaya girerken üstünde olanlar uçmaz.
+  const hedGor = useRef(null), hedYol = useRef({}), [hedUc, setHedUc] = useState([]);
+  const hedM = () => { const gg = G(); if (!hedGor.current || hedGor.current.masa !== NET.masa) { hedGor.current = { masa: NET.masa, m: { ...((gg && gg._hediye) || {}) } }; hedYol.current = {}; } return hedGor.current.m; };
+  const hedVar = useCallback((e) => {
+    setHedUc(l => l.filter(x => x !== e)); if (hedYol.current[e.seat] !== e.k || !hedGor.current) return;
+    delete hedYol.current[e.seat]; hedGor.current.m[e.seat] = e.h; setTick(t => t + 1);
+  }, []);
   const nameOf = i => { const gg = G(); return gg ? gg.players[i].name : ''; };
   const giftOf = i => {
-    if (NET.on) { const h = ((G() || {})._hediye || {})[(i + NET.seat) % 4]; return h ? { kind: h.tur === 'kalici' ? 'oz' : h.tur === 'gun' ? 'perm' : 'tmp', em: h.ad, p: h.p } : null; }   // çevrimiçi: sunucudaki hediye
+    if (NET.on) { const h = hedM()[(i + NET.seat) % 4]; return h ? { kind: h.tur === 'kalici' ? 'oz' : h.tur === 'gun' ? 'perm' : 'tmp', em: h.ad, p: h.p } : null; }   // çevrimiçi: sunucudaki hediye
     return curGift(nameOf(i), tmpRef.current[i]);
   };
   const putGift = (i, item, cat) => { const t = placeGift(nameOf(i), item, cat); setTmpGifts(o => ({ ...o, [i]: t })); };
@@ -2169,6 +2201,22 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
       }, 1200);
     } else if (kind === 'win' && who === 0 && Math.random() < 0.5) setTimeout(() => botGift(1 + Math.floor(Math.random() * 3), Math.random() < 0.5 ? 'kahve' : 'gonul'), 1500);
   }, [botGift]);
+  const hedKey = NET.on && G() ? JSON.stringify(G()._hediye || {}) : '';
+  useEffect(() => {
+    if (!hedKey) return;
+    const m = hedM(), yeni = (G() || {})._hediye || {};
+    for (const s of Object.keys(yeni)) {
+      const h = yeni[s], k = JSON.stringify(h); if (JSON.stringify(m[s]) === k || hedYol.current[s] === k) continue;
+      const e = { k, seat: +s, h, ad: h.ad }, i = (e.seat - NET.seat + 4) % 4, j = Number.isInteger(h.from) ? (h.from - NET.seat + 4) % 4 : -1;
+      hedYol.current[s] = k; if (j < 0) { hedVar(e); continue; }
+      const orta = r => r && { x: r.x + r.w / 2, y: r.y + r.h / 2 }, plaka = q => (q ? olc({ current: plateRefs.current[q] }).then(r => r || rects.current['p' + q]) : olc({ current: HED_YER[0] }));
+      Promise.all([i === j ? null : plaka(j), olc({ current: HED_YER[i] }).then(r => r || plaka(i))]).then(([r0, r1]) => {
+        const a = orta(r0) || { x: win.width / 2, y: win.height * 0.45 }, b = orta(r1);   // kendine alan: masanın ortasından gelir
+        if (!b) { hedVar(e); return; }
+        Object.assign(e, { x0: a.x, y0: a.y, x1: b.x, y1: b.y }); setHedUc(l => l.concat(e));
+      }).catch(() => hedVar(e));
+    }
+  }, [hedKey]);
   const [kalOnay, setKalOnay] = useState(null);   // 1 milyonluk kalıcı hediye: göndermeden önce bir kez sorulur { cat, it }
   const sendGift = (i, cat, it, onayli) => {
     if (NET.on) {   // çevrimiçi: sunucu çipi düşer, hediye masadaki herkese görünür
@@ -2546,7 +2594,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
               {stateChips(u, P)}
             </Pressable>
             </View>
-            {eg ? null : <Pressable onPress={() => setGiftFor(0)} hitSlop={6} style={{ width: 10.6 * u, height: 9.6 * u, marginVertical: -1.8 * u, borderRadius: 1.6 * u, backgroundColor: 'rgba(0,0,0,0.3)', borderWidth: 1, borderStyle: 'dashed', borderColor: giftOf(0) ? 'rgba(255,255,255,0.16)' : 'rgba(255,187,51,0.55)', alignItems: 'center', justifyContent: 'center', paddingBottom: giftOf(0) ? 0 : 1.6 * u, flexShrink: 0 }}>
+            {eg ? null : <Pressable ref={r => { HED_YER[0] = r; }} collapsable={false} onPress={() => setGiftFor(0)} hitSlop={6} style={{ width: 10.6 * u, height: 9.6 * u, marginVertical: -1.8 * u, borderRadius: 1.6 * u, backgroundColor: 'rgba(0,0,0,0.3)', borderWidth: 1, borderStyle: 'dashed', borderColor: giftOf(0) ? 'rgba(255,255,255,0.16)' : 'rgba(255,187,51,0.55)', alignItems: 'center', justifyContent: 'center', paddingBottom: giftOf(0) ? 0 : 1.6 * u, flexShrink: 0 }}>
               {giftOf(0) ? <GiftIcon name={giftOf(0).em} size={9 * u} /> : (
                 <View style={{ alignItems: 'center' }}>
                   <GiftIcon name="Kalp" size={3.4 * u} />
@@ -2579,6 +2627,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
         </Animated.View>
       ) : null}
 
+      {hedUc.map(e => <HediyeUcus key={e.k} u={u} H={win.height} e={e} onVar={hedVar} />)}
       {ucan ? (
         <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, zIndex: 998, elevation: 60, opacity: ucan.back ? ucanA.interpolate({ inputRange: [0, 0.75, 1], outputRange: [1, 1, 0] }) : 1,
           transform: [...ucanPos.getTranslateTransform(), { scale: ucanA.interpolate({ inputRange: [0, 0.5, 1], outputRange: ucan.back ? [1, 0.95, 0.7] : [0.85, 1.08, 1] }) }], shadowColor: RENK.siyah, shadowOpacity: 0.5, shadowRadius: 8, shadowOffset: { width: 0, height: 4 } }}>
