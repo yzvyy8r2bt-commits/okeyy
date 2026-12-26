@@ -1,0 +1,8 @@
+      1  4111  4139 W ReactNativeJS: ImageBackground is deprecated and will be removed in a future release. Use a View with an absolutely positioned Image instead. See https://reactnative.dev/docs/imagebackground
+      1  4111  4139 I dev.expo.updates: {"timestamp":1798281388501,"message":"UpdatesModule: getConstants called","code":"None","level":"info"}
+      1  4111  4139 I ReactNativeJS: Running "main"
+      1  4111  4111 W dev.expo.updates: {"timestamp":1798281388221,"message":"The expo-updates system is explicitly disabled. To enable it, set the enabled setting to true.","code":"InitializationError","level":"warn"}
+      1  3638  3687 W ReactNativeJS: ImageBackground is deprecated and will be removed in a future release. Use a View with an absolutely positioned Image instead. See https://reactnative.dev/docs/imagebackground
+      1  3638  3687 I dev.expo.updates: {"timestamp":1798281309961,"message":"UpdatesModule: getConstants called","code":"None","level":"info"}
+      1  3638  3687 I ReactNativeJS: Running "main"
+      1  3638  3638 W dev.expo.updates: {"timestamp":1798281309530,"message":"The expo-updates system is explicitly disabled. To enable it, set the enabled setting to true.","code":"InitializationError","level":"warn"}
