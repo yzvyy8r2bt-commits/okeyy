@@ -76,12 +76,12 @@ async function botOyna(state, dene = 0, kukla = false) {
   const G = M.getG(), i = G.turn, P = G.players[i], sp = G.cfg.speed, kukla0 = P.kukla;
   G.cfg.speed = 'fast'; if (kukla) P.kukla = true;
   const elSay = () => M.handOf(P).length;
-  const imza = () => [G.phase, G.turn, elSay(), G.table.length, G.table.reduce((a, m) => a + m.items.length, 0), P.opened ? 1 : 0, G.deck.length, G.hands.length, P.sideUsed ? 1 : 0].join(':');
+  const imza = () => [G.phase, G.turn, elSay(), G.table.length, G.table.reduce((a, m) => a + m.items.length, 0), P.opened ? 1 : 0, G.deck.length, G.hands.length, P.sideUsed ? 1 : 0, P.calOkey || 0, P._sira ? P._sira.q.length : 0].join(':');
   const s0 = imza(), faz0 = G.phase, el0 = elSay();
-  let dondu = false, bitti = false, hata = null;
-  M.H.wait = () => {
+  let dondu = false, bitti = false, hata = null, islek = 0;
+  M.H.wait = (ms, ne) => {
     if (M.getG() !== G) return new Promise(() => {});
-    if (imza() !== s0) { dondu = true; return new Promise(() => {}); }
+    if (imza() !== s0) { dondu = true; islek = ne === 'islek' ? ms : 0; return new Promise(() => {}); }
     return Promise.resolve();
   };
   M.botTurn(i).then(() => { bitti = true; }, e => { bitti = true; hata = e; });
@@ -99,8 +99,9 @@ async function botOyna(state, dene = 0, kukla = false) {
   const G2 = M.getG();
   if (dondu && G2 === G) {   // tur sürüyor: bir sonraki adıma kadar insan gibi bekle
     const tm = tempo(P.name);
-    if (faz0 === 'draw') G2._botMs = Math.round(tm * (Math.random() < 0.12 ? 7000 + Math.random() * 5000 : 1500 + Math.random() * 3500));   // çekti, düşünüyor
-    else G2._botMs = Math.round(tm * Math.max(1, el0 - elSay()) * (700 + Math.random() * 800));   // açtı/işledi: taş başına 0,7–1,5 sn
+    if (islek) G2._botMs = islek;   // işlekler tek tek: aralarında tam 1,5 sn
+    else if (faz0 === 'draw') G2._botMs = Math.round(tm * (Math.random() < 0.12 ? 7000 + Math.random() * 5000 : 1500 + Math.random() * 3500));   // çekti, düşünüyor
+    else G2._botMs = Math.round(tm * Math.max(1, el0 - elSay()) * (700 + Math.random() * 800));   // elini açtı: taş başına 0,7–1,5 sn
   }
   return { G: G2, state: JSON.parse(M.exportState()), ev, takildi };
 }

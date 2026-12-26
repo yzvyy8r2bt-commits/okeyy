@@ -17,7 +17,7 @@ function viewFor(G, seat) {
   V.table = V.table.map(m => Object.assign(m, { owner: rot(m.owner), lim: m.lim ? Object.assign(m.lim, { by: rot(m.lim.by) }) : m.lim }));
   V.players = turnArr(V.players).map((P, k) => {
     P.i = k;
-    P.sideRef = null;
+    P.sideRef = null; delete P._sira;   // botun sıradaki hamleleri gizli
     P.openSnap = !!P.openSnap; P.turnSnap = !!P.turnSnap;
     if (P.pend) P.pend = { kind: P.pend.kind, val: P.pend.val };
     if (k === 0) { P.human = true; P.bot = false; P.hand = []; }

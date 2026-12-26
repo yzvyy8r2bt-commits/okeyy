@@ -1171,7 +1171,7 @@ function SettingsModal({ u, visible, koru, set, saveSet, onClose, onRules, onHow
   const q = qpOf(set);
   const putQ = (k, v) => saveSet({ ...set, qp: { ...q, [k]: v } });
   const tri = [undefined, true, false];   // fark etmez → olsun → olmasın
-  const [sek, setSek] = useState('ses');   // sekme: ses ve hesap / hemen oyna
+  const [sek, setSek] = useState('hemen');   // sekme: hemen oyna ayarları / ses ve hesap
   const [ask, setAsk] = useState(false);   // çıkış onayı
   const [krt, setKrt] = useState(null);    // hesap kurtarma: { kod, msg, bekle }
   const [kodBekle, kodSay] = useGeriSay();   // yeni kod istemeye kalan saniye
@@ -1364,7 +1364,7 @@ function SettingsModal({ u, visible, koru, set, saveSet, onClose, onRules, onHow
         <View style={[styles.modal, { width: '84%', height: '92%', maxHeight: 92 * u, ...PEN(u) }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
           <KapatX u={u} onPress={onClose} />
           <Baslik u={u}>Ayarlar</Baslik>
-          <Sekmeler u={u} list={[['ses', 'Ses ve Hesap'], ['hemen', 'Hemen Oyna']]} sec={sek} onSec={setSek} style={{ marginBottom: 1.4 * u, paddingHorizontal: 12 * u }} />
+          <Sekmeler u={u} list={[['hemen', 'Hemen Oyna Ayarları'], ['ses', 'Ses ve Hesap']]} sec={sek} onSec={setSek} style={{ marginBottom: 1.4 * u, paddingHorizontal: 12 * u }} />
           <ScrollView key={sek} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, justifyContent: sek === 'ses' ? 'space-between' : 'flex-start' }}>
             {sek === 'ses' ? <>
               <View>

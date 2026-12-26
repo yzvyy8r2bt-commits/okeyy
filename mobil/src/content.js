@@ -135,5 +135,5 @@ export const TIPS = [
   'Okey çalma cezası açık masada, perdeki okeyini başkası alırsa sana 101 ceza yazılır. Okeyli per indirirken iki kez düşün!',
   'Her taş cezalı masada, elini açmış biri senin attığın taşı yandan alıp yeni per ya da çift indirirse sana taş sayısı ×10 ceza yazılır (çiftte ×20).',
   'Yandan açma cezalı masada, attığın taşı alan oyuncu onunla elini açarsa sana taş sayısı ×10 ceza yazılır (çift açarsa ×20).',
-  'Cezalı modların hepsini oynamak zorunda değilsin: masa kurarken istemediğin cezaları kapatabilir, masa ararken Masa Filtrele ya da Ayarlar\'daki Hemen Oyna bölümü ile sadece istediğin kurallardaki masaları bulabilirsin.',
+  'Cezalı modların hepsini oynamak zorunda değilsin: masa kurarken istemediğin cezaları kapatabilir, masa ararken Masa Filtrele ya da Ayarlar\'daki Hemen Oyna Ayarları ile sadece istediğin kurallardaki masaları bulabilirsin.',
 ];

@@ -153,8 +153,12 @@ function sonTasAyir(P, melds) {
   return en ? melds.map((m, k) => (k === en.k ? en.a : m)) : melds;
 }
 // Geri alma / son taş koruması için anlık görüntü
+// Botun masaya yaptığı işler (işleme, okey alma, çift, per) burada sıraya yazılır; sonra ekranda TEK TEK oynatılır (bkz. islekPlan)
+let KAYIT = null, KAYIT_G = null;
+function kaydet(...is) { if (KAYIT && KAYIT_G === G) KAYIT.push(is); }
 function takeSnap(P) {
   return {
+    ky: KAYIT ? KAYIT.length : undefined,
     table: G.table.map(m => Object.assign({}, m, { items: m.items.map(x => Object.assign({}, x)), lim: m.lim ? Object.assign({}, m.lim) : undefined })),
     slots: P.slots ? P.slots.slice() : null, hand: P.hand ? P.hand.slice() : null,
     f: { opened: P.opened, openKind: P.openKind, openVal: P.openVal, openedThisTurn: P.openedThisTurn, sideTile: P.sideTile, sideUsed: P.sideUsed, sideRef: P.sideRef, sideReturned: P.sideReturned, pairsThisTurn: P.pairsThisTurn, swapThisTurn: P.swapThisTurn },
@@ -168,6 +172,7 @@ function restoreSnap(P, s) {
   G.table = s.table.map(m => Object.assign({}, m, { items: m.items.map(x => Object.assign({}, x)), lim: m.lim ? Object.assign({}, m.lim) : undefined }));
   if (s.slots) P.slots = s.slots.slice();
   if (s.hand) P.hand = s.hand.slice();
+  if (KAYIT && s.ky !== undefined && KAYIT.length > s.ky) KAYIT.length = s.ky;   // geri alınan deneme hamleleri sıraya girmesin
   Object.assign(P, s.f); Object.assign(G, s.g); G.cezaYaz = s.g.cezaYaz.slice(); G.rec = { seri: s.g.rec.seri ? Object.assign({}, s.g.rec.seri) : null, cift: s.g.rec.cift ? Object.assign({}, s.g.rec.cift) : null };
   G.players.forEach((p, k) => {
     const o = s.pl[k]; p.penalty = o.pen; p.penLog = o.log.slice();
@@ -328,6 +333,7 @@ function layMelds(i, melds) {
   const P = G.players[i];
   melds = melds.filter(m => !yasakGrup(P, m.items.map(x => x.t)));
   if (!melds.length) return;
+  for (const m of melds) kaydet('per', Object.assign({}, m, { items: m.items.map(x => Object.assign({}, x, { t: x.t.id })) }));
   openCharge(P, melds.reduce((a, m) => a.concat(m.items.map(x => x.t)), []), 'seri', 'herTas');
   const parca = melds.reduce((a, m) => a.concat(seriBol(m)), []);   // 6 ve üzeri taşlı seri masada bölünür
   for (const a of parca) {
@@ -408,6 +414,7 @@ function addPairs(i, pairs) {
   const P = G.players[i];
   pairs = pairs.filter(pr => !yasakGrup(P, pr));
   if (!pairs.length) return;
+  for (const pr of pairs) kaydet('cift', pr.map(t => t.id));
   openCharge(P, pairs.reduce((a, p) => a.concat(p), []), P.openKind === 'cift' ? 'cift' : 'seri', 'herTas', pairs);
   for (const pr of pairs) {
     for (const t of pr) { removeFromHand(P, t); noteUse(P, t); }
@@ -432,7 +439,7 @@ function extOpts(P, m, t) {
 }
 const LIMIT_MSG = 'Çift açtığın için bir turda bir perin her ucuna en fazla 2 taş işleyebilirsin. Kalanı sonraki turda işlersin.';
 function processTile(i, t, m, opt) {
-  const P = G.players[i]; bumpClock(); H.ev('process', { i });
+  const P = G.players[i]; kaydet('isle', t.id, m.id, opt); bumpClock(); H.ev('process', { i });
   removeFromHand(P, t);
   applyExtend(m, t, opt);
   const added = m.items.find(x => x.t === t); if (added) { added.by = i; okTag([added], 'isle'); }
@@ -749,6 +756,7 @@ function hLay() {
 }
 // Perdeki okeyi gerçek taşla değiş: okeyi perde bırakan oyuncuya 101 ceza yazılır
 function swapOkey(i, m, idx, t, t2) {
+  if (!t2) kaydet('cal', t.id, m.id);
   G.players[i].swapThisTurn = true; bumpClock(); H.ev('swap', { i, gost: !!m.items[idx].t.gost });
   const it = m.items[idx];
   const by = it.by !== undefined ? it.by : m.owner;
@@ -2614,6 +2622,42 @@ function guvenli(P, fn, yedek) {
 }
 // sadece hesap yapan (hiçbir şeyi değiştirmeyen) adımlar için hata koruması
 function olmazsa(fn, yedek) { try { return fn(); } catch (e) { return yedek; } }
+// ---------- İŞLEKLERİ TEK TEK OYNAT ----------
+// Bot ne yapacağına eskisi gibi bir kerede karar verir (hamleler değişmez). Yaptıkları geri alınıp sıraya konur ve masaya
+// 1,5 saniyede bir tane konur. Sıra oyuncunun gizli durumunda durur (viewFor siler), sunucu yeniden başlasa da kaldığı yerden sürer.
+const ISLEK_MS = 1500;
+const islekVar = P => !!(P._sira && P._sira.t === G.turnNo && P._sira.h === G.hands.length && P._sira.q.length);
+const masaImza = P => JSON.stringify([G.table, handOf(P).map(t => t.id).sort((a, b) => a - b), G.players.map(p => [p.penalty, p.penLog.map(e => [e.type, e.amt])]), P.sideUsed, P.openVal, P.swapThisTurn, P.yerden, P.calOkey, G.cezaYaz, G.maxSeries, G.maxPairs, G.clk, G.meldSeq]);
+function birIslek(P, is) {
+  const al = id => P.hand.find(t => t.id === id), M = id => G.table.find(m => m.id === id), [ne, a, b, c] = is;
+  if (ne === 'isle') { const t = al(a), m = M(b), o = t && m && extOpts(P, m, t), x = o && o.find(u => u.side === c.side && u.p === c.p && u.c === c.c); if (!x) return false; processTile(P.i, t, m, x); return true; }
+  if (ne === 'cal') { const t = al(a), m = M(b), ix = t && m ? findSwapIdx(m, t) : -1; if (ix < 0) return false; const j = swapOkey(P.i, m, ix, t); removeFromHand(P, t); noteUse(P, t); P.hand.push(j); return true; }
+  if (ne === 'cift') { const pr = a.map(al), h0 = P.hand.length; if (!pr.every(Boolean)) return false; addPairs(P.i, [pr]); return P.hand.length < h0; }
+  if (ne === 'per') { const m = Object.assign({}, a, { items: a.items.map(x => Object.assign({}, x, { t: al(x.t) })) }), h0 = P.hand.length; if (!m.items.every(x => x.t)) return false; layMelds(P.i, [m]); return P.hand.length < h0; }
+  return false;
+}
+// fn(): botun işleme aklı (yerleşen taş sayısını döndürür). Sonuç: sıraya konan taş sayısı; 0: yapacak bir şey yok; -1: sıraya konamadı
+function islekPlan(P, fn) {
+  const sus = {}, sessiz = () => { for (const k of ['render', 'log', 'toast', 'banner', 'sfx', 'ev']) { sus[k] = H[k]; H[k] = BOS; } }, ses = () => { for (const k in sus) H[k] = sus[k]; };
+  const sn = takeSnap(P), logN = G.log.slice(), es = { eSeq: G.eSeq, clk: G.clk, clkTurn: G.clkTurn }, ps = { yerden: P.yerden, calOkey: P.calOkey, turnSnap: P.turnSnap };
+  const geri = () => { restoreSnap(P, sn); G.log = logN.slice(); Object.assign(G, es); Object.assign(P, ps); };
+  let n = 0, q = null, tamam = false; const not = {}; for (const k in P) if (k[0] === '_') not[k] = P[k];
+  sessiz();
+  try {
+    KAYIT = []; KAYIT_G = G;
+    try { n = fn(); q = KAYIT; } finally { KAYIT = null; KAYIT_G = null; }
+    if (n && q.length) {   // prova: tek tek oynatınca sonuç birebir aynı mı
+      const son = masaImza(P);
+      geri(); q = JSON.parse(JSON.stringify(q));
+      tamam = q.every(x => birIslek(P, x)) && masaImza(P) === son;
+      geri();
+    }
+  } finally { ses(); }
+  if (!n) return 0;
+  if (!tamam) { for (const k in P) if (k[0] === '_') delete P[k]; Object.assign(P, not); return -1; }   // beklenmedik fark: eskisi gibi tek seferde yapılsın
+  P._sira = { t: G.turnNo, h: G.hands.length, q };
+  return n;
+}
 async function botTurn(i) {
   const ep = G.epoch, P = G.players[i];
   const alive = () => ep === G.epoch && G.phase !== 'over' && !G.dur;
@@ -2627,7 +2671,7 @@ async function botTurn(i) {
     advanceTurn();   // sıra mutlaka geçer: geçmezse kukla bütün taşlarını atıp eli kazanıyordu
     return;
   }
-  // normal hızda: taş atma ~3 sn sürer; işlenen/indirilen her taş +0,5 sn, el açınca +1 sn
+  // normal hızda: taş atma ~3 sn sürer; her işlek +1,5 sn, el açınca +1 sn
   const t0 = Date.now(); let extra = 0;
   await H.wait(botDelay()); if (!alive()) return;
   if (canAnnounce(P)) announceGost(i);
@@ -2651,20 +2695,19 @@ async function botTurn(i) {
     }
   }
   if (P.opened) {
-    const h0 = P.hand.length; let n = guvenli(P, () => akilliIsle(P), 0);   // önce zincir: bu tur bitiyor mu / son sıram mı
-    if (!n) n = botIsle(P); else if (n < 0) n = 0;
-    if (n) {
-      extra += 500 * Math.max(0, h0 - P.hand.length);
-      H.sfx('open'); H.render();
-      await H.wait(botDelay()); if (!alive()) return;
+    const isle = () => { const n = guvenli(P, () => akilliIsle(P), 0) || botIsle(P); return n < 0 ? 0 : n; };   // önce zincir: bu tur bitiyor mu / son sıram mı
+    if (!islekVar(P) && islekPlan(P, isle) < 0 && isle()) { extra += ISLEK_MS; H.sfx('open'); H.render(); await H.wait(ISLEK_MS, 'islek'); if (!alive()) return; }
+    while (islekVar(P)) {   // her 1,5 saniyede bir işlek
+      const ok = birIslek(P, P._sira.q.shift()); if (!ok || !P._sira.q.length) P._sira = null;
+      if (!ok) break;
+      extra += ISLEK_MS; H.sfx('open'); H.render(); await H.wait(ISLEK_MS, 'islek'); if (!alive()) return;
     }
   }
   if (P.opened && P.sideTile && !P.sideUsed) {
-    const snapL = takeSnap(P), h1 = P.hand.length;
+    const snapL = takeSnap(P);
     botLaySide(P);
     if (P.hand.length === 0) restoreSnap(P, snapL);
-    if (P.sideUsed) extra += 500 * Math.max(0, h1 - P.hand.length + 1);
-    if (P.sideUsed) { H.sfx('open'); H.render(); await H.wait(botDelay()); if (!alive()) return; }
+    if (P.sideUsed) { extra += ISLEK_MS; H.sfx('open'); H.render(); await H.wait(ISLEK_MS, 'islek'); if (!alive()) return; }
   }
   if (P.sideTile && !P.sideUsed) {
     // son taş kuralı yüzünden kullanamadı: taşı geri bırakıp desteden çeker (ceza yok)
