@@ -17,6 +17,7 @@ import { sfx, sesHazirla } from './sound';
 import { bump, buzz } from './feel';
 
 const GOLD = RENK.altin;
+const DAVET_ARA = 7000;   // aynı kişi 7 saniyede bir yeniden davet edilebilir
 
 function Yuz({ u, ad, foto, size }) {
   const s = size * u, no = avatarNo(foto);
@@ -42,7 +43,8 @@ export default function Bekleme({ u, ins, win, masa, t: t0, ben, onStart, onLeav
   const [panel, setPanel] = useState(null);       // 'ark' | 'lobi' | null
   const [hedefK, setHedefK] = useState(null);     // davet edilen kişinin oturacağı koltuk (dokunulan DAVET ET)
   const [list, setList] = useState(null);
-  const [gonderildi, setGonderildi] = useState({});
+  const [gonderildi, setGonderildi] = useState({});   // kişi → davetin gittiği an; -1: bugün davet almak istemiyor
+  const yolda = useRef(new Set());                     // cevabı beklenen davetler (çift dokunuş ikinci kez göndermesin)
   const [msg, setMsg] = useState(null);
   const [, tick] = useState(0);
   const [uid, setUid] = useState(ben || null);
@@ -131,8 +133,11 @@ export default function Bekleme({ u, ins, win, masa, t: t0, ben, onStart, onLeav
   // Android geri tuşu: davet panelini kapatır; masadan kaldırmaz
   useGeri(true, () => { if (panel) setPanel(null); else say('Masadan ayrılmak için soldaki düğmeye bas.', true); });
   const davetEt = async (kisi) => {
-    const r = kisi.bot ? await N.botDavet(kisi.ad, masa, hedefK) : await N.davetGonder(kisi.oyuncu, masa, hedefK);
-    if (r && r.ok) setGonderildi(g => ({ ...g, [kisi.oyuncu || kisi.ad]: true }));
+    const kim = kisi.oyuncu || kisi.ad; if (yolda.current.has(kim)) return;
+    yolda.current.add(kim);
+    const r = await (kisi.bot ? N.botDavet(kisi.ad, masa, hedefK) : N.davetGonder(kisi.oyuncu, masa, hedefK)).catch(() => null);
+    yolda.current.delete(kim); if (dead.current) return;
+    if (r && (r.ok || r.kapali)) setGonderildi(g => ({ ...g, [kim]: r.kapali ? -1 : Date.now() }));
     say((r && r.msg) || 'Bağlantı sorunu.', !(r && r.ok));
   };
 
@@ -251,7 +256,10 @@ export default function Bekleme({ u, ins, win, masa, t: t0, ben, onStart, onLeav
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 0.6 * u }}><Coin s={2.4 * u} /><Text allowFontScaling={false} style={{ color: GOLD, fontWeight: '900', fontSize: 2.4 * u }}>{L.chipFmt(k.cip || 0)}</Text></View>
                     <Text allowFontScaling={false} style={{ color: once(k.son) === 'Çevrimiçi' ? RENK.yesil : RENK.sonuk, fontSize: 2.2 * u, fontWeight: '800' }}>{once(k.son) || 'Çevrimdışı'}</Text>
                   </View>
-                  <Btn u={u} pri label={gonderildi[k.oyuncu || k.ad] ? 'Gönderildi' : 'DAVET ET'} disabled={!!gonderildi[k.oyuncu || k.ad]} onPress={() => davetEt(k)} style={{ minWidth: 20 * u, minHeight: 6.6 * u }} />
+                  {(() => {   // gönderilince 7'den geriye sayar, sonra yeniden "DAVET ET" olur
+                    const gz = gonderildi[k.oyuncu || k.ad], kal = gz > 0 ? Math.ceil((gz + DAVET_ARA - Date.now()) / 1000) : 0;
+                    return <Btn u={u} pri label={gz === -1 ? 'Davet Kapalı' : kal > 0 ? 'Gönderildi · ' + kal : 'DAVET ET'} disabled={gz === -1 || kal > 0} onPress={() => davetEt(k)} style={{ width: 23 * u, minHeight: 6.6 * u }} />;
+                  })()}
                 </View>
               ))}
           </ScrollView>

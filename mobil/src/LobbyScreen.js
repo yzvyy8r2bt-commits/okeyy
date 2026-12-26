@@ -2,7 +2,7 @@
 import { RENK } from './renk';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { sfx, sesHazirla, musicAd } from './sound';
-import { buzz } from './feel';
+import { buzz, bump } from './feel';
 import { useSafeAreaInsets } from './guvenli';
 import { View, Pressable, StyleSheet, ScrollView, Modal, TextInput, Image, useWindowDimensions, Animated, Easing, Keyboard, Platform, Share } from 'react-native';
 import { Text, boySigar, kutuYazi } from './Yazi';
@@ -281,6 +281,8 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   const [arkAd, setArkAd] = useState('');
   const [davet, setDavet] = useState([]);             // bana gelen kahvehane davetleri
   const davetGordu = useRef(new Set());               // sesi çalınmış davetler
+  const davetBitti = useRef(new Set());               // kapattığım davetler (yoldaki eski cevap geri getirmesin)
+  const [susKutu, setSusKutu] = useState(null);       // "Bu kişiden bugün bir daha davet isteği gelmesin" işaretli davet
   useEffect(() => { const t = setTimeout(sesHazirla, 1500); return () => clearTimeout(t); }, []);
   const arkYukle = useCallback(async () => { const r = await N.arkadaslar(); setArkList(Array.isArray(r) ? r : []); }, []);
   // hediye çip: topla (çevrimdışı cüzdan ya da online hesap), gönder (günde bir, ücretsiz 500)
@@ -504,13 +506,15 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
     const davetBak = async () => {
       if (mesgul) { birDaha = true; return; }
       mesgul = true; son = Date.now();
-      const r = await N.davetler();
+      const c = await N.davetler();
       mesgul = false; if (dead) return;
-      if (Array.isArray(r)) {
-        // yeni davet geldi: sesli ve titreşimli haber ver (arkadaşın masada bekliyor)
-        const yeni = r.filter(d => !davetGordu.current.has(d.id)); r.forEach(d => davetGordu.current.add(d.id));
+      if (Array.isArray(c)) {
+        const r = c.filter(d => !davetBitti.current.has(d.id)), no = d => d.id + ':' + d.zaman;
+        // yeni ya da yenilenen davet: sesli ve titreşimli haber ver (arkadaşın masada bekliyor)
+        const yeni = r.filter(d => !davetGordu.current.has(no(d))); r.forEach(d => davetGordu.current.add(no(d)));
         if (yeni.length) { sfx('mesaj'); buzz(); }
-        setDavet(d => (JSON.stringify(d) === JSON.stringify(r) ? d : r));
+        // ekrandaki davet yerinde kalır: başka davet yenilenince parmağının altındaki pencere değişmesin
+        setDavet(d => { const ilk = d.length && r.find(x => x.id === d[0].id), y = ilk ? [ilk, ...r.filter(x => x !== ilk)] : r; return JSON.stringify(d) === JSON.stringify(y) ? d : y; });
       }
       if (birDaha) { birDaha = false; davetBak(); }
     };
@@ -589,7 +593,17 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
     if (!r || !r.ok) { say((r && r.msg) || 'Bağlantı sorunu, tekrar dene.', true); return; }
     setKodYaz(null); setKahveAc(false); netBekle(r.masa);
   };
+  // reddet; kutucuk işaretliyse o kişiden 1 gün davet gelmez
+  const davetReddet = async (d) => {
+    const sus = susKutu === d.id; setSusKutu(null); davetBitti.current.add(d.id);
+    setDavet(x => x.filter(y => y.id !== d.id && !(sus && y.kimden === d.kimden)));
+    if (!sus) { N.davetKapat(d.id); return; }
+    const r = await N.davetSustur(d.id).catch(() => null);
+    if (r && r.ok) say(d.kimden + ' bugün sana bir daha davet gönderemez.');
+    else { N.davetKapat(d.id); say((r && r.msg) || 'Bağlantı sorunu: bu kişinin davetleri kapatılamadı.', true); }
+  };
   const davetKatil = async (d) => {
+    davetBitti.current.add(d.id); setSusKutu(null);
     setDavet(x => x.filter(y => y.id !== d.id));
     const r = d.kod ? await N.kodaKatil(d.kod) : await N.sit(d.masa);
     N.davetKapat(d.id);   // önce otur (davetteki koltuk ayrılmış kalsın), sonra kapat
@@ -1487,13 +1501,19 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 1400, elevation: 140, alignItems: 'center', paddingTop: 12 * u + ins.top, paddingRight: Math.max(0, yanCubuk(ins)), paddingLeft: Math.max(0, -yanCubuk(ins)) }}>
         {/* arkası kararır: açık bir pencerenin (kurallar, arkadaşlar…) yazılarıyla üst üste binmiş gibi durmasın */}
         <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(12,5,0,0.62)' }} />
-        <View style={{ width: 58 * u, alignItems: 'center', gap: 1.6 * u, paddingVertical: 3.2 * u, paddingHorizontal: 3.4 * u }}>
+        <View style={{ width: 78 * u, alignItems: 'center', gap: 1.6 * u, paddingVertical: 3.2 * u, paddingHorizontal: 3.4 * u }}>
           <Frame9 src={DOKU.ipucu} k={3 * u} />
           <Simge src={SIMGE.cay} s={9 * u} />
           <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: GOLD, fontWeight: '900', fontSize: 4 * u, maxWidth: 50 * u }}>{davet[0].kimden}</Text>
           <Text allowFontScaling={false} style={{ color: RENK.beyaz, fontWeight: '900', fontSize: 2.8 * u, lineHeight: 3.8 * u, textAlign: 'center' }}>{davet[0].ozel ? 'seni kahvehanesine çağırıyor!' : 'seni masasına çağırıyor' + (davet[0].bahis ? ' (' + L.chipShort(davet[0].bahis) + ')' : '') + '!'}</Text>
+          <Pressable onPress={() => { bump(); setSusKutu(x => (x === davet[0].id ? null : davet[0].id)); }} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 1.3 * u, marginTop: 0.4 * u }}>
+            <View style={{ width: 4.8 * u, height: 4.8 * u, borderRadius: 1 * u, borderWidth: 0.4 * u, borderColor: GOLD, backgroundColor: susKutu === davet[0].id ? '#1b7a2f' : 'rgba(0,0,0,0.35)', alignItems: 'center', justifyContent: 'center' }}>
+              {susKutu === davet[0].id ? <Text allowFontScaling={false} style={{ color: RENK.beyaz, fontWeight: '900', fontSize: 3.4 * u, lineHeight: 4 * u }}>✓</Text> : null}
+            </View>
+            <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: RENK.krem, fontWeight: '800', fontSize: 2.6 * u, flexShrink: 1 }}>Bu kişiden bugün bir daha davet isteği gelmesin</Text>
+          </Pressable>
           <View style={{ flexDirection: 'row', gap: 1.6 * u, marginTop: 0.6 * u }}>
-            <Btn u={u} label="Kapat" onPress={() => { N.davetKapat(davet[0].id); setDavet(x => x.slice(1)); }} style={{ minWidth: 20 * u }} />
+            <Btn u={u} label="Reddet" onPress={() => davetReddet(davet[0])} style={{ minWidth: 20 * u }} />
             <Btn u={u} pri label="Katıl" onPress={() => davetKatil(davet[0])} style={{ minWidth: 26 * u }} />
           </View>
         </View>

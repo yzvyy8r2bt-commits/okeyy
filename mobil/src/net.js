@@ -368,6 +368,7 @@ export async function haberler(turler) {
 export const gorevlerim = () => rpc('gorevlerim', {});
 export const davetler = () => rpc('davetlerim', {});
 export const davetKapat = id => rpc('davet_kapat', { id_: id });
+export const davetSustur = id => rpc('davet_sustur', { id_: id });   // reddet + bu kişiden 1 gün davet gelmesin
 export const buradayim = () => rpc('buradayim', {});
 export const lobidekiler = () => rpc('lobidekiler', {});
 export const leave = masa => call('kalk', { masa });
