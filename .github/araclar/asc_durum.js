@@ -10,6 +10,8 @@ const api = async (y) => (await fetch('https://api.appstoreconnect.apple.com' + 
   console.log('uygulama', app.id, app.attributes.name);
   const v = await api('/v1/apps/' + app.id + '/appStoreVersions?limit=5');
   for (const x of v.data) console.log('sürüm', x.attributes.versionString, x.attributes.appStoreState || x.attributes.appVersionState, x.attributes.createdDate);
+  for (const x of v.data) for (const l of (await api('/v1/appStoreVersions/' + x.id + '/appStoreVersionLocalizations')).data || []) for (const q of (await api('/v1/appStoreVersionLocalizations/' + l.id + '/appScreenshotSets')).data || [])
+    console.log('görseller', x.attributes.versionString, l.attributes.locale, q.attributes.screenshotDisplayType, ((await api('/v1/appScreenshotSets/' + q.id + '/appScreenshots')).data || []).map(y => y.attributes.fileName + ':' + (y.attributes.assetDeliveryState || {}).state).join(', '));
   const b = await api('/v1/builds?filter[app]=' + app.id + '&sort=-uploadedDate&limit=4&include=preReleaseVersion');
   for (const x of b.data) {
     const d = await api('/v1/builds/' + x.id + '/buildBetaDetail');
