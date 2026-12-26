@@ -9,12 +9,12 @@ import { Av } from './Profil';
 import { useGeri } from './geri';
 import { AVATARLAR, HazirAvatar, avatarAdres, avatarNo } from './Avatar';
 
-const SUTUN = 7;
+const SUTUN = 9;
 export default function AvatarSec({ u, visible, ad, foto, mesgul, onGaleri, onAvatar, onKaldir, onClose }) {
   const [liste, setListe] = useState(false), [sek, setSek] = useState(0);
   useEffect(() => { if (visible) { setListe(false); const b = avatarNo(foto), k = AVATARLAR.findIndex(([, l]) => l.includes(b)); setSek(k < 0 ? 0 : k); } }, [visible]);
   useGeri(visible, () => (liste ? setListe(false) : onClose()));
-  const secili = avatarNo(foto), grup = AVATARLAR[sek] || ['', []], g = 1.4 * u, ic = 160 * u - 2 * 3 * u, s = (ic - g * (SUTUN - 1) - 1 * u) / SUTUN;
+  const secili = avatarNo(foto), grup = AVATARLAR[sek] || ['', []], g = 1.4 * u, s = (148 * u - g * (SUTUN - 1)) / SUTUN;
   const buyuk = (src, yazi, alt, fn, pri) => (
     <Pressable onPress={fn} disabled={mesgul} style={({ pressed }) => ({ flex: 1, alignItems: 'center', gap: 0.9 * u, paddingVertical: 2 * u, paddingHorizontal: 1.4 * u, borderRadius: 2.4 * u, borderWidth: 0.45 * u,
       borderColor: pri ? RENK.altin : RENK.cerceve, backgroundColor: 'rgba(0,0,0,0.32)', opacity: mesgul ? 0.6 : pressed ? 0.8 : 1 })}>
@@ -31,11 +31,11 @@ export default function AvatarSec({ u, visible, ad, foto, mesgul, onGaleri, onAv
           <Baslik u={u}>{liste ? 'Avatar Seç' : 'Profil Resmi'}</Baslik>
           {liste ? <>
             <Sekmeler u={u} list={AVATARLAR.map(([t], k) => [k, t])} sec={sek} onSec={setSek} h={6.2} fs={2.5} gap={0.9} style={{ marginBottom: 1.4 * u }} />
-            <ScrollView key={sek} style={{ flex: 1 }} contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap: g, justifyContent: 'center', paddingVertical: 0.6 * u }}>
+            <ScrollView key={sek} style={{ flex: 1 }} contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap: g, justifyContent: 'center', alignContent: 'center', flexGrow: 1, rowGap: 3 * u, paddingVertical: 0.6 * u }}>
               {grup[1].map(no => (
                 <Pressable key={no} disabled={mesgul} onPress={() => onAvatar(avatarAdres(no))} style={({ pressed }) => ({ width: s, height: s * 1.3, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: s * 0.08, borderRadius: 2 * u,
                   borderWidth: 0.4 * u, borderColor: no === secili ? RENK.yesil : 'transparent', backgroundColor: no === secili ? 'rgba(79,224,163,0.16)' : 'transparent', transform: [{ scale: pressed ? 0.93 : 1 }] })}>
-                  <HazirAvatar no={no} s={s * 0.86} />
+                  <HazirAvatar no={no} s={s * 0.92} />
                 </Pressable>
               ))}
             </ScrollView>
