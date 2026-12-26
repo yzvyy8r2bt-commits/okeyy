@@ -976,7 +976,7 @@ function MiniPlate({ u, i, g, onInfo, children }) {
               <Text allowFontScaling={false} style={{ color: ink, fontFamily: NUM_FONT, fontWeight: '900', fontSize: 2 * u, lineHeight: 2.3 * u }}>{seri ? 'SERİ' : 'ÇİFT'}</Text>
               <Text allowFontScaling={false} style={{ color: ink, fontFamily: NUM_FONT, fontWeight: '900', fontSize: 3.4 * u, lineHeight: 3.8 * u }}>{P.openVal}</Text>
             </View>
-          ) : <Text ufak allowFontScaling={false} style={{ width: 9.2 * u, textAlign: 'center', color: RENK.metin, fontWeight: '800', fontSize: 2.1 * u, marginLeft: -0.5 * u }}>Açmadı</Text>}
+          ) : <Text ufak allowFontScaling={false} style={{ width: 9 * u, textAlign: 'center', color: RENK.metin, fontWeight: '800', fontSize: 1.95 * u }}>Açmadı</Text>}
         </View>
         {children}
       </View>
@@ -1361,7 +1361,7 @@ function SettingsModal({ u, visible, koru, set, saveSet, onClose, onRules, onHow
             </View>
           </View>
         ) : null}
-        <View style={[styles.modal, { width: '84%', height: '92%', ...PEN(u) }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
+        <View style={[styles.modal, { width: '84%', height: '92%', maxHeight: 92 * u, ...PEN(u) }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
           <KapatX u={u} onPress={onClose} />
           <Baslik u={u}>Ayarlar</Baslik>
           <Sekmeler u={u} list={[['ses', 'Ses ve Hesap'], ['hemen', 'Hemen Oyna']]} sec={sek} onSec={setSek} style={{ marginBottom: 1.4 * u, paddingHorizontal: 12 * u }} />

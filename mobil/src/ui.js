@@ -92,7 +92,7 @@ export function Toggle({ u, label, desc, on, onPress, big }) {
     <Pressable onPress={onPress} style={[styles.mchip, { borderRadius: 1.2 * u, paddingHorizontal: 1.3 * u, minHeight: (big ? 8 : 6.8) * u, gap: 1.2 * u, marginBottom: (big ? 0.8 : 0.6) * u }, on && styles.mchipOn]}>
       <View style={{ flex: 1 }}>
         <Text allowFontScaling={false} style={{ color: on ? C.ink : C.muted, fontWeight: '700', fontSize: 2.4 * k * u }}>{label}</Text>
-        {desc ? <Text allowFontScaling={false} numberOfLines={big ? 1 : 2} adjustsFontSizeToFit={big} minimumFontScale={0.75} style={{ color: C.muted, fontSize: 1.75 * k * u }}>{desc}</Text> : null}
+        {desc ? <Text allowFontScaling={false} numberOfLines={2} style={{ color: C.muted, fontSize: (big ? 2.1 : 2) * u }}>{desc}</Text> : null}
       </View>
       <Image source={on ? DOKU.ui.tik : DOKU.ui.carpi} resizeMode="contain" style={{ width: sq * 1.1, height: sq * 1.1 }} />
     </Pressable>

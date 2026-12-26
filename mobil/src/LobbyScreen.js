@@ -978,7 +978,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       {/* profil: solda kartım (arkadaş kartıyla aynı görsel), sağda seviye; ikinci sekmede görevler */}
       <Sheet visible={prof}>
         <View style={styles.modalBg}>
-          <View style={[styles.modal, { width: 160 * u, maxWidth: '92%', ...(ptab === 'tasks' ? { height: '92%' } : { maxHeight: '92%' }), ...PEN(u) }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
+          <View style={[styles.modal, { width: 160 * u, maxWidth: '92%', ...(ptab === 'tasks' ? { height: '92%', maxHeight: 104 * u } : { maxHeight: '92%' }), ...PEN(u) }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
             <KapatX u={u} onPress={() => setProf(false)} />
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1.4 * u, marginRight: 7 * u, marginBottom: 1.8 * u }}>
               {[['stat', 'Profilim'], ['tasks', 'Görevler']].map(([id, t]) => (
