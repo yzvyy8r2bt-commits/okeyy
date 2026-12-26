@@ -1045,13 +1045,13 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
                         {gun ? <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: GS.bonus ? C.good : '#ffe39a', fontWeight: '800', fontSize: 2 * u, textAlign: 'center' }}>{GS.bonus ? 'Bugünün bonusunu aldın ✓' : 'Üçünü de bitir: +5.000 çip + 50 DP bonus'}</Text> : null}
                       </View>
                     ) : (
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: u }}>
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 0.8 * u }}>
                       {L.CHAINS.filter(c => c[1] === tcat).map(ch => {
                         const k = st.stage[ch[0]] || 0, n = ch[3].length, all = k >= n, tgt = ch[3][Math.min(k, n - 1)];
                         const v = Math.min(L.chainVal(ch), tgt), r = L.stageReward(ch[4], Math.min(k, n - 1));
                         const bg = all ? '#1f6f53' : k >= Math.ceil(n * 0.66) ? '#9a7410' : k >= Math.ceil(n * 0.33) ? '#5d6676' : '#7a4a1e';
                         return (
-                          <View key={ch[0]} style={{ width: '23.9%', backgroundColor: bg, borderRadius: 1.4 * u, padding: u, alignItems: 'center', gap: 0.4 * u, borderWidth: all ? 2 : 1, borderColor: all ? C.good : 'rgba(255,255,255,0.15)' }}>
+                          <View key={ch[0]} style={{ width: '24.3%', backgroundColor: bg, borderRadius: 1.4 * u, padding: u, alignItems: 'center', gap: 0.4 * u, borderWidth: all ? 2 : 1, borderColor: all ? C.good : 'rgba(255,255,255,0.15)' }}>
                             <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: '#fff', fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2.2 * u }}>{ch[6]} <Text style={{ color: '#ffe39a' }}>{all ? '★' : L.ROMAN[k]}</Text></Text>
                             {GOREV[ch[0]] ? <Image source={GOREV[ch[0]]} style={{ width: 11 * u, height: 11 * u, marginVertical: 0.3 * u }} /> : <Text allowFontScaling={false} style={{ fontSize: 4.2 * u, lineHeight: 5 * u }}>{ch[5]}</Text>}
                             <Text allowFontScaling={false} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: 'rgba(255,255,255,0.9)', fontSize: 1.9 * u, textAlign: 'center', minHeight: 4.6 * u }}>{all ? 'Bu görevin tüm aşamalarını bitirdin!' : ch[7].replace('{n}', L.chipShort(tgt))}</Text>
@@ -1311,7 +1311,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
             </View>
           ) : null}
           <View style={[styles.mrow, { marginTop: 1.6 * u, flexWrap: 'wrap', justifyContent: 'center' }]}>
-            <Btn u={u} pri label="Masa Kur" onPress={() => {
+            <Btn u={u} pri={kodYaz === null} label="Masa Kur" onPress={() => {
               if (hak !== null && hak <= 0) { say('Masa kurma hakkın kalmadı. 3 masa hakkı alabilirsin.', true); return; }
               setKahveAc(false); setKodYaz(null);
               setCreate({ kahve: true, bet: 0, mode: set.mode, team: set.team, hands: 4, hard: set.hard, pen: { ...set.pen } });
