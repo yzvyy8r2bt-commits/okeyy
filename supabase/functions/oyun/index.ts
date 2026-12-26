@@ -526,12 +526,15 @@ Deno.serve(async (req) => {
           const koltuk = [null, null, null, null] as (string | null)[], isim = [null, null, null, null] as (string | null)[];
           const k = eski >= 0 ? eski : 0; koltuk[k] = uid; isim[k] = p.ad;
           // önceki oyundaki botların çoğu "tekrar oyna" der ve aynı yerinde kalır; bazıları kalkar, yerine yenisi gelir
-          // çipi masa bahsine yetmeyen bot kalamaz: koltuğu boş kalır, yerine çipi yeten bir bot (ya da oyuncu) gelir
+          // çipi masa bahsine yetmeyen ya da başka masada oturan bot kalamaz: koltuğu boş kalır, yerine uygun bir bot (ya da oyuncu) gelir
           const kalan = [0, 1, 2, 3].filter(j => j !== k && !m.koltuk[j] && m.isim[j] && !/\(Bot\)$/.test(m.isim[j]) && Math.random() < 0.65);
           if (kalan.length) {
-            const { data: bc } = await db.from('bot_oyuncu').select('ad,cip').in('ad', kalan.map(j => m.isim[j]));
+            const [{ data: bc }, { data: akt }] = await Promise.all([db.from('bot_oyuncu').select('ad,cip').in('ad', kalan.map(j => m.isim[j])),
+              db.from('masalar').select('isim').in('durum', ['bekliyor', 'oynaniyor'])]);
             const yeter = new Set((bc || []).filter((x: any) => +x.cip >= +m.bahis).map((x: any) => x.ad));
-            for (const j of kalan) if (yeter.has(m.isim[j])) isim[j] = m.isim[j];
+            // geç basılırsa bot o arada başka masaya oturmuş olabilir: aynı bot iki masada görünmesin
+            const mesgul = new Set<string>(); for (const r of akt || []) for (const a of (r.isim || [])) if (a) mesgul.add(a);
+            for (const j of kalan) if (yeter.has(m.isim[j]) && !mesgul.has(m.isim[j])) isim[j] = m.isim[j];
           }
           const { data: yeni, error } = await db.from('masalar').insert({ salon: m.salon, bahis: m.bahis, ayar: m.ayar, koltuk, isim, onceki: m.id, son_tarih: await botSuresi(koltuk, isim) }).select('id').single();
           if (!error && yeni) return ok({ masa: yeni.id, koltuk: k });

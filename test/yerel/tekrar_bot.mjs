@@ -1,4 +1,4 @@
-// "Aynı Masada Tekrar": botlar %65 kalır; çipi masa bahsine yetmeyen bot kalamaz, koltuğu boş kalır ve çipi yeten biri gelir. Gerçek SQL + "oyun" fonksiyonu.
+// "Aynı Masada Tekrar": botlar %65 kalır; çipi masa bahsine yetmeyen ya da başka masada oturan bot kalamaz, koltuğu boş kalır ve uygun biri gelir. Gerçek SQL + "oyun" fonksiyonu.
 // Kullanım: KOK=/yol/okeyy/ node test/yerel/tekrar_bot.mjs [tur]
 import { execSync } from 'node:child_process'; import { sunucu, istemci } from './pgrest.mjs'; import { kenar } from './kenar.mjs';
 const KOK = process.env.KOK || '/home/claude/hazir/', N = +process.argv[2] || 300; let T = 0, H = 0;
@@ -33,4 +33,9 @@ for (let i = 0; i < 12; i++) {
 ok('12 masanın 12\'si başladı', basladi, 12); ok('çipi yetmeyen hiç oturmadı', yanlis, 0);
 console.log('3. iki gerçek oyuncu, ikisi de basıyor'); { await R.q(`update oyuncular set cip=50000`); const id = await biten([A, null, B, null], ['ali', 'fakir', 'veli', 'sifir']); const [x, y] = await Promise.all([oyun(A, { a: 'tekrar', masa: id }), oyun(B, { a: 'tekrar', masa: id })]); const m = await masaO(x.masa);
   ok('aynı masada, eski yerlerinde', [x.ok && y.ok, x.masa === y.masa, m.koltuk[0] === A, m.koltuk[2] === B, m.isim[1], m.isim[3]], [true, true, true, true, null, null]); }
+console.log('4. geç basılınca başka masaya oturmuş bot'); { let iki = 0, tam = 0; await R.q(`delete from masalar`);
+  for (let i = 0; i < 60; i++) { const id = await biten([A, null, null, null], ['ali', 'zengin', 'yeni1', 'tam']), d = i % 2 ? 'bekliyor' : 'oynaniyor';
+    const bas = +(await R.q(`insert into masalar(salon,bahis,ayar,durum,koltuk,isim) values (1,5000,'{"hands":1,"mode":"klasik"}','${d}',array[null,null,null,null]::uuid[],array['yeni5','zengin','yeni6',null]) returning id`));
+    const r = await oyun(A, { a: 'tekrar', masa: id }), m = await masaO(r.masa); if (m.isim.includes('zengin')) iki++; if (m.isim[3] === 'tam') tam++; await R.q(`delete from masalar where id in (${id}, ${bas}, ${r.masa})`); }
+  ok('başka masadaki bot hiç kalmadı', iki, 0); ok('boştaki bot yine %65 dolayında kalıyor', tam / 60 > 0.45 && tam / 60 < 0.85); }
 console.log('TOPLAM', T, 'HATA', H); S.kapat(); process.exit(H ? 1 : 0);
