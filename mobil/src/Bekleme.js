@@ -11,6 +11,7 @@ import { C, Btn, Coin, NUM_FONT, Frame9, KapatX, tone, Bildirim, Sekmeler } from
 import * as L from './lobby';
 import * as N from './net';
 import { yuz, yuzEski } from './yuzler';
+import { HazirAvatar, avatarNo } from './Avatar';
 import { DOKU } from './media';
 import { sfx, sesHazirla } from './sound';
 import { bump, buzz } from './feel';
@@ -18,7 +19,8 @@ import { bump, buzz } from './feel';
 const GOLD = RENK.altin;
 
 function Yuz({ u, ad, foto, size }) {
-  const s = size * u;
+  const s = size * u, no = avatarNo(foto);
+  if (no) return <HazirAvatar no={no} s={s} />;
   return (
     <View style={{ width: s, height: s, borderRadius: s, backgroundColor: '#f7a624', alignItems: 'center', justifyContent: 'center', borderWidth: 0.4 * u, borderColor: GOLD, overflow: 'hidden' }}>
       {foto ? <Image source={{ uri: foto }} style={{ width: s, height: s }} /> : <Text allowFontScaling={false} style={{ color: RENK.koyuYazi, fontWeight: '900', fontSize: s * 0.48 }}>{String(ad || '?').charAt(0).toLocaleUpperCase('tr-TR')}</Text>}

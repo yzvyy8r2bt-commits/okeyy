@@ -6,9 +6,11 @@ import { Text } from './Yazi';
 import { C, NUM_FONT, Skin } from './ui';
 import { DOKU } from './media';
 import { FotoBas } from './FotoBuyuk';
+import { HazirAvatar, avatarNo } from './Avatar';
 const GOLD = RENK.altin;
 export function Av({ u, name, size, sm, foto }) {
-  const s = size * u;
+  const s = size * u, no = avatarNo(foto);
+  if (no) return <HazirAvatar no={no} s={s} />;
   return (
     <View style={{ width: s, height: s, borderRadius: s, backgroundColor: sm ? '#e0a03a' : '#f7a624', alignItems: 'center', justifyContent: 'center', borderWidth: 0.4 * u, borderColor: 'rgba(255,255,255,0.12)', overflow: 'hidden' }}>
       {foto ? <Image source={{ uri: foto }} style={{ width: s, height: s }} />

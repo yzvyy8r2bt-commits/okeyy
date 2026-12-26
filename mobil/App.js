@@ -37,6 +37,7 @@ import { useGeri, geriBas } from './src/geri';
 import { useGeriSay, KOD_ARA } from './src/say';
 import { FotoBuyuk, FotoBas } from './src/FotoBuyuk';
 import { yuz, yuzEski } from './src/yuzler';
+import { HazirAvatar, avatarNo } from './src/Avatar';
 import { YanCevir } from './src/YanCevir';
 import OnlineLobby from './src/OnlineLobby';
 
@@ -736,7 +737,8 @@ function Chip({ u, kind, children, dar }) {
 const FOTO = { list: [null, null, null, null] };
 function Avatar({ u, i, name, size, foto }) {
   const s = size * u;
-  const f = foto !== undefined ? foto : FOTO.list[i];
+  const f = foto !== undefined ? foto : FOTO.list[i], no = avatarNo(f);
+  if (no) return <HazirAvatar no={no} s={s} />;
   return (
     <View style={{ width: s, height: s, borderRadius: s, backgroundColor: AV[i], borderWidth: 0.45 * u, borderColor: 'rgba(255,255,255,0.85)', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
       {f ? <Image source={{ uri: f }} style={{ width: s, height: s }} />

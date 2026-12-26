@@ -20,7 +20,7 @@ import { useGeri } from './geri';
 import * as N from './net';
 import * as R from './reklam';
 import { fotoSec } from './foto';
-import { yuz, yuzEski, avatarVar } from './yuzler';
+import { yuz, yuzEski } from './yuzler';
 import AvatarSec from './AvatarSec';
 
 const GOLD = RENK.altin;
@@ -1002,9 +1002,8 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
                     <ArkKart u={u} a={{ ad: w.name, foto: w.foto }} lv={lv.lv} istat={[['Çip', L.chipShort(L.cips())], ['Oyun', L.chipFmt(ben.games)], ['Galibiyet', L.chipFmt(ben.wins)], ['Kazanma', '%' + pct]]} />
                     <View style={{ flexDirection: 'row', gap: 1.4 * u, marginTop: 1.2 * u }}>
                       <View style={{ flex: 1 }}><ArkBtn u={u} tur={1} label="İsim Değiştir" onPress={() => { setProf(false); setRename(w.name); }} /></View>
-                      <View style={{ flex: 1 }}><ArkBtn u={u} tur={2} icon={fotoYuk ? null : SIMGE.kamera} label={fotoYuk ? 'Yükleniyor…' : 'Fotoğraf Değiştir'} onPress={() => (avatarVar() && !L.MODE.offline ? setFotoMenu(true) : fotoDegis())} /></View>
+                      <View style={{ flex: 1 }}><ArkBtn u={u} tur={2} icon={fotoYuk ? null : SIMGE.kamera} label={fotoYuk ? 'Yükleniyor…' : 'Fotoğraf Değiştir'} onPress={() => (L.MODE.offline ? fotoDegis() : setFotoMenu(true))} /></View>
                     </View>
-                    {w.foto && !L.MODE.offline && !avatarVar() ? <Pressable onPress={fotoKaldir} hitSlop={8} style={{ alignSelf: 'center', marginTop: 0.8 * u }}><Text allowFontScaling={false} style={{ color: '#ffcf8f', fontWeight: '800', fontSize: 2.4 * u, textDecorationLine: 'underline' }}>Fotoğrafı Kaldır</Text></Pressable> : null}
                   </View>
                   <View style={{ flex: 1, gap: 1.4 * u }}>
                     <Text allowFontScaling={false} numberOfLines={1} style={{ color: C.amber, fontWeight: '900', fontSize: 4 * u }}>Seviye {lv.lv}</Text>

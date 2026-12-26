@@ -5,6 +5,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { View, Image, Pressable, Animated, Easing, StyleSheet, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from './guvenli';
 import { KapatX } from './ui';
+import { HazirAvatar, avatarNo } from './Avatar';
 
 let ac = null;
 export const fotoBuyut = (uri) => { if (uri && ac) ac(uri); };
@@ -32,7 +33,8 @@ export function FotoBuyuk() {
       <Pressable onPress={kapat} style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(74,74,78,0.9)', alignItems: 'center', justifyContent: 'center' }]}>
         <Animated.View style={{ width: s, height: s, transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }] }}>
           <Pressable onPress={() => {}} style={{ flex: 1, borderRadius: 3 * u, borderWidth: 0.7 * u, borderColor: '#f3c24f', backgroundColor: RENK.zemin, overflow: 'hidden' }}>
-            <Image source={{ uri }} resizeMode="cover" style={{ width: '100%', height: '100%' }} />
+            {avatarNo(uri) ? <View style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: s * 0.08 }}><HazirAvatar no={avatarNo(uri)} s={s * 0.68} /></View>
+              : <Image source={{ uri }} resizeMode="cover" style={{ width: '100%', height: '100%' }} />}
           </Pressable>
           <KapatX u={u} onPress={kapat} />
         </Animated.View>

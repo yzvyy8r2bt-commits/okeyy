@@ -7,9 +7,9 @@ import { C, Btn, Sheet, Frame9, KapatX, PEN, Baslik, Sekmeler } from './ui';
 import { DOKU, SIMGE } from './media';
 import { Av } from './Profil';
 import { useGeri } from './geri';
-import { AVATARLAR, avatarAdres, avatarKucuk, avatarNo } from './yuzler';
+import { AVATARLAR, HazirAvatar, avatarAdres, avatarNo } from './Avatar';
 
-const SUTUN = 9;
+const SUTUN = 7;
 export default function AvatarSec({ u, visible, ad, foto, mesgul, onGaleri, onAvatar, onKaldir, onClose }) {
   const [liste, setListe] = useState(false), [sek, setSek] = useState(0);
   useEffect(() => { if (visible) { setListe(false); const b = avatarNo(foto), k = AVATARLAR.findIndex(([, l]) => l.includes(b)); setSek(k < 0 ? 0 : k); } }, [visible]);
@@ -23,7 +23,6 @@ export default function AvatarSec({ u, visible, ad, foto, mesgul, onGaleri, onAv
       <Text allowFontScaling={false} style={{ color: RENK.krem, fontWeight: '700', fontSize: 2.2 * u, textAlign: 'center' }}>{alt}</Text>
     </Pressable>
   );
-  const ornek = AVATARLAR.map(([, l]) => l[0]).filter(Boolean).slice(0, 3);
   return (
     <Sheet visible={visible}>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
@@ -34,9 +33,9 @@ export default function AvatarSec({ u, visible, ad, foto, mesgul, onGaleri, onAv
             <Sekmeler u={u} list={AVATARLAR.map(([t], k) => [k, t])} sec={sek} onSec={setSek} h={6.2} fs={2.5} gap={0.9} style={{ marginBottom: 1.4 * u }} />
             <ScrollView key={sek} style={{ flex: 1 }} contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap: g, justifyContent: 'center', paddingVertical: 0.6 * u }}>
               {grup[1].map(no => (
-                <Pressable key={no} disabled={mesgul} onPress={() => onAvatar(avatarAdres(no))} style={({ pressed }) => ({ width: s, height: s, borderRadius: s, backgroundColor: '#e0a03a', overflow: 'hidden',
-                  borderWidth: (no === secili ? 0.9 : 0.45) * u, borderColor: no === secili ? RENK.yesil : RENK.cerceve, transform: [{ scale: pressed ? 0.93 : 1 }] })}>
-                  <Image source={{ uri: avatarKucuk(no) }} style={{ width: '100%', height: '100%' }} />
+                <Pressable key={no} disabled={mesgul} onPress={() => onAvatar(avatarAdres(no))} style={({ pressed }) => ({ width: s, height: s * 1.3, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: s * 0.08, borderRadius: 2 * u,
+                  borderWidth: 0.4 * u, borderColor: no === secili ? RENK.yesil : 'transparent', backgroundColor: no === secili ? 'rgba(79,224,163,0.16)' : 'transparent', transform: [{ scale: pressed ? 0.93 : 1 }] })}>
+                  <HazirAvatar no={no} s={s * 0.86} />
                 </Pressable>
               ))}
             </ScrollView>
@@ -46,8 +45,8 @@ export default function AvatarSec({ u, visible, ad, foto, mesgul, onGaleri, onAv
             </View>
           </> : <>
             <View style={{ flexDirection: 'row', gap: 2 * u, marginTop: 0.6 * u }}>
-              {buyuk(<View style={{ flexDirection: 'row', height: 12 * u, alignItems: 'center' }}>{ornek.map((no, k) => <View key={no} style={{ marginLeft: k ? -3 * u : 0 }}><Av u={u} name=" " foto={avatarKucuk(no)} size={11} /></View>)}</View>,
-                'Avatar Seç', 'Hazır resimlerden birini seç', () => setListe(true), true)}
+              {buyuk(<View style={{ flexDirection: 'row', height: 12 * u, alignItems: 'center' }}>{['e01', 'k01'].map((no, k) => <HazirAvatar key={no} no={no} s={9.4 * u} style={{ marginLeft: k ? 0.6 * u : 0, marginTop: 2.4 * u }} />)}</View>,
+                'Avatar Seç', 'Hazır resimlerden seç', () => setListe(true), true)}
               {buyuk(<View style={{ height: 12 * u, justifyContent: 'center' }}><Image source={SIMGE.kamera} resizeMode="contain" style={{ width: 11 * u, height: 11 * u }} /></View>,
                 mesgul ? 'Yükleniyor' : 'Galeriden Seç', 'Telefonundaki bir fotoğrafı koy', onGaleri)}
             </View>
