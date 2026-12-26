@@ -22,3 +22,4 @@ jobs:
       - run: node test/senaryo.js
       - run: node test/yeni_kural.js
       - run: node test/tek_tek.mjs 6
+      - run: node test/acinca.mjs 80
