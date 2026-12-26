@@ -1505,7 +1505,24 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
           <Frame9 src={DOKU.ipucu} k={3 * u} />
           <Simge src={SIMGE.cay} s={9 * u} />
           <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: GOLD, fontWeight: '900', fontSize: 4 * u, maxWidth: 50 * u }}>{davet[0].kimden}</Text>
-          <Text allowFontScaling={false} style={{ color: RENK.beyaz, fontWeight: '900', fontSize: 2.8 * u, lineHeight: 3.8 * u, textAlign: 'center' }}>{davet[0].ozel ? 'seni kahvehanesine çağırıyor!' : 'seni masasına çağırıyor' + (davet[0].bahis ? ' (' + L.chipShort(davet[0].bahis) + ')' : '') + '!'}</Text>
+          <Text allowFontScaling={false} style={{ color: RENK.beyaz, fontWeight: '900', fontSize: 2.8 * u, lineHeight: 3.8 * u, textAlign: 'center' }}>{davet[0].ozel ? 'seni kahvehanesine çağırıyor!' : 'seni masasına çağırıyor!'}</Text>
+          {/* masanın bahsi ve bütün modları: katılmadan önce neye oturacağını görsün */}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1 * u, backgroundColor: 'rgba(0,0,0,0.45)', borderWidth: 0.2 * u, borderColor: 'rgba(255,215,120,0.5)', borderRadius: 1.4 * u, paddingHorizontal: 2.2 * u, paddingVertical: 0.5 * u }}>
+            {davet[0].bahis ? <><Text allowFontScaling={false} style={{ color: RENK.krem, fontWeight: '800', fontSize: 2.6 * u }}>Bahis:</Text><Coin s={3.4 * u} /></> : null}
+            <Text allowFontScaling={false} style={{ color: GOLD, fontFamily: NUM_FONT, fontWeight: '900', fontSize: 3.4 * u }}>{davet[0].bahis ? L.chipFmt(davet[0].bahis) + ' çip' : 'Çipsiz oyun'}</Text>
+          </View>
+          {davet[0].ayar ? <>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 0.8 * u }}>
+              {L.tableTags(davet[0].ayar).map(x => (
+                <Text key={x} allowFontScaling={false} style={{ fontSize: 2.6 * u, fontWeight: '900', color: RENK.beyaz, backgroundColor: tone(x) ? tone(x).bg : 'rgba(0,0,0,0.5)', borderWidth: 0.2 * u, borderColor: tone(x) ? tone(x).bd : 'rgba(255,215,120,0.5)', borderRadius: 1 * u, paddingHorizontal: 1.4 * u, paddingVertical: 0.3 * u, overflow: 'hidden' }}>{x}</Text>
+              ))}
+            </View>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 0.7 * u }}>
+              {L.modeList(davet[0].ayar.pen || {}).map(([n, on]) => (
+                <Text key={n} allowFontScaling={false} style={{ fontSize: 2.3 * u, fontWeight: '800', color: RENK.beyaz, backgroundColor: on ? 'rgba(31,138,76,0.92)' : 'rgba(179,38,30,0.92)', borderRadius: 0.8 * u, paddingHorizontal: 1.1 * u, paddingVertical: 0.3 * u, overflow: 'hidden' }}>{(on ? '✓ ' : '✕ ') + n}</Text>
+              ))}
+            </View>
+          </> : null}
           <Pressable onPress={() => { bump(); setSusKutu(x => (x === davet[0].id ? null : davet[0].id)); }} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 1.3 * u, marginTop: 0.4 * u }}>
             <View style={{ width: 4.8 * u, height: 4.8 * u, borderRadius: 1 * u, borderWidth: 0.4 * u, borderColor: GOLD, backgroundColor: susKutu === davet[0].id ? '#1b7a2f' : 'rgba(0,0,0,0.35)', alignItems: 'center', justifyContent: 'center' }}>
               {susKutu === davet[0].id ? <Text allowFontScaling={false} style={{ color: RENK.beyaz, fontWeight: '900', fontSize: 3.4 * u, lineHeight: 4 * u }}>✓</Text> : null}
