@@ -1,11 +1,11 @@
 {
-  "tarih": "24 Aralık 2026",
+  "tarih": "26 Aralık 2026",
   "adres": "https://yzvyy8r2bt-commits.github.io/okeyy/gizlilik.html",
   "giris": "Bu metin, Kahve Usulü 101 Okey uygulamasının hangi bilgileri neden kullandığını ve haklarını anlatır. Kısaca: oyunu oynatmak için gereken bilgileri toplarız, bilgilerini satmayız, hesabını oyunun içinden silebilirsin.",
   "bolum": [
     { "t": "Bilgilerinden kim sorumlu?", "i": [
       "Veri sorumlusu, oyunu App Store'da yayınlayan geliştiricidir. Adı mağaza sayfasında yazar.",
-      "Bize oyundan ulaşırsın: Ayarlar › Hata / Öneri Bildir.",
+      "Bize ulaşma: kahveusulu101@gmail.com adresine yaz ya da oyundan Ayarlar › Hata / Öneri Bildir'e bas.",
       "Oyuna giremiyorsan: kahveusulu101.com/destek"
     ] },
     { "t": "Hangi bilgileri topluyoruz?", "i": [
@@ -64,10 +64,10 @@
       "Satın alma kayıtları kanun gereği saklanabilir. Eklediğin profil resmi ya da bize yazdıkların kaldıysa söyle, onları da sileriz."
     ] },
     { "t": "Çocuklar", "i": [
-      "Oyun çocuklara yönelik değildir. Yaş sınırı mağaza sayfasında yazar. Bir çocuğun hesap açtığını düşünüyorsan bize yaz, hesabı sileriz."
+      "Oyun çocuklara yönelik değildir. Yaş sınırı mağaza sayfasında yazar. Bir çocuğun hesap açtığını düşünüyorsan bize yaz (kahveusulu101@gmail.com), hesabı sileriz."
     ] },
     { "t": "Hakların", "i": [
-      "Hangi bilgilerini sakladığımızı sorabilir, düzeltilmesini ya da silinmesini isteyebilir, kullanılmasına itiraz edebilirsin (KVKK 11. madde). Bize yaz, en geç 30 gün içinde cevap veririz.",
+      "Hangi bilgilerini sakladığımızı sorabilir, düzeltilmesini ya da silinmesini isteyebilir, kullanılmasına itiraz edebilirsin (KVKK 11. madde). kahveusulu101@gmail.com adresine yaz, en geç 30 gün içinde cevap veririz.",
       "Cevabı yetersiz bulursan Kişisel Verileri Koruma Kurulu'na başvurabilirsin."
     ] },
     { "t": "Değişiklikler", "i": [

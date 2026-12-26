@@ -1325,6 +1325,7 @@ function SettingsModal({ u, visible, koru, set, saveSet, onClose, onRules, onHow
               <KapatX u={u} onPress={() => setGb(null)} />
               <Baslik u={u}>Hata / Öneri Bildir</Baslik>
               <Text allowFontScaling={false} style={{ color: RENK.metin, fontSize: 2.4 * u, textAlign: 'center' }}>Oyunda bir hata gördüysen ya da bir şeyin değişmesini istiyorsan yaz, doğrudan bize ulaşır.</Text>
+              <Pressable onPress={() => Linking.openURL('mailto:kahveusulu101@gmail.com').catch(() => {})} hitSlop={8} style={{ marginTop: 0.5 * u }}><Text allowFontScaling={false} style={{ color: RENK.krem, fontSize: 2.4 * u, textAlign: 'center' }}>E-posta: <Text style={{ color: RENK.altin, fontWeight: '900', textDecorationLine: 'underline' }}>kahveusulu101@gmail.com</Text></Text></Pressable>
               <View style={{ flexDirection: 'row', gap: 1.4 * u, marginTop: 1.4 * u }}>
                 <Btn u={u} pri={gb.tur === 'hata'} icon={SIMGE.bocek} label="Hata" onPress={() => setGb(k => ({ ...k, tur: 'hata' }))} style={{ minWidth: 20 * u }} />
                 <Btn u={u} pri={gb.tur === 'oneri'} icon={DOKU.ampul} label="Öneri" onPress={() => setGb(k => ({ ...k, tur: 'oneri' }))} style={{ minWidth: 20 * u }} />

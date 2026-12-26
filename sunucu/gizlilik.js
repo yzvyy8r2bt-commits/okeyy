@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path');
 const G = JSON.parse(fs.readFileSync(path.join(__dirname, '../mobil/src/gizlilik.json'), 'utf8'));
 const kac = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 // düz yazılmış adresleri bağlantıya çevir
-const bag = s => kac(s).replace(/\b((?:github\.com|policies\.google\.com|kahveusulu101\.com)\/[\w\-./]*[\w/])/g, '<a href="https://$1">$1</a>');
+const bag = s => kac(s).replace(/\b((?:github\.com|policies\.google\.com|kahveusulu101\.com)\/[\w\-./]*[\w/])/g, '<a href="https://$1">$1</a>').replace(/\b[\w.]+@gmail\.com\b/g, '<a href="mailto:$&">$&</a>');
 // "Başlık: açıklama" biçimindeki maddelerin başlığı koyu yazılır
 const madde = s => { const m = /^([^.:]{2,28}): (.+)$/.exec(s); return m && !/\/|›/.test(m[1]) ? '<strong>' + kac(m[1]) + ':</strong> ' + bag(m[2]) : bag(s); };
 const html = `<!DOCTYPE html>
