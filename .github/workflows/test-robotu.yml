@@ -21,3 +21,4 @@ jobs:
       - run: node test/kopma.mjs ${{ github.run_number }} 6
       - run: node test/senaryo.js
       - run: node test/yeni_kural.js
+      - run: node test/tek_tek.mjs 6
