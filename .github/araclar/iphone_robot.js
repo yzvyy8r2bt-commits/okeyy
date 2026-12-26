@@ -13,6 +13,7 @@ const geri = async () => { try { R().geri(); } catch (e) { /* yok */ } await bek
 async function tur() {
   await bekle('Misafir Girişi', 60); await bek(3500); bas('Misafir Girişi'); await bekle(/^(Geç|Hemen Oyna)$/, 40); await bek(4000); for (const t of ['Geç', 'Sonra', 'Tamam']) if (bul(t).length) { bas(t); await bek(1500); } await bek(3000);
   const n = simgeler().length; console.log('ROBOT simge', n); for (let k = 0; k < Math.min(n, 9); k++) { const s = simgeler()[k]; if (!s) break; try { s.onPress(olay); } catch (e) { console.log('ROBOT simge hata', k, e.message); } await bek(3600); await geri(); }
+  bas(/^Seviye/); await bek(3000); bas('Fotoğraf Değiştir'); await bek(3500); bas('Avatar Seç'); await bek(4000); bas('Kadın'); await bek(3500); await geri(); await geri(); await geri(); await bek(1500);
   bas('Ceza/Ödül Bilgisi'); await bek(3500); await geri(); await bek(1500);
   bas('Çaycılar'); await bek(4500); if (bul('Masa Filtrele').length) { bas('Masa Filtrele'); await bek(3000); await geri(); } if (bul('Masa Aç').length) { bas('Masa Aç'); await bek(3000); await geri(); } bas(/Salonlar$/); await bek(2000);
   bas('Kendi Kahvehanen'); await bek(3000); bas('Masa Kur'); await bek(3500); bas('Kahvehaneni Kur'); await bek(6000); bas('Boş Yerlere Bot'); await bek(12000);

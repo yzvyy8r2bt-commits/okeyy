@@ -1,5 +1,5 @@
 DAL=gorunum
 TAM=1
 OZEL=1
-OYNA=200
-#10
+OYNA=60
+#11
