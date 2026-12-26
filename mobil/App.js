@@ -790,7 +790,7 @@ function ActBtn({ u, label, sub, pri, disabled, onPress, arrow, nabiz }) {
       flex: 1, minHeight: (sub ? 8.4 : 6.6) * u, maxHeight: (sub ? 11 : 8.6) * u, alignSelf: 'stretch', marginLeft: -1.6 * u, marginRight: -1.6 * u, alignItems: 'center', justifyContent: 'center', paddingLeft: arrow ? 5 * u : 3 * u, paddingRight: 3 * u,
       opacity: disabled ? (pri ? 0.72 : 0.5) : pressed ? 0.85 : 1, transform: [{ translateY: pressed ? 1 : 0 }] })}>
       <Skin src={src} cr={pri ? 0.5 : arrow ? 0.8 : 0.55} />
-      <Text allowFontScaling={false} numberOfLines={iki ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: ink, fontWeight: '900', fontSize: (iki ? 2.7 : 3.1) * u, lineHeight: (iki ? 3.05 : 3.6) * u, textAlign: 'center', textShadowColor: koyu ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.75)', textShadowRadius: 2, textShadowOffset: { width: 0, height: 1 } }}>{label}</Text>
+      <Text ufak allowFontScaling={false} numberOfLines={iki ? 2 : 1} style={{ color: ink, fontWeight: '900', fontSize: (iki ? 2.7 : pri ? 3.1 : boySigar('Taşları İşle', 3.1, 14.6)) * u, lineHeight: (iki ? 3.05 : 3.6) * u, textAlign: 'center', textShadowColor: koyu ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.75)', textShadowRadius: 2, textShadowOffset: { width: 0, height: 1 } }}>{label}</Text>
       {sub ? <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={{ color: ink, fontWeight: '900', fontSize: 2.8 * u, opacity: 0.9 }}>{sub}</Text> : null}
       {nabiz ? <Nabiz u={u} r={3.6} pay={0.2} /> : null}
     </Pressable>
