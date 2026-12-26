@@ -1,0 +1,3 @@
+Filtering the log data using "composedMessage CONTAINS "ROBOT" OR (process CONTAINS[c] "kahve" AND logType == 17)"
+Timestamp               Ty Process[PID:TID]
+2026-12-26 10:32:40.390 F  KahveUsulu101Okey[6071:5a0d] [com.apple.coreui:framework] CoreUI: CUIThemeStore: No theme registered with id=0
