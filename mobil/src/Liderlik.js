@@ -1,4 +1,5 @@
 // Liderlik tablosu (çevrimiçi): çipe ya da seviyeye göre ilk 5 + benim sıram; oyuncuya dokununca profili
+import { RENK } from './renk';
 import React, { useEffect, useState } from 'react';
 import { View, Pressable, ScrollView, Image, ActivityIndicator } from 'react-native';
 import { Text } from './Yazi';
@@ -9,14 +10,14 @@ import { DOKU } from './media';
 import { Av, ArkBtn, ArkKart } from './Profil';
 
 const fmt = n => L.chipFmt(n || 0);
-const GOLD2 = '#ffe39a';
+const GOLD2 = RENK.altin;
 const gold = { textShadowColor: 'rgba(0,0,0,0.7)', textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } };
 
 function Sekme({ u, on, label, onPress }) {
   return (
     <Pressable onPress={onPress} style={({ pressed }) => ({ width: 24 * u, height: 6.2 * u, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.85 : 1 })}>
       <Skin src={on ? DOKU.lid.sekmeSec : DOKU.lid.sekme} cr={0.55} />
-      <Text allowFontScaling={false} style={[{ color: on ? '#3a1d00' : '#f3e2c0', fontWeight: '900', fontSize: 2.8 * u, letterSpacing: 0.15 * u }, on ? null : gold]}>{label}</Text>
+      <Text allowFontScaling={false} style={[{ color: on ? RENK.koyuYazi : RENK.metin, fontWeight: '900', fontSize: 2.8 * u, letterSpacing: 0.15 * u }, on ? null : gold]}>{label}</Text>
     </Pressable>
   );
 }
@@ -29,16 +30,16 @@ function Satir({ u, r, tur, onPress }) {
       <View style={{ width: 6 * u, alignItems: 'center', justifyContent: 'center' }}>
         {r.sira <= 3
           ? <Image source={DOKU.lid.madalya[r.sira - 1]} resizeMode="contain" style={{ width: 7 * u, height: 8 * u, marginVertical: -0.6 * u }} />
-          : <Text allowFontScaling={false} style={[{ color: '#f3e2c0', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 3.6 * u }, gold]}>{r.sira}</Text>}
+          : <Text allowFontScaling={false} style={[{ color: RENK.metin, fontFamily: NUM_FONT, fontWeight: '900', fontSize: 3.6 * u }, gold]}>{r.sira}</Text>}
       </View>
       <Av u={u} name={r.ad} foto={r.foto} size={6.4} sm />
-      <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={[{ flex: 1, color: r.ben ? '#fff6d8' : '#f3e2c0', fontWeight: '900', fontSize: 3.6 * u }, gold]}>
+      <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={[{ flex: 1, color: r.ben ? RENK.krem : RENK.metin, fontWeight: '900', fontSize: 3.6 * u }, gold]}>
         {r.ad}{r.ben ? '  (Sen)' : ''}
       </Text>
       {r.sira === 1 ? <Image source={DOKU.lid.tac} resizeMode="contain" style={{ width: 6.4 * u, height: 4.4 * u }} /> : null}
       {tur === 'cip'
-        ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 0.8 * u, minWidth: 22 * u, justifyContent: 'flex-end' }}><Coin s={3.6 * u} /><Text allowFontScaling={false} style={[{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '900', fontSize: 3.8 * u }, gold]}>{fmt(r.cip)}</Text></View>
-        : <Text allowFontScaling={false} style={[{ minWidth: 22 * u, textAlign: 'right', color: C.amber, fontWeight: '900', fontSize: 3.8 * u }, gold]}>Seviye {lv}</Text>}
+        ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 0.8 * u, minWidth: 22 * u, justifyContent: 'flex-end' }}><Coin s={3.6 * u} /><Text allowFontScaling={false} style={[{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '900', fontSize: 3.6 * u }, gold]}>{fmt(r.cip)}</Text></View>
+        : <Text allowFontScaling={false} style={[{ minWidth: 22 * u, textAlign: 'right', color: C.amber, fontWeight: '900', fontSize: 3.6 * u }, gold]}>Seviye {lv}</Text>}
     </Pressable>
   );
 }
@@ -76,8 +77,8 @@ export default function Liderlik({ u, visible, onClose }) {
                   <ArkKart u={u} a={a} lv={L.levelInfo(a.xp || 0).lv} istat={[['Çip', fmt(a.cip)], ['Oyun', fmt(oy)], ['Galibiyet', fmt(gal)], ['Kazanma', '%' + (oy ? Math.round(100 * gal / oy) : 0)]]} />
                   <View style={{ gap: 1.4 * u, alignItems: 'center', width: 30 * u }}>
                     <Text allowFontScaling={false} style={[{ color: GOLD2, fontWeight: '900', fontSize: 3.2 * u }, gold]}>{a.sira}. sırada</Text>
-                    <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: a.cevrimici ? '#7ef0a0' : '#e8cfa0', fontWeight: '800', fontSize: 2.4 * u }}>{a.cevrimici ? '● Çevrimiçi' : 'Son görülme: ' + ne(a.son)}</Text>
-                    {a.uye ? <Text allowFontScaling={false} style={{ color: '#c9b089', fontSize: 2.2 * u, fontWeight: '700' }}>Üyelik: {new Date(a.uye).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })}</Text> : null}
+                    <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: a.cevrimici ? RENK.yesil : RENK.metinSoluk, fontWeight: '800', fontSize: 2.4 * u }}>{a.cevrimici ? '● Çevrimiçi' : 'Son görülme: ' + ne(a.son)}</Text>
+                    {a.uye ? <Text allowFontScaling={false} style={{ color: RENK.sonuk, fontSize: 2.2 * u, fontWeight: '700' }}>Üyelik: {new Date(a.uye).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })}</Text> : null}
                     <ArkBtn u={u} tur={2} label="‹ Geri" onPress={() => setProf(null)} />
                   </View>
                 </View>
@@ -86,7 +87,7 @@ export default function Liderlik({ u, visible, onClose }) {
               <>
                 <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 0.9 * u, paddingBottom: u }} showsVerticalScrollIndicator={false}>
                   {ilk.length ? ilk.map(r => <Satir key={r.sira} u={u} r={r} tur={tur} onPress={() => setProf(r)} />)
-                    : <Text allowFontScaling={false} style={{ color: '#f3e2c0', textAlign: 'center', marginTop: 4 * u, fontSize: 2.6 * u }}>Henüz kimse oynamadı.</Text>}
+                    : <Text allowFontScaling={false} style={{ color: RENK.metin, textAlign: 'center', marginTop: 4 * u, fontSize: 2.6 * u }}>Henüz kimse oynamadı.</Text>}
                 </ScrollView>
                 {ben ? <View style={{ marginTop: 0.8 * u }}><Satir u={u} r={ben} tur={tur} onPress={() => setProf(ben)} /></View> : null}
               </>

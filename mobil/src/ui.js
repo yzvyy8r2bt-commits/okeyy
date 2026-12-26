@@ -1,4 +1,5 @@
 // Ortak arayüz parçaları (masa ve lobi)
+import { RENK } from './renk';
 import React, { useEffect, useRef } from 'react';
 import { View, Pressable, StyleSheet, Animated, Easing, Image, PixelRatio, Platform } from 'react-native';
 import { Text } from './Yazi';
@@ -9,7 +10,7 @@ import { useSafeAreaInsets } from './guvenli';
 export { NUM_FONT };
 
 export const C = {
-  amber: '#ffbb33', amber2: '#e98a0c', amberInk: '#2d1800', ink: '#f7f0e3', muted: '#dcc8a2',
+  amber: RENK.turuncu, amber2: '#e98a0c', amberInk: RENK.kahveYazi, ink: RENK.krem, muted: RENK.metinSoluk,
   line: 'rgba(255,255,255,0.14)', panel: 'rgba(34,15,5,0.82)', good: '#4fe0a3', bad: '#ff6b5e',
 };
 
@@ -78,7 +79,7 @@ export function Btn({ u, label, onPress, pri, sm, disabled, style, wood = true, 
       {wood ? <Skin src={kirmizi ? DOKU.ark.btn3 : pri ? DOKU.btn.tur : DOKU.btn.ahsap} cr={kirmizi ? 0.53 : undefined} /> : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 0.8 * u, flexShrink: 1 }}>
         {icon ? <Image source={icon} resizeMode="contain" style={{ width: 4 * u, height: 4 * u }} /> : null}
-        <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.btnTxt, { flexShrink: 1 }, { fontSize: (sm ? 2.8 : 2.9) * u }, wood && !pri && { color: '#f6e7c8' }, pri && { color: C.amberInk }]}>{label}</Text>
+        <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.btnTxt, { flexShrink: 1 }, { fontSize: (sm ? 2.8 : 2.9) * u }, wood && !pri && { color: RENK.metin }, pri && { color: C.amberInk }]}>{label}</Text>
       </View>
     </Pressable>
   );
@@ -113,7 +114,7 @@ export function SlotBox({ u, label, onPress, h, fs, font, style }) {
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [{ flex: 1, height: h || 6.4 * u, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 * u }, pressed && { opacity: 0.85 }, style]}>
       <Skin src={DOKU.slot[k]} />
-      <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: k === 'altin' ? '#3a1d00' : '#fff', fontFamily: font, fontWeight: '900', fontSize: fs || 2.8 * u, textShadowColor: k === 'altin' ? 'transparent' : 'rgba(0,0,0,0.5)', textShadowRadius: 2, textShadowOffset: { width: 0, height: 1 } }}>{label}</Text>
+      <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: k === 'altin' ? RENK.koyuYazi : RENK.beyaz, fontFamily: font, fontWeight: '900', fontSize: fs || 2.8 * u, textShadowColor: k === 'altin' ? 'transparent' : 'rgba(0,0,0,0.5)', textShadowRadius: 2, textShadowOffset: { width: 0, height: 1 } }}>{label}</Text>
     </Pressable>
   );
 }
@@ -129,14 +130,14 @@ export function ArrowBtn({ u, dir, onPress, s }) {
 // seçilince renk: Katlamalı kırmızı, Yardımlı mavi
 export function tone(label) {
   const t = String(label || '').trim();
-  if (t === 'Katlamalı' || t === 'Katlamalı 101') return { bg: '#b3261e', bd: '#ff8a80', fg: '#fff' };
-  if (t === 'Yardımlı') return { bg: '#1f63c4', bd: '#8cc4ff', fg: '#fff' };
+  if (t === 'Katlamalı' || t === 'Katlamalı 101') return { bg: '#b3261e', bd: RENK.kirmizi, fg: RENK.beyaz };
+  if (t === 'Yardımlı') return { bg: '#1f63c4', bd: '#8cc4ff', fg: RENK.beyaz };
   return null;
 }
 export function Pick({ u, title, val, onPrev, onNext }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 0.8 * u }}>
-      <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.1 * u, flex: 1 }}>{title}</Text>
+      <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.2 * u, flex: 1 }}>{title}</Text>
       <Btn u={u} sm label="‹" onPress={onPrev} />
       <Text allowFontScaling={false} style={[{ color: C.ink, fontWeight: '800', fontSize: 2.4 * u, minWidth: 14 * u, textAlign: 'center', borderRadius: u, overflow: 'hidden' }, tone(val) && { backgroundColor: tone(val).bg, color: tone(val).fg }]}>{val}</Text>
       <Btn u={u} sm label="›" onPress={onNext} />
@@ -157,7 +158,7 @@ export function Serit({ u, w = 62, children, simge }) {
       <View style={{ width: w * u, height: h * u, alignItems: 'center', justifyContent: 'center' }}>
         <Image source={DOKU.son.serit} resizeMode="contain" style={{ position: 'absolute', width: '100%', height: '100%' }} />
         {simge ? <Image source={simge} resizeMode="contain" style={{ position: 'absolute', top: -h * 0.34 * u, width: h * 0.76 * u, height: h * 0.76 * u }} /> : null}
-        <Text allowFontScaling={false} numberOfLines={1} style={{ color: '#fff3dc', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 4.4 * u, lineHeight: 5.4 * u, marginTop: h * 0.25 * u, textShadowColor: 'rgba(60,0,0,0.8)', textShadowRadius: 3, textShadowOffset: { width: 0, height: 2 } }}>{children}</Text>
+        <Text allowFontScaling={false} numberOfLines={1} style={{ color: RENK.krem, fontFamily: NUM_FONT, fontWeight: '900', fontSize: 4.4 * u, lineHeight: 5.4 * u, marginTop: h * 0.25 * u, textShadowColor: 'rgba(60,0,0,0.8)', textShadowRadius: 3, textShadowOffset: { width: 0, height: 2 } }}>{children}</Text>
       </View>
     </View>
   );
@@ -169,7 +170,7 @@ export function Sekmeler({ u, list, sec, onSec, h = 6.8, fs = 2.8, gap = 1.2, st
       {list.map(([k, ad, ek]) => (
         <Pressable key={String(k)} onPress={() => onSec(k)} hitSlop={{ top: 6, bottom: 6 }} style={({ pressed }) => ({ flex: 1, height: h * u, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 1.4 * u, opacity: pressed ? 0.85 : 1 })}>
           <Skin src={k === sec ? DOKU.sekmesec : DOKU.sekme} />
-          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: k === sec ? '#3a1d00' : '#f6e7c8', fontWeight: '900', fontSize: fs * u }}>{ad}{ek ? <Text style={{ fontSize: fs * 0.88 * u }}> {ek}</Text> : null}</Text>
+          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: k === sec ? RENK.koyuYazi : RENK.metin, fontWeight: '900', fontSize: fs * u }}>{ad}{ek ? <Text style={{ fontSize: fs * 0.88 * u }}> {ek}</Text> : null}</Text>
         </Pressable>
       ))}
     </View>
@@ -207,15 +208,15 @@ export function Bildirim({ u, ins, msg, bad, tur, sag, ust = 1.6, alt }) {   // 
   const a = useRef(new Animated.Value(0)).current;
   useEffect(() => { if (!msg) return; a.setValue(0); Animated.timing(a, { toValue: 1, duration: 180, useNativeDriver: true }).start(); }, [msg]);
   if (!msg) return null;
-  const k = bad ? 'kotu' : tur || 'iyi', renk = k === 'kotu' ? '#d8372a' : k === 'uyari' ? '#e8991c' : '#23a35a', b = alt ? 4 : 5;
+  const k = bad ? 'kotu' : tur || 'iyi', renk = k === 'kotu' ? '#e5402a' : k === 'uyari' ? '#f7a624' : '#2fa864', b = alt ? 4 : 5;
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: sag || 0, ...(alt ? { bottom: 0.4 * u } : { top: ust * u + ((ins && ins.top) || 0) }), alignItems: 'center', zIndex: 1500, elevation: 150 }}>
-      <Animated.View style={{ maxWidth: '78%', flexDirection: 'row', alignItems: 'center', gap: (alt ? 1 : 1.4) * u, paddingVertical: (alt ? 0.9 : 1.7) * u, paddingLeft: 2 * u, paddingRight: 3 * u, opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [(alt ? 3 : -3) * u, 0] }) }], shadowColor: '#000', shadowOpacity: 0.6, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }}>
+      <Animated.View style={{ maxWidth: '78%', flexDirection: 'row', alignItems: 'center', gap: (alt ? 1 : 1.4) * u, paddingVertical: (alt ? 0.9 : 1.7) * u, paddingLeft: 2 * u, paddingRight: 3 * u, opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [(alt ? 3 : -3) * u, 0] }) }], shadowColor: RENK.siyah, shadowOpacity: 0.6, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }}>
         <Frame9 src={DOKU.ipucu} k={3 * u} />
-        <View style={{ width: b * u, height: b * u, borderRadius: b / 2 * u, backgroundColor: renk, borderWidth: 0.35 * u, borderColor: '#ffe3a0', alignItems: 'center', justifyContent: 'center' }}>
-          <Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: b * 0.6 * u, lineHeight: b * 0.76 * u }}>{k === 'iyi' ? '✓' : '!'}</Text>
+        <View style={{ width: b * u, height: b * u, borderRadius: b / 2 * u, backgroundColor: renk, borderWidth: 0.35 * u, borderColor: RENK.altin, alignItems: 'center', justifyContent: 'center' }}>
+          <Text allowFontScaling={false} style={{ color: RENK.beyaz, fontWeight: '900', fontSize: b * 0.6 * u, lineHeight: b * 0.76 * u }}>{k === 'iyi' ? '✓' : '!'}</Text>
         </View>
-        <Text allowFontScaling={false} style={{ flexShrink: 1, color: '#fff3dc', fontSize: (alt ? 2.7 : 3.1) * u, lineHeight: (alt ? 3.6 : 4.1) * u, fontWeight: '800' }}>{msg}</Text>
+        <Text allowFontScaling={false} style={{ flexShrink: 1, color: RENK.krem, fontSize: (alt ? 2.7 : 3.1) * u, lineHeight: (alt ? 3.6 : 4.1) * u, fontWeight: '800' }}>{msg}</Text>
       </Animated.View>
     </View>
   );

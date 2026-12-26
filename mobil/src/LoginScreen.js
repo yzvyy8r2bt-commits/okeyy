@@ -1,4 +1,5 @@
 // Giriş ekranı: açılıştaki kahvehane, logo ve Apple / E-posta / Misafir düğmeleri.
+import { RENK } from './renk';
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Pressable, StyleSheet, TextInput, Platform, Image, useWindowDimensions } from 'react-native';
 import * as N from './net';
@@ -17,10 +18,10 @@ function LoginBtn({ u, tur, icon, label, onPress }) {
   const apple = tur === 'apple', altin = tur === 'altin';
   return (
     <Pressable onPress={onPress} style={({ pressed }) => ({ flex: 1, maxWidth: 62 * u, height: 11 * u, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 1.4 * u, paddingHorizontal: 4 * u, opacity: pressed ? 0.88 : 1, transform: [{ scale: pressed ? 0.97 : 1 }],
-      ...(apple ? { backgroundColor: '#000', borderRadius: 5.5 * u, borderWidth: 0.45 * u, borderColor: '#e9b949' } : {}) })}>
+      ...(apple ? { backgroundColor: RENK.siyah, borderRadius: 5.5 * u, borderWidth: 0.45 * u, borderColor: '#f3c24f' } : {}) })}>
       {apple ? null : <Skin src={altin ? DOKU.ark.btn1 : DOKU.ark.btn2} cr={0.53} />}
-      {icon ? <Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: (apple ? 5 : 4.4) * u, marginTop: apple ? -0.5 * u : 0 }}>{icon}</Text> : null}
-      <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ flexShrink: 1, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3.8 * u, color: altin ? '#3a1d00' : '#fff6e3', textShadowColor: altin ? 'transparent' : 'rgba(0,0,0,0.6)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 2 }}>{label}</Text>
+      {icon ? <Text allowFontScaling={false} style={{ color: RENK.beyaz, fontWeight: '900', fontSize: (apple ? 5 : 4.4) * u, marginTop: apple ? -0.5 * u : 0 }}>{icon}</Text> : null}
+      <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ flexShrink: 1, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3.6 * u, color: altin ? RENK.koyuYazi : RENK.krem, textShadowColor: altin ? 'transparent' : 'rgba(0,0,0,0.6)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 2 }}>{label}</Text>
     </Pressable>
   );
 }
@@ -78,8 +79,8 @@ export default function LoginScreen({ u, ins, onGuest, onOffline, onHelp, onGizl
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(12,4,0,0.4)' }]} />
 
       {/* yardım */}
-      <Pressable onPress={onHelp} hitSlop={10} style={({ pressed }) => ({ position: 'absolute', zIndex: 5, top: Math.max(ins.top, 2.4 * u), right: padX + 1 * u, width: 9.4 * u, height: 9.4 * u, borderRadius: 4.7 * u, backgroundColor: '#3a1a08', borderWidth: 0.6 * u, borderColor: '#f0b93a', alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.93 : 1 }] })}>
-        <Text allowFontScaling={false} style={{ color: '#ffd77a', fontFamily: NUM_FONT, fontWeight: '800', fontSize: 5.4 * u }}>?</Text>
+      <Pressable onPress={onHelp} hitSlop={10} style={({ pressed }) => ({ position: 'absolute', zIndex: 5, top: Math.max(ins.top, 2.4 * u), right: padX + 1 * u, width: 9.4 * u, height: 9.4 * u, borderRadius: 4.7 * u, backgroundColor: RENK.koyuYazi, borderWidth: 0.6 * u, borderColor: '#f3b33d', alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.93 : 1 }] })}>
+        <Text allowFontScaling={false} style={{ color: RENK.altinBaslik, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 5.4 * u }}>?</Text>
       </Pressable>
 
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 25 * u }}>
@@ -97,11 +98,11 @@ export default function LoginScreen({ u, ins, onGuest, onOffline, onHelp, onGizl
       </View>
       {/* internetsiz oyun: altta küçük yazı */}
       <Pressable onPress={() => { bump(); onOffline(); }} hitSlop={10} style={{ position: 'absolute', left: 0, right: 0, bottom: Math.max(ins.bottom, 2 * u) + 1.4 * u, alignItems: 'center' }}>
-        <Text allowFontScaling={false} style={{ color: '#ffe9b8', fontWeight: '800', fontSize: 2.5 * u, textShadowColor: '#000', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } }}>İnternetin yok mu? <Text style={{ color: '#ffd23f', textDecorationLine: 'underline' }}>Çevrimdışı oyna</Text></Text>
+        <Text allowFontScaling={false} style={{ color: RENK.acikAltin, fontWeight: '800', fontSize: 2.6 * u, textShadowColor: RENK.siyah, textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } }}>İnternetin yok mu? <Text style={{ color: RENK.sari, textDecorationLine: 'underline' }}>Çevrimdışı oyna</Text></Text>
       </Pressable>
       {/* gizlilik metni: sağ altta küçük yazı */}
       <Pressable onPress={() => { tick(); onGizlilik && onGizlilik(); }} hitSlop={10} style={{ position: 'absolute', right: padX + 2 * u, bottom: Math.max(ins.bottom, 2 * u) + 1.4 * u }}>
-        <Text allowFontScaling={false} style={{ color: '#ffd23f', fontWeight: '800', fontSize: 2.5 * u, textDecorationLine: 'underline', textShadowColor: '#000', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } }}>Gizlilik</Text>
+        <Text allowFontScaling={false} style={{ color: RENK.sari, fontWeight: '800', fontSize: 2.6 * u, textDecorationLine: 'underline', textShadowColor: RENK.siyah, textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } }}>Gizlilik</Text>
       </Pressable>
 
       <Bildirim u={u} ins={ins} msg={msg} tur="uyari" />
@@ -110,26 +111,26 @@ export default function LoginScreen({ u, ins, onGuest, onOffline, onHelp, onGizl
           <View style={{ width: 104 * u, maxWidth: '86%', padding: 3.4 * u, alignItems: 'center' }}>
             <Frame9 src={DOKU.panel} k={5.5 * u} />
             <KapatX u={u} onPress={() => setEp(null)} />
-            <Text allowFontScaling={false} style={{ color: '#ffd77a', fontWeight: '900', fontSize: 4.4 * u }}>E-posta ile Giriş</Text>
-            <Text allowFontScaling={false} style={{ color: '#e8cfa0', fontSize: 2.3 * u, lineHeight: 3.1 * u, textAlign: 'center', marginTop: 0.6 * u }}>Hesabını Ayarlar › Hesabını Koru bölümünden e-postana bağladıysan buradan girersin. Şifre yok, e-postana kod gelir.</Text>
+            <Text allowFontScaling={false} style={{ color: RENK.altinBaslik, fontWeight: '900', fontSize: 4.4 * u }}>E-posta ile Giriş</Text>
+            <Text allowFontScaling={false} style={{ color: RENK.metinSoluk, fontSize: 2.4 * u, lineHeight: 3.1 * u, textAlign: 'center', marginTop: 0.6 * u }}>Hesabını Ayarlar › Hesabını Koru bölümünden e-postana bağladıysan buradan girersin. Şifre yok, e-postana kod gelir.</Text>
             {(ep.kodVar ? [['email', 'E-posta', false], ['kod', 'E-postana gelen kod', false]] : [['email', 'E-posta', false]]).map(([k, ph, gizli]) => (
               <View key={k} style={{ marginTop: 1.4 * u, alignSelf: 'stretch', height: 8 * u, borderRadius: 1.4 * u, borderWidth: Math.max(1.5, 0.3 * u), borderColor: '#e0a63a', backgroundColor: 'rgba(12,5,2,0.75)' }}>
                 <TextInput value={ep[k]} onChangeText={v => setEp(e => ({ ...e, [k]: v }))} placeholder={ph} placeholderTextColor="#a88f6c" secureTextEntry={gizli}
                   autoCapitalize="none" autoCorrect={false} keyboardType={k === 'email' ? 'email-address' : k === 'kod' ? 'number-pad' : 'default'} returnKeyType={k === 'email' ? 'next' : 'go'} onSubmitEditing={k === 'kod' ? kodGir : k === 'email' && !ep.kodVar ? kodIste : undefined}
-                  style={{ flex: 1, color: '#fff', fontSize: 3 * u, paddingHorizontal: 1.6 * u, outlineStyle: 'none', ...kutuYazi() }} />
+                  style={{ flex: 1, color: RENK.beyaz, fontSize: 3 * u, paddingHorizontal: 1.6 * u, outlineStyle: 'none', ...kutuYazi() }} />
               </View>
             ))}
-            {ep.msg ? <Text allowFontScaling={false} style={{ color: ep.tamam ? '#8fe39a' : '#ff9d8a', fontSize: 2.4 * u, marginTop: u, textAlign: 'center' }}>{ep.msg}</Text> : null}
+            {ep.msg ? <Text allowFontScaling={false} style={{ color: ep.tamam ? RENK.onay : '#ff9b8a', fontSize: 2.4 * u, marginTop: u, textAlign: 'center' }}>{ep.msg}</Text> : null}
             <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 2 * u, marginTop: 1.8 * u }}>
               {[[true, ep.bekle ? 'Bekle…' : ep.kodVar ? 'Giriş' : 'Kod Gönder', () => { if (!ep.bekle && !ep.tamam) (ep.kodVar ? kodGir() : kodIste()); }], [false, 'Vazgeç', () => setEp(null)]].map(([pri, ad, bas]) => (
                 <Pressable key={String(pri)} onPress={bas} style={({ pressed }) => ({ height: 7.4 * u, minWidth: 28 * u, paddingHorizontal: 4 * u, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.85 : 1 })}>
                   <Skin src={pri ? DOKU.ark.btn1 : DOKU.ark.btn2} cr={0.53} />
-                  <Text allowFontScaling={false} style={{ color: pri ? '#3a1d00' : '#fff3dc', fontWeight: '900', fontSize: 3 * u }}>{ad}</Text>
+                  <Text allowFontScaling={false} style={{ color: pri ? RENK.koyuYazi : RENK.krem, fontWeight: '900', fontSize: 3 * u }}>{ad}</Text>
                 </Pressable>
               ))}
             </View>
             {ep.kodVar ? <Pressable disabled={kodBekle > 0} onPress={() => { if (!ep.bekle) kodIste(); }} style={{ marginTop: 1.4 * u }}>
-              <Text allowFontScaling={false} style={{ color: kodBekle ? '#c9ab74' : '#ffd77a', fontSize: 2.4 * u, textDecorationLine: kodBekle ? 'none' : 'underline' }}>{kodBekle ? 'Yeni kod ' + kodBekle + ' saniye sonra istenebilir' : 'Kodu tekrar gönder'}</Text>
+              <Text allowFontScaling={false} style={{ color: kodBekle ? '#c9ab74' : RENK.altinBaslik, fontSize: 2.4 * u, textDecorationLine: kodBekle ? 'none' : 'underline' }}>{kodBekle ? 'Yeni kod ' + kodBekle + ' saniye sonra istenebilir' : 'Kodu tekrar gönder'}</Text>
             </Pressable> : null}
           </View>
         </View>
@@ -139,5 +140,5 @@ export default function LoginScreen({ u, ins, onGuest, onOffline, onHelp, onGizl
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#1a0c06', overflow: 'hidden' },
+  root: { flex: 1, backgroundColor: RENK.zemin, overflow: 'hidden' },
 });

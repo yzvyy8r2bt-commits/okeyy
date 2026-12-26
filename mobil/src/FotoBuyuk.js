@@ -1,5 +1,6 @@
 // Profil fotoğrafını büyütme: profildeki fotoğrafa dokununca ekranın ortasında açılır, arkası gri olur.
 // X'e, gri boşluğa ya da Android'in geri tuşuna basınca kapanır. Fotoğrafı olmayan oyuncuda (harfli resim) dokunma bir şey yapmaz.
+import { RENK } from './renk';
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Image, Pressable, Animated, Easing, StyleSheet, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from './guvenli';
@@ -30,7 +31,7 @@ export function FotoBuyuk() {
     <Animated.View style={[StyleSheet.absoluteFill, { zIndex: 2000, elevation: 200, opacity: a }]}>
       <Pressable onPress={kapat} style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(74,74,78,0.9)', alignItems: 'center', justifyContent: 'center' }]}>
         <Animated.View style={{ width: s, height: s, transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }] }}>
-          <Pressable onPress={() => {}} style={{ flex: 1, borderRadius: 3 * u, borderWidth: 0.7 * u, borderColor: '#f3c14b', backgroundColor: '#1a0c06', overflow: 'hidden' }}>
+          <Pressable onPress={() => {}} style={{ flex: 1, borderRadius: 3 * u, borderWidth: 0.7 * u, borderColor: '#f3c24f', backgroundColor: RENK.zemin, overflow: 'hidden' }}>
             <Image source={{ uri }} resizeMode="cover" style={{ width: '100%', height: '100%' }} />
           </Pressable>
           <KapatX u={u} onPress={kapat} />

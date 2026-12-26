@@ -1,6 +1,7 @@
 // Online masa bekleme ekranı: masaya oturunca doğrudan masa görünür (oyun ekranı gibi).
 // Boş koltuklarda "DAVET ET", ortada masa bilgisi ve bekleme durumu, solda "MASADAN AYRIL".
 // "Davet Et"e basınca sağdan panel açılır: Arkadaşlarım / Lobidekiler.
+import { RENK } from './renk';
 import { useEkranAcik } from './ekran';
 import { useGeri } from './geri';
 import React, { useEffect, useRef, useState } from 'react';
@@ -13,13 +14,13 @@ import { DOKU } from './media';
 import { sfx, sesHazirla } from './sound';
 import { bump, buzz } from './feel';
 
-const GOLD = '#ffe39a';
+const GOLD = RENK.altin;
 
 function Yuz({ u, ad, foto, size }) {
   const s = size * u;
   return (
     <View style={{ width: s, height: s, borderRadius: s, backgroundColor: '#f7a624', alignItems: 'center', justifyContent: 'center', borderWidth: 0.4 * u, borderColor: GOLD, overflow: 'hidden' }}>
-      {foto ? <Image source={{ uri: foto }} style={{ width: s, height: s }} /> : <Text allowFontScaling={false} style={{ color: '#3a1d00', fontWeight: '900', fontSize: s * 0.48 }}>{String(ad || '?').charAt(0).toLocaleUpperCase('tr-TR')}</Text>}
+      {foto ? <Image source={{ uri: foto }} style={{ width: s, height: s }} /> : <Text allowFontScaling={false} style={{ color: RENK.koyuYazi, fontWeight: '900', fontSize: s * 0.48 }}>{String(ad || '?').charAt(0).toLocaleUpperCase('tr-TR')}</Text>}
     </View>
   );
 }
@@ -135,11 +136,11 @@ export default function Bekleme({ u, ins, win, masa, t: t0, ben, onStart, onLeav
     const k = koltukAt(rel), ad = h ? h.isim[k] : (rel === 0 ? '…' : null);
     if (ad) return (
       <View style={[{ alignItems: 'center', gap: 0.4 * u }, style]}>
-        <View style={{ borderRadius: 9 * u, borderWidth: 0.7 * u, borderColor: '#f3c24f', shadowColor: '#000', shadowOpacity: 0.6, shadowRadius: 5, elevation: 8 }}>
+        <View style={{ borderRadius: 9 * u, borderWidth: 0.7 * u, borderColor: '#f3c24f', shadowColor: RENK.siyah, shadowOpacity: 0.6, shadowRadius: 5, elevation: 8 }}>
           <Yuz u={u} ad={ad} size={rel === 0 ? 8 : 9} />
         </View>
         <View style={{ backgroundColor: 'rgba(30,12,4,0.9)', borderWidth: 0.3 * u, borderColor: '#f3c24f', borderRadius: 1.4 * u, paddingHorizontal: 1.6 * u, paddingVertical: 0.2 * u }}>
-          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ maxWidth: 18 * u, color: '#fff', fontWeight: '900', fontSize: 2.6 * u }}>{ad}</Text>
+          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ maxWidth: 18 * u, color: RENK.beyaz, fontWeight: '900', fontSize: 2.6 * u }}>{ad}</Text>
         </View>
       </View>
     );
@@ -158,7 +159,7 @@ export default function Bekleme({ u, ins, win, masa, t: t0, ben, onStart, onLeav
   const pX = (W - pW) / 2;
   const kapat = ozel && kurucu;
   return (
-    <View style={{ flex: 1, backgroundColor: '#1a0c04' }}>
+    <View style={{ flex: 1, backgroundColor: RENK.zemin }}>
       <Image pointerEvents="none" source={DOKU.bekle.masa} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, width: W, height: H }} />
 
       {/* koltuklar (görseldeki sandalyelerin üstünde) */}
@@ -170,36 +171,36 @@ export default function Bekleme({ u, ins, win, masa, t: t0, ben, onStart, onLeav
       {/* oyun başlarken (geri sayım) masadan kalk; son saniyede düğme gizlenir (masa açılmak üzere) */}
       {basla && (gidiyor || basla.at - Date.now() > 1300) ? <Pressable onPress={kalk} style={({ pressed }) => ({ position: 'absolute', left: pX - BT - 1.5 * u, top: H / 2 - BT / 2, width: BT, height: BT, alignItems: 'center', justifyContent: 'center', opacity: gidiyor ? 0.55 : 1, transform: [{ scale: pressed ? 0.93 : 1 }], zIndex: 20 })}>
         <Image source={DOKU.bekle.ayrilBos} resizeMode="contain" style={{ position: 'absolute', width: BT, height: BT }} />
-        <Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 2.35 * u, textAlign: 'center', lineHeight: 3.15 * u, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 3 }}>{'MASADAN\nKALK'}</Text>
+        <Text allowFontScaling={false} style={{ color: RENK.beyaz, fontWeight: '900', fontSize: 2.4 * u, textAlign: 'center', lineHeight: 3.15 * u, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 3 }}>{'MASADAN\nKALK'}</Text>
       </Pressable> : null}
       {/* masadan ayrıl / kahveyi kapat */}
       {basla ? null : <Pressable onPress={kalk} style={({ pressed }) => ({ position: 'absolute', left: pX - BT - 1.5 * u, top: H / 2 - BT / 2, width: BT, height: BT, alignItems: 'center', justifyContent: 'center', opacity: gidiyor ? 0.55 : 1, transform: [{ scale: pressed ? 0.93 : 1 }], zIndex: 20 })}>
         <Image source={kapat ? DOKU.bekle.ayrilBos : DOKU.bekle.ayril} resizeMode="contain" style={{ position: 'absolute', width: BT, height: BT }} />
-        {kapat ? <Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 2.35 * u, textAlign: 'center', lineHeight: 3.15 * u, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 3 }}>{'KAHVEYİ\nKAPAT'}</Text> : null}
+        {kapat ? <Text allowFontScaling={false} style={{ color: RENK.beyaz, fontWeight: '900', fontSize: 2.4 * u, textAlign: 'center', lineHeight: 3.15 * u, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 3 }}>{'KAHVEYİ\nKAPAT'}</Text> : null}
       </Pressable>}
 
       {/* orta panel: masa bilgisi ve bekleme */}
       <View style={{ position: 'absolute', left: pX, width: pW, top: H / 2 - pH / 2, height: pH, paddingTop: pH * 0.18, paddingBottom: pH * 0.19, paddingHorizontal: pW * 0.06, alignItems: 'center', justifyContent: 'space-evenly' }}>
         <Image pointerEvents="none" source={DOKU.bekle.panel} resizeMode="stretch" style={{ position: 'absolute', top: 0, left: 0, width: pW, height: pH }} />
-        {ozel || !t.bet ? <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: GOLD, fontFamily: NUM_FONT, fontWeight: '900', fontSize: 4 * u, textShadowColor: '#000', textShadowRadius: 3 }}>{ozel ? 'Kendi Kahvehanen · Çipsiz' : 'Çipsiz'}</Text>
+        {ozel || !t.bet ? <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: GOLD, fontFamily: NUM_FONT, fontWeight: '900', fontSize: 4 * u, textShadowColor: RENK.siyah, textShadowRadius: 3 }}>{ozel ? 'Kendi Kahvehanen · Çipsiz' : 'Çipsiz'}</Text>
           : <View style={{ width: 9 * u * 3.2, height: 9 * u * 3.2 * 150 / 480, alignItems: 'center', justifyContent: 'center' }}>
               <Image source={DOKU.bekle.bahis} resizeMode="stretch" style={{ position: 'absolute', width: 9 * u * 3.2, height: 9 * u * 3.2 * 150 / 480 }} />
-              <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ marginLeft: 9 * u, width: 9 * u * 3.2 - 11 * u, textAlign: 'center', color: GOLD, fontFamily: NUM_FONT, fontWeight: '900', fontSize: 4.6 * u }}>{L.chipFmt(t.bet)}</Text>
+              <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ marginLeft: 9 * u, width: 9 * u * 3.2 - 11 * u, textAlign: 'center', color: GOLD, fontFamily: NUM_FONT, fontWeight: '900', fontSize: 4.4 * u }}>{L.chipFmt(t.bet)}</Text>
             </View>}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 0.8 * u }}>
           {L.tableTags(t).map(x => (
-            <Text key={x} allowFontScaling={false} style={{ fontSize: 2.6 * u, fontWeight: '900', color: '#fff', backgroundColor: tone(x) ? tone(x).bg : 'rgba(0,0,0,0.5)', borderWidth: 0.2 * u, borderColor: tone(x) ? tone(x).bd : 'rgba(255,215,120,0.5)', borderRadius: 1 * u, paddingHorizontal: 1.4 * u, paddingVertical: 0.3 * u, overflow: 'hidden' }}>{x}</Text>
+            <Text key={x} allowFontScaling={false} style={{ fontSize: 2.6 * u, fontWeight: '900', color: RENK.beyaz, backgroundColor: tone(x) ? tone(x).bg : 'rgba(0,0,0,0.5)', borderWidth: 0.2 * u, borderColor: tone(x) ? tone(x).bd : 'rgba(255,215,120,0.5)', borderRadius: 1 * u, paddingHorizontal: 1.4 * u, paddingVertical: 0.3 * u, overflow: 'hidden' }}>{x}</Text>
           ))}
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 0.6 * u }}>
           {L.modeList(t.pen || {}).map(([n, on]) => (
-            <Text key={n} allowFontScaling={false} style={{ fontSize: 2 * u, fontWeight: '800', color: '#fff', backgroundColor: on ? 'rgba(31,138,76,0.92)' : 'rgba(179,38,30,0.92)', borderRadius: 0.8 * u, paddingHorizontal: 1 * u, paddingVertical: 0.2 * u, overflow: 'hidden' }}>{(on ? '✓ ' : '✕ ') + n}</Text>
+            <Text key={n} allowFontScaling={false} style={{ fontSize: 2 * u, fontWeight: '800', color: RENK.beyaz, backgroundColor: on ? 'rgba(31,138,76,0.92)' : 'rgba(179,38,30,0.92)', borderRadius: 0.8 * u, paddingHorizontal: 1 * u, paddingVertical: 0.2 * u, overflow: 'hidden' }}>{(on ? '✓ ' : '✕ ') + n}</Text>
           ))}
         </View>
         {basla ? null : ozel ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 * u }}>
             <View style={{ alignItems: 'center' }}>
-              <Text allowFontScaling={false} style={{ color: '#e9c98a', fontSize: 1.9 * u, fontWeight: '800' }}>DAVET KODU</Text>
+              <Text allowFontScaling={false} style={{ color: '#e9c98a', fontSize: 2 * u, fontWeight: '800' }}>DAVET KODU</Text>
               <Text allowFontScaling={false} selectable style={{ fontFamily: NUM_FONT, fontWeight: '900', fontSize: 5.4 * u, letterSpacing: 0.8 * u, color: GOLD }}>{h && h.kod}</Text>
             </View>
             <View style={{ gap: 0.8 * u }}>
@@ -207,13 +208,13 @@ export default function Bekleme({ u, ins, win, masa, t: t0, ben, onStart, onLeav
               {kurucu ? <Btn u={u} wood sm label="Boş Yerlere Bot" onPress={async () => { const r = await N.botEkle(masa, 3); if (!r || !r.ok) say((r && r.msg) || 'Bağlantı sorunu.', true); }} /> : null}
             </View>
           </View>
-        ) : <Text allowFontScaling={false} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: '#e9c98a', fontSize: 2.1 * u, fontWeight: '700', textAlign: 'center' }}>Masa ücreti, %7 oranında kazanan oyuncudan alınır. Bahis oyun başlayınca ortaya konur.</Text>}
+        ) : <Text allowFontScaling={false} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: '#e9c98a', fontSize: 2.2 * u, fontWeight: '700', textAlign: 'center' }}>Masa ücreti, %7 oranında kazanan oyuncudan alınır. Bahis oyun başlayınca ortaya konur.</Text>}
         {basla ? (
           <View style={{ alignItems: 'center' }}>
-            <Text allowFontScaling={false} style={{ color: '#7ef0a0', fontWeight: '900', fontSize: 3 * u, textShadowColor: '#000', textShadowRadius: 3 }}>Masa doldu! Oyun başlıyor</Text>
-            <Text allowFontScaling={false} style={{ color: GOLD, fontFamily: NUM_FONT, fontWeight: '900', fontSize: 9 * u, lineHeight: 10 * u, textShadowColor: '#000', textShadowRadius: 4 }}>{Math.max(1, Math.ceil((basla.at - Date.now()) / 1000))}</Text>
+            <Text allowFontScaling={false} style={{ color: RENK.yesil, fontWeight: '900', fontSize: 3 * u, textShadowColor: RENK.siyah, textShadowRadius: 3 }}>Masa doldu! Oyun başlıyor</Text>
+            <Text allowFontScaling={false} style={{ color: GOLD, fontFamily: NUM_FONT, fontWeight: '900', fontSize: 9 * u, lineHeight: 10 * u, textShadowColor: RENK.siyah, textShadowRadius: 4 }}>{Math.max(1, Math.ceil((basla.at - Date.now()) / 1000))}</Text>
           </View>
-        ) : <Text allowFontScaling={false} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: '#fff', fontWeight: '900', fontSize: 2.7 * u, textAlign: 'center', textShadowColor: '#000', textShadowRadius: 3 }}>
+        ) : <Text allowFontScaling={false} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: RENK.beyaz, fontWeight: '900', fontSize: 2.8 * u, textAlign: 'center', textShadowColor: RENK.siyah, textShadowRadius: 3 }}>
           {'Diğer oyuncuların katılması bekleniyor…'}
         </Text>}
       </View>
@@ -227,7 +228,7 @@ export default function Bekleme({ u, ins, win, masa, t: t0, ben, onStart, onLeav
           <View style={{ flexDirection: 'row', gap: 1 * u, alignItems: 'center', marginBottom: 1 * u }}>
             {[['ark', 'Arkadaşlarım'], ['lobi', 'Lobidekiler']].map(([k, ad]) => (
               <Pressable key={k} onPress={() => setPanel(k)} style={{ flex: 1, alignItems: 'center', paddingVertical: 1.1 * u, borderRadius: 1.2 * u, backgroundColor: panel === k ? GOLD : 'rgba(255,255,255,0.08)', borderWidth: 0.25 * u, borderColor: GOLD }}>
-                <Text allowFontScaling={false} style={{ color: panel === k ? '#3a1d00' : '#fff', fontWeight: '900', fontSize: 2.8 * u }}>{ad}</Text>
+                <Text allowFontScaling={false} style={{ color: panel === k ? RENK.koyuYazi : RENK.beyaz, fontWeight: '900', fontSize: 2.8 * u }}>{ad}</Text>
               </Pressable>
             ))}
             <Pressable onPress={() => setPanel(null)} hitSlop={10} style={({ pressed }) => ({ width: 7.4 * u, height: 7.4 * u, transform: [{ scale: pressed ? 0.92 : 1 }] })}>
@@ -241,9 +242,9 @@ export default function Bekleme({ u, ins, win, masa, t: t0, ben, onStart, onLeav
                 <View key={k.oyuncu || k.ad} style={{ flexDirection: 'row', alignItems: 'center', gap: 1.4 * u, paddingVertical: 1 * u, borderBottomWidth: 0.15 * u, borderColor: 'rgba(255,255,255,0.12)' }}>
                   <Yuz u={u} ad={k.ad} foto={k.foto} size={6} />
                   <View style={{ flex: 1 }}>
-                    <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: '#fff', fontWeight: '900', fontSize: 3 * u }}>{k.ad}</Text>
+                    <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: RENK.beyaz, fontWeight: '900', fontSize: 3 * u }}>{k.ad}</Text>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 0.6 * u }}><Coin s={2.4 * u} /><Text allowFontScaling={false} style={{ color: GOLD, fontWeight: '900', fontSize: 2.4 * u }}>{L.chipFmt(k.cip || 0)}</Text></View>
-                    <Text allowFontScaling={false} style={{ color: once(k.son) === 'Çevrimiçi' ? '#7ef0a0' : '#d0b78e', fontSize: 2.1 * u, fontWeight: '800' }}>{once(k.son) || 'Çevrimdışı'}</Text>
+                    <Text allowFontScaling={false} style={{ color: once(k.son) === 'Çevrimiçi' ? RENK.yesil : RENK.sonuk, fontSize: 2.2 * u, fontWeight: '800' }}>{once(k.son) || 'Çevrimdışı'}</Text>
                   </View>
                   <Btn u={u} pri label={gonderildi[k.oyuncu || k.ad] ? 'Gönderildi' : 'DAVET ET'} disabled={!!gonderildi[k.oyuncu || k.ad]} onPress={() => davetEt(k)} style={{ minWidth: 20 * u, minHeight: 6.6 * u }} />
                 </View>

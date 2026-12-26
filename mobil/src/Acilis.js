@@ -1,11 +1,13 @@
 // Açılış (yükleniyor) ekranı: Dayı'nın kahvehane filmi, ipucu ve yükleme çubuğu.
 // Film oynatıcı yalnız yeni mağaza paketlerinde var; eski pakette aynı sahnenin resmi görünür (güncelleme hiçbir telefonda bozulmaz).
+import { RENK } from './renk';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, Platform, Pressable, Text, View } from 'react-native';
+import { Animated, Easing, Image, Platform, Pressable, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { DOKU, FILM } from './media';
 import { filmBitti, filmSesiCal, filmSesiHazirla, musicFilm } from './sound';
 import { Frame9, Skin } from './ui';
+import { Text } from './Yazi';
 
 const SURE = 4600;        // film en az bu kadar görünür: taşlar dizilir, Dayı güler, "buyur" der (dokunan hemen geçer)
 const RESIM_SURE = 2500;  // filmsiz açılış: ipucu okunabilsin
@@ -96,7 +98,7 @@ export default function Acilis({ u, win, ins, tip, hazir, sesli, onBitti, childr
   const kartG = Math.min(56 * u, W - Math.max(ins.right, 1.5 * u) - 1.5 * u - sag);
   const sol0 = Math.max(ins.left, 1.5 * u), sol = W / 2 - 16 * S * 0.2, logo = Math.min(58 * u, sol - sol0 - 1 * u), logoH = logo * 276 / 900;   // Dayı'nın uzattığı el en çok buraya geliyor
   return (
-    <Pressable accessible={false} onPress={() => { if (!pencere && hazir) bitir(); }} style={{ flex: 1, backgroundColor: '#1a0c06', overflow: 'hidden' }}>
+    <Pressable accessible={false} onPress={() => { if (!pencere && hazir) bitir(); }} style={{ flex: 1, backgroundColor: RENK.zemin, overflow: 'hidden' }}>
       <Image source={tur === 'resim' && !oynuyor.current && !filmVar() ? FILM.resim : FILM.kare} resizeMode="cover" fadeDuration={0} onLoad={sahneGeldi} style={{ position: 'absolute', left: 0, top: 0, width: W, height: H }} />
       {tur === 'film' && hazir ? <Film w={W} h={H} onBasla={basladi} onHata={hata} /> : null}
       <Animated.View pointerEvents="box-none" style={{ position: 'absolute', left: 0, top: 0, width: W, height: H, opacity: gor }}>
@@ -109,9 +111,9 @@ export default function Acilis({ u, win, ins, tip, hazir, sesli, onBitti, childr
             <Frame9 src={DOKU.ipucu} k={3.6 * u} />
             <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 0.8 * u }}>
               <Image source={DOKU.ampul} resizeMode="contain" style={{ width: 5 * u, height: 5.2 * u, marginRight: 1.2 * u }} />
-              <Text allowFontScaling={false} style={{ color: '#ffc93c', fontWeight: '900', fontSize: 2.6 * u, letterSpacing: 0.3 * u }}>İPUCU</Text>
+              <Text allowFontScaling={false} style={{ color: RENK.sari, fontWeight: '900', fontSize: 2.6 * u, letterSpacing: 0.3 * u }}>İPUCU</Text>
             </View>
-            <Text allowFontScaling={false} style={{ color: '#fff3dc', fontSize: 2.45 * u, lineHeight: 3.4 * u }}>{tip}</Text>
+            <Text allowFontScaling={false} style={{ color: RENK.krem, fontSize: 2.4 * u, lineHeight: 3.4 * u }}>{tip}</Text>
           </View>
           <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: Math.max(ins.bottom, 2 * u) + 1.5 * u, alignItems: 'center' }}>
             <View style={{ width: 90 * u, height: 5.2 * u }}>
@@ -120,7 +122,7 @@ export default function Acilis({ u, win, ins, tip, hazir, sesli, onBitti, childr
                 <View style={{ width: 90 * u, height: 5.2 * u }}><Skin src={DOKU.cubukDolu} /></View>
               </Animated.View>
             </View>
-            <Text allowFontScaling={false} style={{ color: '#f3dcb0', fontWeight: '700', fontSize: 2.4 * u, marginTop: 0.8 * u, textShadowColor: '#000', textShadowRadius: 3 }}>Yükleniyor</Text>
+            <Text allowFontScaling={false} style={{ color: RENK.metinSoluk, fontWeight: '700', fontSize: 2.4 * u, marginTop: 0.8 * u, textShadowColor: RENK.siyah, textShadowRadius: 3 }}>Yükleniyor</Text>
           </View>
         </>
       )}

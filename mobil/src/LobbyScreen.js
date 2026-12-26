@@ -1,4 +1,5 @@
 // Lobi ekranı: salonlar, masalar, masa açma, bekleme, günlük hediye, profil (web sürümünün düzeni)
+import { RENK } from './renk';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { sfx, sesHazirla, musicAd } from './sound';
 import { buzz } from './feel';
@@ -20,7 +21,7 @@ import * as N from './net';
 import * as R from './reklam';
 import { fotoSec } from './foto';
 
-const GOLD = '#ffe39a';
+const GOLD = RENK.altin;
 const pfB = u => ({ color: C.ink, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2.8 * u });
 const cLbl = u => ({ color: C.muted, fontWeight: '800', fontSize: 2.2 * u, letterSpacing: 0.15 * u, marginBottom: 0.6 * u });
 
@@ -86,7 +87,7 @@ function MenuBtn({ u, src, w, label, onPress, h = 8 }) {
     <Pressable onPress={onPress} hitSlop={4} style={({ pressed }) => ({ width: W, height: H, opacity: pressed ? 0.85 : 1, transform: [{ translateY: pressed ? 1 : 0 }, { scale: pressed ? 0.97 : 1 }] })}>
       <Image source={src} resizeMode="stretch" style={{ position: 'absolute', width: W, height: H }} />
       <View style={{ position: 'absolute', left: Lw - 0.4 * u, right: Rw - 0.2 * u, top: 0, bottom: 0, justifyContent: 'center', alignItems: 'center' }}>
-        <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: '#fff8e6', fontWeight: '900', fontSize: 3 * u, textShadowColor: 'rgba(0,0,0,0.65)', textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } }}>{label}</Text>
+        <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: RENK.krem, fontWeight: '900', fontSize: 3 * u, textShadowColor: 'rgba(0,0,0,0.65)', textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } }}>{label}</Text>
       </View>
     </Pressable>
   );
@@ -126,7 +127,7 @@ function SonBtn({ u, pri, label, onPress }) {
   return (
     <Pressable disabled={!onPress} onPress={onPress} style={({ pressed }) => ({ height: 6.6 * u, minWidth: 22 * u, paddingHorizontal: 3.4 * u, alignItems: 'center', justifyContent: 'center', opacity: !onPress ? 0.7 : pressed ? 0.85 : 1, transform: [{ translateY: pressed ? 1 : 0 }] })}>
       <Skin src={pri ? DOKU.son.btn1 : DOKU.son.btn2} cr={0.55} />
-      <Text allowFontScaling={false} style={{ color: pri ? '#3a1d00' : '#fff3dc', fontWeight: '900', fontSize: 2.8 * u }}>{label}</Text>
+      <Text allowFontScaling={false} style={{ color: pri ? RENK.koyuYazi : RENK.krem, fontWeight: '900', fontSize: 2.8 * u }}>{label}</Text>
     </Pressable>
   );
 }
@@ -164,7 +165,7 @@ function ArkPencere({ u, visible, onClose, baslik, children, girdiAltta }) {
 }
 // profil kartı görseli: yuvarlak resim yuvası ve dört istatistik kutusu (oranlar görselden ölçüldü)
 const H2 = ({ u, children }) => <Baslik u={u}>{children}</Baslik>;   // bütün pencerelerde aynı başlık
-const Sub = ({ u, children, style }) => <Text allowFontScaling={false} style={[{ color: C.muted, fontSize: 2.1 * u, textAlign: 'center', marginTop: 0.6 * u }, style]}>{children}</Text>;
+const Sub = ({ u, children, style }) => <Text allowFontScaling={false} style={[{ color: C.muted, fontSize: 2.2 * u, textAlign: 'center', marginTop: 0.6 * u }, style]}>{children}</Text>;
 
 // salon simgeleri: Çaycı, Müdavim, Usta, Efsane, Kral
 const KART_ORAN = 480 / 392;   // salon kartı resmi en/boy
@@ -189,7 +190,7 @@ function PenInfo({ u, visible, onClose, onAmca }) {
           {PEN_INFO.map(([t, d]) => (
             <View key={t} style={{ width: '49.3%', marginBottom: 1 * u, padding: 1.4 * u, borderRadius: 1.4 * u, backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,190,60,0.35)' }}>
               <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '900', fontSize: 2.8 * u, marginBottom: 0.4 * u }}>{t}</Text>
-              <Text allowFontScaling={false} style={{ color: C.ink, fontSize: 2.05 * u, lineHeight: 2.8 * u }}>{d}</Text>
+              <Text allowFontScaling={false} style={{ color: C.ink, fontSize: 2.2 * u, lineHeight: 2.8 * u }}>{d}</Text>
             </View>
           ))}
         </View>
@@ -208,7 +209,7 @@ function ArrowPick({ u, label, opts, val, onPick, pen }) {
   const go = d => onPick(opts[(i + d + opts.length) % opts.length][0]);
   const v = opts[i][0];
   const tn = tone(opts[i][1]);
-  const col = tn ? tn.fg : v === undefined || v === 'all' ? C.ink : pen ? (v ? '#7ef0b5' : '#ff9a9a') : C.amber;
+  const col = tn ? tn.fg : v === undefined || v === 'all' ? C.ink : pen ? (v ? RENK.yesil : '#ff9a9a') : C.amber;
   const bg = tn ? tn.bg : v === undefined || v === 'all' ? 'rgba(0,0,0,0.4)' : pen ? (v ? 'rgba(40,140,90,0.35)' : 'rgba(140,40,40,0.32)') : 'rgba(245,166,35,0.18)';
   const arrow = d => <ArrowBtn u={u} dir={d} s={6.8 * u} onPress={() => go(d)} />;
   return (
@@ -633,10 +634,10 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       <Pressable onPress={() => setProf(true)} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center' }, pressed && { opacity: 0.85 }]}>
         <View style={{ height: 8.4 * u, marginTop: 0.8 * u, marginLeft: 4.4 * u, paddingLeft: 5.4 * u, paddingRight: 2.8 * u, paddingBottom: 0.3 * u, justifyContent: 'center', minWidth: 26 * u }}>
           <Skin src={DOKU.btn.ahsap} />
-          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={{ color: '#fff3dc', fontWeight: '900', fontSize: 3 * u, maxWidth: 24 * u }}>{w.name}</Text>
-          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: C.amber, fontWeight: '900', fontSize: 2.1 * u, lineHeight: 2.8 * u, marginTop: 0.2 * u, maxWidth: 24 * u }}>Seviye {lv.lv}</Text>
+          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={{ color: RENK.krem, fontWeight: '900', fontSize: 3 * u, maxWidth: 24 * u }}>{w.name}</Text>
+          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: C.amber, fontWeight: '900', fontSize: 2.2 * u, lineHeight: 2.8 * u, marginTop: 0.2 * u, maxWidth: 24 * u }}>Seviye {lv.lv}</Text>
         </View>
-        <View style={{ position: 'absolute', left: 0, borderRadius: 9 * u, borderWidth: 0.4 * u, borderColor: '#ffd36b' }}><Av u={u} name={w.name} size={8.6} foto={w.foto} /></View>
+        <View style={{ position: 'absolute', left: 0, borderRadius: 9 * u, borderWidth: 0.4 * u, borderColor: RENK.altinBaslik }}><Av u={u} name={w.name} size={8.6} foto={w.foto} /></View>
       </Pressable>
       <Pressable onLongPress={() => onOnline && onOnline()} delayLongPress={2000}>
       <Image source={DOKU.logo} resizeMode="contain" style={{ width: 38 * u, height: 10.6 * u, marginVertical: -1.3 * u }} />
@@ -645,8 +646,8 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         {L.MODE.offline ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 0.8 * u, minHeight: 6.6 * u, paddingHorizontal: 1.8 * u, borderRadius: 1.6 * u, backgroundColor: '#14806a', borderWidth: 1, borderColor: '#3fd0a8' }}>
             <View>
-              <Text allowFontScaling={false} style={{ color: '#fff', fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2.4 * u }}>ÇEVRİMDIŞI</Text>
-              <Text allowFontScaling={false} style={{ color: 'rgba(255,255,255,0.8)', fontSize: 1.5 * u, fontWeight: '700' }}>Çipsiz · her yer açık</Text>
+              <Text allowFontScaling={false} style={{ color: RENK.beyaz, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2.4 * u }}>ÇEVRİMDIŞI</Text>
+              <Text allowFontScaling={false} style={{ color: 'rgba(255,255,255,0.8)', fontSize: 2 * u, fontWeight: '700' }}>Çipsiz · her yer açık</Text>
             </View>
           </View>
         ) : <>
@@ -654,13 +655,13 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         <Pressable disabled={!(ST.magazaVar() || L.yoneticiMi())} onPress={() => setShop(true)} style={({ pressed }) => [styles.chips, { borderRadius: 3 * u, paddingVertical: u, paddingLeft: 1.6 * u, paddingRight: (ST.magazaVar() || L.yoneticiMi()) ? 0.8 * u : 1.6 * u }, pressed && { opacity: 0.85 }]}>
           <Coin s={3 * u} />
           <Text allowFontScaling={false} style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3 * u, color: GOLD }}>{L.chipFmt(L.cips())}</Text>
-          {(ST.magazaVar() || L.yoneticiMi()) ? <View style={{ width: 6 * u, height: 6 * u, borderRadius: 3 * u, marginLeft: 0.8 * u, marginVertical: -1.4 * u, backgroundColor: '#2fa864', borderWidth: 0.35 * u, borderColor: '#bff5cf', alignItems: 'center', justifyContent: 'center' }}><Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 5 * u, lineHeight: 5.6 * u }}>+</Text></View> : null}
+          {(ST.magazaVar() || L.yoneticiMi()) ? <View style={{ width: 6 * u, height: 6 * u, borderRadius: 3 * u, marginLeft: 0.8 * u, marginVertical: -1.4 * u, backgroundColor: '#2fa864', borderWidth: 0.35 * u, borderColor: '#c9ffd9', alignItems: 'center', justifyContent: 'center' }}><Text allowFontScaling={false} style={{ color: RENK.beyaz, fontWeight: '900', fontSize: 5 * u, lineHeight: 5.6 * u }}>+</Text></View> : null}
         </Pressable>
         <IkBtn u={u} src={DOKU.ikon.kupa} onPress={() => setLid(true)} />
         {L.giftReady() ? (
-          <Animated.View style={{ transform: [{ scale: hedPar.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1.12] }) }], shadowColor: '#ffd23c', shadowOffset: { width: 0, height: 0 }, shadowRadius: 12, shadowOpacity: hedPar.interpolate({ inputRange: [0, 1], outputRange: [0.35, 1] }), borderRadius: 4.5 * u }}>
+          <Animated.View style={{ transform: [{ scale: hedPar.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1.12] }) }], shadowColor: RENK.sari, shadowOffset: { width: 0, height: 0 }, shadowRadius: 12, shadowOpacity: hedPar.interpolate({ inputRange: [0, 1], outputRange: [0.35, 1] }), borderRadius: 4.5 * u }}>
             <IkBtn u={u} src={DOKU.ikon.hediye} onPress={() => setGift(true)} />
-            <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, borderRadius: 4.5 * u, borderWidth: 0.4 * u, borderColor: '#fff3a8', opacity: hedPar }} />
+            <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, borderRadius: 4.5 * u, borderWidth: 0.4 * u, borderColor: '#fff0b0', opacity: hedPar }} />
           </Animated.View>
         ) : <IkBtn u={u} src={DOKU.ikon.hediyeAlindi} onPress={() => setGift(true)} />}
         </>}
@@ -687,15 +688,15 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
                 {!ok ? <View pointerEvents="none" style={{ position: 'absolute', top: '7%', left: 0, right: 0, alignItems: 'center' }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: chh * 0.025, backgroundColor: 'rgba(28,12,4,0.86)', borderWidth: 1, borderColor: 'rgba(255,215,122,0.55)', paddingLeft: chh * 0.03, paddingRight: chh * 0.05, height: chh * 0.13, borderRadius: chh * 0.065 }}>
                     <Simge src={SIMGE.kilit} s={chh * 0.1} />
-                    <Text allowFontScaling={false} numberOfLines={1} style={{ color: '#ffe9b8', fontWeight: '900', fontSize: chh * 0.066 }}>{L.tooRich(s) ? 'Çipin fazla' : 'Çipin yetmiyor'}</Text>
+                    <Text allowFontScaling={false} numberOfLines={1} style={{ color: RENK.acikAltin, fontWeight: '900', fontSize: chh * 0.066 }}>{L.tooRich(s) ? 'Çipin fazla' : 'Çipin yetmiyor'}</Text>
                   </View>
                 </View> : null}
                 <View pointerEvents="none" style={{ position: 'absolute', left: '8%', right: '8%', top: '55.5%', height: '12.5%', justifyContent: 'center' }}>
-                  <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={[{ textAlign: 'center', color: '#ffe08a', fontFamily: NUM_FONT, fontWeight: '900', fontSize: chh * 0.1 }, golge]}>{s.name}</Text>
+                  <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={[{ textAlign: 'center', color: RENK.altinBaslik, fontFamily: NUM_FONT, fontWeight: '900', fontSize: chh * 0.1 }, golge]}>{s.name}</Text>
                 </View>
                 <View pointerEvents="none" style={{ position: 'absolute', left: '16%', right: '16%', top: '69.8%', bottom: '6.8%', justifyContent: 'center' }}>
                   {satirlar.map(([k, v]) => (
-                    <Text key={k + v} allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={[{ textAlign: 'center', fontSize: chh * 0.067, lineHeight: chh * 0.077, fontWeight: '800', color: '#ffe9b8' }, golge]}>{k ? k + ': ' : ''}<Text style={{ color: '#fff', fontWeight: '900' }}>{v}</Text></Text>
+                    <Text key={k + v} allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={[{ textAlign: 'center', fontSize: chh * 0.067, lineHeight: chh * 0.077, fontWeight: '800', color: RENK.acikAltin }, golge]}>{k ? k + ': ' : ''}<Text style={{ color: RENK.beyaz, fontWeight: '900' }}>{v}</Text></Text>
                   ))}
                 </View>
               </Pressable>
@@ -713,8 +714,8 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         <View>
           <IkBtn u={u} s={8.4} src={DOKU.ikon.arkadas} onPress={() => { if (L.MODE.offline) { say('Arkadaşlar için internetle (Misafir Girişi) oynamalısın.', true); return; } setArk(true); arkYukle(); }} />
           {(() => { const n = (arkList || []).filter(a => a.durum !== 'kabul' && a.gelen).length + davet.length + (arkList || []).filter(a => a.bekleyen > 0).length + (arkList || []).reduce((t, a) => t + (a.okunmamis || 0), 0); return n ? (
-            <View pointerEvents="none" style={{ position: 'absolute', top: -1 * u, right: -1 * u, minWidth: 3.6 * u, height: 3.6 * u, borderRadius: 1.8 * u, backgroundColor: '#d62d20', borderWidth: 0.3 * u, borderColor: '#fff', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 0.6 * u }}>
-              <Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 2 * u }}>{n}</Text>
+            <View pointerEvents="none" style={{ position: 'absolute', top: -1 * u, right: -1 * u, minWidth: 3.6 * u, height: 3.6 * u, borderRadius: 1.8 * u, backgroundColor: '#e5402a', borderWidth: 0.3 * u, borderColor: RENK.beyaz, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 0.6 * u }}>
+              <Text allowFontScaling={false} style={{ color: RENK.beyaz, fontWeight: '900', fontSize: 2 * u }}>{n}</Text>
             </View>) : null; })()}
         </View>
         <MenuBtn u={u} src={DOKU.mb.hemen_38} w={38} label="Hemen Oyna" onPress={quick} />
@@ -736,9 +737,9 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   const tableCard = (t) => {
     const ok = L.canSit(t.bet);
     const seat = (i, pos) => t.seats[i]
-      ? <View key={i} style={[styles.seat, pos]}><Av u={u} name={t.seats[i]} size={4.4} sm /><Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={{ color: '#e7fffb', fontSize: 1.6 * u, maxWidth: 12 * u }}>{t.seats[i]}</Text></View>
+      ? <View key={i} style={[styles.seat, pos]}><Av u={u} name={t.seats[i]} size={4.4} sm /><Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={{ color: '#e7fffb', fontSize: 2 * u, maxWidth: 12 * u }}>{t.seats[i]}</Text></View>
       : <Pressable key={i} disabled={!ok} onPress={() => sitAt(t, i)} style={[styles.seat, pos, styles.free, { width: 7.2 * u, height: 7.2 * u, borderRadius: 7.2 * u }, !ok && { backgroundColor: '#3b4a48' }]}>
-          <Text allowFontScaling={false} style={{ fontWeight: '800', fontSize: 1.9 * u, color: ok ? '#052b1e' : '#9fb3ae' }}>Otur</Text>
+          <Text allowFontScaling={false} style={{ fontWeight: '800', fontSize: 2 * u, color: ok ? '#052b1e' : '#9fb3ae' }}>Otur</Text>
         </Pressable>;
     return (
       <View key={t.id} style={{ width: '49%', height: 30 * u, marginBottom: 1.6 * u }}>
@@ -755,17 +756,17 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 0.5 * u, maxWidth: 52 * u }}>
               {L.tableTags(t).map(x => (
-                <Text key={x} allowFontScaling={false} style={{ fontSize: 1.7 * u, fontWeight: '700', color: C.ink, backgroundColor: 'rgba(255,255,255,0.12)', paddingHorizontal: 0.8 * u, paddingVertical: 0.25 * u, borderRadius: u, overflow: 'hidden' }}>{x}</Text>
+                <Text key={x} allowFontScaling={false} style={{ fontSize: 2 * u, fontWeight: '700', color: C.ink, backgroundColor: 'rgba(255,255,255,0.12)', paddingHorizontal: 0.8 * u, paddingVertical: 0.25 * u, borderRadius: u, overflow: 'hidden' }}>{x}</Text>
               ))}
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 0.5 * u, maxWidth: 52 * u }}>
               {L.modeList(t.pen).map(([x, on]) => (   // açık ceza yeşil ✓, kapalı kırmızı ✗
-                <Text key={x} allowFontScaling={false} style={{ fontSize: 2.1 * u, fontWeight: '800', color: '#fff', backgroundColor: on ? 'rgba(31,138,76,0.92)' : 'rgba(179,38,30,0.92)', borderWidth: 0.2 * u, borderColor: on ? '#7ef0b5' : '#ff8a80', paddingHorizontal: u, paddingVertical: 0.3 * u, borderRadius: u, overflow: 'hidden' }}>{on ? '✓ ' : '✗ '}{x}</Text>
+                <Text key={x} allowFontScaling={false} style={{ fontSize: 2.2 * u, fontWeight: '800', color: RENK.beyaz, backgroundColor: on ? 'rgba(31,138,76,0.92)' : 'rgba(179,38,30,0.92)', borderWidth: 0.2 * u, borderColor: on ? RENK.yesil : RENK.kirmizi, paddingHorizontal: u, paddingVertical: 0.3 * u, borderRadius: u, overflow: 'hidden' }}>{on ? '✓ ' : '✗ '}{x}</Text>
               ))}
             </View>
           </View>
         </View>
-        {!ok ? <Text allowFontScaling={false} style={{ position: 'absolute', bottom: -1.2 * u, alignSelf: 'center', fontSize: 1.5 * u, color: '#ffb3a8', backgroundColor: '#2a0f05', paddingHorizontal: 0.8 * u, borderRadius: u, overflow: 'hidden' }}>Bu masa için {L.chipShort(t.bet * L.ENTRY_MULT)} çip gerekir</Text> : null}
+        {!ok ? <Text allowFontScaling={false} style={{ position: 'absolute', bottom: -1.2 * u, alignSelf: 'center', fontSize: 2 * u, color: RENK.pembe, backgroundColor: '#2a0f05', paddingHorizontal: 0.8 * u, borderRadius: u, overflow: 'hidden' }}>Bu masa için {L.chipShort(t.bet * L.ENTRY_MULT)} çip gerekir</Text> : null}
       </View>
     );
   };
@@ -788,10 +789,10 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   car.current.go = k => { car.current.base = k; slide(k); setPg(k); };
   pgStep.current = d => car.current.go(Math.max(0, Math.min(list.length - 1, pgi + d)));
   const rim = (r, child, st) => (   // ahşap çerçeve + çuha + dikiş çizgisi (kahvehane masası)
-    <View style={[{ backgroundColor: '#6b3a17', borderRadius: r, padding: 2 * u, overflow: 'hidden', borderWidth: 0.4 * u, borderColor: '#2a1206' }, st]}>
+    <View style={[{ backgroundColor: '#6b3a17', borderRadius: r, padding: 2 * u, overflow: 'hidden', borderWidth: 0.4 * u, borderColor: RENK.kahveYazi }, st]}>
       <Image pointerEvents="none" source={DOKU.ahsap} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} />
       <View pointerEvents="none" style={{ position: 'absolute', top: 0.5 * u, left: 0.5 * u, right: 0.5 * u, bottom: 0.5 * u, borderRadius: r, borderWidth: 0.35 * u, borderColor: 'rgba(255,214,150,0.28)' }} />
-      <View style={[styles.felt, { backgroundColor: '#1d7a3a', borderRadius: r - 2 * u, overflow: 'hidden', borderWidth: 0.4 * u, borderColor: 'rgba(0,0,0,0.45)' }]}>
+      <View style={[styles.felt, { backgroundColor: '#1b7a2f', borderRadius: r - 2 * u, overflow: 'hidden', borderWidth: 0.4 * u, borderColor: 'rgba(0,0,0,0.45)' }]}>
         <Image pointerEvents="none" source={DOKU.cuha} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', opacity: 0.85 }} />
         <View pointerEvents="none" style={{ position: 'absolute', top: 1.4 * u, left: 1.4 * u, right: 1.4 * u, bottom: 1.4 * u, borderRadius: Math.max(2 * u, r - 3.6 * u), borderWidth: 0.25 * u, borderStyle: 'dashed', borderColor: 'rgba(235,255,225,0.3)' }} />
         {child}
@@ -815,13 +816,13 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
           <Av u={u} name={t.seats[i]} size={12} />
           {yan ? null : <View style={{ paddingHorizontal: 2.6 * u, paddingVertical: 0.7 * u, minWidth: 19 * u, alignItems: 'center', ...(row ? { marginLeft: -1.6 * u } : { marginTop: -1.6 * u }) }}>
             <Skin src={DOKU.btn.etiket} />
-            <Text ufak allowFontScaling={false} numberOfLines={1} style={{ color: '#fff', fontWeight: '900', fontSize: boySigar(t.seats[i], 3.4, 23) * u, textAlign: 'center' }}>{t.seats[i]}</Text>
+            <Text ufak allowFontScaling={false} numberOfLines={1} style={{ color: RENK.beyaz, fontWeight: '900', fontSize: boySigar(t.seats[i], 3.4, 23) * u, textAlign: 'center' }}>{t.seats[i]}</Text>
             <Text allowFontScaling={false} style={{ color: C.amber, fontWeight: '800', fontSize: 2.4 * u, marginTop: -0.3 * u }}>Seviye {L.seviye(t.seats[i])}</Text>
           </View>}
         </Pressable>
       : <Pressable key={i} disabled={!ok} onPress={() => sitAt(t, i)} style={[styles.seat, pos, { alignItems: 'center', justifyContent: 'center', width: 15 * u, height: 15 * u }, !ok && { opacity: 0.55 }]}>
           <Image pointerEvents="none" source={DOKU.btn.otur} resizeMode="contain" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} />
-          <Text allowFontScaling={false} style={{ fontWeight: '900', fontSize: 3.4 * u, color: ok ? '#fff' : '#9fb3ae', textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 2, textShadowOffset: { width: 0, height: 1 } }}>OTUR</Text>
+          <Text allowFontScaling={false} style={{ fontWeight: '900', fontSize: 3.4 * u, color: ok ? RENK.beyaz : '#9fb3ae', textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 2, textShadowOffset: { width: 0, height: 1 } }}>OTUR</Text>
         </Pressable>;
     const sideSeat = (i, pos) => <View key={'s' + i} pointerEvents="box-none" style={[{ position: 'absolute', top: 0, bottom: 0, justifyContent: 'center' }, pos]}>{seat(i, { position: 'relative' })}</View>;
     return (
@@ -835,12 +836,12 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
           {yan ? null : <View style={[styles.mid, { left: '19%', right: '19%', top: '23%', bottom: '23%', gap: 1.2 * u }]}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 0.7 * u }}>
               {L.tableTags(t).map(x => (
-                <Text key={x} allowFontScaling={false} style={{ fontSize: 2.6 * u, fontWeight: '900', letterSpacing: 0.1 * u, color: '#fff', backgroundColor: tone(x) ? tone(x).bg : 'rgba(0,0,0,0.38)', borderWidth: tone(x) ? 0.25 * u : 0, borderColor: tone(x) ? tone(x).bd : 'transparent', paddingHorizontal: 1.2 * u, paddingVertical: 0.35 * u, borderRadius: 1.2 * u, overflow: 'hidden' }}>{String(x).toLocaleUpperCase('tr-TR')}</Text>
+                <Text key={x} allowFontScaling={false} style={{ fontSize: 2.6 * u, fontWeight: '900', letterSpacing: 0.1 * u, color: RENK.beyaz, backgroundColor: tone(x) ? tone(x).bg : 'rgba(0,0,0,0.38)', borderWidth: tone(x) ? 0.25 * u : 0, borderColor: tone(x) ? tone(x).bd : 'transparent', paddingHorizontal: 1.2 * u, paddingVertical: 0.35 * u, borderRadius: 1.2 * u, overflow: 'hidden' }}>{String(x).toLocaleUpperCase('tr-TR')}</Text>
               ))}
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 0.6 * u }}>
               {L.modeList(t.pen).map(([x, on]) => (   // açık ceza yeşil ✓, kapalı kırmızı ✗
-                <Text key={x} allowFontScaling={false} style={{ fontSize: 2.1 * u, fontWeight: '800', color: '#fff', backgroundColor: on ? 'rgba(31,138,76,0.92)' : 'rgba(179,38,30,0.92)', borderWidth: 0.2 * u, borderColor: on ? '#7ef0b5' : '#ff8a80', paddingHorizontal: u, paddingVertical: 0.3 * u, borderRadius: u, overflow: 'hidden' }}>{on ? '✓ ' : '✗ '}{x}</Text>
+                <Text key={x} allowFontScaling={false} style={{ fontSize: 2.2 * u, fontWeight: '800', color: RENK.beyaz, backgroundColor: on ? 'rgba(31,138,76,0.92)' : 'rgba(179,38,30,0.92)', borderWidth: 0.2 * u, borderColor: on ? RENK.yesil : RENK.kirmizi, paddingHorizontal: u, paddingVertical: 0.3 * u, borderRadius: u, overflow: 'hidden' }}>{on ? '✓ ' : '✗ '}{x}</Text>
               ))}
             </View>
           </View>}
@@ -853,7 +854,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         {sideSeat(3, { left: 1 * u })}
         {sideSeat(1, { right: 1 * u })}
         {seat(0, { bottom: 0.1 * u, alignSelf: 'center' }, true)}
-        {!ok && !yan ? <Text allowFontScaling={false} style={{ position: 'absolute', bottom: '27%', alignSelf: 'center', fontSize: 2.4 * u, fontWeight: '800', color: '#ffe3dc', backgroundColor: 'rgba(130,24,14,0.94)', borderWidth: 0.25 * u, borderColor: '#ff9b8a', paddingHorizontal: 1.6 * u, paddingVertical: 0.4 * u, borderRadius: 1.2 * u, overflow: 'hidden' }}>Bu masa için {L.chipShort(t.bet * L.ENTRY_MULT)} çip gerekir</Text> : null}
+        {!ok && !yan ? <Text allowFontScaling={false} style={{ position: 'absolute', bottom: '27%', alignSelf: 'center', fontSize: 2.4 * u, fontWeight: '800', color: '#ffd9d4', backgroundColor: 'rgba(130,24,14,0.94)', borderWidth: 0.25 * u, borderColor: '#ff9b8a', paddingHorizontal: 1.6 * u, paddingVertical: 0.4 * u, borderRadius: 1.2 * u, overflow: 'hidden' }}>Bu masa için {L.chipShort(t.bet * L.ENTRY_MULT)} çip gerekir</Text> : null}
       </View>
     );
   };
@@ -866,12 +867,12 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
           <View style={{ alignItems: 'center', justifyContent: 'center', minWidth: 36 * u, height: 8.4 * u, paddingHorizontal: 3 * u, flexShrink: 0 }}>
             <Skin src={DOKU.btn.etiket} />
             <Text allowFontScaling={false} numberOfLines={1} style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3.4 * u, color: C.amber }}>{s.name}</Text>
-            <Text allowFontScaling={false} numberOfLines={1} style={{ fontSize: 2.2 * u, marginTop: -0.7 * u, color: '#fff3dc', fontWeight: '800' }}>Bahis {L.chipShort(s.min)} – {L.chipShort(s.max)}</Text>
+            <Text allowFontScaling={false} numberOfLines={1} style={{ fontSize: 2.2 * u, marginTop: -0.7 * u, color: RENK.krem, fontWeight: '800' }}>Bahis {L.chipShort(s.min)} – {L.chipShort(s.max)}</Text>
           </View>
           <View pointerEvents={salon >= L.SALONS.length - 1 ? 'none' : 'auto'} style={{ opacity: salon >= L.SALONS.length - 1 ? 0.35 : 1 }}><ArrowBtn u={u} dir={1} s={7 * u} onPress={() => enterSalon(salon + 1)} /></View>
         </View>
         {list.length ? <View style={{ marginLeft: 'auto', height: 6.4 * u, justifyContent: 'center', paddingHorizontal: 2.8 * u }}><Skin src={DOKU.btn.etiket} />
-          <Text allowFontScaling={false} style={{ color: '#fff3dc', fontWeight: '800', fontSize: 2.5 * u }}>Masa <Text style={{ color: C.amber }}>{pgi + 1}</Text> / {list.length}</Text>
+          <Text allowFontScaling={false} style={{ color: RENK.krem, fontWeight: '800', fontSize: 2.6 * u }}>Masa <Text style={{ color: C.amber }}>{pgi + 1}</Text> / {list.length}</Text>
         </View> : null}
       </View>
       {list.length ? (
@@ -905,8 +906,8 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         </GestureDetector>
       ) : <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
         <View style={{ backgroundColor: 'rgba(20,10,4,0.82)', borderWidth: 0.35 * u, borderColor: GOLD, borderRadius: 2 * u, paddingHorizontal: 4 * u, paddingVertical: 2.2 * u, alignItems: 'center', gap: 0.6 * u, maxWidth: '80%' }}>
-          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: '#fff', fontWeight: '900', fontSize: 3.6 * u, textAlign: 'center', textShadowColor: '#000', textShadowRadius: 3 }}>{fCount ? 'Filtrelediğin seçeneklerde masa bulunamadı' : onlYuk ? 'Masalar yükleniyor…' : 'Bu salonda şu an boş masa yok'}</Text>
-          {onlYuk && !fCount ? null : <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: '#ffe39a', fontWeight: '700', fontSize: 2.4 * u, textAlign: 'center' }}>{fCount ? 'Filtreyi değiştirebilir ya da kendin masa açabilirsin.' : 'Kendin masa açabilir ya da başka salona bakabilirsin.'}</Text>}
+          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: RENK.beyaz, fontWeight: '900', fontSize: 3.6 * u, textAlign: 'center', textShadowColor: RENK.siyah, textShadowRadius: 3 }}>{fCount ? 'Filtrelediğin seçeneklerde masa bulunamadı' : onlYuk ? 'Masalar yükleniyor…' : 'Bu salonda şu an boş masa yok'}</Text>
+          {onlYuk && !fCount ? null : <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: RENK.altin, fontWeight: '700', fontSize: 2.4 * u, textAlign: 'center' }}>{fCount ? 'Filtreyi değiştirebilir ya da kendin masa açabilirsin.' : 'Kendin masa açabilir ya da başka salona bakabilirsin.'}</Text>}
         </View>
       </View>}
       <View style={[styles.bottom, { gap: 1.4 * u }]}>
@@ -941,7 +942,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
           <View style={{ width: '88%', maxHeight: '92%', paddingTop: 7.2 * u, paddingBottom: 3.2 * u, paddingHorizontal: 4.6 * u, marginTop: 7 * u }}><Frame9 src={DOKU.panel} k={5.5 * u} />
             <KapatX u={u} onPress={() => setGift(false)} />
             <Serit u={u} w={68} simge={SIMGE.hediye}>Günlük Hediye</Serit>
-            <Text allowFontScaling={false} style={{ color: '#f3dcb0', fontWeight: '700', fontSize: 2.1 * u, textAlign: 'center', marginTop: 0.4 * u }}>Her gün art arda gel, hediyen büyüsün! Bir günü kaçırırsan 1. günden başlarsın; 7. günden sonra seri yeniden başlar.</Text>
+            <Text allowFontScaling={false} style={{ color: RENK.metinSoluk, fontWeight: '700', fontSize: 2.2 * u, textAlign: 'center', marginTop: 0.4 * u }}>Her gün art arda gel, hediyen büyüsün! Bir günü kaçırırsan 1. günden başlarsın; 7. günden sonra seri yeniden başlar.</Text>
             <View style={{ flexDirection: 'row', gap: 1.2 * u, marginVertical: 2.2 * u }}>
               {L.DAILY_STREAK.map((v, k) => {
                 const d = k + 1, done = d < day || (!ready && d === day), cur = ready && d === day, big = d === 7;
@@ -949,10 +950,10 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
                   <View key={d} style={{ flex: big ? 1.35 : 1, alignItems: 'center', paddingTop: 1.4 * u, paddingBottom: 1.4 * u, gap: 0.5 * u, transform: [{ scale: cur ? 1.06 : 1 }] }}>
                     <Frame9 src={cur ? DOKU.gun.bugun : done ? DOKU.gun.alindi : DOKU.gun.kart} k={(cur ? 2.6 : 2.2) * u} style={done ? { opacity: 0.75 } : null} />
                     {done ? <Image source={DOKU.gun.onay} resizeMode="contain" style={{ position: 'absolute', top: -1.4 * u, right: -1.2 * u, width: 4.6 * u, height: 4.6 * u }} /> : null}
-                    <Text allowFontScaling={false} style={{ color: cur ? '#ffd77a' : '#e8cfa0', fontWeight: '900', fontSize: 2.4 * u }}>{d}. gün</Text>
+                    <Text allowFontScaling={false} style={{ color: cur ? RENK.altinBaslik : RENK.metinSoluk, fontWeight: '900', fontSize: 2.4 * u }}>{d}. gün</Text>
                     <Image source={DOKU.sus.cip} resizeMode="contain" style={{ width: (big ? 11 : 5.4 + k * 0.5) * u, height: (big ? 7.4 : 4.4 + k * 0.3) * u, opacity: done ? 0.7 : 1 }} />
-                    <Text allowFontScaling={false} style={{ color: done ? '#cbb48a' : GOLD, fontFamily: NUM_FONT, fontWeight: '900', fontSize: (big ? 3.4 : 2.8) * u }}>{L.chipShort(v)}</Text>
-                    <Text allowFontScaling={false} style={{ color: done ? '#7ef0a0' : cur ? '#ffc93c' : '#a08a6a', fontSize: 2.1 * u, fontWeight: '900' }}>{done ? 'Alındı' : cur ? 'BUGÜN' : big ? 'Büyük ödül' : ' '}</Text>
+                    <Text allowFontScaling={false} style={{ color: done ? RENK.sonuk : GOLD, fontFamily: NUM_FONT, fontWeight: '900', fontSize: (big ? 3.4 : 2.8) * u }}>{L.chipShort(v)}</Text>
+                    <Text allowFontScaling={false} style={{ color: done ? RENK.yesil : cur ? RENK.sari : RENK.kutuIpucu, fontSize: 2.2 * u, fontWeight: '900' }}>{done ? 'Alındı' : cur ? 'BUGÜN' : big ? 'Büyük ödül' : ' '}</Text>
                   </View>
                 );
               })}
@@ -995,23 +996,23 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
                       <View style={{ flex: 1 }}><ArkBtn u={u} tur={1} label="İsim Değiştir" onPress={() => { setProf(false); setRename(w.name); }} /></View>
                       <View style={{ flex: 1 }}><ArkBtn u={u} tur={2} icon={fotoYuk ? null : SIMGE.kamera} label={fotoYuk ? 'Yükleniyor…' : 'Fotoğraf Değiştir'} onPress={fotoDegis} /></View>
                     </View>
-                    {w.foto && !L.MODE.offline ? <Pressable onPress={fotoKaldir} hitSlop={8} style={{ alignSelf: 'center', marginTop: 0.8 * u }}><Text allowFontScaling={false} style={{ color: '#ffcf8f', fontWeight: '800', fontSize: 2.3 * u, textDecorationLine: 'underline' }}>Fotoğrafı Kaldır</Text></Pressable> : null}
+                    {w.foto && !L.MODE.offline ? <Pressable onPress={fotoKaldir} hitSlop={8} style={{ alignSelf: 'center', marginTop: 0.8 * u }}><Text allowFontScaling={false} style={{ color: '#ffcf8f', fontWeight: '800', fontSize: 2.4 * u, textDecorationLine: 'underline' }}>Fotoğrafı Kaldır</Text></Pressable> : null}
                   </View>
                   <View style={{ flex: 1, gap: 1.4 * u }}>
                     <Text allowFontScaling={false} numberOfLines={1} style={{ color: C.amber, fontWeight: '900', fontSize: 4 * u }}>Seviye {lv.lv}</Text>
                     <View style={{ height: 3.4 * u, borderRadius: 1.7 * u, backgroundColor: 'rgba(0,0,0,0.45)', borderWidth: 0.25 * u, borderColor: 'rgba(255,215,122,0.55)', overflow: 'hidden' }}>
-                      <View style={{ width: Math.max(3, Math.round(lv.rest * 100 / lv.need)) + '%', height: '100%', backgroundColor: '#f3a51f' }} />
+                      <View style={{ width: Math.max(3, Math.round(lv.rest * 100 / lv.need)) + '%', height: '100%', backgroundColor: '#f7a624' }} />
                     </View>
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                      <Text allowFontScaling={false} style={{ color: '#fff3dc', fontWeight: '800', fontSize: 2.4 * u }}>{L.chipFmt(lv.rest)} / {L.chipFmt(lv.need)} DP</Text>
-                      <Text allowFontScaling={false} style={{ color: '#fff3dc', fontWeight: '800', fontSize: 2.4 * u }}>Seviye {lv.lv + 1}</Text>
+                      <Text allowFontScaling={false} style={{ color: RENK.krem, fontWeight: '800', fontSize: 2.4 * u }}>{L.chipFmt(lv.rest)} / {L.chipFmt(lv.need)} DP</Text>
+                      <Text allowFontScaling={false} style={{ color: RENK.krem, fontWeight: '800', fontSize: 2.4 * u }}>Seviye {lv.lv + 1}</Text>
                     </View>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1 * u, backgroundColor: 'rgba(0,0,0,0.32)', borderRadius: 1.4 * u, borderWidth: 1, borderColor: 'rgba(255,215,122,0.3)', paddingVertical: 1 * u, paddingHorizontal: 1.6 * u }}>
                       <Coin s={3.4 * u} />
-                      <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ flex: 1, color: '#fff3dc', fontWeight: '800', fontSize: 2.5 * u }}>Seviye ödülü: <Text style={{ color: GOLD }}>{L.chipFmt(L.lvReward(lv.lv + 1))} çip</Text></Text>
+                      <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ flex: 1, color: RENK.krem, fontWeight: '800', fontSize: 2.6 * u }}>Seviye ödülü: <Text style={{ color: GOLD }}>{L.chipFmt(L.lvReward(lv.lv + 1))} çip</Text></Text>
                     </View>
-                    <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.1 * u, lineHeight: 2.9 * u }}>Deneyim puanı (DP) oyun oynadıkça ve görev bitirdikçe birikir. Zor görevler daha çok DP verir.</Text>
-                    {ben.uye ? <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.1 * u, fontWeight: '700' }}>Üyelik: {new Date(ben.uye).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })}</Text> : null}
+                    <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.2 * u, lineHeight: 2.9 * u }}>Deneyim puanı (DP) oyun oynadıkça ve görev bitirdikçe birikir. Zor görevler daha çok DP verir.</Text>
+                    {ben.uye ? <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.2 * u, fontWeight: '700' }}>Üyelik: {new Date(ben.uye).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })}</Text> : null}
                   </View>
                 </View>
               ) : (() => {
@@ -1019,7 +1020,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
                 const total = L.CHAINS.reduce((a, c) => a + c[3].length, 0), done = L.CHAINS.reduce((a, c) => a + (st.stage[c[0]] || 0), 0);
                 return (
                   <View>
-                    <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.1 * u, marginBottom: 0.8 * u }}>Tamamlanan aşama: <Text style={{ color: C.ink, fontWeight: '800' }}>{done} / {total}</Text></Text>
+                    <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.2 * u, marginBottom: 0.8 * u }}>Tamamlanan aşama: <Text style={{ color: C.ink, fontWeight: '800' }}>{done} / {total}</Text></Text>
                     {[L.TASK_CATS.slice(0, 5), L.TASK_CATS.slice(5)].map((kat, no) => <Sekmeler key={no} u={u} h={6} fs={2.5} gap={0.8} style={{ marginBottom: (no ? 1.4 : 0.7) * u }} sec={tcat} onSec={setTcat} list={kat.map(c => {
                       const ch = L.CHAINS.filter(x => x[1] === c.id);
                       return [c.id, c.name, c.id === 'gunluk' ? (gun || []).filter(x => x.tamam).length + '/3' : ch.reduce((a, x) => a + (st.stage[x[0]] || 0), 0) + '/' + ch.reduce((a, x) => a + x[3].length, 0)];
@@ -1030,19 +1031,19 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
                           <Image source={GOREV.gunlukgorev} style={{ width: 9 * u, height: 9 * u }} />
                           <View style={{ flex: 1 }}>
                             <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: C.ink, fontWeight: '900', fontSize: 2.6 * u }}>Bugünün Görevleri</Text>
-                            <Text allowFontScaling={false} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: C.muted, fontSize: 2.1 * u }}>{GS ? 'Her gün 3 yeni görev. Her biri 2.000 çip + 30 DP; üçü bitince 5.000 çip + 50 DP bonus. Yenilenmesine ' + Math.max(0, Math.floor((GS.kalan || 0) / 3600)) + ' sa ' + Math.max(0, Math.floor((GS.kalan || 0) % 3600 / 60)) + ' dk kaldı.' : 'Günlük görevler çevrimiçi hesapla oynanır.'}</Text>
+                            <Text allowFontScaling={false} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: C.muted, fontSize: 2.2 * u }}>{GS ? 'Her gün 3 yeni görev. Her biri 2.000 çip + 30 DP; üçü bitince 5.000 çip + 50 DP bonus. Yenilenmesine ' + Math.max(0, Math.floor((GS.kalan || 0) / 3600)) + ' sa ' + Math.max(0, Math.floor((GS.kalan || 0) % 3600 / 60)) + ' dk kaldı.' : 'Günlük görevler çevrimiçi hesapla oynanır.'}</Text>
                           </View>
                         </View>
                         {(gun || []).map(g => (
                           <View key={g.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 1.2 * u, backgroundColor: g.tamam ? '#1f6f53' : 'rgba(255,255,255,0.07)', borderRadius: 1.4 * u, padding: 1.2 * u, borderWidth: 1, borderColor: g.tamam ? C.good : 'rgba(255,255,255,0.15)' }}>
                             <View style={{ flex: 1, gap: 0.5 * u }}>
-                              <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: '#fff', fontWeight: '800', fontSize: 2.2 * u }}>{g.metin}</Text>
+                              <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: RENK.beyaz, fontWeight: '800', fontSize: 2.2 * u }}>{g.metin}</Text>
                               <View style={{ height: 0.9 * u, borderRadius: 9, backgroundColor: 'rgba(0,0,0,0.35)', overflow: 'hidden' }}><View style={{ width: Math.round(g.deger * 100 / g.hedef) + '%', height: '100%', backgroundColor: C.good }} /></View>
                             </View>
-                            <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: '#fff', fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2.1 * u, minWidth: 14 * u, textAlign: 'right' }}>{g.tamam ? 'Tamam ✓' : g.deger + ' / ' + g.hedef}</Text>
+                            <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: RENK.beyaz, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2.2 * u, minWidth: 14 * u, textAlign: 'right' }}>{g.tamam ? 'Tamam ✓' : g.deger + ' / ' + g.hedef}</Text>
                           </View>
                         ))}
-                        {gun ? <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: GS.bonus ? C.good : '#ffe39a', fontWeight: '800', fontSize: 2 * u, textAlign: 'center' }}>{GS.bonus ? 'Bugünün bonusunu aldın ✓' : 'Üçünü de bitir: +5.000 çip + 50 DP bonus'}</Text> : null}
+                        {gun ? <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: GS.bonus ? C.good : RENK.altin, fontWeight: '800', fontSize: 2 * u, textAlign: 'center' }}>{GS.bonus ? 'Bugünün bonusunu aldın ✓' : 'Üçünü de bitir: +5.000 çip + 50 DP bonus'}</Text> : null}
                       </View>
                     ) : (
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 0.8 * u }}>
@@ -1052,16 +1053,16 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
                         const bg = all ? '#1f6f53' : k >= Math.ceil(n * 0.66) ? '#9a7410' : k >= Math.ceil(n * 0.33) ? '#5d6676' : '#7a4a1e';
                         return (
                           <View key={ch[0]} style={{ width: '24.3%', backgroundColor: bg, borderRadius: 1.4 * u, padding: u, alignItems: 'center', gap: 0.4 * u, borderWidth: all ? 2 : 1, borderColor: all ? C.good : 'rgba(255,255,255,0.15)' }}>
-                            <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: '#fff', fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2.2 * u }}>{ch[6]} <Text style={{ color: '#ffe39a' }}>{all ? '★' : L.ROMAN[k]}</Text></Text>
-                            {GOREV[ch[0]] ? <Image source={GOREV[ch[0]]} style={{ width: 11 * u, height: 11 * u, marginVertical: 0.3 * u }} /> : <Text allowFontScaling={false} style={{ fontSize: 4.2 * u, lineHeight: 5 * u }}>{ch[5]}</Text>}
-                            <Text allowFontScaling={false} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: 'rgba(255,255,255,0.9)', fontSize: 1.9 * u, textAlign: 'center', minHeight: 4.6 * u }}>{all ? 'Bu görevin tüm aşamalarını bitirdin!' : ch[7].replace('{n}', L.chipShort(tgt))}</Text>
-                            <View style={{ flexDirection: 'row', gap: 0.3 * u }}>{ch[3].map((_, j) => <View key={j} style={{ width: 1.1 * u, height: 1.1 * u, borderRadius: u, backgroundColor: j < k ? '#ffe39a' : 'rgba(0,0,0,0.35)' }} />)}</View>
-                            {all ? <Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '700', fontSize: 1.9 * u }}>Ustalaştın ✓</Text> : (
+                            <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: RENK.beyaz, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2.2 * u }}>{ch[6]} <Text style={{ color: RENK.altin }}>{all ? '★' : L.ROMAN[k]}</Text></Text>
+                            {GOREV[ch[0]] ? <Image source={GOREV[ch[0]]} style={{ width: 11 * u, height: 11 * u, marginVertical: 0.3 * u }} /> : <Text allowFontScaling={false} style={{ fontSize: 4.4 * u, lineHeight: 5 * u }}>{ch[5]}</Text>}
+                            <Text allowFontScaling={false} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: 'rgba(255,255,255,0.9)', fontSize: 2 * u, textAlign: 'center', minHeight: 4.6 * u }}>{all ? 'Bu görevin tüm aşamalarını bitirdin!' : ch[7].replace('{n}', L.chipShort(tgt))}</Text>
+                            <View style={{ flexDirection: 'row', gap: 0.3 * u }}>{ch[3].map((_, j) => <View key={j} style={{ width: 1.1 * u, height: 1.1 * u, borderRadius: u, backgroundColor: j < k ? RENK.altin : 'rgba(0,0,0,0.35)' }} />)}</View>
+                            {all ? <Text allowFontScaling={false} style={{ color: RENK.beyaz, fontWeight: '700', fontSize: 2 * u }}>Ustalaştın ✓</Text> : (
                               <>
                                 <View style={{ alignSelf: 'stretch', height: 0.9 * u, borderRadius: 9, backgroundColor: 'rgba(0,0,0,0.35)', overflow: 'hidden' }}><View style={{ width: Math.round(v * 100 / tgt) + '%', height: '100%', backgroundColor: C.good }} /></View>
-                                <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: '#fff', fontWeight: '700', fontSize: 1.9 * u }}>{L.chipShort(v)} / {L.chipShort(tgt)} · {L.DIFF[ch[4]].name}</Text>
+                                <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: RENK.beyaz, fontWeight: '700', fontSize: 2 * u }}>{L.chipShort(v)} / {L.chipShort(tgt)} · {L.DIFF[ch[4]].name}</Text>
                                 <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.35)', paddingHorizontal: 0.9 * u, paddingVertical: 0.4 * u, borderRadius: u }}>
-                                  <Coin s={1.8 * u} /><Text allowFontScaling={false} style={{ color: '#fff', fontFamily: NUM_FONT, fontWeight: '800', fontSize: 1.9 * u }}>{L.chipShort(r.chip)} · +{r.dp} DP</Text>
+                                  <Coin s={1.8 * u} /><Text allowFontScaling={false} style={{ color: RENK.beyaz, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2 * u }}>{L.chipShort(r.chip)} · +{r.dp} DP</Text>
                                 </View>
                               </>
                             )}
@@ -1095,12 +1096,12 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         hediyeUst={hediyeIcin ? (
           <View style={{ alignItems: 'center', marginTop: 0.8 * u, gap: 0.6 * u }}>
             {hediyeIcin === 'sec' ? <>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 0.8 * u }}><Simge src={SIMGE.hediye} s={4 * u} /><Text allowFontScaling={false} style={{ color: '#ffd77a', fontWeight: '900', fontSize: 2.6 * u }}>Kime hediye çip alacaksın? Arkadaşını seç:</Text></View>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 0.8 * u }}><Simge src={SIMGE.hediye} s={4 * u} /><Text allowFontScaling={false} style={{ color: RENK.altinBaslik, fontWeight: '900', fontSize: 2.6 * u }}>Kime hediye çip alacaksın? Arkadaşını seç:</Text></View>
               <ScrollView horizontal style={{ flexGrow: 0, maxWidth: '100%' }} contentContainerStyle={{ gap: 1 * u, paddingHorizontal: 0.4 * u }}>
                 {(arkList || []).filter(a => a.durum === 'kabul').map(a => (
                   <Pressable key={a.id} onPress={() => setHediyeIcin(a)} style={{ alignItems: 'center', gap: 0.3 * u, width: 10 * u }}>
                     <Av u={u} name={a.ad} foto={a.foto} size={6} sm />
-                    <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: '#fff3dc', fontWeight: '800', fontSize: 2 * u }}>{a.ad}</Text>
+                    <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: RENK.krem, fontWeight: '800', fontSize: 2 * u }}>{a.ad}</Text>
                   </Pressable>
                 ))}
                 {!(arkList || []).some(a => a.durum === 'kabul') ? <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.2 * u }}>Önce arkadaş eklemelisin.</Text> : null}
@@ -1109,11 +1110,11 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1 * u }}>
                 <Av u={u} name={hediyeIcin.ad} foto={hediyeIcin.foto} size={4.6} sm />
                 <Simge src={SIMGE.hediye} s={4.2 * u} />
-                <Text allowFontScaling={false} style={{ color: '#ffd77a', fontWeight: '900', fontSize: 2.8 * u }}>{hediyeIcin.ad} için hediye çip</Text>
+                <Text allowFontScaling={false} style={{ color: RENK.altinBaslik, fontWeight: '900', fontSize: 2.8 * u }}>{hediyeIcin.ad} için hediye çip</Text>
                 <Btn u={u} sm label="Değiştir" onPress={() => setHediyeIcin('sec')} />
               </View>
             )}
-            <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 1.9 * u, textAlign: 'center' }}>Aldığın paket arkadaşına hediye olarak gider; arkadaşın "Topla" deyince çipler hesabına geçer.</Text>
+            <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2 * u, textAlign: 'center' }}>Aldığın paket arkadaşına hediye olarak gider; arkadaşın "Topla" deyince çipler hesabına geçer.</Text>
           </View>
         ) : null} />
 
@@ -1130,8 +1131,8 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
                 <View key={k} style={{ width: '49.4%', flexDirection: 'row', alignItems: 'center', gap: u, minHeight: 5.2 * u, paddingHorizontal: 1.2 * u, borderRadius: u, backgroundColor: 'rgba(0,0,0,0.3)', borderWidth: cur ? 0.4 * u : 0, borderColor: C.amber }}>
                   <Text allowFontScaling={false} style={{ width: 13 * u, color: done ? C.muted : C.ink, fontWeight: '700', fontSize: 2.2 * u }}>{L.ptLabel(g[0])}</Text>
                   <View style={{ flex: 1, height: 1 * u, borderRadius: 9, backgroundColor: 'rgba(255,255,255,0.12)', overflow: 'hidden' }}><View style={{ width: pc + '%', height: '100%', backgroundColor: done ? '#b07a2a' : C.amber }} /></View>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', width: 10 * u, opacity: done ? 0.6 : 1 }}><Coin s={2.2 * u} /><Text allowFontScaling={false} style={{ color: C.ink, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2.1 * u }}>{L.chipShort(g[1])}</Text></View>
-                  <Text allowFontScaling={false} style={{ width: 8 * u, textAlign: 'right', color: C.good, fontWeight: '700', fontSize: 1.8 * u }}>{done ? 'Alındı ✓' : cur ? pc + '%' : ''}</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', width: 10 * u, opacity: done ? 0.6 : 1 }}><Coin s={2.2 * u} /><Text allowFontScaling={false} style={{ color: C.ink, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2.2 * u }}>{L.chipShort(g[1])}</Text></View>
+                  <Text allowFontScaling={false} style={{ width: 8 * u, textAlign: 'right', color: C.good, fontWeight: '700', fontSize: 2 * u }}>{done ? 'Alındı ✓' : cur ? pc + '%' : ''}</Text>
                 </View>
               );
             })}
@@ -1146,11 +1147,11 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
         <Sub u={u}>Reklamı sonuna kadar izlersen <Text style={{ color: C.ink, fontWeight: '800' }}>{L.chipFmt(L.AD_REWARD)} çip</Text> kazanırsın. Günde en fazla {L.AD_DAILY} reklam.</Sub>
         <View style={{ flexDirection: 'row', gap: 1.2 * u, marginVertical: 2 * u }}>
           <View style={[styles.adCnt, { borderRadius: 1.4 * u, padding: 1.4 * u }]}>
-            <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 1.8 * u }}>Bugün izlenen</Text>
+            <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2 * u }}>Bugün izlenen</Text>
             <Text allowFontScaling={false} style={{ color: C.ink, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3.6 * u }}>{L.adState().n} / {L.AD_DAILY}</Text>
           </View>
           <View style={[styles.adCnt, { borderRadius: 1.4 * u, padding: 1.4 * u }]}>
-            <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 1.8 * u }}>Kazanılan</Text>
+            <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2 * u }}>Kazanılan</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}><Coin s={3 * u} /><Text allowFontScaling={false} style={{ color: GOLD, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3.6 * u }}>{L.chipFmt(L.adState().n * L.AD_REWARD)}</Text></View>
           </View>
         </View>
@@ -1167,7 +1168,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       <Sheet visible={adPlay !== null}>
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', alignItems: 'center', justifyContent: 'center' }}>
           <View style={[styles.modal, { width: '62%', ...PEN(u), alignItems: 'center', gap: 1.4 * u }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
-            <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 1.8 * u }}>Deneme reklamı · mağaza sürümünde gerçek reklam gelecek</Text>
+            <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2 * u }}>Deneme reklamı · mağaza sürümünde gerçek reklam gelecek</Text>
             <Simge src={SIMGE.cay} s={12 * u} />
             <Text allowFontScaling={false} style={{ color: C.amber, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 4.4 * u }}>Kahve Usulü 101 Okey</Text>
             <Text allowFontScaling={false} style={{ color: C.ink, fontSize: 2.4 * u }}>Arkadaşlarını davet et, masayı birlikte kurun!</Text>
@@ -1194,8 +1195,8 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
           {w.isimHak > 0 ? 'İsim değiştirme hakkın: ' + w.isimHak + '. Her isim tek kişiye aittir.' : 'İsim değiştirme hakkın kalmadı. Mağazadan İsim Değiştirme Kartı alabilirsin.'}
         </Text>
         <TextInput ref={isimRef} value={rename || ''} onChangeText={t => { setRename(t); setIsimHata(''); }} maxLength={14} editable={!isimBek} showSoftInputOnFocus onPressIn={() => isimRef.current && isimRef.current.focus()} autoCorrect={false} autoCapitalize="none" returnKeyType="done" onSubmitEditing={() => w.isimHak > 0 && isimKaydet()}
-          style={{ marginTop: 1.4 * u, color: C.ink, fontSize: 3 * u, borderWidth: 1, borderColor: isimHata ? '#e5392b' : C.line, borderRadius: 1.2 * u, padding: 1.2 * u, backgroundColor: 'rgba(0,0,0,0.35)', ...kutuYazi() }} />
-        {isimHata ? <Text allowFontScaling={false} style={{ color: '#ff8a7a', fontWeight: '800', fontSize: 2.2 * u, marginTop: 0.8 * u }}>{isimHata}</Text> : null}
+          style={{ marginTop: 1.4 * u, color: C.ink, fontSize: 3 * u, borderWidth: 1, borderColor: isimHata ? '#e5402a' : C.line, borderRadius: 1.2 * u, padding: 1.2 * u, backgroundColor: 'rgba(0,0,0,0.35)', ...kutuYazi() }} />
+        {isimHata ? <Text allowFontScaling={false} style={{ color: RENK.kirmizi, fontWeight: '800', fontSize: 2.2 * u, marginTop: 0.8 * u }}>{isimHata}</Text> : null}
         <View style={[styles.mrow, { marginTop: 2 * u }]}>
           {w.isimHak > 0
             ? <Btn u={u} pri label={isimBek ? 'Kontrol ediliyor…' : 'Kaydet'} disabled={isimBek} onPress={isimKaydet} />
@@ -1301,11 +1302,11 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       <Dlg u={u} klavye wide visible={kahveAc} onClose={() => { setKahveAc(false); setKodYaz(null); }}>
         <H2 u={u}>Kendi Kahvehanen</H2>
         <Sub u={u}>Arkadaşlarınla çipsiz oyna. Masayı sen kur, ayarları sen seç; davet koduyla ya da arkadaş listenden çağır.</Sub>
-        {L.MODE.offline ? <Sub u={u} style={{ color: '#ffb3a6', marginTop: u }}>Kendi Kahvehanen için internetle (Misafir Girişi) oynamalısın.</Sub> : <>
+        {L.MODE.offline ? <Sub u={u} style={{ color: RENK.pembe, marginTop: u }}>Kendi Kahvehanen için internetle (Misafir Girişi) oynamalısın.</Sub> : <>
           <Text allowFontScaling={false} style={{ color: GOLD, fontFamily: NUM_FONT, fontWeight: '900', fontSize: 3.4 * u, textAlign: 'center', marginTop: 1.2 * u }}>Masa kurma hakkın: {hak === null ? '…' : hak}</Text>
           {kodYaz !== null ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1.2 * u, marginTop: 1.4 * u, justifyContent: 'center' }}>
-              <TextInput value={kodYaz} onChangeText={t => setKodYaz(t.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5))} autoFocus autoCapitalize="characters" autoCorrect={false} placeholder="KOD" placeholderTextColor="#8a7a66" returnKeyType="go" onSubmitEditing={kodlaKatil}
+              <TextInput value={kodYaz} onChangeText={t => setKodYaz(t.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5))} autoFocus autoCapitalize="characters" autoCorrect={false} placeholder="KOD" placeholderTextColor="#8a7458" returnKeyType="go" onSubmitEditing={kodlaKatil}
                 style={{ width: 30 * u, fontFamily: NUM_FONT, fontWeight: '900', fontSize: 5 * u, letterSpacing: 0.8 * u, textAlign: 'center', color: GOLD, backgroundColor: 'rgba(0,0,0,0.45)', borderRadius: 1.4 * u, paddingVertical: 0.6 * u, ...kutuYazi() }} />
               <Btn u={u} pri label="Katıl" onPress={kodlaKatil} />
             </View>
@@ -1327,8 +1328,8 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       <ArkPencere u={u} visible={!!ark} girdiAltta={!!arkMesaj} baslik={typeof ark === 'number' ? 'Arkadaşını Davet Et' : null} onClose={() => { if (bildirKim) { setBildirKim(null); return; } if (arkMesaj) { setArkMesaj(null); arkYukle(); return; } if (arkProf) { setArkProf(null); return; } setArk(false); setArkAd(''); }}>
         {bildirKim ? (
           <View style={{ flex: 1, alignItems: 'center', gap: 1 * u }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1 * u }}><Simge src={SIMGE.uyari} s={4.4 * u} /><Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ flexShrink: 1, color: '#ffd77a', fontWeight: '900', fontSize: 3 * u }}>{bildirKim.ad} oyuncusunu bildir</Text></View>
-            <Text allowFontScaling={false} style={{ color: '#e0c9a6', fontSize: 2.2 * u, textAlign: 'center' }}>Sebebi seç. Aranızdaki son mesajlar inceleme için ekibimize iletilir.</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1 * u }}><Simge src={SIMGE.uyari} s={4.4 * u} /><Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ flexShrink: 1, color: RENK.altinBaslik, fontWeight: '900', fontSize: 3 * u }}>{bildirKim.ad} oyuncusunu bildir</Text></View>
+            <Text allowFontScaling={false} style={{ color: RENK.metinSoluk, fontSize: 2.2 * u, textAlign: 'center' }}>Sebebi seç. Aranızdaki son mesajlar inceleme için ekibimize iletilir.</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 1 * u }}>
               {['Küfür / hakaret', 'Taciz / rahatsız etme', 'Dolandırıcılık', 'Uygunsuz isim veya resim', 'Hile', 'Diğer'].map(w => (
                 <ArkBtn key={w} u={u} tur={2} sm w={24 * u} label={w} onPress={async () => {
@@ -1340,8 +1341,8 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
               ))}
             </View>
             <Pressable onPress={() => setBildirEngel(e => !e)} style={{ flexDirection: 'row', alignItems: 'center', gap: 1 * u, paddingVertical: 0.6 * u }}>
-              <View style={{ width: 3.4 * u, height: 3.4 * u, borderRadius: 0.8 * u, borderWidth: 0.3 * u, borderColor: '#ffd77a', backgroundColor: bildirEngel ? '#f3b33d' : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{bildirEngel ? <Text allowFontScaling={false} style={{ color: '#3a1d00', fontWeight: '900', fontSize: 2.4 * u }}>✓</Text> : null}</View>
-              <Text allowFontScaling={false} style={{ color: '#fff3dc', fontWeight: '800', fontSize: 2.4 * u }}>Ayrıca engelle (arkadaşlıktan çıkar, mesaj atamasın)</Text>
+              <View style={{ width: 3.4 * u, height: 3.4 * u, borderRadius: 0.8 * u, borderWidth: 0.3 * u, borderColor: RENK.altinBaslik, backgroundColor: bildirEngel ? '#f3b33d' : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{bildirEngel ? <Text allowFontScaling={false} style={{ color: RENK.koyuYazi, fontWeight: '900', fontSize: 2.4 * u }}>✓</Text> : null}</View>
+              <Text allowFontScaling={false} style={{ color: RENK.krem, fontWeight: '800', fontSize: 2.4 * u }}>Ayrıca engelle (arkadaşlıktan çıkar, mesaj atamasın)</Text>
             </Pressable>
             <ArkBtn u={u} tur={2} sm label="Vazgeç" onPress={() => setBildirKim(null)} />
           </View>
@@ -1350,23 +1351,23 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1.2 * u }}>
               <ArkBtn u={u} tur={2} sm label="‹ Geri" onPress={() => { setArkMesaj(null); arkYukle(); }} />
               <Av u={u} name={arkMesaj.ad} foto={arkMesaj.foto} size={5} sm />
-              <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ flex: 1, color: '#fff3dc', fontWeight: '900', fontSize: 3 * u }}>{arkMesaj.ad}</Text>
+              <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ flex: 1, color: RENK.krem, fontWeight: '900', fontSize: 3 * u }}>{arkMesaj.ad}</Text>
               <ArkBtn u={u} tur={3} sm icon={SIMGE.uyari} label="Bildir / Engelle" onPress={() => { setBildirEngel(true); setBildirKim(arkMesaj); }} />
             </View>
             <ScrollView ref={msjRef} onContentSizeChange={() => msjRef.current && msjRef.current.scrollToEnd({ animated: false })} keyboardShouldPersistTaps="handled" style={{ flex: 1, marginVertical: 0.8 * u, backgroundColor: 'rgba(0,0,0,0.28)', borderRadius: 1.4 * u }} contentContainerStyle={{ padding: 1 * u, gap: 0.6 * u }}>
               {msjList === null ? <Sub u={u}>Yükleniyor…</Sub> : !msjList.length ? <Sub u={u} style={{ fontSize: 2.4 * u, marginTop: 3 * u }}>Henüz mesaj yok. İlk mesajı sen yaz!</Sub> : msjList.map(m => (
-                <View key={m.id} style={{ alignSelf: m.ben ? 'flex-end' : 'flex-start', maxWidth: '78%', backgroundColor: m.ben ? '#f3b33d' : 'rgba(255,240,215,0.14)', borderRadius: 1.6 * u, borderWidth: 0.15 * u, borderColor: m.ben ? '#ffe08a' : 'rgba(255,215,122,0.35)', paddingHorizontal: 1.4 * u, paddingVertical: 0.6 * u }}>
-                  <Text allowFontScaling={false} style={{ color: m.ben ? '#3a1d00' : '#fff3dc', fontWeight: '700', fontSize: 2.5 * u }}>{m.metin}</Text>
-                  <Text allowFontScaling={false} style={{ color: m.ben ? '#6b4300' : '#c9b089', fontSize: 1.6 * u, textAlign: 'right' }}>{new Date(m.zaman).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}</Text>
+                <View key={m.id} style={{ alignSelf: m.ben ? 'flex-end' : 'flex-start', maxWidth: '78%', backgroundColor: m.ben ? '#f3b33d' : 'rgba(255,240,215,0.14)', borderRadius: 1.6 * u, borderWidth: 0.15 * u, borderColor: m.ben ? RENK.altinBaslik : 'rgba(255,215,122,0.35)', paddingHorizontal: 1.4 * u, paddingVertical: 0.6 * u }}>
+                  <Text allowFontScaling={false} style={{ color: m.ben ? RENK.koyuYazi : RENK.krem, fontWeight: '700', fontSize: 2.6 * u }}>{m.metin}</Text>
+                  <Text allowFontScaling={false} style={{ color: m.ben ? '#6b4300' : RENK.sonuk, fontSize: 2 * u, textAlign: 'right' }}>{new Date(m.zaman).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}</Text>
                 </View>
               ))}
             </ScrollView>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1.2 * u, height: 6.4 * u }}>
               <View style={{ flex: 1, height: 6.4 * u, justifyContent: 'center', paddingHorizontal: 2.4 * u }}>
                 <Skin src={DOKU.ark.ara2} cr={1.0} />
-                {!msjYaz ? <Text pointerEvents="none" allowFontScaling={false} numberOfLines={1} style={{ position: 'absolute', left: 2.4 * u, right: 2 * u, color: '#a88f6c', fontSize: 2.6 * u, fontWeight: '800' }}>Mesajını yaz…</Text> : null}
+                {!msjYaz ? <Text pointerEvents="none" allowFontScaling={false} numberOfLines={1} style={{ position: 'absolute', left: 2.4 * u, right: 2 * u, color: RENK.kutuIpucu, fontSize: 2.6 * u, fontWeight: '800' }}>Mesajını yaz…</Text> : null}
                 <TextInput value={msjYaz} onChangeText={setMsjYaz} maxLength={300} returnKeyType="send" blurOnSubmit={false} onSubmitEditing={msjGonder}
-                  style={{ width: '100%', height: 5 * u, fontSize: 2.6 * u, fontWeight: '700', color: '#fff3dc', paddingVertical: 0, ...kutuYazi() }} />
+                  style={{ width: '100%', height: 5 * u, fontSize: 2.6 * u, fontWeight: '700', color: RENK.krem, paddingVertical: 0, ...kutuYazi() }} />
               </View>
               <ArkBtn u={u} tur={1} label="Gönder" w={15 * u} onPress={msjGonder} />
             </View>
@@ -1379,9 +1380,9 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
             <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 2 * u }}>
               <ArkKart u={u} a={a} lv={lv} istat={[['Çip', L.chipShort ? L.chipShort(a.cip || 0) : L.chipFmt(a.cip || 0)], ['Oyun', L.chipFmt(oy)], ['Galibiyet', L.chipFmt(gal)], ['Kazanma', '%' + (oy ? Math.round(100 * gal / oy) : 0)]]} />
               <View style={{ flex: 1, gap: 1.2 * u, alignItems: 'stretch' }}>
-                <Text allowFontScaling={false} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: a.cevrimici ? '#7ef0a0' : '#e8cfa0', fontWeight: '900', fontSize: 2.6 * u, textAlign: 'center' }}>{a.durum === 'yok' ? (a.cevrimici ? '● Çevrimiçi' : 'Son görülme: ' + ne(a.son)) : a.durum !== 'kabul' ? (a.gelen ? 'Sana arkadaşlık isteği gönderdi' : 'Arkadaşlık isteği gönderildi') : a.cevrimici ? '● Çevrimiçi' : 'Son görülme: ' + ne(a.son)}</Text>
+                <Text allowFontScaling={false} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: a.cevrimici ? RENK.yesil : RENK.metinSoluk, fontWeight: '900', fontSize: 2.6 * u, textAlign: 'center' }}>{a.durum === 'yok' ? (a.cevrimici ? '● Çevrimiçi' : 'Son görülme: ' + ne(a.son)) : a.durum !== 'kabul' ? (a.gelen ? 'Sana arkadaşlık isteği gönderdi' : 'Arkadaşlık isteği gönderildi') : a.cevrimici ? '● Çevrimiçi' : 'Son görülme: ' + ne(a.son)}</Text>
                 {a.durum === 'yok' ? <ArkBtn u={u} tur={1} label="+ Arkadaş Ekle" onPress={() => arkEkle(a.ad)} /> : null}
-                {uye ? <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: '#c9b089', fontSize: 2.2 * u, fontWeight: '700', textAlign: 'center' }}>Üyelik: {uye.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })}</Text> : null}
+                {uye ? <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: RENK.sonuk, fontSize: 2.2 * u, fontWeight: '700', textAlign: 'center' }}>Üyelik: {uye.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })}</Text> : null}
                 {a.durum === 'kabul' && typeof ark === 'number' ? <ArkBtn u={u} tur={1} label="Davet Et" onPress={async () => { const r = await N.davetGonder(a.oyuncu, ark); say((r && r.msg) || 'Bağlantı sorunu.', !(r && r.ok)); }} /> : null}
                 {a.durum === 'kabul' ? <View style={{ flexDirection: 'row', gap: 1 * u }}>
                   <View style={{ flex: 1 }}><ArkBtn u={u} tur={2} icon={SIMGE.zarf} label="Mesaj At" onPress={() => { setArkProf(null); setArkMesaj(a); }} /></View>
@@ -1401,10 +1402,10 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1.2 * u, height: 6.4 * u }}>
             <View style={{ flex: 1, height: 6.4 * u, justifyContent: 'center', paddingLeft: 7.2 * u, paddingRight: 2 * u }}>
               <Skin src={DOKU.ark.ara} cr={1.0} />
-              {!arkAd ? <Text pointerEvents="none" allowFontScaling={false} numberOfLines={1} style={{ position: 'absolute', left: 7.2 * u, right: 2 * u, color: '#a88f6c', fontSize: 2.6 * u, fontWeight: '800' }}>Kullanıcı adıyla arkadaş ekle</Text> : null}
+              {!arkAd ? <Text pointerEvents="none" allowFontScaling={false} numberOfLines={1} style={{ position: 'absolute', left: 7.2 * u, right: 2 * u, color: RENK.kutuIpucu, fontSize: 2.6 * u, fontWeight: '800' }}>Kullanıcı adıyla arkadaş ekle</Text> : null}
               <TextInput value={arkAd} onChangeText={setArkAd} maxLength={14} autoCapitalize="none" autoCorrect={false} returnKeyType="search"
                 onSubmitEditing={arkAra}
-                style={{ width: '100%', height: 5 * u, fontSize: 2.7 * u, fontWeight: '800', color: '#fff3dc', paddingVertical: 0, ...kutuYazi() }} />
+                style={{ width: '100%', height: 5 * u, fontSize: 2.8 * u, fontWeight: '800', color: RENK.krem, paddingVertical: 0, ...kutuYazi() }} />
             </View>
             <ArkBtn u={u} tur={2} label="Ara" w={12 * u} onPress={arkAra} />
             <ArkBtn u={u} tur={1} label="Ekle" w={12 * u} onPress={() => arkEkle(arkAd.trim())} />
@@ -1418,8 +1419,8 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
                   {a.cevrimici && a.durum === 'kabul' ? <Image source={DOKU.ark.nokta} style={{ position: 'absolute', right: 1 * u, bottom: 0, width: 2.6 * u, height: 2.6 * u }} /> : null}
                 </View>
                 <View style={{ flex: 1, paddingLeft: 1 * u, marginTop: -0.3 * u }}>
-                  <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: '#fff3dc', fontWeight: '900', fontSize: 3 * u, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 2 }}>{a.ad}</Text>
-                  <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: a.durum !== 'kabul' ? '#ffc93c' : a.cevrimici ? '#7ef0a0' : '#e0c9a6', fontSize: 2.1 * u, marginTop: -0.7 * u, fontWeight: '800' }}>{a.durum !== 'kabul' ? (a.gelen ? 'Sana arkadaşlık isteği gönderdi' : 'İstek gönderildi') : a.cevrimici ? 'Çevrimiçi' : 'Çevrimdışı'}</Text>
+                  <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: RENK.krem, fontWeight: '900', fontSize: 3 * u, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 2 }}>{a.ad}</Text>
+                  <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: a.durum !== 'kabul' ? RENK.sari : a.cevrimici ? RENK.yesil : RENK.metinSoluk, fontSize: 2.2 * u, marginTop: -0.7 * u, fontWeight: '800' }}>{a.durum !== 'kabul' ? (a.gelen ? 'Sana arkadaşlık isteği gönderdi' : 'İstek gönderildi') : a.cevrimici ? 'Çevrimiçi' : 'Çevrimdışı'}</Text>
                 </View>
                 {a.durum !== 'kabul' && a.gelen ? <View style={{ flexDirection: 'row', gap: 0.8 * u }}>
                   <ArkBtn u={u} tur={1} sm label="Kabul" onPress={async () => { await N.arkadasCevap(a.id, true); arkYukle(); }} />
@@ -1432,7 +1433,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
                     : <View style={{ opacity: 0.55 }}><ArkBtn u={u} tur={2} sm w={15 * u} label="Gönderildi ✓" onPress={() => say('Bu arkadaşına bugün çip gönderdin. 24 saat sonra tekrar gönderebilirsin.')} /></View>}
                   <View>
                     <ArkBtn u={u} tur={2} sm icon={SIMGE.zarf} label="Mesaj" onPress={() => setArkMesaj(a)} />
-                    {a.okunmamis ? <View pointerEvents="none" style={{ position: 'absolute', top: -0.8 * u, right: -0.6 * u, minWidth: 3 * u, height: 3 * u, borderRadius: 1.5 * u, backgroundColor: '#d62d20', borderWidth: 0.25 * u, borderColor: '#fff', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 0.4 * u }}><Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 1.7 * u }}>{a.okunmamis}</Text></View> : null}
+                    {a.okunmamis ? <View pointerEvents="none" style={{ position: 'absolute', top: -0.8 * u, right: -0.6 * u, minWidth: 3 * u, height: 3 * u, borderRadius: 1.5 * u, backgroundColor: '#e5402a', borderWidth: 0.25 * u, borderColor: RENK.beyaz, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 0.4 * u }}><Text allowFontScaling={false} style={{ color: RENK.beyaz, fontWeight: '900', fontSize: 2 * u }}>{a.okunmamis}</Text></View> : null}
                   </View>
                 </View> : null}
                 {typeof ark !== 'number' && a.durum !== 'kabul' && !a.gelen ? <ArkBtn u={u} tur={2} sm label="Profil" onPress={() => setArkProf(a)} /> : null}
@@ -1460,10 +1461,10 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
               <ArkKart u={u} a={a} lv={lv} istat={a.yukleniyor ? [['Çip', '—'], ['Oyun', '—'], ['Galibiyet', '—'], ['Kazanma', '—']] : a.sadece ? (bs => [['Oyun', L.chipFmt(bs.games)], ['Kazanma', '%' + bs.winPct], ['El bitirme', L.chipFmt(bs.finish)], ['Okey atma', L.chipFmt(bs.okey)]])(L.botStats(a.ad)) : [['Çip', L.chipFmt(a.cip || 0)], ['Oyun', L.chipFmt(oy)], ['Galibiyet', L.chipFmt(gal)], ['Kazanma', '%' + (oy ? Math.round(100 * gal / oy) : 0)]]} />
               <View style={{ gap: 1.2 * u, alignItems: 'center', width: 28 * u }}>
                 {a.yukleniyor ? <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.4 * u }}>Yükleniyor…</Text>
-                  : gizli ? <Text allowFontScaling={false} style={{ color: '#e8cfa0', fontWeight: '800', fontSize: 2.4 * u, textAlign: 'center' }}>En yüksek açış: {L.botStats(a.ad).best}</Text>
+                  : gizli ? <Text allowFontScaling={false} style={{ color: RENK.metinSoluk, fontWeight: '800', fontSize: 2.4 * u, textAlign: 'center' }}>En yüksek açış: {L.botStats(a.ad).best}</Text>
                   : <>
-                    <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: a.cevrimici ? '#7ef0a0' : '#e8cfa0', fontWeight: '800', fontSize: 2.4 * u }}>{a.cevrimici ? '● Çevrimiçi' : 'Son görülme: ' + ne(a.son)}</Text>
-                    {a.uye ? <Text allowFontScaling={false} style={{ color: '#c9b089', fontSize: 2.2 * u, fontWeight: '700' }}>Üyelik: {new Date(a.uye).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })}</Text> : null}
+                    <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: a.cevrimici ? RENK.yesil : RENK.metinSoluk, fontWeight: '800', fontSize: 2.4 * u }}>{a.cevrimici ? '● Çevrimiçi' : 'Son görülme: ' + ne(a.son)}</Text>
+                    {a.uye ? <Text allowFontScaling={false} style={{ color: RENK.sonuk, fontSize: 2.2 * u, fontWeight: '700' }}>Üyelik: {new Date(a.uye).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })}</Text> : null}
                   </>}
                 <ArkBtn u={u} tur={2} label="Kapat" onPress={() => setMasaProf(null)} />
               </View>
@@ -1481,7 +1482,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
           <Frame9 src={DOKU.ipucu} k={3 * u} />
           <Simge src={SIMGE.cay} s={9 * u} />
           <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: GOLD, fontWeight: '900', fontSize: 4 * u, maxWidth: 50 * u }}>{davet[0].kimden}</Text>
-          <Text allowFontScaling={false} style={{ color: '#fff', fontWeight: '900', fontSize: 2.8 * u, lineHeight: 3.8 * u, textAlign: 'center' }}>{davet[0].ozel ? 'seni kahvehanesine çağırıyor!' : 'seni masasına çağırıyor' + (davet[0].bahis ? ' (' + L.chipShort(davet[0].bahis) + ')' : '') + '!'}</Text>
+          <Text allowFontScaling={false} style={{ color: RENK.beyaz, fontWeight: '900', fontSize: 2.8 * u, lineHeight: 3.8 * u, textAlign: 'center' }}>{davet[0].ozel ? 'seni kahvehanesine çağırıyor!' : 'seni masasına çağırıyor' + (davet[0].bahis ? ' (' + L.chipShort(davet[0].bahis) + ')' : '') + '!'}</Text>
           <View style={{ flexDirection: 'row', gap: 1.6 * u, marginTop: 0.6 * u }}>
             <Btn u={u} label="Kapat" onPress={() => { N.davetKapat(davet[0].id); setDavet(x => x.slice(1)); }} style={{ minWidth: 20 * u }} />
             <Btn u={u} pri label="Katıl" onPress={() => davetKatil(davet[0])} style={{ minWidth: 26 * u }} />
@@ -1509,12 +1510,12 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
             ) : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 0.8 * u, marginTop: 1.2 * u }}>
               {L.tableTags(wait.t).map(x => (
-                <Text key={x} allowFontScaling={false} style={{ fontSize: 3 * u, fontWeight: '900', letterSpacing: 0.1 * u, color: '#fff', backgroundColor: tone(x) ? tone(x).bg : 'rgba(0,0,0,0.45)', borderWidth: 0.25 * u, borderColor: tone(x) ? tone(x).bd : 'rgba(255,255,255,0.2)', paddingHorizontal: 1.6 * u, paddingVertical: 0.5 * u, borderRadius: 1.4 * u, overflow: 'hidden' }}>{String(x).toLocaleUpperCase('tr-TR')}</Text>
+                <Text key={x} allowFontScaling={false} style={{ fontSize: 3 * u, fontWeight: '900', letterSpacing: 0.1 * u, color: RENK.beyaz, backgroundColor: tone(x) ? tone(x).bg : 'rgba(0,0,0,0.45)', borderWidth: 0.25 * u, borderColor: tone(x) ? tone(x).bd : 'rgba(255,255,255,0.2)', paddingHorizontal: 1.6 * u, paddingVertical: 0.5 * u, borderRadius: 1.4 * u, overflow: 'hidden' }}>{String(x).toLocaleUpperCase('tr-TR')}</Text>
               ))}
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 0.8 * u, marginTop: u }}>
               {L.modeList(wait.t.pen).map(([n, on]) => (
-                <Text key={n} allowFontScaling={false} style={{ fontSize: 2.5 * u, fontWeight: '800', color: '#fff', backgroundColor: on ? 'rgba(31,138,76,0.92)' : 'rgba(179,38,30,0.92)', borderWidth: 0.2 * u, borderColor: on ? '#7ef0b5' : '#ff8a80', borderRadius: 1.2 * u, paddingHorizontal: 1.3 * u, paddingVertical: 0.4 * u, overflow: 'hidden' }}>{on ? '✓ ' : '✗ '}{n}</Text>
+                <Text key={n} allowFontScaling={false} style={{ fontSize: 2.6 * u, fontWeight: '800', color: RENK.beyaz, backgroundColor: on ? 'rgba(31,138,76,0.92)' : 'rgba(179,38,30,0.92)', borderWidth: 0.2 * u, borderColor: on ? RENK.yesil : RENK.kirmizi, borderRadius: 1.2 * u, paddingHorizontal: 1.3 * u, paddingVertical: 0.4 * u, overflow: 'hidden' }}>{on ? '✓ ' : '✗ '}{n}</Text>
               ))}
             </View>
             <View style={{ flexDirection: 'row', gap: 3 * u, marginVertical: 1.4 * u }}>
@@ -1563,12 +1564,12 @@ const styles = StyleSheet.create({
   bottom: { flexDirection: 'row', justifyContent: 'center' },
   sh: { flexDirection: 'row', alignItems: 'center' },
   seg: { flexDirection: 'row', backgroundColor: 'rgba(0,0,0,0.35)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
-  felt: { flex: 1, backgroundColor: '#145a3c', borderColor: '#5a2e14' },
+  felt: { flex: 1, backgroundColor: '#145c3c', borderColor: '#5a2e14' },
   seat: { position: 'absolute', alignItems: 'center' },
-  free: { backgroundColor: '#3fd391', justifyContent: 'center', borderWidth: 2, borderColor: 'rgba(255,255,255,0.18)' },
+  free: { backgroundColor: '#4fe0a3', justifyContent: 'center', borderWidth: 2, borderColor: 'rgba(255,255,255,0.18)' },
   mid: { position: 'absolute', left: '22%', right: '22%', top: '30%', bottom: '30%', alignItems: 'center', justifyContent: 'center' },
   bet: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.45)' },
-  pgArrow: { backgroundColor: '#4a2a12', borderWidth: 2, borderColor: '#c9933f', alignItems: 'center', justifyContent: 'center' },
+  pgArrow: { backgroundColor: RENK.koyuYazi, borderWidth: 2, borderColor: '#c99a3e', alignItems: 'center', justifyContent: 'center' },
   pgTag: { position: 'absolute', alignSelf: 'center', left: '42%', right: '42%', alignItems: 'center', backgroundColor: 'rgba(10,4,24,0.75)' },
   modalBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' },
   modal: { overflow: 'visible' },
