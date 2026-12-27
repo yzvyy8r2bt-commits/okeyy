@@ -34,7 +34,7 @@ function mod() {
   } catch (e) { IAP = false; }
   return IAP || null;
 }
-export const magazaVar = () => !!mod();
+export const magazaVar = () => true;
 
 const S = { bagli: false, fiyat: {}, dinle: null, cb: null, isliyor: new Set() };
 

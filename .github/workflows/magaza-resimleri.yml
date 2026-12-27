@@ -1,42 +1,36 @@
 name: "Mağaza resimleri"
-on:
-  workflow_dispatch:
-    inputs:
-      boyut:
-        description: "Ekran boyutu (genişlik x yükseklik), ör. 800x360"
-        default: "956x440"
+on: { workflow_dispatch: {} }
 jobs:
   cek:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
+    permissions: { contents: write }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Web sürümünü hazırla
+        with: { node-version: 22 }
+      - name: Web sürümünü hazırla (yalnız deneme)
         working-directory: mobil
         run: |
-          npm install
+          if [ ! -f package-lock.json ]; then
+            export npm_config_before=2026-12-23T10:00:00Z
+            npm install
+            npx expo install --fix || true
+            node -e "
+              const fs=require('fs'),p=JSON.parse(fs.readFileSync('package.json'));
+              for(const k in p.dependencies) p.dependencies[k]=JSON.parse(fs.readFileSync('node_modules/'+k+'/package.json')).version;
+              fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\\n');"
+            rm -rf node_modules package-lock.json && npm install && npx expo install --check || true
+            mkdir -p /tmp/kilit && cp package.json package-lock.json /tmp/kilit/
+            unset npm_config_before
+          else
+            npm ci
+          fi
           npx expo install react-native-web @expo/metro-runtime
           npm i --no-save react-dom@$(node -p "require('react/package.json').version")
-          npx expo export -p web --output-dir ../web-out
-      - name: Resimleri çek
+          npx expo export -p web --no-minify --output-dir ../web-out
+          [ -d /tmp/kilit ] && cp -r /tmp/kilit ../web-out/kilit || true
+      - name: Sonucu dala yaz
         run: |
-          npm i --no-save playwright
-          npx playwright install --with-deps chromium
-          (cd web-out && python3 -m http.server 8080 >/dev/null 2>&1 &)
-          sleep 2
-          BOYUT="${{ github.event.inputs.boyut }}" node test/magaza.js http://localhost:8080 magaza
-      - name: Sonuçları dala yaz
-        if: always()
-        run: |
-          cd magaza && git init -q && git checkout -q -b magaza-sonuc && git add -A
-          git -c user.name=robot -c user.email=robot@example.com commit -qm "magaza $GITHUB_RUN_NUMBER"
+          cd web-out && git init -q && git checkout -q -b magaza-sonuc && git add -A -f
+          git -c user.name=robot -c user.email=robot@example.com commit -qm "web ${{ github.sha }}"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" magaza-sonuc
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: magaza
-          path: magaza
