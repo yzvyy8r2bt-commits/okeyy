@@ -1213,6 +1213,22 @@ function StPick({ u, title, val, onPrev, onNext, pen }) {
   );
 }
 // ---------- ayarlar ve kurallar pencereleri (lobi ve masa ortak) — web'deki düzen ----------
+// ---------- mağazada puanlama ----------
+// Ayarlar'daki düğme iki mağazada da çalışır. Kendiliğinden çıkan pencere yalnız Android'de: Apple kendi penceresi dışında puan istemeyi yasaklıyor.
+// Kurallar: ödül verilmez, "beğendin mi" diye sorulmaz; yalnız oyunu kazanıp lobiye dönünce, 5 oyundan sonra, en çok 2 kez (arada 14 gün) sorulur.
+const PUAN = { kazandi: false, ANAHTAR: 'okey101.puanla', ARA: 14 * 86400e3 };
+function magazadaPuanla() {
+  AsyncStorage.setItem(PUAN.ANAHTAR, JSON.stringify({ n: 9 })).catch(() => {});   // bir daha sorma
+  if (Platform.OS === 'ios') { Linking.openURL('https://apps.apple.com/app/id6839394899?action=write-review').catch(() => {}); return; }
+  Linking.openURL('market://details?id=com.kahveusulu.okey101').catch(() => Linking.openURL('https://play.google.com/store/apps/details?id=com.kahveusulu.okey101').catch(() => {}));
+}
+async function puanSorulsunMu(oyun) {
+  if (Platform.OS === 'ios' || !PUAN.kazandi || oyun < 5) return false;
+  PUAN.kazandi = false; let k = {}; try { k = JSON.parse(await AsyncStorage.getItem(PUAN.ANAHTAR)) || {}; } catch (e) { /* kayıt yok */ }
+  if ((k.n || 0) >= 2 || Date.now() - (k.t || 0) < PUAN.ARA) return false;
+  await AsyncStorage.setItem(PUAN.ANAHTAR, JSON.stringify({ n: (k.n || 0) + 1, t: Date.now() })).catch(() => {});
+  return true;
+}
 // Müzik / Ses / Titreşim anahtarları: Ayarlar'da üçü, oyundaki Masa penceresinde Ses ve Titreşim (müzik masada çalmaz). Açınca örnek ses / titreşim verir.
 function SesAnahtar({ u, set, saveSet, masada }) {
   const ses = set.sound !== false, tit = set.vibrate !== false;
@@ -1456,6 +1472,7 @@ function SettingsModal({ u, visible, koru, set, saveSet, onClose, onRules, onHow
                 </View>
                 <View style={{ flexDirection: 'row', gap: 1.4 * u, marginTop: 1.2 * u }}>
                   <Btn u={u} icon={SIMGE.bocek} label="Hata / Öneri Bildir" onPress={() => setGb({ tur: 'hata', metin: '' })} style={{ flex: 1 }} />
+                  <Btn u={u} label="Oyunu Puanla" onPress={magazadaPuanla} style={{ flex: 1 }} />
                   {yonetici ? <Btn u={u} icon={SIMGE.kutu} label="Gelen Bildirimler" onPress={async () => { const r = await N.geriBildirimler(); setGbList(Array.isArray(r) ? r : []); }} style={{ flex: 1 }} /> : null}
                 </View>
               </View>
@@ -1975,7 +1992,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
     NET.elBek = false; NET.sonucAcik = true;
     setHandEnd(null);
     setSettle({ r: { pay, fee }, net: pay[0] - NET.bet, up: null });
-    if (kazandimMi(res.toplam ? rot(res.toplam) : null, pay)) { sfx('kazandin'); buzz(); }   // oyunu kazanan kutlanır
+    if (kazandimMi(res.toplam ? rot(res.toplam) : null, pay)) { sfx('kazandin'); buzz(); PUAN.kazandi = true; }   // oyunu kazanan kutlanır
     const bakiye = k => N.me().catch(() => null).then(p => { if (p) setSettle(st => (st ? { ...st, bal: p.cip } : st)); else if (k > 0 && NET.on && NET.sonucAcik) setTimeout(() => bakiye(k - 1), 2500); });
     bakiye(40);   // internet tam o anda yoksa gelince yeniden sorulur ("Bakiye: …" takılı kalmasın)
     N.haberler(['seviye']).then(h => { if (h.length) setSettle(st => (st ? { ...st, up: { lv: Math.max(...h.map(x => x.deger || 0)), reward: h.reduce((a, x) => a + (x.cip || 0), 0) } } : st)); }).catch(() => {});   // seviye ödülünü sunucu ekler
@@ -3098,6 +3115,7 @@ function Root() {
   // lobiye gelince: sunucunun notları (birikmiş seviye ödülü, iade) ve 5. oyundan sonra BİR KEZ "hesabını koru" hatırlatması
   const [haber, setHaber] = useState(null);   // { tur: 'seviye_birikmis' | 'iade', cip, deger }
   const [koru, setKoru] = useState(false);
+  const [puanla, setPuanla] = useState(false);   // mağazada puan verme penceresi (Android)
   useEffect(() => { hataEkran({ login: 'giriş', lobby: 'lobi', bekle: 'bekleme', game: 'oyun' }[screen] || screen); }, [screen]);
   useEffect(() => {
     if (screen !== 'lobby' || !ready || !splashDone || upd) return;
@@ -3110,15 +3128,19 @@ function Root() {
       if (sv.length) setFlash({ m: 'Seviye ' + Math.max(...sv.map(x => x.deger || 0)) + ' oldun! Ödülün: +' + L.chipFmt(sv.reduce((a, x) => a + (x.cip || 0), 0)) + ' çip', at: Date.now() });
       if (buyuk) { setHaber(buyuk); return; }
       const w = L.wallet(), ben = N.myId();
-      if (!ben || w.koruSor === ben || (L.benim().games || 0) < 5) return;
-      const d = await N.hesapDurumu().catch(() => null); if (dead || !d || !('eposta' in d)) return;
-      w.koruSor = ben; L.saveWallet();
-      if (!d.dogrulandi && !d.apple) setKoru(true);
+      if (!ben || (L.benim().games || 0) < 5) return;
+      if (w.koruSor !== ben) {
+        const d = await N.hesapDurumu().catch(() => null); if (dead || !d || !('eposta' in d)) return;
+        w.koruSor = ben; L.saveWallet();
+        if (!d.dogrulandi && !d.apple) { setKoru(true); return; }
+      }
+      if (await puanSorulsunMu(L.benim().games || 0) && !dead) setPuanla(true);
     }, 2600);
     return () => { dead = true; clearTimeout(t); };
   }, [screen, ready, splashDone, upd]);
   useGeri(!!haber && screen === 'lobby', () => setHaber(null));
   useGeri(koru && !haber && screen === 'lobby', () => setKoru(false));
+  useGeri(puanla && !haber && !koru && screen === 'lobby', () => setPuanla(false));
   const [bekle, setBekle] = useState(null);   // online masa bekleme: { masa, t }
   const [setOpen, setSetOpen] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
@@ -3312,6 +3334,14 @@ function Root() {
           <Btn u={u} pri label="Hesabımı Koru" onPress={() => { setKoru(false); setSetOpen('koru'); }} /></>}>
           <Text allowFontScaling={false} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: RENK.kahveYazi, fontWeight: '800', fontSize: 2.8 * u, lineHeight: 3.7 * u, marginTop: 1 * u }}>
             {'Hesabın şu an yalnız bu telefonda. Telefonun değişirse ya da oyunu silersen çiplerin ve arkadaşların kaybolur.\n\nE-postanı bağlarsan hesabına her yerden girersin.' + (L.ONL.korumaOdul ? ' Bağlayana 10.000 çip hediye!' : '')}
+          </Text>
+        </DayiKart>
+      ) : puanla && !atildi && !hosgeldin && screen === 'lobby' ? (
+        <DayiKart u={u} w={136} poz="bitis" baslik="Eline sağlık, kazandın!" dugmeler={<>
+          <Btn u={u} label="Sonra" onPress={() => setPuanla(false)} />
+          <Btn u={u} pri label="Puan Ver" onPress={() => { setPuanla(false); magazadaPuanla(); }} /></>}>
+          <Text allowFontScaling={false} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: RENK.kahveYazi, fontWeight: '800', fontSize: 2.8 * u, lineHeight: 3.7 * u, marginTop: 1 * u }}>
+            {'Oyunumuz daha yeni. Düşünceni Play Store\'da yazarsan hem eksiğimizi görürüz hem de yeni oyuncular bizi bulur.\n\nBir dakikanı bile almaz.'}
           </Text>
         </DayiKart>
       ) : null}
