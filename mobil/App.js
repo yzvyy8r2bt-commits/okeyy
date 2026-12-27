@@ -1,7 +1,7 @@
 // Kahve Usulü 101 Okey — App Store / Play Store sürümü (Expo)
 // Masa düzeni web sürümüyle birebir: tüm ölçüler u = ekran yüksekliği / 100
 import { RENK } from './src/renk';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { View, Pressable, StyleSheet, ScrollView, useWindowDimensions, Modal, Animated, Easing, AppState, TextInput, Platform, Image, Alert, BackHandler, Linking } from 'react-native';
 import { Text, yaziEn, boySigar, kutuYazi } from './src/Yazi';
 import { DOKU, AMCA, SIMGE } from './src/media';
@@ -913,14 +913,13 @@ function SiraParla({ u, k, gizle, w, h }) {
     </View>
   );
 }
-// SIRA BENDE ŞERİDİ: sıra bana gelince üstteki oyuncunun kutusu çekilir, yerine süremi gösteren uzun şerit iner.
+// SIRA BENDE ŞERİDİ: sıra bana gelince üstteki oyuncunun kutusu sola kayar (profili, cezası, hediyesi görünür kalır), yanına süremi gösteren uzun şerit iner.
 // Çizginin ucundaki küçük taş süre bittikçe sola kayar (yeşil → sarı → kırmızı); sağında kalan saniye yazar.
 const SERIT_RENK = ['#35c266', '#f2b705', '#ee4a33'];
-function SureSeridi({ u, a, on, sag, mesaj }) {
-  const [w, setW] = useState(0), [renk, setRenk] = useState(0), x = useRef(new Animated.Value(1)).current, son = useRef(null);
+function SureSeridi({ u }) {
+  const [w, setW] = useState(0), [renk, setRenk] = useState(0), x = useRef(new Animated.Value(1)).current, a = useRef(new Animated.Value(0)).current, son = useRef(null);
+  useEffect(() => { Animated.timing(a, { toValue: 1, duration: 260, easing: Easing.out(Easing.quad), useNativeDriver: true }).start(); }, []);
   useEffect(() => {
-    if (!on) return;
-    son.current = null;
     const adim = () => {
       const c = clockState('me'); if (!c) return;
       if (son.current === null || Math.abs(son.current - c.p) > 0.08) x.setValue(c.p);   // yeni sıra: çizgi baştan dolar
@@ -928,10 +927,10 @@ function SureSeridi({ u, a, on, sag, mesaj }) {
       son.current = c.p; setRenk(c.p > 0.5 ? 0 : c.p > 0.25 ? 1 : 2);
     };
     adim(); const id = setInterval(adim, 250); return () => clearInterval(id);
-  }, [on]);
+  }, []);
   const kay = bas => ({ transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [bas, w + bas] }) }] });
   return (
-    <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, right: sag, top: 0.7 * u, height: 7 * u, zIndex: 6, opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [-7 * u, 0] }) }] }}>
+    <Animated.View pointerEvents="none" style={{ flex: 1, minWidth: 26 * u, height: 7 * u, opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [-7 * u, 0] }) }] }}>
       <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 1.6 * u, paddingLeft: 1.6 * u, paddingRight: 1.8 * u, borderRadius: 3.5 * u, backgroundColor: 'rgba(24,9,3,0.88)', borderWidth: 0.35 * u, borderColor: '#d99a2b' }}>
         <Simge src={SIMGE.saat} s={4.6 * u} />
         <View onLayout={e => setW(e.nativeEvent.layout.width)} style={{ flex: 1, height: 4.4 * u, justifyContent: 'center' }}>
@@ -942,9 +941,8 @@ function SureSeridi({ u, a, on, sag, mesaj }) {
             <View style={{ width: 1.1 * u, height: 1.1 * u, borderRadius: 0.55 * u, backgroundColor: SERIT_RENK[renk] }} />
           </Animated.View> : null}
         </View>
-        {on ? <ClockPill u={u} who="me" /> : <View style={{ width: 9.6 * u }} />}
+        <ClockPill u={u} who="me" />
       </View>
-      <ChatBubble u={u} text={mesaj} w={52} h={6.9} kutu={{ left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }} />
     </Animated.View>
   );
 }
@@ -1831,11 +1829,14 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
   const [settle, setSettle] = useState(null);       // oyun sonu çip hesabı
   const [betFx, setBetFx] = useState(null);         // oyun başında −bahis yanıp söner
   const [bahisUcar, setBahisUcar] = useState(false);   // bahis yazısı ekranda (3,5 sn): üstteki oyuncunun kutusu bu sürede çekilmez
-  // sıra bendeyken üst sıra: oyuncu kutusu ve sol üsttekiler çekilir, süre şeridi iner (bahis yazısı uçarken ve eğitimde değil)
+  // sıra bendeyken üst sıra: sol üsttekiler çekilir, üstteki oyuncunun kutusu sola kayar, yanına süre şeridi iner (bahis yazısı uçarken ve eğitimde değil)
   const seritOn = (() => { const x = G(); return !!x && x.turn === 0 && x.phase !== 'over' && !x.cfg.egitim && !bahisUcar; })();
-  const seritA = useRef(new Animated.Value(0)).current, [ustSag, setUstSag] = useState(0);
-  useEffect(() => { const an = Animated.timing(seritA, { toValue: seritOn ? 1 : 0, duration: seritOn ? 260 : 200, easing: Easing.out(Easing.quad), useNativeDriver: true }); an.start(); return () => an.stop(); }, [seritOn]);
-  const ustSolA = seritA.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 0, 0] });
+  const ustKay = useRef(new Animated.Value(0)).current, ustX = useRef(0), seritIlk = useRef(true);   // ustX: kutunun ortadaki yeri
+  useLayoutEffect(() => {
+    if (seritIlk.current) { seritIlk.current = false; if (!seritOn) return; }
+    ustKay.setValue(seritOn ? ustX.current : -ustX.current);
+    const an = Animated.timing(ustKay, { toValue: 0, duration: 280, easing: Easing.out(Easing.cubic), useNativeDriver: true }); an.start(); return () => an.stop();
+  }, [seritOn]);
   useEffect(() => {
     const g0 = G();
     if (!table || !table.bet || (L.MODE.offline && !table.net) || !g0 || g0.hands.length) return;
@@ -2509,7 +2510,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
 
       {/* ---- üst şerit ---- */}
       <View style={[styles.top, { height: 8.2 * u, gap: 1.5 * u, zIndex: betFx ? 5 : 0 }]}>
-        <Animated.View pointerEvents={seritOn ? 'none' : 'auto'} style={[styles.brand, { gap: 0.8 * u, alignItems: 'center', flexDirection: 'row', opacity: ustSolA }]}>
+        <View style={[styles.brand, { gap: 0.8 * u, alignItems: 'center', flexDirection: 'row' }, seritOn && { display: 'none' }]}>
           {table && !L.MODE.offline && !table.egitim && table.bet ? (   // sol üst: masanın bahsi, yanında süre ödülü
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 0.6 * u, paddingHorizontal: 1.2 * u, paddingVertical: 0.3 * u, borderRadius: 2 * u, backgroundColor: 'rgba(0,0,0,0.45)', borderWidth: 1, borderColor: 'rgba(255,201,60,0.45)' }}>
               <Coin s={2.6 * u} />
@@ -2518,10 +2519,10 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
           ) : null}
           {table.net ? <NetPtPill u={u} onPress={() => setPtOpen(true)} onDone={(m, k) => toast(m, k)} /> : null}
           {!L.MODE.offline && !table.net && !table.egitim ? <PtPill u={u} onPress={() => setPtOpen(true)} onClaim={() => { const n = L.ptClaim(); if (n) { sfx('win'); buzz(); toast('Süre ödülü alındı: +' + L.chipFmt(n) + ' çip', 'sonuc'); } }} /> : null}
-        </Animated.View>
-        <View ref={r => { plateRefs.current[2] = r; }} collapsable={false} style={{ flexShrink: 3, minWidth: 0, zIndex: bubbles[2] ? 5 : 0 }}><Animated.View pointerEvents={seritOn ? 'none' : 'auto'} style={{ flexShrink: 1, minWidth: 0, opacity: ustSolA }}><TopPlate u={u} g={g} bet={betFx} cur={giftOf(2)} say={seritOn ? null : bubbles[2]} onGift={eg ? null : () => setGiftFor(2)} onInfo={eg ? null : () => setInfoFor(2)} /></Animated.View></View>
-        <View style={styles.topActions}>
-          <View onLayout={e => { const n = Math.ceil(e.nativeEvent.layout.width); if (Math.abs(n - ustSag) > 1) setUstSag(n); }} style={{ flexDirection: 'row', gap: 0.8 * u }}>
+        </View>
+        <View ref={r => { plateRefs.current[2] = r; }} collapsable={false} onLayout={e => { if (!seritOn) ustX.current = e.nativeEvent.layout.x; }} style={{ flexShrink: 3, minWidth: 0, zIndex: bubbles[2] ? 5 : 0 }}><Animated.View style={{ flexShrink: 1, minWidth: 0, transform: [{ translateX: ustKay }] }}><TopPlate u={u} g={g} bet={betFx} cur={giftOf(2)} say={bubbles[2]} onGift={eg ? null : () => setGiftFor(2)} onInfo={eg ? null : () => setInfoFor(2)} /></Animated.View></View>
+        {seritOn ? <SureSeridi u={u} /> : null}
+        <View style={[styles.topActions, { gap: 0.8 * u }, seritOn && { flexGrow: 0 }]}>
           {eg ? null : <View>
             <Btn u={u} sm hitSlop={UST_DOKUN} label="Sohbet" onPress={() => { setChatOpen(true); setUnread(0); }} />
             {unread ? <View pointerEvents="none" style={{ position: 'absolute', right: -0.6 * u, top: -0.6 * u, minWidth: 2.8 * u, height: 2.8 * u, borderRadius: 1.4 * u, backgroundColor: '#ff4d3d', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 0.5 * u }}>
@@ -2529,9 +2530,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
           </View>}
           {eg ? null : <Btn u={u} sm hitSlop={UST_DOKUN} label="Yazboz" onPress={() => setScoreOpen(true)} />}
           <Btn u={u} sm hitSlop={UST_DOKUN} label="Ayarlar" onPress={() => (table ? setMenuOpen(true) : setSetOpen(true))} />
-          </View>
         </View>
-        {eg ? null : <SureSeridi u={u} a={seritA} on={seritOn} sag={ustSag + 1.6 * u} mesaj={seritOn && bubbles[2] ? g.players[2].name + ': ' + bubbles[2] : null} />}
       </View>
 
       {/* ---- masa ---- */}
