@@ -1830,16 +1830,18 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [settle, setSettle] = useState(null);       // oyun sonu çip hesabı
   const [betFx, setBetFx] = useState(null);         // oyun başında −bahis yanıp söner
+  const [bahisUcar, setBahisUcar] = useState(false);   // bahis yazısı ekranda (3,5 sn): üstteki oyuncunun kutusu bu sürede çekilmez
   // sıra bendeyken üst sıra: oyuncu kutusu ve sol üsttekiler çekilir, süre şeridi iner (bahis yazısı uçarken ve eğitimde değil)
-  const seritOn = (() => { const x = G(); return !!x && x.turn === 0 && x.phase !== 'over' && !x.cfg.egitim && !betFx; })();
+  const seritOn = (() => { const x = G(); return !!x && x.turn === 0 && x.phase !== 'over' && !x.cfg.egitim && !bahisUcar; })();
   const seritA = useRef(new Animated.Value(0)).current, [ustSag, setUstSag] = useState(0);
   useEffect(() => { const an = Animated.timing(seritA, { toValue: seritOn ? 1 : 0, duration: seritOn ? 260 : 200, easing: Easing.out(Easing.quad), useNativeDriver: true }); an.start(); return () => an.stop(); }, [seritOn]);
   const ustSolA = seritA.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 0, 0] });
   useEffect(() => {
     const g0 = G();
     if (!table || !table.bet || (L.MODE.offline && !table.net) || !g0 || g0.hands.length) return;
-    const t = setTimeout(() => setBetFx({ amt: table.bet, k: Date.now() }), 700);
-    return () => clearTimeout(t);
+    setBahisUcar(true);
+    const t = setTimeout(() => setBetFx({ amt: table.bet, k: Date.now() }), 700), t2 = setTimeout(() => setBahisUcar(false), 4000);
+    return () => { clearTimeout(t); clearTimeout(t2); };
   }, []);
   const [tmpGifts, setTmpGifts] = useState({});     // bu oyunluk hediyeler
   const [giftFor, setGiftFor] = useState(null);     // hediye penceresi açık olan oyuncu
