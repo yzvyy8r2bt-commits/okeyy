@@ -932,7 +932,7 @@ function SureSeridi({ u, a, on, sag, mesaj }) {
   const kay = bas => ({ transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [bas, w + bas] }) }] });
   return (
     <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, right: sag, top: 0.7 * u, height: 7 * u, zIndex: 6, opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [-7 * u, 0] }) }] }}>
-      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 1.4 * u, paddingLeft: 1.2 * u, paddingRight: 0.8 * u, borderRadius: 3.5 * u, backgroundColor: 'rgba(24,9,3,0.88)', borderWidth: 0.35 * u, borderColor: '#d99a2b' }}>
+      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 1.6 * u, paddingLeft: 1.6 * u, paddingRight: 1.8 * u, borderRadius: 3.5 * u, backgroundColor: 'rgba(24,9,3,0.88)', borderWidth: 0.35 * u, borderColor: '#d99a2b' }}>
         <Simge src={SIMGE.saat} s={4.6 * u} />
         <View onLayout={e => setW(e.nativeEvent.layout.width)} style={{ flex: 1, height: 4.4 * u, justifyContent: 'center' }}>
           <View style={{ height: 1.1 * u, borderRadius: 0.55 * u, backgroundColor: 'rgba(255,255,255,0.14)', overflow: 'hidden' }}>
