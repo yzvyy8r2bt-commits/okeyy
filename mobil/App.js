@@ -143,7 +143,7 @@ const PEN_DEFS = [
   ['yanAc', 'Yandan taş alıp açma', 'Yandan alınan taşla açılırsa taşı atana taş×10 (çift açarsa ×20) ceza'],
   ['herTas', 'Her taş ceza', 'Elini açtıktan sonra yandan alıp per veya çift indirdiğin taşın sahibine taş×10 (çift açmışsan ×20) ceza'],
 ];
-const DEF_SET = { sound: true, vibrate: true, music: false, hands: 4, team: false, mode: 'katlamali', hard: false, pen: {}, qp: { hands: 'any', team: 'any', hard: 'any', mode: 'any', pen: {} } };
+const DEF_SET = { sound: true, vibrate: true, music: true, muzikV: 1, hands: 4, team: false, mode: 'katlamali', hard: false, pen: {}, qp: { hands: 'any', team: 'any', hard: 'any', mode: 'any', pen: {} } };
 const SET_KEY = 'okey101.settings';
 const gameCfg = st => ({ hands: st.hands, team: st.team, mode: st.mode, hard: st.hard, pen: { ...st.pen }, speed: 'normal' });
 
@@ -3128,7 +3128,8 @@ function Root() {
     Promise.all([AsyncStorage.getItem(SET_KEY).catch(() => null), L.loadWallet().catch(() => null), loadPerm().catch(() => null), AsyncStorage.getItem(LOGIN_KEY).catch(() => null)]).then(([v, , , lg]) => {
       if (lg) { L.MODE.offline = lg === 'offline'; setScreen('lobby'); }
       let st = DEF_SET;
-      try { if (v) st = { ...DEF_SET, ...JSON.parse(v) }; } catch (e) { /* bozuk kayıt */ }
+      // müzik artık açık gelir: eski kayıtlarda (muzikV yok) bir kez açılır; oyuncu sonra kapatırsa kapalı kalır
+      try { if (v) { const k = JSON.parse(v); st = { ...DEF_SET, ...k }; if (!k.muzikV) st.music = true; } } catch (e) { /* bozuk kayıt */ }
       FEEL.vibrate = st.vibrate !== false; SOUND.on = st.sound !== false; setMusic(st.music);
       setSet(st); setReady(true);
     });
