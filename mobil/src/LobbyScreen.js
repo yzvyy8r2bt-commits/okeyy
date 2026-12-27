@@ -76,7 +76,7 @@ function BetSlider({ u, min, max, step, value, onChange }) {
     </GestureDetector>
   );
 }
-// "Her taş cezalı" açılınca "Yandan açma cezalı" da açılır; "Yandan açma cezalı" kapanınca "Her taş cezalı" da kapanır
+// "Her taş cezası" açılınca "Yandan açtırma cezası" da açılır; "Yandan açtırma cezası" kapanınca "Her taş cezası" da kapanır
 export function linkPen(pen, k, val) {
   const p = { ...pen, [k]: val };
   if (k === 'herTas' && val === true) p.yanAc = true;
@@ -177,9 +177,9 @@ const SALON_ICON = ['🫖', '🍵', '☕', '🎩', '⭐', '🏆', '👑', '💎'
 // ceza modları bilgisi penceresi
 const PEN_INFO = [
   ['Rekorlu', 'Büyük açana ödül verilir. 151–160 puanla seri ya da 7 çiftle açan −101, 161+ puanla ya da 8+ çiftle açan −202 kazanır. Daha yüksek açan çıkarsa ödül ona geçer.'],
-  ['Okey çalma cezası', 'Perde bıraktığın okeyi başka biri yerine gerçek taşı koyup alırsa sana +101 ceza yazılır. Kendi okeyini alırsan ya da eşin alırsa ceza yok.'],
-  ['Her taş cezalı', 'Elini açmış oyuncu, senin attığın taşı yandan alıp yeni per ya da çift indirirse sana taş sayısı ×10 ceza yazılır (çift açmış oyuncu çift indirirse ×20). Ör: 7 attın → +70. Bu açıkken Yandan açma cezası da açıktır.'],
-  ['Yandan açma cezalı', 'Attığın taşı alan oyuncu o taşla elini açarsa sana taş sayısı ×10 ceza yazılır, çift açarsa ×20. Ör: 9 attın, onunla seri açtı → +90.'],
+  ['Okey çaldırma cezası', 'Perde bıraktığın okeyi başka biri yerine gerçek taşı koyup alırsa sana +101 ceza yazılır. Kendi okeyini alırsan ya da eşin alırsa ceza yok.'],
+  ['Her taş cezası', 'Elini açmış oyuncu, senin attığın taşı yandan alıp yeni per ya da çift indirirse sana taş sayısı ×10 ceza yazılır (çift açmış oyuncu çift indirirse ×20). Ör: 7 attın → +70. Bu açıkken Yandan açtırma cezası da açıktır.'],
+  ['Yandan açtırma cezası', 'Attığın taşı alan oyuncu o taşla elini açarsa sana taş sayısı ×10 ceza yazılır, çift açarsa ×20. Ör: 9 attın, onunla seri açtı → +90.'],
   ['Gösterge', 'Ortadaki göstergenin eşi sendeyse elin başında, ilk taşı çekmeden taşa basılı tutup "Gösterge bende" de. Gösterge çiftte joker gibi olur. Yandan aldığın taşı göstergeyle çift yaparsan rakibine ceza yazılmaz.'],
   ['Katlamalı 101', 'El açmak için masadaki en yüksek açılışı geçmelisin (seri puanı ya da çift sayısı). Eşli oyunda eşinin açılışı sayılmaz. Katlamasız 101\'de 101 puan ya da 5 çift yeter.'],
 ];
@@ -1241,7 +1241,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
               ['Katlamalı / Katlamasız', [['katlamali', 'Katlamalı'], ['all', 'Fark etmez'], ['klasik', 'Katlamasız']], filter.mode, v => setFilter({ ...filter, mode: v })],
               ['El sayısı', [['all', 'Fark etmez']].concat(s.hands.map(h => [h, h + ' El'])), filter.hands, v => setFilter({ ...filter, hands: v })],
               ['Yardımlı / Yardımsız', [['yardimli', 'Yardımlı'], ['all', 'Fark etmez'], ['yardimsiz', 'Yardımsız']], filter.hard, v => setFilter({ ...filter, hard: v })],
-            ].concat([['rekor', 'Rekorlu'], ['okeyCal', 'Okey çalma cezası'], ['herTas', 'Her taş cezalı'], ['yanAc', 'Yandan açma cezalı'], ['gosterge', 'Gösterge']].map(([k, n]) =>
+            ].concat([['rekor', 'Rekorlu'], ['okeyCal', 'Okey çaldırma cezası'], ['herTas', 'Her taş cezası'], ['yanAc', 'Yandan açtırma cezası'], ['gosterge', 'Gösterge']].map(([k, n]) =>
               [n, PO, filter.pen[k], v => setFilter({ ...filter, pen: { ...filter.pen, [k]: v, ...(k === 'herTas' && v === true ? { yanAc: true } : {}), ...(k === 'yanAc' && v === false ? { herTas: false } : {}) } }), true]));
             return (
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>

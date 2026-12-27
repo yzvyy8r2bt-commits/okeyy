@@ -1170,7 +1170,7 @@ function CenterBox({ u, label, children, drag, cref, nabiz }) {
 // ---------- ayarlar ve kurallar pencereleri (lobi ve masa ortak) ----------
 const QP_HANDS = ['any', 1, 2, 4, 8, 12];
 const ANY = 'Fark etmez';
-const QP_PEN = [['rekor', 'Rekorlu'], ['okeyCal', 'Okey çalma cezası'], ['herTas', 'Her taş cezalı'], ['yanAc', 'Yandan açma cezalı'], ['gosterge', 'Gösterge']];
+const QP_PEN = [['rekor', 'Rekorlu'], ['okeyCal', 'Okey çaldırma cezası'], ['herTas', 'Her taş cezası'], ['yanAc', 'Yandan açtırma cezası'], ['gosterge', 'Gösterge']];
 const qpOf = st => ({ hands: 'any', team: 'any', hard: 'any', mode: 'any', pen: {}, ...(st.qp || {}) });
 // açma/kapama düğmesi (web'deki st-sw)
 function Switch({ u, on, onPress }) {
@@ -1541,7 +1541,7 @@ function ModeStrip({ u, g }) {
   const c = g.cfg;
   const on = k => !c.pen || c.pen[k] !== false || (k === 'yanAc' && c.pen.herTas !== false);
   // önce cezalar, sonra ödüller
-  const all = [['okeyCal', 'Okey çalma cezası'], ['herTas', 'Her taş cezalı'], ['yanAc', 'Yandan açma cezalı'], ['rekor', 'Rekorlu'], ['gosterge', 'Gösterge']].map(([k, t]) => ({ t, on: on(k) }));
+  const all = [['okeyCal', 'Okey çaldırma cezası'], ['herTas', 'Her taş cezası'], ['yanAc', 'Yandan açtırma cezası'], ['rekor', 'Rekorlu'], ['gosterge', 'Gösterge']].map(([k, t]) => ({ t, on: on(k) }));
   const modes = all.filter(m => m.on).map(m => m.t);
   const big = !c.egitim && g.phase !== 'over' && g.table.length === 0;
   const a = useRef(new Animated.Value(big ? 1 : 0)).current;
@@ -1681,7 +1681,7 @@ function Rehber({ u, ins, raf, g, k, adim, uyari, gizle, onAdim, onDers, onLeave
   if (final) return (
     <DayiKart u={u} baslik="Tebrikler, artık hazırsın!" dugmeler={<Btn u={u} pri label="Oynamaya Başla" onPress={bitir} />}>
       <Text allowFontScaling={false} style={{ color: RENK.kahveYazi, fontWeight: '800', fontSize: 2.6 * u, lineHeight: 3.4 * u, marginTop: 0.8 * u }}>
-        {'Lobide her masanın üstünde kuralları yazar: Katlamalı ya da Katlamasız, Tek ya da Eşli, kaç el olduğu, Yandan açma cezalı, Her taş cezalı, Okey çalma cezası, Rekorlu, Gösterge.\n\n'}
+        {'Lobide her masanın üstünde kuralları yazar: Katlamalı ya da Katlamasız, Tek ya da Eşli, kaç el olduğu, Yandan açtırma cezası, Her taş cezası, Okey çaldırma cezası, Rekorlu, Gösterge.\n\n'}
         {'• Hangi kurallarla oynamak istiyorsan o masaya OTUR.\n• Masa Filtrele ile yalnız istediğin kurallardaki masaları gör.\n• Masa Aç ile kurallarını kendin seç.\n• Ceza/Ödül Bilgisi lobide, Kurallar Ayarlar\'da.'}
       </Text>
     </DayiKart>

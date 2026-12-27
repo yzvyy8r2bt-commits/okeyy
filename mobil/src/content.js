@@ -34,12 +34,12 @@ export const RULES = [
    "Yandan aldığın taşı mutlaka kullanmalısın: elin kapalıysa onunla el açarsın, açıksa pere işler ya da yeni per (çift açtıysan çift) indirirsin. Kullanamayacağını anlarsan taşı Yan kutusuna geri sürükle: ceza yok, ama o turda desteden çekersin.",
    "Yandan aldığın taşla açmaya başlayıp limiti tamamlayamazsan taş geri gider ve +101 ceza yersin. Istakada hiç per ya da çift dizili değilken Seri Aç'a ya da Çift Aç'a basmak da yanlış el açmadır: +101.",
    "Yandan aldığın taşı, aynı turda yerden aldığın okeyle birlikte per ya da çift yapamazsın. Okeyi önceki bir turda aldıysan yapabilirsin.",
-   "Masada hem seri hem çift açan varsa, seri açan oyuncu da elindeki çiftleri Çift Aç düğmesiyle indirebilir. Her taş cezalı masada, yandan aldığı taşla çift indirirse taşı atana ×10 ceza yazılır (çift açan çift indirirse ×20).",
-   "Her taş cezalı masada: elini açtıktan sonra yandan aldığın taşla yeni per ya da çift indirirsen o taşı atan oyuncu taş sayısı ×10 ceza yer (çift açtıysan ve çift indirirsen ×20). Yandan aldığın taşı elindeki taşla bağlayıp (örneğin yerde kırmızı 3-4-5, elinde 6, yandan 7) pere işlersen de ceza yazılır; çift açan bunu yaparsa ×10, çift indirirse ×20 yazılır. Taşı göstergeyle çift yaparsan ceza yazılmaz.",
-   "Yandan açma cezalı masada: yandan aldığın taşla el açarsan o taşı atan oyuncu, taş sayısı ×10 (çift açtıysan ×20) ceza yer. Her taş cezalı masada bu ceza da her zaman vardır. Taşı göstergeyle çift yaparak açarsan ceza yazılmaz.",
+   "Masada hem seri hem çift açan varsa, seri açan oyuncu da elindeki çiftleri Çift Aç düğmesiyle indirebilir. Her taş cezası olan masada, yandan aldığı taşla çift indirirse taşı atana ×10 ceza yazılır (çift açan çift indirirse ×20).",
+   "Her taş cezası olan masada: elini açtıktan sonra yandan aldığın taşla yeni per ya da çift indirirsen o taşı atan oyuncu taş sayısı ×10 ceza yer (çift açtıysan ve çift indirirsen ×20). Yandan aldığın taşı elindeki taşla bağlayıp (örneğin yerde kırmızı 3-4-5, elinde 6, yandan 7) pere işlersen de ceza yazılır; çift açan bunu yaparsa ×10, çift indirirse ×20 yazılır. Taşı göstergeyle çift yaparsan ceza yazılmaz.",
+   "Yandan açtırma cezası olan masada: yandan aldığın taşla el açarsan o taşı atan oyuncu, taş sayısı ×10 (çift açtıysan ×20) ceza yer. Her taş cezası olan masada bu ceza da her zaman vardır. Taşı göstergeyle çift yaparak açarsan ceza yazılmaz.",
    "Yandan aldığın taşı kullandığın turda, elinde o taşın aynısı varsa onu sağına atamazsın (örneğin yandan sarı 7 alıp açtıysan elindeki diğer sarı 7'yi o tur atamazsın).",
-   "Yan oyuncu işlek taş atıp 101 ceza yediyse ve o taşı yandan alan oyuncu onunla elini açarsa, yeni per indirirse ya da çift açarsa: atanın 101 cezası durur, üstüne yandan açma cezası da yazılır (seri ×10, çift ×20). Taşı sadece masadaki pere işlerse ya da hiç kullanmazsa atanın 101 cezası olduğu gibi kalır (silinmez).",
-   "Okey çalma cezalı masada: bir oyuncunun perde bıraktığı okeyi çalarsan ona 101 ceza yazılır. Kendi okeyini ya da eşinin okeyini alırsan ceza yoktur.",
+   "Yan oyuncu işlek taş atıp 101 ceza yediyse ve o taşı yandan alan oyuncu onunla elini açarsa, yeni per indirirse ya da çift açarsa: atanın 101 cezası durur, üstüne yandan açtırma cezası da yazılır (seri ×10, çift ×20). Taşı sadece masadaki pere işlerse ya da hiç kullanmazsa atanın 101 cezası olduğu gibi kalır (silinmez).",
+   "Okey çaldırma cezası olan masada: bir oyuncunun perde bıraktığı okeyi çalarsan ona 101 ceza yazılır. Kendi okeyini ya da eşinin okeyini alırsan ceza yoktur.",
    "Perdeki okeyi almak için yerine tam olarak temsil ettiği taşı koymalısın; okey ıstakana gelir. Çiftteki okey de, çiftin eşi olan taşla alınabilir (eşin değilse okeyi bırakana 101 ceza).",
    "Aynı sayı perinde (küt) 1 okey varsa okeyin rengi belli değildir: örneğin siyah 13, mavi 13 ve okey perinde okeyi almak için sarı 13 ve kırmızı 13 birlikte konmalı. Tek taş konursa okey alınmaz, taş sadece pere işlenir. 4'lü kütte (rengi belli) tek taş yeter.",
    "1 taş ve 2 okeyle per indirirken taşın yeri perin türünü belirler. Taş en soldaysa yukarı doğru seri olur (siyah 10, okey, okey = siyah 10-11-12): okeyleri siyah 11 ve siyah 12 alır. Taş ortada ya da sağdaysa küt olur (10'lu): ilk konan farklı renk 10 bir okeyi alır, kalan okey için kalan iki renk birlikte konmalı.",
@@ -59,9 +59,9 @@ export const RULES = [
  {
   "t": "Oyun modları",
   "i": [
-   "Rekorlu, Okey çalma cezası, Her taş cezalı, Yandan açma cezalı, Gösterge ve Yardımsız seçenekleri masa açılırken seçilir. Kapalı olan kural o masada uygulanmaz.",
+   "Rekorlu, Okey çaldırma cezası, Her taş cezası, Yandan açtırma cezası, Gösterge ve Yardımsız seçenekleri masa açılırken seçilir. Kapalı olan kural o masada uygulanmaz.",
    "Her masanın kuralları salonda masanın üstünde yazar: ✓ açık, ✕ kapalı. Oyun sırasında Ayarlar düğmesinden de bakabilirsin. Masa Filtrele ile yalnız istediğin kurallardaki masaları görürsün.",
-   "Her taş cezalı açıksa yandan açma cezası da kendiliğinden açıktır."
+   "Her taş cezası açıksa yandan açtırma cezası da kendiliğinden açıktır."
   ]
  },
  {
@@ -132,8 +132,8 @@ export const TIPS = [
   'Gösterge elindeyse ilk taşını çekmeden göstergeye basılı tut, "Gösterge bende" de. Böylece gösterge çift indirirken her taşla eş olur!',
   'Rekorlu oyunlarda 151 ve üzeri seri ya da 7 çiftle açarsan rekor ödülü kazanırsın: −101. 161+ ya da 8+ çiftte −202!',
   'Yandan aldığın taşı göstergeyle çift yapıp açabilirsin, ama o taş için rakibine ceza yazılmaz. Ceza yazdırmak istiyorsan taşın eşini ya da okeyi kullan!',
-  'Okey çalma cezası açık masada, perdeki okeyini başkası alırsa sana 101 ceza yazılır. Okeyli per indirirken iki kez düşün!',
-  'Her taş cezalı masada, elini açmış biri senin attığın taşı yandan alıp yeni per ya da çift indirirse sana taş sayısı ×10 ceza yazılır (çift açmış oyuncu çift indirirse ×20).',
-  'Yandan açma cezalı masada, attığın taşı alan oyuncu onunla elini açarsa sana taş sayısı ×10 ceza yazılır (çift açarsa ×20).',
+  'Okey çaldırma cezası olan masada, perdeki okeyini başkası alırsa sana 101 ceza yazılır. Okeyli per indirirken iki kez düşün!',
+  'Her taş cezası olan masada, elini açmış biri senin attığın taşı yandan alıp yeni per ya da çift indirirse sana taş sayısı ×10 ceza yazılır (çift açmış oyuncu çift indirirse ×20).',
+  'Yandan açtırma cezası olan masada, attığın taşı alan oyuncu onunla elini açarsa sana taş sayısı ×10 ceza yazılır (çift açarsa ×20).',
   'Cezalı modların hepsini oynamak zorunda değilsin: masa kurarken istemediğin cezaları kapatabilir, masa ararken Masa Filtrele ya da Ayarlar\'daki Hemen Oyna Ayarları ile sadece istediğin kurallardaki masaları bulabilirsin.',
 ];

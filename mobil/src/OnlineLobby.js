@@ -11,7 +11,7 @@ import { DOKU } from './media';
 import Liderlik from './Liderlik';
 
 const fmt = n => L.chipFmt(n || 0);
-const PENS = [['rekor', 'Rekorlu'], ['okeyCal', 'Okey çalma cezası'], ['herTas', 'Her taş cezalı'], ['yanAc', 'Yandan açma cezalı'], ['gosterge', 'Gösterge']];
+const PENS = [['rekor', 'Rekorlu'], ['okeyCal', 'Okey çaldırma cezası'], ['herTas', 'Her taş cezası'], ['yanAc', 'Yandan açtırma cezası'], ['gosterge', 'Gösterge']];
 const tags = a => [a.team ? 'Eşli' : 'Tek', a.hands + ' El', a.mode === 'katlamali' ? 'Katlamalı' : 'Katlamasız', a.hard ? 'Yardımsız' : 'Yardımlı'];
 
 export default function OnlineLobby({ u, ins, onBack, onStart, set, initSalon, autoQuick }) {

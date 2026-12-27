@@ -78,7 +78,7 @@ function yandan() {
   const s7 = T(S, 7);
   const ayse = { 10: [T(K, 10), T(K, 11), T(K, 12), T(K, 13)], 20: [T(M, 10), T(M, 11), T(M, 12), T(M, 13)], 30: [T(S, 5), T(S, 6)] };
   return {
-    ad: 'Yandan açma cezalı', cfg: { mode: 'klasik', pen: { ...KAPALI, yanAc: true }, names: ['Sen', 'Ayşe', 'Mehmet', 'Ali'] },
+    ad: 'Yandan açtırma cezası', cfg: { mode: 'klasik', pen: { ...KAPALI, yanAc: true }, names: ['Sen', 'Ayşe', 'Mehmet', 'Ali'] },
     kur: G => hazirla(G, {
       gosterge: T(Y, 2),
       ben: istaka([T(M, 2), T(S, 3), null, s7, null, T(Y, 9), T(M, 12)], [T(K, 11), T(Y, 1)]),
@@ -105,7 +105,7 @@ function yandan() {
 function hertas() {
   const k5 = T(K, 5), k3 = T(K, 3), k4 = T(K, 4);
   return {
-    ad: 'Her taş cezalı', cfg: { mode: 'klasik', pen: { ...KAPALI, herTas: true }, names: ['Sen', 'Mehmet', 'Ayşe', 'Ali'] },
+    ad: 'Her taş cezası', cfg: { mode: 'klasik', pen: { ...KAPALI, herTas: true }, names: ['Sen', 'Mehmet', 'Ayşe', 'Ali'] },
     kur: G => {
       hazirla(G, {
         gosterge: T(Y, 2),
@@ -127,7 +127,7 @@ function hertas() {
       { poz: 'hertas', metin: 'Mehmet elini açmış. Kırmızı 5\'i tut, sağdaki parlayan yere at.', tas: [k5], hedef: 'at',
         izin: (G, h, a) => (h === 'hDiscard' && a[0] === k5.id ? null : 'Bu derste kırmızı 5\'i at: tut, sağdaki parlayan yere bırak.'), bitti: G => G.turn !== 0 },
       { poz: 'hertas', metin: 'Bakalım Mehmet ne yapacak…', bitti: G => benim(G).penLog.some(e => e.k === 'side') },
-      { poz: 'yardim', son: true, metin: 'Mehmet\'in eli zaten açıktı, senin 5\'inle yeni per indirdi. Sana ' + fmt(GM.sidePenalty(5, 'seri')) + ' ceza! Bu mod açıkken yandan açma cezası da yazılır.' },
+      { poz: 'yardim', son: true, metin: 'Mehmet\'in eli zaten açıktı, senin 5\'inle yeni per indirdi. Sana ' + fmt(GM.sidePenalty(5, 'seri')) + ' ceza! Bu mod açıkken yandan açtırma cezası da yazılır.' },
     ],
   };
 }
@@ -136,7 +136,7 @@ function okeyCalma() {
   const okey = T(S, 13, { wild: true }), k9 = T(K, 9), k8 = T(K, 8), k10 = T(K, 10);
   const yerinde = G => { const S0 = benim(G).slots, k = S0.indexOf(okey); return k > 0 && k % 15 > 0 && k % 15 < 14 && S0[k - 1] === k8 && S0[k + 1] === k10; };
   return {
-    ad: 'Okey çalma cezası', cfg: { mode: 'klasik', pen: { ...KAPALI, okeyCal: true }, names: ['Sen', 'Ali', 'Ayşe', 'Mehmet'] },
+    ad: 'Okey çaldırma cezası', cfg: { mode: 'klasik', pen: { ...KAPALI, okeyCal: true }, names: ['Sen', 'Ali', 'Ayşe', 'Mehmet'] },
     kur: G => {
       hazirla(G, {
         gosterge: T(S, 12),
