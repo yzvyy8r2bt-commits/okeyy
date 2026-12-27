@@ -194,7 +194,7 @@ function autoPlay(say) {
 }
 // saat çipi: kendi zamanlayıcısıyla yenilenir, masayı yeniden çizdirmez
 // sırası gelen oyuncunun plakası süre çubuğu gibi dolar ve süre azaldıkça boşalır (yeşil → sarı → kırmızı)
-function TimeFill({ u, who, vertical, r, net }) {
+function TimeFill({ u, who, vertical, r }) {
   const [p, setP] = useState(() => { const c = clockState(who); return c ? c.p : 0; });
   useEffect(() => {
     const id = setInterval(() => { const c = clockState(who); setP(c ? c.p : 0); }, 120);
@@ -205,7 +205,7 @@ function TimeFill({ u, who, vertical, r, net }) {
   const size = (p * 100) + '%';
   return (
     <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: r, overflow: 'hidden' }}>
-      <View style={[{ position: 'absolute', backgroundColor: col, opacity: net ? 1 : 0.55 }, vertical ? { left: 0, right: 0, bottom: 0, height: size } : { top: 0, bottom: 0, left: 0, width: size }]} />
+      <View style={[{ position: 'absolute', backgroundColor: col, opacity: 0.55 }, vertical ? { left: 0, right: 0, bottom: 0, height: size } : { top: 0, bottom: 0, left: 0, width: size }]} />
       <View style={[{ position: 'absolute', backgroundColor: RENK.beyaz, opacity: 0.35 }, vertical ? { left: 0, right: 0, bottom: size, height: 0.35 * u, marginBottom: -0.35 * u } : { top: 0, bottom: 0, left: size, width: 0.35 * u, marginLeft: -0.35 * u }]} />
     </View>
   );
@@ -913,9 +913,40 @@ function SiraParla({ u, k, gizle, w, h }) {
     </View>
   );
 }
-// benim sürem: ıstakanın üst kenarı boyunca kısalan ince çizgi (yeşil → sarı → kırmızı)
-function SureCizgisi({ u }) {
-  return <View pointerEvents="none" style={{ position: 'absolute', left: 2 * u, right: 2 * u, top: -0.25 * u, height: 0.95 * u, borderRadius: 0.5 * u, backgroundColor: 'rgba(0,0,0,0.6)', zIndex: 41, elevation: 41 }}><TimeFill u={u} who="me" r={0.5 * u} net /></View>;
+// SIRA BENDE ŞERİDİ: sıra bana gelince üstteki oyuncunun kutusu çekilir, yerine süremi gösteren uzun şerit iner.
+// Çizginin ucundaki küçük taş süre bittikçe sola kayar (yeşil → sarı → kırmızı); sağında kalan saniye yazar.
+const SERIT_RENK = ['#35c266', '#f2b705', '#ee4a33'];
+function SureSeridi({ u, a, on, sag, mesaj }) {
+  const [w, setW] = useState(0), [renk, setRenk] = useState(0), x = useRef(new Animated.Value(1)).current, son = useRef(null);
+  useEffect(() => {
+    if (!on) return;
+    son.current = null;
+    const adim = () => {
+      const c = clockState('me'); if (!c) return;
+      if (son.current === null || Math.abs(son.current - c.p) > 0.08) x.setValue(c.p);   // yeni sıra: çizgi baştan dolar
+      else Animated.timing(x, { toValue: c.p, duration: 250, easing: Easing.linear, useNativeDriver: true }).start();
+      son.current = c.p; setRenk(c.p > 0.5 ? 0 : c.p > 0.25 ? 1 : 2);
+    };
+    adim(); const id = setInterval(adim, 250); return () => clearInterval(id);
+  }, [on]);
+  const kay = bas => ({ transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [bas, w + bas] }) }] });
+  return (
+    <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, right: sag, top: 0.7 * u, height: 7 * u, zIndex: 6, opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [-7 * u, 0] }) }] }}>
+      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 1.4 * u, paddingLeft: 1.2 * u, paddingRight: 0.8 * u, borderRadius: 3.5 * u, backgroundColor: 'rgba(24,9,3,0.88)', borderWidth: 0.35 * u, borderColor: '#d99a2b' }}>
+        <Simge src={SIMGE.saat} s={4.6 * u} />
+        <View onLayout={e => setW(e.nativeEvent.layout.width)} style={{ flex: 1, height: 4.4 * u, justifyContent: 'center' }}>
+          <View style={{ height: 1.1 * u, borderRadius: 0.55 * u, backgroundColor: 'rgba(255,255,255,0.14)', overflow: 'hidden' }}>
+            {w ? <Animated.View style={[{ width: w, height: '100%', borderRadius: 0.55 * u, backgroundColor: SERIT_RENK[renk] }, kay(-w)]} /> : null}
+          </View>
+          {w ? <Animated.View style={[{ position: 'absolute', left: 0, width: 2.9 * u, height: 3.7 * u, borderRadius: 0.7 * u, backgroundColor: '#fbf6e6', borderBottomWidth: 0.5 * u, borderColor: '#cfc3a0', alignItems: 'center', justifyContent: 'center' }, kay(-1.45 * u)]}>
+            <View style={{ width: 1.1 * u, height: 1.1 * u, borderRadius: 0.55 * u, backgroundColor: SERIT_RENK[renk] }} />
+          </Animated.View> : null}
+        </View>
+        {on ? <ClockPill u={u} who="me" /> : <View style={{ width: 9.6 * u }} />}
+      </View>
+      <ChatBubble u={u} text={mesaj} w={52} h={6.9} kutu={{ left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }} />
+    </Animated.View>
+  );
 }
 // İLK TAŞ: ele 22 taşla başlayan çekmeden taş atar. Eskiden 2 saniyelik bir duyuru vardı, taşlarına bakan kaçırıyordu;
 // şimdi taş atılana kadar masanın ortasında Dayı durur, taşın atılacağı yer parlar.
@@ -1799,6 +1830,11 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [settle, setSettle] = useState(null);       // oyun sonu çip hesabı
   const [betFx, setBetFx] = useState(null);         // oyun başında −bahis yanıp söner
+  // sıra bendeyken üst sıra: oyuncu kutusu ve sol üsttekiler çekilir, süre şeridi iner (bahis yazısı uçarken ve eğitimde değil)
+  const seritOn = (() => { const x = G(); return !!x && x.turn === 0 && x.phase !== 'over' && !x.cfg.egitim && !betFx; })();
+  const seritA = useRef(new Animated.Value(0)).current, [ustSag, setUstSag] = useState(0);
+  useEffect(() => { const an = Animated.timing(seritA, { toValue: seritOn ? 1 : 0, duration: seritOn ? 260 : 200, easing: Easing.out(Easing.quad), useNativeDriver: true }); an.start(); return () => an.stop(); }, [seritOn]);
+  const ustSolA = seritA.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 0, 0] });
   useEffect(() => {
     const g0 = G();
     if (!table || !table.bet || (L.MODE.offline && !table.net) || !g0 || g0.hands.length) return;
@@ -2471,7 +2507,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
 
       {/* ---- üst şerit ---- */}
       <View style={[styles.top, { height: 8.2 * u, gap: 1.5 * u, zIndex: betFx ? 5 : 0 }]}>
-        <View style={[styles.brand, { gap: 0.8 * u, alignItems: 'center', flexDirection: 'row' }]}>
+        <Animated.View pointerEvents={seritOn ? 'none' : 'auto'} style={[styles.brand, { gap: 0.8 * u, alignItems: 'center', flexDirection: 'row', opacity: ustSolA }]}>
           {table && !L.MODE.offline && !table.egitim && table.bet ? (   // sol üst: masanın bahsi, yanında süre ödülü
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 0.6 * u, paddingHorizontal: 1.2 * u, paddingVertical: 0.3 * u, borderRadius: 2 * u, backgroundColor: 'rgba(0,0,0,0.45)', borderWidth: 1, borderColor: 'rgba(255,201,60,0.45)' }}>
               <Coin s={2.6 * u} />
@@ -2480,9 +2516,10 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
           ) : null}
           {table.net ? <NetPtPill u={u} onPress={() => setPtOpen(true)} onDone={(m, k) => toast(m, k)} /> : null}
           {!L.MODE.offline && !table.net && !table.egitim ? <PtPill u={u} onPress={() => setPtOpen(true)} onClaim={() => { const n = L.ptClaim(); if (n) { sfx('win'); buzz(); toast('Süre ödülü alındı: +' + L.chipFmt(n) + ' çip', 'sonuc'); } }} /> : null}
-        </View>
-        <View ref={r => { plateRefs.current[2] = r; }} collapsable={false} style={{ flexShrink: 3, minWidth: 0, zIndex: bubbles[2] ? 5 : 0 }}><TopPlate u={u} g={g} bet={betFx} cur={giftOf(2)} say={bubbles[2]} onGift={eg ? null : () => setGiftFor(2)} onInfo={eg ? null : () => setInfoFor(2)} /></View>
-        <View style={[styles.topActions, { gap: 0.8 * u }]}>
+        </Animated.View>
+        <View ref={r => { plateRefs.current[2] = r; }} collapsable={false} style={{ flexShrink: 3, minWidth: 0, zIndex: bubbles[2] ? 5 : 0 }}><Animated.View pointerEvents={seritOn ? 'none' : 'auto'} style={{ flexShrink: 1, minWidth: 0, opacity: ustSolA }}><TopPlate u={u} g={g} bet={betFx} cur={giftOf(2)} say={seritOn ? null : bubbles[2]} onGift={eg ? null : () => setGiftFor(2)} onInfo={eg ? null : () => setInfoFor(2)} /></Animated.View></View>
+        <View style={styles.topActions}>
+          <View onLayout={e => { const n = Math.ceil(e.nativeEvent.layout.width); if (Math.abs(n - ustSag) > 1) setUstSag(n); }} style={{ flexDirection: 'row', gap: 0.8 * u }}>
           {eg ? null : <View>
             <Btn u={u} sm hitSlop={UST_DOKUN} label="Sohbet" onPress={() => { setChatOpen(true); setUnread(0); }} />
             {unread ? <View pointerEvents="none" style={{ position: 'absolute', right: -0.6 * u, top: -0.6 * u, minWidth: 2.8 * u, height: 2.8 * u, borderRadius: 1.4 * u, backgroundColor: '#ff4d3d', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 0.5 * u }}>
@@ -2490,7 +2527,9 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
           </View>}
           {eg ? null : <Btn u={u} sm hitSlop={UST_DOKUN} label="Yazboz" onPress={() => setScoreOpen(true)} />}
           <Btn u={u} sm hitSlop={UST_DOKUN} label="Ayarlar" onPress={() => (table ? setMenuOpen(true) : setSetOpen(true))} />
+          </View>
         </View>
+        {eg ? null : <SureSeridi u={u} a={seritA} on={seritOn} sag={ustSag + 1.6 * u} mesaj={seritOn && bubbles[2] ? g.players[2].name + ': ' + bubbles[2] : null} />}
       </View>
 
       {/* ---- masa ---- */}
@@ -2619,14 +2658,12 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
               <Text allowFontScaling={false} style={{ color: RENK.altin, fontWeight: '900', fontSize: 2.2 * u, textAlign: 'center', lineHeight: 2.5 * u }}>{'Cezalarım\nÖdüllerim'}</Text>
               {(() => { const n = (P.penLog || []).reduce((a, e) => a + e.amt, 0); return n ? <Text allowFontScaling={false} style={{ color: n > 0 ? RENK.kirmizi : RENK.yesil, fontFamily: NUM_FONT, fontWeight: '900', fontSize: 2.8 * u }}>{n > 0 ? '+' + n : fmt(n)}</Text> : null; })()}
             </Pressable>
-            <ClockPill u={u} who="me" style={{ alignSelf: 'center' }} />
             <View style={{ flex: 1, minWidth: 0 }} />
           </View>
           <View ref={rackRef} collapsable={false}>
             <Rack slots={P.slots} geom={geom} ver={rackVer} freshId={g.freshId} gbId={gbId} gbShow={!hard} hwIds={hwIds} hedefIds={parlak.tas} hedefGoz={parlak.goz} grupSon={grupSon} onGrup={onGrup}
               myTurn={g.turn === 0 && g.phase !== 'over'} onDrop={onDrop} onDropOut={onDropOut} onGost={onGost} onHoverOut={onHoverOut} />
             <SiraParla u={u} k={g.turn === 0 && g.phase !== 'over' ? siraK : 0} gizle={!!duy} w={geom.width} h={geom.height} />
-            {g.turn === 0 && g.phase !== 'over' && !eg ? <SureCizgisi u={u} /> : null}
           </View>
         </View>
         <View style={{ width: 17.5 * u, alignItems: 'center', marginTop: -7.5 * u, alignSelf: 'stretch' }}>
