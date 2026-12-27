@@ -1043,25 +1043,25 @@ function MiniPlate({ u, i, g, onInfo, children }) {
   );
 }
 // karşı oyuncu (üst şeritte, .plate.top): isim uzunsa küçülür, kutu ekrana sığar
-function TopPlate({ u, g, cur, onGift, onInfo, bet, say }) {
+function TopPlate({ u, g, cur, onGift, onInfo, bet, say, ince }) {   // ince: sıra bendeyken süre şeridinin yanında, onunla aynı boyda
   const P = g.players[2], active = g.turn === 2 && g.phase !== 'over';
   return (
-    <View style={{ marginTop: 0.4 * u, flexShrink: 1, minWidth: 0 }}>
+    <View style={{ marginTop: ince ? 0 : 0.4 * u, flexShrink: 1, minWidth: 0 }}>
     {active ? <SiraIsik u={u} k={5.4} /> : null}
-    <View style={[styles.plate, styles.plateTop, { flexShrink: 1, minWidth: 0, height: 9 * u, borderRadius: 2.2 * u, paddingHorizontal: 1.6 * u, gap: 1.2 * u }]}>
+    <View style={[styles.plate, styles.plateTop, { flexShrink: 1, minWidth: 0, height: (ince ? 7 : 9) * u, borderRadius: 2.2 * u, paddingHorizontal: (ince ? 1.3 : 1.6) * u, gap: (ince ? 0.9 : 1.2) * u }]}>
       <Frame9 src={DOKU.deri} k={3 * u} />
       {active ? <TimeFill u={u} who="bot" r={2.2 * u} /> : null}
       <Pressable onPress={onInfo} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 1.2 * u, flexShrink: 1, minWidth: 14 * u }}>
-        <FotoBas uri={onInfo && FOTO.list[2]}><Avatar u={u} i={2} name={P.name} size={7.2} /></FotoBas>
+        <FotoBas uri={onInfo && FOTO.list[2]}><Avatar u={u} i={2} name={P.name} size={ince ? 5.6 : 7.2} /></FotoBas>
         <View style={{ flexShrink: 1, minWidth: 0 }}>
-          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.45} style={[styles.nm, { fontSize: (g.cfg.team ? 3.4 : 3.8) * u, flexShrink: 1 }]}>{P.name}</Text>
+          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.45} style={[styles.nm, { fontSize: (g.cfg.team ? (ince ? 2.8 : 3.4) : ince ? 3.4 : 3.8) * u, flexShrink: 1 }]}>{P.name}</Text>
           {g.cfg.team ? <Text allowFontScaling={false} numberOfLines={1} style={{ color: '#9ff0c0', fontWeight: '900', fontSize: 2 * u, letterSpacing: 0.15 * u, marginTop: -0.6 * u }}>EŞİN</Text> : null}
         </View>
       </Pressable>
       <View style={{ flexDirection: 'row', gap: 0.6 * u, alignItems: 'center', flexShrink: 0 }}>{stateChips(u, P)}</View>
       {active ? <ClockPill u={u} who="bot" /> : null}
       {onGift ? <View style={{ alignSelf: 'stretch', justifyContent: 'center', borderLeftWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.14)', paddingLeft: 0.8 * u, minWidth: 8 * u, alignItems: 'center', flexShrink: 0 }}>
-        <GiftSlot u={u} i={2} cur={cur} size={7.6} onPress={onGift} />
+        <GiftSlot u={u} i={2} cur={cur} size={ince ? 6 : 7.6} onPress={onGift} />
       </View> : null}
     </View>
     <BetTag u={u} fx={bet} style={{ top: 8.2 * u }} />
@@ -2520,7 +2520,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
           {table.net ? <NetPtPill u={u} onPress={() => setPtOpen(true)} onDone={(m, k) => toast(m, k)} /> : null}
           {!L.MODE.offline && !table.net && !table.egitim ? <PtPill u={u} onPress={() => setPtOpen(true)} onClaim={() => { const n = L.ptClaim(); if (n) { sfx('win'); buzz(); toast('Süre ödülü alındı: +' + L.chipFmt(n) + ' çip', 'sonuc'); } }} /> : null}
         </View>
-        <View ref={r => { plateRefs.current[2] = r; }} collapsable={false} onLayout={e => { if (!seritOn) ustX.current = e.nativeEvent.layout.x; }} style={{ flexShrink: 3, minWidth: 0, zIndex: bubbles[2] ? 5 : 0 }}><Animated.View style={{ flexShrink: 1, minWidth: 0, transform: [{ translateX: ustKay }] }}><TopPlate u={u} g={g} bet={betFx} cur={giftOf(2)} say={bubbles[2]} onGift={eg ? null : () => setGiftFor(2)} onInfo={eg ? null : () => setInfoFor(2)} /></Animated.View></View>
+        <View ref={r => { plateRefs.current[2] = r; }} collapsable={false} onLayout={e => { if (!seritOn) ustX.current = e.nativeEvent.layout.x; }} style={{ flexShrink: 3, minWidth: 0, zIndex: bubbles[2] ? 5 : 0 }}><Animated.View style={{ flexShrink: 1, minWidth: 0, transform: [{ translateX: ustKay }] }}><TopPlate u={u} g={g} ince={seritOn} bet={betFx} cur={giftOf(2)} say={bubbles[2]} onGift={eg ? null : () => setGiftFor(2)} onInfo={eg ? null : () => setInfoFor(2)} /></Animated.View></View>
         {seritOn ? <SureSeridi u={u} /> : null}
         <View style={[styles.topActions, { gap: 0.8 * u }, seritOn && { flexGrow: 0 }]}>
           {eg ? null : <View>
