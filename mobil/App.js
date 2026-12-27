@@ -907,13 +907,15 @@ function SiraParla({ u, k, gizle, w, h }) {
           {[0.07, 0.17, 0.32, 0.17, 0.07].map((o, n) => <View key={n} style={{ flex: 1, backgroundColor: 'rgba(255,236,170,' + o + ')' }} />)}
         </Animated.View>
       </View>
+      {/* dıştaki soluk halka: gölge çizilmeyen telefonlarda da ışıma görünsün */}
+      <Animated.View style={{ position: 'absolute', left: -1.6 * u, top: -1.6 * u, right: -1.6 * u, bottom: -1.6 * u, borderRadius: 3.8 * u, borderWidth: 1.2 * u, borderColor: 'rgba(255,200,58,0.38)', opacity: a }} />
       <Animated.View style={{ position: 'absolute', left: -0.5 * u, top: -0.5 * u, right: -0.5 * u, bottom: -0.5 * u, borderRadius: 2.7 * u, borderWidth: 0.8 * u, borderColor: '#ffd76a', opacity: a, shadowColor: '#ffc83a', shadowOpacity: 1, shadowRadius: 2.6 * u, shadowOffset: { width: 0, height: 0 } }} />
     </View>
   );
 }
 // benim sürem: ıstakanın üst kenarı boyunca kısalan ince çizgi (yeşil → sarı → kırmızı)
 function SureCizgisi({ u }) {
-  return <View pointerEvents="none" style={{ position: 'absolute', left: 2 * u, right: 2 * u, top: -0.75 * u, height: 1.1 * u, borderRadius: 0.6 * u, backgroundColor: 'rgba(0,0,0,0.55)', zIndex: 41, elevation: 41 }}><TimeFill u={u} who="me" r={0.6 * u} net /></View>;
+  return <View pointerEvents="none" style={{ position: 'absolute', left: 2 * u, right: 2 * u, top: -0.25 * u, height: 0.95 * u, borderRadius: 0.5 * u, backgroundColor: 'rgba(0,0,0,0.6)', zIndex: 41, elevation: 41 }}><TimeFill u={u} who="me" r={0.5 * u} net /></View>;
 }
 // İLK TAŞ: ele 22 taşla başlayan çekmeden taş atar. Eskiden 2 saniyelik bir duyuru vardı, taşlarına bakan kaçırıyordu;
 // şimdi taş atılana kadar masanın ortasında Dayı durur, taşın atılacağı yer parlar.
