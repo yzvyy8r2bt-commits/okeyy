@@ -99,7 +99,8 @@ async function botOyna(state, dene = 0, kukla = false) {
   const G2 = M.getG();
   if (dondu && G2 === G) {   // tur sürüyor: bir sonraki adıma kadar insan gibi bekle
     const tm = tempo(P.name);
-    if (islek) G2._botMs = islek;   // işlekler tek tek: aralarında tam 1,5 sn
+    if (hizliBot(P)) G2._botMs = islek ? HIZLI.islek : faz0 === 'draw' ? HIZLI.at : HIZLI.ac;
+    else if (islek) G2._botMs = islek;   // işlekler tek tek: aralarında tam 1,5 sn
     else if (faz0 === 'draw') G2._botMs = Math.round(tm * (Math.random() < 0.12 ? 7000 + Math.random() * 5000 : 1500 + Math.random() * 3500));   // çekti, düşünüyor
     // elini açtı: çoğu zaman 2 sn sonra devam eder (işleği varsa işler, yoksa taşını atar); dörtte birinde insan gibi taş başına 0,7–1,5 sn bekler
     else G2._botMs = Math.random() < 0.25 ? Math.round(tm * Math.max(1, el0 - elSay()) * (700 + Math.random() * 800)) : ACINCA_MS;
@@ -108,6 +109,9 @@ async function botOyna(state, dene = 0, kukla = false) {
 }
 // her botun kendi temposu (adından): 0,6 hızlı … 1,5 ağır
 function tempo(ad) { let h = 7; for (const ch of String(ad || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return 0.6 + (h % 1000) / 1000 * 0.9; }
+// Kendi Kahvehanen'deki Bot1, Bot2, Bot3: insan gibi beklemez, yazmaz, hediye atmaz; aynı PRO akılla, ekranda görülecek kadar arayla hızlı oynar
+const HIZLI_AD = /^Bot[1-4]$/, hizliBot = P => !!P && !!P.bot && HIZLI_AD.test(P.name || '');
+const HIZLI = { cek: 500, at: 650, ac: 1000, islek: 700 };   // ms: taş çekmeden, atmadan, elini açtıktan sonra, işlekler arası
 const botSira = G => G && !G.finished && G.phase !== 'over' && G.players[G.turn] && G.players[G.turn].bot;
 const ACINCA_MS = 2000;
 const BOT_SN = 2200;   // bot hamlesi arası (ekranda görünsün diye kısa bekleme)
@@ -115,7 +119,7 @@ function sonTarih(G) {
   if (!G || G.finished) return null;
   if (botSira(G)) {   // bot: tur başında 1–3 sn sonra taş çeker; tur içinde adımlar arası bekleme botOyna'da hesaplanır
     const P = G.players[G.turn];
-    const ms = G.phase === 'draw' ? Math.round(tempo(P.name) * (1000 + Math.random() * 2000)) : (G._botMs || BOT_SN);
+    const ms = G.phase === 'draw' ? hizliBot(P) ? HIZLI.cek : Math.round(tempo(P.name) * (1000 + Math.random() * 2000)) : (G._botMs || BOT_SN);
     return new Date(Date.now() + ms).toISOString();
   }
   const sec = G.phase === 'over' ? M.HAND_GAP_SEC : M.sureSn(M.TURN_SEC);
@@ -330,8 +334,8 @@ function yap(t, fn) {
   uygula(t, is(t.d).out, null, is);
 }
 const rastgele = a => a[Math.floor(Math.random() * a.length)];
-// masadaki botlar (masadan kalkan oyuncunun yerine geçen "(Bot)" hariç)
-const botKoltuk = t => [0, 1, 2, 3].filter(k => !t.m.koltuk[k] && t.m.isim[k] && !/\(Bot\)$/.test(t.m.isim[k]));
+// konuşan / hediye atan botlar (masadan kalkan oyuncunun yerine geçen "(Bot)" ve kahvehanenin Bot1-2-3'ü hariç)
+const botKoltuk = t => [0, 1, 2, 3].filter(k => !t.m.koltuk[k] && t.m.isim[k] && !/\(Bot\)$/.test(t.m.isim[k]) && !HIZLI_AD.test(t.m.isim[k]));
 const insanVar = t => t.m.koltuk.some(Boolean);
 // Bot konuşması: az ve seyrek (en çok 6 satır/oyun, aralarda en az 25 sn); cevaplar daha serbest (8 sn)
 function botKonus(t, kim, metin, gecikme, cevap) {
