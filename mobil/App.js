@@ -194,7 +194,7 @@ function autoPlay(say) {
 }
 // saat çipi: kendi zamanlayıcısıyla yenilenir, masayı yeniden çizdirmez
 // sırası gelen oyuncunun plakası süre çubuğu gibi dolar ve süre azaldıkça boşalır (yeşil → sarı → kırmızı)
-function TimeFill({ u, who, vertical, r }) {
+function TimeFill({ u, who, vertical, r, net }) {
   const [p, setP] = useState(() => { const c = clockState(who); return c ? c.p : 0; });
   useEffect(() => {
     const id = setInterval(() => { const c = clockState(who); setP(c ? c.p : 0); }, 120);
@@ -205,7 +205,7 @@ function TimeFill({ u, who, vertical, r }) {
   const size = (p * 100) + '%';
   return (
     <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: r, overflow: 'hidden' }}>
-      <View style={[{ position: 'absolute', backgroundColor: col, opacity: 0.55 }, vertical ? { left: 0, right: 0, bottom: 0, height: size } : { top: 0, bottom: 0, left: 0, width: size }]} />
+      <View style={[{ position: 'absolute', backgroundColor: col, opacity: net ? 1 : 0.55 }, vertical ? { left: 0, right: 0, bottom: 0, height: size } : { top: 0, bottom: 0, left: 0, width: size }]} />
       <View style={[{ position: 'absolute', backgroundColor: RENK.beyaz, opacity: 0.35 }, vertical ? { left: 0, right: 0, bottom: size, height: 0.35 * u, marginBottom: -0.35 * u } : { top: 0, bottom: 0, left: size, width: 0.35 * u, marginLeft: -0.35 * u }]} />
     </View>
   );
@@ -888,22 +888,32 @@ function Duyuru({ u, d, g, onBitti }) {
     </Animated.View>
   );
 }
-// sıra sana gelince ortada beliren "SIRA SENDE" şeridi
-function SiraSende({ u, k, gizle }) {
-  const win = useWindowDimensions();
-  const a = useRef(new Animated.Value(0)).current;
+// sıra sana gelince: masanın ortasına yazı çıkmaz; ıstakanın çerçevesi altın gibi parlar, üstünden bir ışık geçer (yanında yeni ses ve titreşim)
+function SiraParla({ u, k, gizle, w, h }) {
+  const a = useRef(new Animated.Value(0)).current, b = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (!k) return;
-    a.setValue(0);
-    Animated.sequence([Animated.spring(a, { toValue: 1, friction: 5, tension: 120, useNativeDriver: true }), Animated.delay(900), Animated.timing(a, { toValue: 0, duration: 280, useNativeDriver: true })]).start();
+    a.setValue(0); b.setValue(0);
+    const t = (v, d) => Animated.timing(a, { toValue: v, duration: d, easing: Easing.inOut(Easing.quad), useNativeDriver: true });
+    const an = Animated.parallel([Animated.sequence([t(1, 160), t(0.35, 330), t(1, 260), t(0, 750)]), Animated.timing(b, { toValue: 1, duration: 720, easing: Easing.out(Easing.quad), useNativeDriver: true })]);
+    an.start(); return () => an.stop();
   }, [k]);
-  if (!k || gizle) return null;
-  const w = Math.min(92 * u, win.width * 0.7);
+  if (!k || gizle || !w) return null;
+  const gen = 16 * u;
   return (
-    <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: '24%', alignItems: 'center', zIndex: 2000, elevation: 200 }}>
-      <Animated.Image source={DOKU.sira.sende} resizeMode="contain" style={{ width: w, height: w * 298 / 820, opacity: a.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }), transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }] }} />
+    <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: w, height: h, zIndex: 40, elevation: 40 }}>
+      <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, borderRadius: 2.2 * u, overflow: 'hidden' }}>
+        <Animated.View style={{ position: 'absolute', top: -h * 0.3, height: h * 1.6, width: gen, flexDirection: 'row', opacity: b.interpolate({ inputRange: [0, 0.1, 0.85, 1], outputRange: [0, 1, 1, 0] }), transform: [{ translateX: b.interpolate({ inputRange: [0, 1], outputRange: [-gen, w] }) }, { rotate: '14deg' }] }}>
+          {[0.07, 0.17, 0.32, 0.17, 0.07].map((o, n) => <View key={n} style={{ flex: 1, backgroundColor: 'rgba(255,236,170,' + o + ')' }} />)}
+        </Animated.View>
+      </View>
+      <Animated.View style={{ position: 'absolute', left: -0.5 * u, top: -0.5 * u, right: -0.5 * u, bottom: -0.5 * u, borderRadius: 2.7 * u, borderWidth: 0.8 * u, borderColor: '#ffd76a', opacity: a, shadowColor: '#ffc83a', shadowOpacity: 1, shadowRadius: 2.6 * u, shadowOffset: { width: 0, height: 0 } }} />
     </View>
   );
+}
+// benim sürem: ıstakanın üst kenarı boyunca kısalan ince çizgi (yeşil → sarı → kırmızı)
+function SureCizgisi({ u }) {
+  return <View pointerEvents="none" style={{ position: 'absolute', left: 2 * u, right: 2 * u, top: -0.75 * u, height: 1.1 * u, borderRadius: 0.6 * u, backgroundColor: 'rgba(0,0,0,0.55)', zIndex: 41, elevation: 41 }}><TimeFill u={u} who="me" r={0.6 * u} net /></View>;
 }
 // İLK TAŞ: ele 22 taşla başlayan çekmeden taş atar. Eskiden 2 saniyelik bir duyuru vardı, taşlarına bakan kaçırıyordu;
 // şimdi taş atılana kadar masanın ortasında Dayı durur, taşın atılacağı yer parlar.
@@ -1714,7 +1724,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
   useEffect(() => () => clearTimeout(dersT.current), []);
   const [statusKind, setStatusKind] = useState('bad');
   const [big, setBig0] = useState(null);   // masanın ortasındaki büyük duyuru
-  const [siraK, setSiraK] = useState(0);   // "SIRA SENDE" şeridi
+  const [siraK, setSiraK] = useState(0);   // sıra bana geldi: ıstaka bir kez parlar
   const [kopuk, setKopuk] = useState(false);   // çevrimiçi oyunda sunucudan 12 sn'dir ses yok: oyuncu donmuş sanmasın
   const [duy, setDuy] = useState(null);     // ekrandaki büyük duyuru
   const duyQ = useRef([]);
@@ -1730,9 +1740,9 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
   const acAn = useRef(0), duyT = useRef(null), duyVar = useRef(null);
   const duyGoster = useCallback(() => { if (duyVar.current) return; const n = duyQ.current.shift() || null; duyVar.current = n; DUY.aktif = !!n; setDuy(n); }, []);
   const duyBitti = useCallback(() => { duyVar.current = null; duyGoster(); }, []);
-  useEffect(() => { DUY.aktif = false; return () => { DUY.aktif = false; clearTimeout(duyT.current); }; }, []);   // levha ekrandayken masadan çıkılırsa işaret açık kalmasın (yeni oyunda SIRA SENDE ve botlar beklerdi)
+  useEffect(() => { DUY.aktif = false; return () => { DUY.aktif = false; clearTimeout(duyT.current); }; }, []);   // levha ekrandayken masadan çıkılırsa işaret açık kalmasın (yeni oyunda ıstaka parlaması ve botlar beklerdi)
   const stTur = useRef('bad'); stTur.current = statusKind;
-  // "SIRA SENDE" ekranda ceza/ödül levhası varken onunla üst üste binmez: levhalar bitince, oyuncu hâlâ taş çekmediyse çıkar
+  // ekranda ceza/ödül levhası varken parlama beklenir: levhalar bitince, oyuncu hâlâ taş çekmediyse ıstaka parlar
   const siraGoster = useCallback(() => {
     const no = () => { const x = G(); return x && x.turn === 0 && x.phase !== 'over' ? x.handNo + ':' + x.turnNo : null; }, bu = no(), t0 = Date.now();
     const bak = () => {
@@ -2613,6 +2623,8 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
           <View ref={rackRef} collapsable={false}>
             <Rack slots={P.slots} geom={geom} ver={rackVer} freshId={g.freshId} gbId={gbId} gbShow={!hard} hwIds={hwIds} hedefIds={parlak.tas} hedefGoz={parlak.goz} grupSon={grupSon} onGrup={onGrup}
               myTurn={g.turn === 0 && g.phase !== 'over'} onDrop={onDrop} onDropOut={onDropOut} onGost={onGost} onHoverOut={onHoverOut} />
+            <SiraParla u={u} k={g.turn === 0 && g.phase !== 'over' ? siraK : 0} gizle={!!duy} w={geom.width} h={geom.height} />
+            {g.turn === 0 && g.phase !== 'over' && !eg ? <SureCizgisi u={u} /> : null}
           </View>
         </View>
         <View style={{ width: 17.5 * u, alignItems: 'center', marginTop: -7.5 * u, alignSelf: 'stretch' }}>
@@ -2957,7 +2969,6 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
         </Pressable>
       </Sheet>
       {eg ? <Rehber u={u} ins={ins} raf={{ x: pad.l + 17.5 * u, w: rackW, b: pad.b, h: geom.height }} g={g} k={adimK} adim={adim} uyari={dersUyari} gizle={pencere} onAdim={adimGec} onDers={onDers} onLeave={() => leave()} /> : null}
-      <SiraSende u={u} k={siraK} gizle={!!duy} />
       {gostSoru && GM.gostSor() ? (
         <DayiKart u={u} w={136} poz="yardim" baslik="Emin misin?" dugmeler={<>
           <Btn u={u} label="Geri Bırak" onPress={() => gostCevap(() => act('hReturnSide'))} />
