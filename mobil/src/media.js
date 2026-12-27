@@ -1,18 +1,20 @@
 // Uygulamanın içine gömülü sesler ve hediye resimleri (mağaza sürümü; internetsiz çalışır)
+// Taş seslerinin birkaç çeşidi var: her taş biraz farklı tıklar (gerçek masadaki gibi), hep aynı ses kulak yormaz
 export const SFX = {
   tap: require('../assets/sfx/tap.wav'),
-  place: require('../assets/sfx/place.wav'),
-  draw: require('../assets/sfx/draw.wav'),
-  discard: require('../assets/sfx/discard.wav'),
-  open: require('../assets/sfx/open.wav'),
+  place: [require('../assets/sfx/place1.wav'), require('../assets/sfx/place2.wav'), require('../assets/sfx/place3.wav')],
+  draw: [require('../assets/sfx/draw1.wav'), require('../assets/sfx/draw2.wav'), require('../assets/sfx/draw3.wav')],
+  discard: [require('../assets/sfx/discard1.wav'), require('../assets/sfx/discard2.wav'), require('../assets/sfx/discard3.wav')],
+  open: [require('../assets/sfx/open1.wav'), require('../assets/sfx/open2.wav')],   // el açma: taşlar art arda dizilir
+  isle: [require('../assets/sfx/isle1.wav'), require('../assets/sfx/isle2.wav')],   // tek taş işleme / okey alma
   penalty: require('../assets/sfx/penalty.wav'),
   win: require('../assets/sfx/win.wav'),
   okey: require('../assets/sfx/okey.wav'),
   turn: require('../assets/sfx/turn.wav'),
   sure: require('../assets/sfx/sure.wav'),
-  mesaj: require('../assets/sfx/mesaj.wav'),   // gelen mesaj bildirimi (iki tonlu çan)
+  mesaj: require('../assets/sfx/mesaj.wav'),   // gelen mesaj bildirimi (çay bardağına kaşık)
 };
-export const MUSIC = require('../assets/sfx/music.wav');
+export const MUSIC = require('../assets/sfx/muzik.m4a');
 // açılış filmi (dosya adları uzantısız da farklı olmalı: Android aynı adı iki kez kabul etmiyor): video (sessiz), sesi, ilk karesi ve film oynatıcısı olmayan eski paketler için aynı sahnenin resmi
 export const FILM = { video: require('../assets/acilis/film.mp4'), ses: require('../assets/acilis/ses.m4a'), kare: require('../assets/acilis/kare.jpg'), resim: require('../assets/acilis/resim.jpg') };
 export const GIFT_IMG = {

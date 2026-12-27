@@ -71,6 +71,10 @@ function applyView(view, surum) {
     g.players[0].slots = out;
   }
 }
+// masaya inen taş sayısına göre ses: tek taş işlenince tek "tak", el açınca taşların art arda dizilme sesi
+const MASADA = { n: 0 };
+const masadakiTas = () => { const g = G(); return g && g.table ? g.table.reduce((a, m) => a + (m.items ? m.items.length : 0), 0) : 0; };
+function acmaSesi() { const n = masadakiTas(), f = n - MASADA.n; MASADA.n = n; return f >= 0 && f <= 2 ? 'isle' : 'open'; }
 // kendi hamlemin sesi dokunur dokunmaz çalar; sunucudan dönen aynı ses ikinci kez çalınmasın diye not edilir
 function kendiSesim(k) { sfx(k); bump(); NET.yanki.push({ k, t: Date.now() }); if (NET.yanki.length > 6) NET.yanki.shift(); }
 function yankiMi(k) { const i = NET.yanki.findIndex(x => x.k === k && Date.now() - x.t < 8000); if (i < 0) return false; NET.yanki.splice(i, 1); return true; }
@@ -1930,12 +1934,12 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
 
   useEffect(() => {
     ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE).catch(() => {});
-    katEsli();
+    katEsli(); MASADA.n = masadakiTas();
     Object.assign(GM.H, {
       render: rerender,
       toast: (m, k) => toast(m, k),
       banner: (t, sub, tone, o) => { const gg = G(); if (gg && gg.cfg.egitim) return; duyEkle(t, sub, tone, o); },   // büyük duyuru (2 sn, süre durur)
-      sfx: (k) => { if (!(NET.on && yankiMi(k))) sfx(k); },
+      sfx: (k) => { if (k === 'discard') MASADA.n = masadakiTas(); if (!(NET.on && yankiMi(k))) sfx(k === 'open' ? acmaSesi() : k); },
       wait: async (ms) => { await sleep(ms); while (DUY.aktif) await sleep(120); },   // duyuru ekrandayken botlar da bekler
       ev: (name, d) => {
         if (NET.on || G().cfg.egitim) { /* çevrimiçi: bot tepkisi yok; eğitimde de yok (uyarı yazısını kapatıyordu) */ } else if (name === 'penalty' && d && d.amt >= 101) giftReact('penalty', d.i); else if (name === 'finish' && d) giftReact('win', d.i);
