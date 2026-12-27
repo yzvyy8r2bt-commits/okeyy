@@ -9,7 +9,7 @@ let ready = false;
 // Kaç kopya: taş sesleri üst üste binebilir (3), diğerleri tek başına çalar
 const KOPYA = { draw: 3, discard: 3, place: 3, open: 2, penalty: 2 };
 // Ses yükseklikleri dengesi (dosyalar ölçülerek): sohbet ve bildirim sesleri taş seslerini bastırıyordu
-const YUKSEKLIK = { mesaj: 0.5, okey: 0.8, win: 0.85, turn: 0.9, open: 0.75, tap: 0.6 };
+const YUKSEKLIK = { mesaj: 0.5, okey: 0.8, win: 0.85, elbitti: 0.85, kazandin: 0.85, turn: 0.9, open: 0.75, tap: 0.6 };
 function mod() { try { return setAudioModeAsync({ playsInSilentMode: false, interruptionMode: 'mixWithOthers' }).catch(() => {}); } catch (e) { return Promise.resolve(); } }
 function init() {
   if (ready) return;
@@ -38,14 +38,14 @@ export function sfx(k) {
   } catch (e) { try { p.play(); } catch (e2) { /* yok say */ } }
 }
 
-// arka plan müziği: kahvehane havasında, Hicaz makamında bağlama/ud tınısı + darbuka (kendi üretimimiz, telifsiz)
+// arka plan müziği: "Eski İstanbul" — Nihavent, klarnet, kanun, ud, yaylılar, darbuka (kendi bestemiz, serbest kullanımlı gerçek çalgı kayıtlarıyla; telifsiz)
 // sadece lobide çalar: masada oyun başlayınca ve reklam oynarken susar, sonra yeniden çalar
 let MP = null;
 const MS = { on: false, app: true, game: false, ad: false, film: false };
 function syncMusic() {
   const play = MS.on && MS.app && !MS.game && !MS.ad && !MS.film;
   try {
-    if (play && !MP) { init(); MP = createAudioPlayer(MUSIC); MP.loop = true; MP.volume = 0.5; }
+    if (play && !MP) { init(); MP = createAudioPlayer(MUSIC); MP.loop = true; MP.volume = 0.3; }
     if (!MP) return;
     if (play) MP.play(); else MP.pause();
   } catch (e) { /* ses çalınamadı */ }

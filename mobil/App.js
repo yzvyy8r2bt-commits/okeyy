@@ -74,6 +74,14 @@ function applyView(view, surum) {
 // kendi hamlemin sesi dokunur dokunmaz çalar; sunucudan dönen aynı ses ikinci kez çalınmasın diye not edilir
 function kendiSesim(k) { sfx(k); bump(); NET.yanki.push({ k, t: Date.now() }); if (NET.yanki.length > 6) NET.yanki.shift(); }
 function yankiMi(k) { const i = NET.yanki.findIndex(x => x.k === k && Date.now() - x.t < 8000); if (i < 0) return false; NET.yanki.splice(i, 1); return true; }
+// el bitince kendi sesi çalar. Motor rekor kırılınca da 'okey' der (hemen önce 'rekor' duyurusu gelir): rekorun sesi eskisi gibi kalır
+let REKOR_AN = 0;
+function bitisSesi(k) {
+  if (k === 'win') return 'elbitti';
+  if (k !== 'okey') return k;
+  const rekor = Date.now() - REKOR_AN < 1000; REKOR_AN = 0;
+  return rekor ? 'okey' : 'kazandin';
+}
 // hamle: çevrimdışında motor hemen çalışır; çevrimiçinde sunucuya gider, sonucu NET.onResult'a gelir
 function act(name, ...args) {
   if (!NET.on) {
@@ -1934,8 +1942,8 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
     Object.assign(GM.H, {
       render: rerender,
       toast: (m, k) => toast(m, k),
-      banner: (t, sub, tone, o) => { const gg = G(); if (gg && gg.cfg.egitim) return; duyEkle(t, sub, tone, o); },   // büyük duyuru (2 sn, süre durur)
-      sfx: (k) => { if (!(NET.on && yankiMi(k))) sfx(k); },
+      banner: (t, sub, tone, o) => { if (tone === 'rekor') REKOR_AN = Date.now(); const gg = G(); if (gg && gg.cfg.egitim) return; duyEkle(t, sub, tone, o); },   // büyük duyuru (2 sn, süre durur)
+      sfx: (k) => { if (!(NET.on && yankiMi(k))) sfx(bitisSesi(k)); },
       wait: async (ms) => { await sleep(ms); while (DUY.aktif) await sleep(120); },   // duyuru ekrandayken botlar da bekler
       ev: (name, d) => {
         if (NET.on || G().cfg.egitim) { /* çevrimiçi: bot tepkisi yok; eğitimde de yok (uyarı yazısını kapatıyordu) */ } else if (name === 'penalty' && d && d.amt >= 101) giftReact('penalty', d.i); else if (name === 'finish' && d) giftReact('win', d.i);
@@ -1967,7 +1975,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
     NET.elBek = false; NET.sonucAcik = true;
     setHandEnd(null);
     setSettle({ r: { pay, fee }, net: pay[0] - NET.bet, up: null });
-    if (kazandimMi(res.toplam ? rot(res.toplam) : null, pay)) { sfx('okey'); buzz(); }   // oyunu kazanan kutlanır
+    if (kazandimMi(res.toplam ? rot(res.toplam) : null, pay)) { sfx('kazandin'); buzz(); }   // oyunu kazanan kutlanır
     const bakiye = k => N.me().catch(() => null).then(p => { if (p) setSettle(st => (st ? { ...st, bal: p.cip } : st)); else if (k > 0 && NET.on && NET.sonucAcik) setTimeout(() => bakiye(k - 1), 2500); });
     bakiye(40);   // internet tam o anda yoksa gelince yeniden sorulur ("Bakiye: …" takılı kalmasın)
     N.haberler(['seviye']).then(h => { if (h.length) setSettle(st => (st ? { ...st, up: { lv: Math.max(...h.map(x => x.deger || 0)), reward: h.reduce((a, x) => a + (x.cip || 0), 0) } } : st)); }).catch(() => {});   // seviye ödülünü sunucu ekler

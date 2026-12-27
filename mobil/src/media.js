@@ -8,11 +8,13 @@ export const SFX = {
   penalty: require('../assets/sfx/penalty.wav'),
   win: require('../assets/sfx/win.wav'),
   okey: require('../assets/sfx/okey.wav'),
+  elbitti: require('../assets/sfx/elbitti.wav'),     // el bitti (bağlama, kanun, darbuka)
+  kazandin: require('../assets/sfx/kazandin.wav'),   // oyunu kazandın / okeyle, elden, çiftle bitirme
   turn: require('../assets/sfx/turn.wav'),
   sure: require('../assets/sfx/sure.wav'),
   mesaj: require('../assets/sfx/mesaj.wav'),   // gelen mesaj bildirimi (iki tonlu çan)
 };
-export const MUSIC = require('../assets/sfx/music.wav');
+export const MUSIC = require('../assets/sfx/muzik.m4a');
 // açılış filmi (dosya adları uzantısız da farklı olmalı: Android aynı adı iki kez kabul etmiyor): video (sessiz), sesi, ilk karesi ve film oynatıcısı olmayan eski paketler için aynı sahnenin resmi
 export const FILM = { video: require('../assets/acilis/film.mp4'), ses: require('../assets/acilis/ses.m4a'), kare: require('../assets/acilis/kare.jpg'), resim: require('../assets/acilis/resim.jpg') };
 export const GIFT_IMG = {
