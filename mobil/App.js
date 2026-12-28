@@ -20,7 +20,7 @@ import LobbyScreen from './src/LobbyScreen';
 import LoginScreen from './src/LoginScreen';
 const LOGIN_KEY = 'okey101.login';
 import { GIFT_CATS, GiftIcon, curGift, giftBlock, placeGift, loadPerm } from './src/gifts';
-import { C, Btn, Toggle, Pick, cyc, Coin, Sheet, tone, SlotBox, ArrowBtn, Frame9, Skin, VSkin, KapatX, Bildirim, Simge, Nabiz, PEN, Baslik, Serit, Sekmeler } from './src/ui';
+import { C, Btn, Toggle, Pick, cyc, Coin, Sheet, tone, SlotBox, ArrowBtn, Frame9, Skin, VSkin, KapatX, Bildirim, Simge, Nabiz, PEN, Baslik, Serit, Sekmeler, OdulHapi } from './src/ui';
 import Acilis from './src/Acilis';
 import { GestureHandlerRootView, Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -1684,6 +1684,8 @@ function Rehber({ u, ins, raf, g, k, adim, uyari, gizle, onAdim, onDers, onLeave
   const eg = g && g.cfg.egitim;
   const [takildi, setTakildi] = useState(false);
   const [final, setFinal] = useState(false);
+  const [odul, setOdul] = useState(null);   // eğitimi bitirme ödülü: null | { n } | 'hata'
+  const tamam = () => { setFinal(true); L.egitimOdulAl(N.egitimOdul).then(r => { if (!canli.current) return; setOdul(r); if (r && r.n) { sfx('win'); buzz(); } }); };
   const gecti = useRef(-1), canli = useRef(true);
   useEffect(() => { canli.current = true; return () => { canli.current = false; }; }, []);
   // adım tamamlanınca bir kez not edilir ve ilerler (ekran o sırada yeniden çizilse, taş yerinden oynasa bile takılmaz)
@@ -1704,7 +1706,7 @@ function Rehber({ u, ins, raf, g, k, adim, uyari, gizle, onAdim, onDers, onLeave
   const son = eg.k + 1 >= SN.DERS_SAYISI;
   const bitir = () => { const w = L.wallet(); w.egitim = true; w.egitimDers = 0; L.saveWallet(); onLeave(); };
   if (final) return (
-    <DayiKart u={u} baslik="Tebrikler, artık hazırsın!" dugmeler={<Btn u={u} pri label="Oynamaya Başla" onPress={bitir} />}>
+    <DayiKart u={u} baslik="Tebrikler, artık hazırsın!" dugmeler={<>{odul && odul.n ? <OdulHapi u={u} t={'+' + L.chipFmt(odul.n) + ' çip hesabına eklendi'} style={{ alignSelf: 'center' }} /> : odul === 'hata' ? <Text allowFontScaling={false} style={{ flex: 1, alignSelf: 'center', color: RENK.kiremit, fontWeight: '800', fontSize: 2.2 * u }}>Bağlanılamadı. Çip ödülün lobiye dönünce verilecek.</Text> : null}<Btn u={u} pri label="Oynamaya Başla" onPress={bitir} /></>}>
       <Text allowFontScaling={false} style={{ color: RENK.kahveYazi, fontWeight: '800', fontSize: 2.6 * u, lineHeight: 3.4 * u, marginTop: 0.8 * u }}>
         {'Lobide her masanın üstünde kuralları yazar: Katlamalı ya da Katlamasız, Tek ya da Eşli, kaç el olduğu, Yandan açtırma cezası, Her taş cezası, Okey çaldırma cezası, Rekorlu, Gösterge.\n\n'}
         {'• Hangi kurallarla oynamak istiyorsan o masaya OTUR.\n• Masa Filtrele ile yalnız istediğin kurallardaki masaları gör.\n• Masa Aç ile kurallarını kendin seç.\n• Ceza/Ödül Bilgisi lobide, Kurallar Ayarlar\'da.'}
@@ -1733,7 +1735,7 @@ function Rehber({ u, ins, raf, g, k, adim, uyari, gizle, onAdim, onDers, onLeave
           {takildi || adim.son ? (
             <View style={{ flexDirection: 'row', gap: 1.2 * u, marginTop: 0.8 * u, justifyContent: 'flex-end' }}>
               {takildi || adim.son ? <Btn u={u} sm pri={takildi} label="Baştan dene" onPress={() => onDers(eg.k)} /> : null}
-              {adim.son ? <Btn u={u} sm pri label={son ? 'Eğitimi bitir' : 'Sonraki ders ›'} onPress={() => (son ? setFinal(true) : onDers(eg.k + 1))} /> : null}
+              {adim.son ? <Btn u={u} sm pri label={son ? 'Eğitimi bitir' : 'Sonraki ders ›'} onPress={() => (son ? tamam() : onDers(eg.k + 1))} /> : null}
             </View>
           ) : null}
         </View>
@@ -3308,6 +3310,7 @@ function Root() {
       {hosgeldin && screen === 'lobby' ? (
         <DayiKart u={u} w={136} baslik="Kahvehaneme hoş geldiniz efendim!" dugmeler={<>
           <Btn u={u} label="Geç" onPress={() => hosKapat(false)} />
+          {L.egitimOdulVar() ? <OdulHapi u={u} t={'+' + L.chipFmt(L.EGITIM_ODUL) + ' çip'} style={{ alignSelf: 'center' }} /> : null}
           <Btn u={u} pri label="Ceza/Ödül Eğitimleri" onPress={() => hosKapat(true)} /></>}>
           <Text allowFontScaling={false} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: RENK.kahveYazi, fontWeight: '800', fontSize: 2.8 * u, lineHeight: 3.7 * u, marginTop: 1 * u }}>
             {'Eğer ceza/ödül modlarını bilmiyorsanız oyunda acemi kalabilirsiniz.\n\nİsterseniz sizin için eğitim modu yaptım. Buyurun, öğrenin.'}

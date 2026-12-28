@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from './guvenli';
 import { View, Pressable, StyleSheet, ScrollView, Modal, TextInput, Image, useWindowDimensions, Animated, Easing, Keyboard, Platform, Share } from 'react-native';
 import { Text, boySigar, kutuYazi } from './Yazi';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { C, Btn, Toggle, Coin, NUM_FONT, Sheet, tone, Skin, SlotBox, ArrowBtn, slotOf, Frame9, KapatX, Bildirim, Simge, yanCubuk, PEN, Baslik, Serit, Sekmeler } from './ui';
+import { C, Btn, Toggle, Coin, NUM_FONT, Sheet, tone, Skin, SlotBox, ArrowBtn, slotOf, Frame9, KapatX, OdulHapi, Bildirim, Simge, yanCubuk, PEN, Baslik, Serit, Sekmeler } from './ui';
 import * as L from './lobby';
 import { FEATURES } from './config';
 import { DOKU, GOREV, SIMGE } from './media';
@@ -409,6 +409,7 @@ export default function LobbyScreen({ mesgul, onHediye, u, ins, set, saveSet, on
       w.onl = { ad: p.ad || w.name, test: !!p.online_test, cip: p.cip || 0, yon: !!p.yonetici, ben: L.ONL.ben }; degisti = true;
       if (!r.masa) setHedSor(p.id || 'ben');
       if (r.masa) netBekle(r.masa);   // oturduğu online masa varsa: masaya dön   // online deneme hesabı (oturduğu masa varsa bekleme penceresi)
+      if (w.egitimBek) L.egitimOdulAl(N.egitimOdul).then(o => { if (o && o.n) { say('Eğitim ödülü: +' + L.chipFmt(o.n) + ' çip'); re(); } });   // eğitim bittiğinde bağlantı yoktu
       if (degisti) { L.saveWallet(); re(); }
     }).catch(() => { try { say('Sunucuya bağlanılamadı. İnternetini kontrol et ya da giriş ekranından Çevrimdışı oyna.', true); } catch (e) {} });
   }, []);
@@ -747,7 +748,11 @@ export default function LobbyScreen({ mesgul, onHediye, u, ins, set, saveSet, on
             </View>) : null; })()}
         </View>
         <MenuBtn u={u} src={DOKU.mb.hemen_38} w={38} label="Hemen Oyna" onPress={quick} />
-        <MenuBtn u={u} src={DOKU.mb.egitim_50} w={50} label="Ceza/Ödül Eğitimleri" onPress={() => { const d = SN.dersKur(0); go(d.table, d.cfg); }} />
+        <View>
+          <MenuBtn u={u} src={DOKU.mb.egitim_50} w={50} label="Ceza/Ödül Eğitimleri" onPress={() => { const d = SN.dersKur(0); go(d.table, d.cfg); }} />
+          {/* eğitimi bitirene bir kez çip: alınınca yazı kalkar */}
+          {L.egitimOdulVar() ? <OdulHapi u={u} b={2.3} t={'+' + L.chipFmt(L.EGITIM_ODUL) + ' çip'} style={{ position: 'absolute', right: -0.6 * u, top: -2.3 * u }} /> : null}
+        </View>
         <MenuBtn u={u} src={DOKU.mb.ceza_44} w={44} label="Ceza/Ödül Bilgisi" onPress={() => setPenInfo(true)} />
       </View>
     </>

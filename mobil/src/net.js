@@ -495,6 +495,8 @@ export async function sureOdul() {
     return j && j.ok ? j : { ok: false, msg: (j && j.msg) || 'Ödül alınamadı.' };
   } catch (e) { return { ok: false, msg: 'Sunucuya bağlanılamadı.' }; }
 }
+// ceza/ödül eğitimini bitirme ödülü: hesap başına bir kez, sunucu verir
+export const egitimOdul = () => rpc('egitim_odul_al', {});
 export async function liderlik(tur) {
   try {
     const tok = await token();

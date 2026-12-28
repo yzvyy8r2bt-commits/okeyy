@@ -193,6 +193,15 @@ const styles = StyleSheet.create({
 });
 
 // Pencerelerin sağ üst köşesindeki kapatma (X) düğmesi: altın çerçeveli, her pencerede aynı; köşenin dışına taşar
+// eğitim ödülü yazısı: altın hap içinde çip resmi ve miktar
+export function OdulHapi({ u, t, b = 2.6, style }) {
+  return (
+    <View pointerEvents="none" style={[{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 0.5 * b * u, height: 1.9 * b * u, paddingHorizontal: 0.7 * b * u, borderRadius: b * u, backgroundColor: '#2f7d3b', borderWidth: 0.35 * u, borderColor: '#ffd76a' }, style]}>
+      <Coin s={1.2 * b * u} />
+      <Text allowFontScaling={false} numberOfLines={1} style={{ color: '#fff3c4', fontWeight: '900', fontSize: b * u }}>{t}</Text>
+    </View>
+  );
+}
 export function KapatX({ u, onPress, top, right }) {
   useGeri(!!onPress, onPress);   // Android geri tuşu da pencereyi kapatır
   if (!onPress) return null;

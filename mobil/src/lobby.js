@@ -97,7 +97,16 @@ export const ONL = { on: false, cip: 0 };
 export const onlAcik = () => ONL.on && !MODE.offline;   // çevrimdışı oynarken online deneme kapalı
 export const cips = () => (onlAcik() ? ONL.cip : wallet().chips);
 // kendi seviyem ve istatistiklerim: çevrimiçi hesapta sunucudaki gerçek değerler, yoksa telefondaki
-export const benimYaz = p => { if (!p) return; ONL.kaliciHediye = 'hediye' in p; ONL.korumaOdul = 'koruma_odul' in p && !p.koruma_odul; ONL.ben = { xp: p.xp || 0, oyun: p.oyun || 0, galibiyet: p.galibiyet || 0, uye: p.olusturma || p.uye || null }; };
+export const benimYaz = p => { if (!p) return; ONL.kaliciHediye = 'hediye' in p; ONL.egitimOdul = 'egitim_odul' in p && !p.egitim_odul; ONL.korumaOdul = 'koruma_odul' in p && !p.koruma_odul; ONL.ben = { xp: p.xp || 0, oyun: p.oyun || 0, galibiyet: p.galibiyet || 0, uye: p.olusturma || p.uye || null }; };
+export const EGITIM_ODUL = 25000;   // eğitimi bitirene bir kez (sunucudaki egitim_odul_al ile aynı)
+export const egitimOdulVar = () => onlAcik() && !!ONL.egitimOdul;
+// ödülü ister; sonuç: { n } alındı, 'eski' daha önce alınmış, 'hata' internet yok (lobiye dönünce yeniden denenir)
+export async function egitimOdulAl(iste) {
+  if (!egitimOdulVar()) return null;
+  const w = wallet(), r = await iste().catch(() => null);
+  if (r && (r.ok || r.alindi)) { ONL.egitimOdul = false; w.egitimBek = false; if (r.ok) { ONL.cip = r.cip; if (w.onl) w.onl.cip = r.cip; } saveWallet(); return r.ok ? { n: r.miktar } : 'eski'; }
+  w.egitimBek = true; saveWallet(); return 'hata';
+}
 export const benim = () => {
   const w = wallet(), o = onlAcik() ? (ONL.ben || (w.onl && w.onl.ben)) : null;
   return o ? { xp: o.xp, games: o.oyun, wins: o.galibiyet, uye: o.uye } : { xp: w.st.xp, games: w.st.games, wins: w.st.wins, uye: null };
