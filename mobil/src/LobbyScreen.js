@@ -4,7 +4,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { sfx, sesHazirla, musicAd } from './sound';
 import { buzz, bump } from './feel';
 import { useSafeAreaInsets } from './guvenli';
-import { View, Pressable, StyleSheet, ScrollView, Modal, TextInput, Image, useWindowDimensions, Animated, Easing, Keyboard, Platform, Share } from 'react-native';
+import { View, Pressable, StyleSheet, ScrollView, Modal, TextInput, Image, useWindowDimensions, Animated, Easing, Keyboard, Platform } from 'react-native';
+import { kodPaylas, oyunPaylas } from './paylas';
 import { Text, boySigar, kutuYazi } from './Yazi';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { C, Btn, Toggle, Coin, NUM_FONT, Sheet, tone, Skin, SlotBox, ArrowBtn, slotOf, Frame9, KapatX, Bildirim, Simge, yanCubuk, PEN, Baslik, Serit, Sekmeler } from './ui';
@@ -227,7 +228,7 @@ function ArrowPick({ u, label, opts, val, onPick, pen }) {
   );
 }
 
-export default function LobbyScreen({ mesgul, onHediye, u, ins, set, saveSet, onStart, openSettings, flash, onLogout, onOnline, onNetStart, onBekle }) {
+export default function LobbyScreen({ mesgul, onHediye, hemenIste, onHemen, u, ins, set, saveSet, onStart, openSettings, flash, onLogout, onOnline, onNetStart, onBekle }) {
   const klavyeBoy = useKlavye();
   const WIN = useWindowDimensions();   // arka plan resmi tüm ekranı kaplasın
   const [, setTick] = useState(0);
@@ -339,6 +340,7 @@ export default function LobbyScreen({ mesgul, onHediye, u, ins, set, saveSet, on
   const [msg, setMsg] = useState(null);
   const [gift, setGift] = useState(false);
   // günün ilk girişinde günlük hediye penceresi kendiliğinden açılır (günde bir kez; hediye alınmamışsa; başka pencere varken bekler)
+  const girdi = useRef(false);   // sunucuya giriş tamamlandı
   const [hedSor, setHedSor] = useState(null);   // sunucudan hediye durumu öğrenildi: oyuncu numarası
   useEffect(() => { onHediye && onHediye(gift); }, [gift]);
   useEffect(() => () => { onHediye && onHediye(false); }, []);
@@ -407,6 +409,7 @@ export default function LobbyScreen({ mesgul, onHediye, u, ins, set, saveSet, on
       L.yoneticiAyarla(!!p.yonetici);
       if ((p.oyun || 0) > 0 && !w.egitim) { w.egitim = true; degisti = true; }   // daha önce online oynamış (yeniden yükleyen) oyuncu eğitimden muaf   // yönetici: bütün salonlara girer
       w.onl = { ad: p.ad || w.name, test: !!p.online_test, cip: p.cip || 0, yon: !!p.yonetici, ben: L.ONL.ben }; degisti = true;
+      girdi.current = true;
       if (!r.masa) setHedSor(p.id || 'ben');
       if (r.masa) netBekle(r.masa);   // oturduğu online masa varsa: masaya dön   // online deneme hesabı (oturduğu masa varsa bekleme penceresi)
       if (degisti) { L.saveWallet(); re(); }
@@ -616,7 +619,6 @@ export default function LobbyScreen({ mesgul, onHediye, u, ins, set, saveSet, on
     if (!r || !r.ok) { say((r && r.msg) || 'Masaya girilemedi.', true); return; }
     netBekle(r.masa);
   };
-  const kodPaylas = (kod) => Share.share({ message: 'Kahve Usulü 101 Okey\'de kahvehaneme gel! Oyunda "Kendi Kahvehanen" > "Koda Katıl" deyip şu kodu yaz: ' + kod }).catch(() => {});
   const sitAt = async (t, koltuk) => {   // koltuk: masa kartında dokunulan boş yer
     if (!L.canSit(t.bet)) { say('Bu masaya oturmak için en az ' + L.chipFmt(t.bet * L.ENTRY_MULT) + ' çip gerekir.', true); return; }
     if (L.onlAcik() && onOnline) {
@@ -634,18 +636,33 @@ export default function LobbyScreen({ mesgul, onHediye, u, ins, set, saveSet, on
     L.addChips(-x.t.bet);
     go(x.t, x.cfg);
   };
+  const hemenYolda = useRef(false);   // masaya gidiliyor: hediye penceresi araya girmesin
   const quick = async () => {
+    if (hemenYolda.current) return; hemenYolda.current = true;
+    try { await quick0(); } finally { setTimeout(() => { hemenYolda.current = false; }, 1500); }
+  };
+  const quick0 = async () => {
     const t = L.quickPick(set, view === 'salon' ? salon : null);
-    if (!t) { say('Çipin hiçbir salona yetmiyor. Günlük hediyeni al.', true); return; }
+    if (!t) {   // hediyesini zaten almışsa ona boşuna "hediyeni al" denmez
+      say('Çipin hiçbir salona yetmiyor. ' + (L.giftReady() ? 'Günlük hediyeni al.' : FEATURES.ads && R.reklamVar() && L.adLeft() ? 'Üstteki reklam düğmesinden çip kazanabilirsin.' : 'Yarın günlük hediyen seni bekliyor.'), true); return;
+    }
     if (L.onlAcik()) {   // o salonda "Hemen Oyna Ayarları"na uyan en kalabalık masaya otur, yoksa aynı ayarlarla masa aç
       const r = await N.tablesIn(t.salon);
       const adaylar = (r || []).filter(m => m.isim.filter(Boolean).length < 4 && L.canSit(m.bahis) && L.hemenUygun(set, t.salon, { ...(m.ayar || {}), bet: m.bahis })).sort((a, b) => b.isim.filter(Boolean).length - a.isim.filter(Boolean).length);
-      if (adaylar.length) { const m = adaylar[0]; sitAt({ masa: m.id, salon: m.salon, bet: m.bahis, ...m.ayar, team: !!m.ayar.team, hard: !!m.ayar.hard, pen: { ...(m.ayar.pen || {}) } }); return; }
-      sitAt({ ...t, masa: undefined });
+      if (adaylar.length) { const m = adaylar[0]; await sitAt({ masa: m.id, salon: m.salon, bet: m.bahis, ...m.ayar, team: !!m.ayar.team, hard: !!m.ayar.hard, pen: { ...(m.ayar.pen || {}) } }); return; }
+      await sitAt({ ...t, masa: undefined });
       return;
     }
     sitAt(t);
   };
+  // yeni oyuncu Dayı'nın penceresinde "Hemen Oyna"ya bastı: giriş tamamlanır tamamlanmaz masaya oturtulur
+  const lobide = useRef(true); useEffect(() => { lobide.current = true; return () => { lobide.current = false; }; }, []);
+  useEffect(() => {
+    if (!hemenIste) return;
+    onHemen();   // istek bir kez kullanılır: oyundan lobiye dönünce kendiliğinden yeniden oturtmasın
+    hemenYolda.current = true;
+    (async () => { for (let k = 0; k < 40 && !girdi.current && lobide.current; k++) await new Promise(r => setTimeout(r, 150)); hemenYolda.current = false; if (lobide.current) quick(); })();
+  }, [hemenIste]);
   const enterSalon = (i) => {
     if (!L.canEnter(L.SALONS[i])) { say(L.enterMsg(L.SALONS[i]), true); return; }
     setSalon(i); setView('salon'); setPg(0); pos.setValue(0);
@@ -957,7 +974,7 @@ export default function LobbyScreen({ mesgul, onHediye, u, ins, set, saveSet, on
     if (!hedUygun) return;
     const t = setTimeout(() => {
       const c = L.wallet(), k = L.today() + '|' + hedSor;
-      if (!c.egitim || c.hedGos === k || !L.onlAcik() || !L.giftReady()) return;   // yeni oyuncuda önce Dayı karşılar
+      if (hemenYolda.current || !c.egitim || c.hedGos === k || !L.onlAcik() || !L.giftReady()) return;   // yeni oyuncuda önce Dayı karşılar
       c.hedGos = k; L.saveWallet(); setGift(true);
     }, 1300);
     return () => clearTimeout(t);
@@ -1450,7 +1467,14 @@ export default function LobbyScreen({ mesgul, onHediye, u, ins, set, saveSet, on
             <ArkBtn u={u} tur={1} label="Ekle" w={12 * u} onPress={() => arkEkle(arkAd.trim())} />
           </View>
           <ScrollView style={{ flex: 1, marginTop: 1 * u }} contentContainerStyle={{ gap: 0.8 * u, paddingBottom: 0.6 * u }}>
-            {arkList === null ? <Sub u={u}>Yükleniyor…</Sub> : !arkList.length ? <Sub u={u} style={{ fontSize: 2.6 * u, marginTop: 4 * u }}>Henüz arkadaşın yok. Arkadaşının kullanıcı adını yazıp ekle.</Sub> : arkSirala(arkList).map(a => (
+            {arkList === null ? <Sub u={u}>Yükleniyor…</Sub> : !arkList.length ? (
+              <View style={{ alignItems: 'center', marginTop: 4 * u, gap: 2.2 * u }}>
+                <Sub u={u} style={{ fontSize: 2.6 * u }}>Henüz arkadaşın yok. Arkadaşının kullanıcı adını yazıp ekle.</Sub>
+                {typeof ark !== 'number' ? <>
+                  <Sub u={u} style={{ fontSize: 2.6 * u }}>Oyun onda yoksa WhatsApp'tan ya da mesajla çağır:</Sub>
+                  <ArkBtn u={u} tur={1} w={40 * u} label="Arkadaşını Oyuna Çağır" onPress={() => oyunPaylas(w.name)} /></> : null}
+              </View>
+            ) : arkSirala(arkList).map(a => (
               <Pressable key={a.id} onPress={() => setArkProf(a)} style={({ pressed }) => ({ height: 8.4 * u, flexDirection: 'row', alignItems: 'center', paddingRight: 1.4 * u, opacity: pressed ? 0.85 : 1 })}>
                 <Skin src={DOKU.ark.satir} cr={1.2} />
                 <View style={{ width: 10.1 * u, paddingLeft: 0.3 * u, marginTop: -0.3 * u, alignItems: 'center', justifyContent: 'center' }}>
@@ -1484,6 +1508,7 @@ export default function LobbyScreen({ mesgul, onHediye, u, ins, set, saveSet, on
               <ArkBtn u={u} tur={1} sm label="Hepsine Çip Gönder" onPress={() => gonder(null)} />
               {(arkList || []).some(a => a.bekleyen > 0) ? <ArkBtn u={u} tur={1} sm label={'Hepsini Topla +' + L.chipShort((arkList || []).reduce((t, a) => t + (a.bekleyen || 0), 0))} onPress={() => topla(null)} /> : null}
               <ArkBtn u={u} tur={3} sm icon={SIMGE.hediye} label="Hediye Çip Satın Al" onPress={() => hediyeAl(null)} />
+              <ArkBtn u={u} tur={2} sm label="Arkadaşını Oyuna Çağır" onPress={() => oyunPaylas(w.name)} />
             </View>
           ) : null}
         </>}

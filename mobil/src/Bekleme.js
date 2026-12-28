@@ -5,7 +5,8 @@ import { RENK } from './renk';
 import { useEkranAcik } from './ekran';
 import { useGeri } from './geri';
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Pressable, ScrollView, Image, Share } from 'react-native';
+import { View, Pressable, ScrollView, Image } from 'react-native';
+import { kodPaylas } from './paylas';
 import { Text } from './Yazi';
 import { C, Btn, Coin, NUM_FONT, Frame9, KapatX, tone, Bildirim, Sekmeler } from './ui';
 import * as L from './lobby';
@@ -216,7 +217,7 @@ export default function Bekleme({ u, ins, win, masa, t: t0, ben, onStart, onLeav
               <Text allowFontScaling={false} selectable style={{ fontFamily: NUM_FONT, fontWeight: '900', fontSize: 5.4 * u, letterSpacing: 0.8 * u, color: GOLD }}>{h && h.kod}</Text>
             </View>
             <View style={{ gap: 0.8 * u }}>
-              <Btn u={u} pri sm label="Kodu Paylaş" onPress={() => Share.share({ message: 'Kahve Usulü 101 Okey\'de kahvehaneme gel! Oyunda "Kendi Kahvehanen" > "Koda Katıl" deyip şu kodu yaz: ' + (h && h.kod) }).catch(() => {})} />
+              <Btn u={u} pri sm label="Kodu Paylaş" onPress={() => kodPaylas(h && h.kod)} />
               {kurucu ? <Btn u={u} wood sm label="Boş Yerlere Bot" onPress={async () => { const r = await N.botEkle(masa, 3); if (!r || !r.ok) say((r && r.msg) || 'Bağlantı sorunu.', true); }} /> : null}
             </View>
           </View>

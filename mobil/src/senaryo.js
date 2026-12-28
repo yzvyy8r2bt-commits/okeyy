@@ -200,7 +200,7 @@ function yardimli() {
     }),
     adimlar: [
       { poz: 'yardim', metin: 'Yardımlı masada perlerin altında yeşil çizgi olur, açış puanın da "Seri Aç"ta yazar. "Seri Aç"a bas!', bitti: G => benim(G).opened },
-      { poz: 'bitis', son: true, metin: 'Aferin! Yardımsız masada çizgi, puan ve "Tümünü İşle" yok; hepsini sen hesaplarsın. Yeni başlıyorsan yardımlı otur.' },
+      { poz: 'bitis', son: true, metin: 'Aferin! Yardımsız masada çizgi, puan ve "Taşları İşle" yok; hepsini sen hesaplarsın. Yeni başlıyorsan yardımlı otur.' },
     ],
   };
 }

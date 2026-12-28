@@ -181,7 +181,13 @@ export function payInfo(t) {
 const QP_PEN_KEYS = ['rekor', 'okeyCal', 'herTas', 'yanAc', 'gosterge'];
 // Hemen Oyna ölçüsü: ayarlardaki seçimler (el, tek/eşli, yardım, katlama, cezalar) ve bahis en fazla çipin beşte biri
 const qpAny = v => v === 'any' || v === undefined;
-const hemenSec = st => ({ hands: 'any', team: 'any', hard: 'any', mode: 'any', pen: {}, ...(st.qp || {}) });
+// YENİ OYUNCU: ilk 10 oyununda, yardımı ayardan kendisi seçmediyse Hemen Oyna yalnız YARDIMLI masaya oturtur (dizme düğmeleri ve işlek işareti olan masa)
+export const ACEMI_OYUN = 10;
+const hemenSec = st => {
+  const q = { hands: 'any', team: 'any', hard: 'any', mode: 'any', pen: {}, ...(st.qp || {}) };
+  if (qpAny(q.hard) && onlAcik() && (benim().games || 0) < ACEMI_OYUN) q.hard = false;
+  return q;
+};
 const hemenEl = (q, s) => (qpAny(q.hands) ? null : (s.hands.filter(h => h <= q.hands).pop() || s.hands[0]));
 export function hemenUygun(st, si, t) {
   const q = hemenSec(st), s = SALONS[si], hands = hemenEl(q, s), p = t.pen || {};

@@ -108,7 +108,8 @@ export const RULES = [
    "Her turda 45 saniyen var; süre ıstakanın üstünde görünür. Son 10 saniyede kırmızıya döner, 10 ve 5 kala ses gelir, son saniyelerde telefon titrer.",
    "El açtığında, taş işlediğinde, per ya da çift indirdiğinde veya okey/gösterge aldığında süre baştan başlar. Bu hak her turda yalnızca bir kezdir: aynı turda sonraki işlemlerde süre yenilenmez.",
    "Süre dolarsa senin yerine desteden taş çekilir ve elindeki en küçük taş atılır; işlek taş ve okey atılmaz (başka taş yoksa atılır). Çevrimiçi oyunda menü, yazboz ya da sohbet açıkken de süre işler.",
-   "Süren üst üste 2 kez dolarsa sonraki sıran 10 saniye, 3 kez dolarsa 5 saniye olur. 4. kez de dolarsa masadan kaldırılırsın: yerine bilgisayar oynar, ortaya koyduğun çip geri gelmez. Bir turu kendin oynayınca süren yeniden 45 saniye olur."
+   "Süren üst üste 2 kez dolarsa sonraki sıran 10 saniye, 3 kez dolarsa 5 saniye olur. 4. kez de dolarsa masadan kaldırılırsın: yerine bilgisayar oynar, ortaya koyduğun çip geri gelmez. Bir turu kendin oynayınca süren yeniden 45 saniye olur.",
+   "Oyunu kapatan ya da interneti kesilen oyuncunun süresi bir kez dolduysa, sonraki sırası 45 değil 30 saniyedir. Geri dönerse süresi 45 saniyeye tamamlanır."
   ]
  },
  {

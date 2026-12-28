@@ -3106,9 +3106,11 @@ function Root() {
     const t = setTimeout(() => { const w = L.wallet(); if (w && !w.egitim) setHosgeldin(true); }, 1200);
     return () => clearTimeout(t);
   }, [screen]);
-  const hosKapat = (egit) => {
+  const [hemenIste, setHemenIste] = useState(0);
+  const hosKapat = (egit, oyna) => {
     const w = L.wallet(); w.egitim = true; w.egitimGiris = true; w.egitimDers = 0; L.saveWallet(); setHosgeldin(false);
     if (egit) { const d = SN.dersKur(0); start(d.table, d.cfg); }
+    else if (oyna) setHemenIste(Date.now());
   };
   useGeri(hosgeldin && screen === 'lobby', () => hosKapat(false));
   useGeri(!!atildi && screen === 'lobby', () => setAtildi(null));
@@ -3301,16 +3303,17 @@ function Root() {
           </View>
         </View>
       </Sheet>
-      <LobbyScreen mesgul={!!(hosgeldin || atildi || haber || koru || puanla || setOpen || rulesOpen)} onHediye={setHediyeAcik} u={u} ins={ins} set={set} saveSet={saveSet} onStart={start} flash={flash} openSettings={() => setSetOpen(true)} onNetStart={netBasla} onBekle={(masa, t) => { setBekle({ masa, t: t || { salon: 0, bet: 0, pen: {} } }); setScreen('bekle'); }} onOnline={(sal, hizli) => { onlineFrom.current = 'lobby'; onlineAc.current = { salon: Number.isInteger(sal) ? sal : undefined, hizli: !!hizli }; setScreen('online'); }}
+      <LobbyScreen hemenIste={hemenIste} onHemen={() => setHemenIste(0)} mesgul={!!(hosgeldin || atildi || haber || koru || puanla || setOpen || rulesOpen || (liveUpd && !liveOff))} onHediye={setHediyeAcik} u={u} ins={ins} set={set} saveSet={saveSet} onStart={start} flash={flash} openSettings={() => setSetOpen(true)} onNetStart={netBasla} onBekle={(masa, t) => { setBekle({ masa, t: t || { salon: 0, bet: 0, pen: {} } }); setScreen('bekle'); }} onOnline={(sal, hizli) => { onlineFrom.current = 'lobby'; onlineAc.current = { salon: Number.isInteger(sal) ? sal : undefined, hizli: !!hizli }; setScreen('online'); }}
         onLogout={() => { setSetOpen(false); AsyncStorage.removeItem(LOGIN_KEY).catch(() => {}); setTimeout(() => setScreen('login'), 400); }} />
       <SettingsModal u={u} visible={!!setOpen} koru={setOpen === 'koru'} set={set} saveSet={saveSet} onClose={() => setSetOpen(false)} onRules={() => { setSetOpen(false); setRulesOpen('rules'); }} onHowto={() => { setSetOpen(false); setRulesOpen('howto'); }} onGizlilik={() => { setSetOpen(false); setRulesOpen('gizlilik'); }}
         onLogout={() => { setSetOpen(false); AsyncStorage.removeItem(LOGIN_KEY).catch(() => {}); setTimeout(() => setScreen('login'), 400); }} />
       {hosgeldin && screen === 'lobby' ? (
         <DayiKart u={u} w={136} baslik="Kahvehaneme hoş geldiniz efendim!" dugmeler={<>
           <Btn u={u} label="Geç" onPress={() => hosKapat(false)} />
-          <Btn u={u} pri label="Ceza/Ödül Eğitimleri" onPress={() => hosKapat(true)} /></>}>
+          <Btn u={u} label="Ceza/Ödül Eğitimleri" onPress={() => hosKapat(true)} />
+          <Btn u={u} pri label="Hemen Oyna" onPress={() => hosKapat(false, true)} /></>}>
           <Text allowFontScaling={false} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: RENK.kahveYazi, fontWeight: '800', fontSize: 2.8 * u, lineHeight: 3.7 * u, marginTop: 1 * u }}>
-            {'Eğer ceza/ödül modlarını bilmiyorsanız oyunda acemi kalabilirsiniz.\n\nİsterseniz sizin için eğitim modu yaptım. Buyurun, öğrenin.'}
+            {'Masanız hazır, buyurun oturun.\n\nCeza ve ödül modlarını bilmiyorsanız sizin için eğitim modu yaptım, önce onu da oynayabilirsiniz.'}
           </Text>
         </DayiKart>
       ) : null}
