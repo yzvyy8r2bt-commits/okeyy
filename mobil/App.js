@@ -619,14 +619,14 @@ function EsKart({ u, g, rec, x, sira, enIyi, w, h, no, acik, onPress }) {
             </View>
           </View>
         ) : (
-          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: (ilkEl ? 3 : 2) * u }}>
+          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: (ilkEl ? 3 : 0) * u, paddingBottom: (ilkEl ? 0 : 3.2) * u }}>
             <EsYuz u={u} i={x.k[0]} ad={ad(x.k[0])} s={17} w={w - 2} kazanan={!rec.draw && rec.winner === x.k[0]} etiket={esEtiket(rec, x.k[0])} />
             <SayiAk from={0} to={x.el} style={{ color: enIyi ? '#ffe14d' : RENK.beyaz, fontFamily: NUM_FONT, fontWeight: '900', fontSize: buyuk * u, lineHeight: 13 * u, textShadowColor: 'rgba(0,0,0,0.8)', textShadowRadius: 5, textShadowOffset: { width: 0, height: 2 } }} />
             {ilkEl ? null : <EsToplam u={u} x={x} sira={sira} />}
           </View>
         )}
       </Pressable>
-      {!acik && !takim ? muhurler(x.k[0], 12.5, c => (c ? { right: -1.8 * u, bottom: -3.4 * u } : { left: -1.8 * u, bottom: -3.4 * u })) : null}
+      {!acik && !takim ? muhurler(x.k[0], 12.5, c => ({ [c ? 'right' : 'left']: -1.8 * u, bottom: (ilkEl ? -3.4 : -4.8) * u }))   /* mühür genel toplamı kapatmasın */ : null}
       {acik ? null : <View pointerEvents="none" style={{ position: 'absolute', left: -1.6 * u, top: -2 * u, width: 9.4 * u, height: 11.1 * u, zIndex: 5 }}>
         {sira < 4 ? <Image source={DOKU.lid.madalya[sira - 1]} resizeMode="contain" style={{ width: '100%', height: '100%' }} />
           : <View style={{ width: 7.4 * u, height: 7.4 * u, marginLeft: 1 * u, marginTop: 1.2 * u, borderRadius: 4 * u, backgroundColor: '#3b2a20', borderWidth: 0.5 * u, borderColor: '#8d6b4a', alignItems: 'center', justifyContent: 'center' }}><Text allowFontScaling={false} style={{ color: '#d9c0a0', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 4 * u, lineHeight: 5 * u }}>4</Text></View>}
