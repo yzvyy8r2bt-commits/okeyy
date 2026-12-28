@@ -177,6 +177,8 @@ async function haberVer(masa: number, payload: unknown) {
 }
 function sonTarih(G: any) {
   if (!G || G.finished) return null;
+  // taşlar yeni dağıtıldı, 22 taşla bot başlıyor: 3–4 sn taşlarına bakar (kahvehanedeki Bot1-2-3 hariç)
+  if (botSira(G) && G.turnNo === 1 && G.phase === 'discard' && G._botEl !== G.handNo && !/^Bot[1-4]$/.test(G.players[G.turn].name || '')) return new Date(Date.now() + 3000 + Math.random() * 1000).toISOString();
   if (botSira(G)) return new Date(Date.now() + 1500).toISOString();   // kalkanın yerindeki bot ~2,5 sn'de oynar
   const sec = G.phase === 'over' ? M.HAND_GAP_SEC : M.sureSn(M.TURN_SEC);
   return new Date(Date.now() + sec * 1000).toISOString();

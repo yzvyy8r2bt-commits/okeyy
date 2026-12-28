@@ -98,6 +98,7 @@ async function botOyna(state, dene = 0, kukla = false) {
   if (G1 && G1.phase === 'over' && !G1.finished && G1.hands.length >= G1.cfg.hands) M.nextHand();
   const G2 = M.getG();
   if (dondu && G2 === G) {   // tur sürüyor: bir sonraki adıma kadar insan gibi bekle
+    G2._botEl = G2.handNo;   // aşağıdaki süre bu elin (yeni ele geçince eskisi kullanılmaz)
     const tm = tempo(P.name);
     if (hizliBot(P)) G2._botMs = islek ? HIZLI.islek : faz0 === 'draw' ? HIZLI.at : HIZLI.ac;
     else if (islek) G2._botMs = islek;   // işlekler tek tek: aralarında tam 1,5 sn
@@ -119,6 +120,8 @@ function sonTarih(G) {
   if (!G || G.finished) return null;
   if (botSira(G)) {   // bot: tur başında 1–3 sn sonra taş çeker; tur içinde adımlar arası bekleme botOyna'da hesaplanır
     const P = G.players[G.turn];
+    // taşlar yeni dağıtıldı, 22 taşla bot başlıyor: insan gibi önce taşlarına bakar, 3–4 sn sonra atar (kahvehanedeki Bot1-2-3 hariç)
+    if (G.turnNo === 1 && G.phase === 'discard' && G._botEl !== G.handNo && !hizliBot(P)) return new Date(Date.now() + 3000 + Math.random() * 1000).toISOString();
     const ms = G.phase === 'draw' ? hizliBot(P) ? HIZLI.cek : Math.round(tempo(P.name) * (1000 + Math.random() * 2000)) : (G._botMs || BOT_SN);
     return new Date(Date.now() + ms).toISOString();
   }
