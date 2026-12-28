@@ -3115,6 +3115,7 @@ function Root() {
   // lobiye gelince: sunucunun notları (birikmiş seviye ödülü, iade) ve 5. oyundan sonra BİR KEZ "hesabını koru" hatırlatması
   const [haber, setHaber] = useState(null);   // { tur: 'seviye_birikmis' | 'iade', cip, deger }
   const [koru, setKoru] = useState(false);
+  const [hediyeAcik, setHediyeAcik] = useState(false);   // günlük hediye penceresi açıkken aşağıdaki pencereler bekler
   const [puanla, setPuanla] = useState(false);   // mağazada puan verme penceresi (Android)
   useEffect(() => { hataEkran({ login: 'giriş', lobby: 'lobi', bekle: 'bekleme', game: 'oyun' }[screen] || screen); }, [screen]);
   useEffect(() => {
@@ -3300,7 +3301,7 @@ function Root() {
           </View>
         </View>
       </Sheet>
-      <LobbyScreen u={u} ins={ins} set={set} saveSet={saveSet} onStart={start} flash={flash} openSettings={() => setSetOpen(true)} onNetStart={netBasla} onBekle={(masa, t) => { setBekle({ masa, t: t || { salon: 0, bet: 0, pen: {} } }); setScreen('bekle'); }} onOnline={(sal, hizli) => { onlineFrom.current = 'lobby'; onlineAc.current = { salon: Number.isInteger(sal) ? sal : undefined, hizli: !!hizli }; setScreen('online'); }}
+      <LobbyScreen mesgul={!!(hosgeldin || atildi || haber || koru || puanla || setOpen || rulesOpen)} onHediye={setHediyeAcik} u={u} ins={ins} set={set} saveSet={saveSet} onStart={start} flash={flash} openSettings={() => setSetOpen(true)} onNetStart={netBasla} onBekle={(masa, t) => { setBekle({ masa, t: t || { salon: 0, bet: 0, pen: {} } }); setScreen('bekle'); }} onOnline={(sal, hizli) => { onlineFrom.current = 'lobby'; onlineAc.current = { salon: Number.isInteger(sal) ? sal : undefined, hizli: !!hizli }; setScreen('online'); }}
         onLogout={() => { setSetOpen(false); AsyncStorage.removeItem(LOGIN_KEY).catch(() => {}); setTimeout(() => setScreen('login'), 400); }} />
       <SettingsModal u={u} visible={!!setOpen} koru={setOpen === 'koru'} set={set} saveSet={saveSet} onClose={() => setSetOpen(false)} onRules={() => { setSetOpen(false); setRulesOpen('rules'); }} onHowto={() => { setSetOpen(false); setRulesOpen('howto'); }} onGizlilik={() => { setSetOpen(false); setRulesOpen('gizlilik'); }}
         onLogout={() => { setSetOpen(false); AsyncStorage.removeItem(LOGIN_KEY).catch(() => {}); setTimeout(() => setScreen('login'), 400); }} />
@@ -3320,7 +3321,7 @@ function Root() {
           </Text>
         </DayiKart>
       ) : null}
-      {haber && !atildi && !hosgeldin && screen === 'lobby' ? (
+      {haber && !hediyeAcik && !atildi && !hosgeldin && screen === 'lobby' ? (
         <DayiKart u={u} w={136} baslik={haber.tur === 'iade' ? 'Satın alman iade edildi' : 'Birikmiş ödülün geldi!'} dugmeler={<Btn u={u} pri label="Tamam" onPress={() => setHaber(null)} />}>
           <Text allowFontScaling={false} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: RENK.kahveYazi, fontWeight: '800', fontSize: 2.8 * u, lineHeight: 3.9 * u, marginTop: 1 * u }}>
             {haber.tur === 'iade' ? 'Mağaza paranı geri verdiği için ' + L.chipFmt(haber.cip) + ' çip hesabından düşüldü.'
@@ -3328,7 +3329,7 @@ function Root() {
           </Text>
           {haber.tur === 'iade' ? null : <Text allowFontScaling={false} style={{ color: '#1b7a2f', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 5.4 * u, marginTop: 0.8 * u }}>+{L.chipFmt(haber.cip)} çip</Text>}
         </DayiKart>
-      ) : koru && !atildi && !hosgeldin && screen === 'lobby' ? (
+      ) : koru && !hediyeAcik && !atildi && !hosgeldin && screen === 'lobby' ? (
         <DayiKart u={u} w={136} baslik="Hesabını koruyalım" dugmeler={<>
           <Btn u={u} label="Sonra" onPress={() => setKoru(false)} />
           <Btn u={u} pri label="Hesabımı Koru" onPress={() => { setKoru(false); setSetOpen('koru'); }} /></>}>
@@ -3336,7 +3337,7 @@ function Root() {
             {'Hesabın şu an yalnız bu telefonda. Telefonun değişirse ya da oyunu silersen çiplerin ve arkadaşların kaybolur.\n\nE-postanı bağlarsan hesabına her yerden girersin.' + (L.ONL.korumaOdul ? ' Bağlayana 10.000 çip hediye!' : '')}
           </Text>
         </DayiKart>
-      ) : puanla && !atildi && !hosgeldin && screen === 'lobby' ? (
+      ) : puanla && !hediyeAcik && !atildi && !hosgeldin && screen === 'lobby' ? (
         <DayiKart u={u} w={136} poz="bitis" baslik="Eline sağlık, kazandın!" dugmeler={<>
           <Btn u={u} label="Sonra" onPress={() => setPuanla(false)} />
           <Btn u={u} pri label="Puan Ver" onPress={() => { setPuanla(false); magazadaPuanla(); }} /></>}>

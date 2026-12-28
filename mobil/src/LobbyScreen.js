@@ -227,7 +227,7 @@ function ArrowPick({ u, label, opts, val, onPick, pen }) {
   );
 }
 
-export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSettings, flash, onLogout, onOnline, onNetStart, onBekle }) {
+export default function LobbyScreen({ mesgul, onHediye, u, ins, set, saveSet, onStart, openSettings, flash, onLogout, onOnline, onNetStart, onBekle }) {
   const klavyeBoy = useKlavye();
   const WIN = useWindowDimensions();   // arka plan resmi tüm ekranı kaplasın
   const [, setTick] = useState(0);
@@ -338,6 +338,10 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   const [penInfo, setPenInfo] = useState(false);
   const [msg, setMsg] = useState(null);
   const [gift, setGift] = useState(false);
+  // günün ilk girişinde günlük hediye penceresi kendiliğinden açılır (günde bir kez; hediye alınmamışsa; başka pencere varken bekler)
+  const [hedSor, setHedSor] = useState(null);   // sunucudan hediye durumu öğrenildi: oyuncu numarası
+  useEffect(() => { onHediye && onHediye(gift); }, [gift]);
+  useEffect(() => () => { onHediye && onHediye(false); }, []);
   const [ptOpen, setPtOpen] = useState(false);
   const [lid, setLid] = useState(false);
   const go = (t, cfg) => onStart(t, cfg);
@@ -403,6 +407,7 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
       L.yoneticiAyarla(!!p.yonetici);
       if ((p.oyun || 0) > 0 && !w.egitim) { w.egitim = true; degisti = true; }   // daha önce online oynamış (yeniden yükleyen) oyuncu eğitimden muaf   // yönetici: bütün salonlara girer
       w.onl = { ad: p.ad || w.name, test: !!p.online_test, cip: p.cip || 0, yon: !!p.yonetici, ben: L.ONL.ben }; degisti = true;
+      if (!r.masa) setHedSor(p.id || 'ben');
       if (r.masa) netBekle(r.masa);   // oturduğu online masa varsa: masaya dön   // online deneme hesabı (oturduğu masa varsa bekleme penceresi)
       if (degisti) { L.saveWallet(); re(); }
     }).catch(() => { try { say('Sunucuya bağlanılamadı. İnternetini kontrol et ya da giriş ekranından Çevrimdışı oyna.', true); } catch (e) {} });
@@ -947,6 +952,16 @@ export default function LobbyScreen({ u, ins, set, saveSet, onStart, openSetting
   // açık pencere varken bildirim başlığı kapatmasın diye ekranın altında; yoksa üst şeridin hemen altında
   const pencere = !!(gift || prof || logoutAsk || shop || lid || ptOpen || adOpen || rename !== null || fOpen || penInfo || create || kahveAc || ark || masaProf || fotoMenu);
   const ready = L.giftReady(), day = L.shownDay();
+  const hedUygun = !!hedSor && ready && !pencere && !mesgul && view === 'home' && !davet.length;
+  useEffect(() => {
+    if (!hedUygun) return;
+    const t = setTimeout(() => {
+      const c = L.wallet(), k = L.today() + '|' + hedSor;
+      if (!c.egitim || c.hedGos === k || !L.onlAcik() || !L.giftReady()) return;   // yeni oyuncuda önce Dayı karşılar
+      c.hedGos = k; L.saveWallet(); setGift(true);
+    }, 1300);
+    return () => clearTimeout(t);
+  }, [hedUygun]);
   const cs = create && (create.kahve ? L.KAHVE : L.SALONS[salon]);
   const maxOk = cs ? Math.max(cs.min, Math.min(cs.max, Math.floor(L.cips() / L.ENTRY_MULT / cs.step) * cs.step)) : 0;
   const pct = ben.games ? Math.round(ben.wins * 100 / ben.games) : 0;
