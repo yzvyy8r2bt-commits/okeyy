@@ -401,7 +401,7 @@ export default function LobbyScreen({ mesgul, onHediye, u, ins, set, saveSet, on
       if (p.hediye_gun !== undefined) {
         const sg = p.hediye_gun ? p.hediye_gun.split('-').map(Number).join('-') : null, alindi = sg === L.today();
         if (alindi && (w.gift !== L.today() || w.gs !== p.hediye_seri)) { w.gift = L.today(); w.gs = p.hediye_seri || 1; degisti = true; }
-        else if (!alindi && w.gift === L.today()) { w.gift = null; degisti = true; }
+        else if (!alindi && (w.gift !== sg || (sg && w.gs !== p.hediye_seri))) { w.gift = sg; w.gs = p.hediye_seri || 0; degisti = true; }   // kaçıncı günde olduğu da sunucudan (yeniden yükleyende 1. gün görünmesin)
       }
       if (p.online_test) { L.ONL.on = true; L.ONL.cip = p.cip; degisti = true; } else if (L.ONL.on) { L.ONL.on = false; degisti = true; }
       L.yoneticiAyarla(!!p.yonetici);
