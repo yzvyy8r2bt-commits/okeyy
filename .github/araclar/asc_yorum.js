@@ -8,8 +8,8 @@ const api = async (y, kabul) => { const r = await fetch('https://api.appstorecon
 const temiz = m => String(m || '').replace(/[\w.-]+@[\w.-]+/g, '@').slice(0, 300);
 (async () => {
   const app = (await api('/v1/apps?filter[bundleId]=com.kahveusulu.okey101')).data[0];
-  const y = await api('/v1/apps/' + app.id + '/customerReviews?limit=50&sort=-createdDate');
-  console.log('yorumlar HTTP', y.durum, (y.data || []).length); for (const x of y.data || []) console.log('  ', x.attributes.createdDate, x.attributes.rating + ' yıldız', x.attributes.territory, '|', temiz(x.attributes.title), '|', temiz(x.attributes.body));
+  const y = await api('/v1/apps/' + app.id + '/customerReviews?limit=50&sort=-createdDate&include=response');
+  console.log('yorumlar HTTP', y.durum, (y.data || []).length); for (const x of y.data || []) console.log('  ', x.attributes.createdDate, x.attributes.rating + ' yıldız', x.attributes.territory, '|', temiz(x.attributes.title), '|', temiz(x.attributes.body), '| cevap:', x.relationships && x.relationships.response && x.relationships.response.data ? 'var' : 'yok');
   const v = await api('/v1/apps/' + app.id + '/appStoreVersions?limit=5&include=build');
   for (const x of v.data || []) { const bd = x.relationships.build.data, b = bd && (v.included || []).find(i => i.id === bd.id); console.log('sürüm', x.attributes.versionString, x.attributes.appStoreState || x.attributes.appVersionState, 'yayın:', x.attributes.releaseType, x.attributes.earliestReleaseDate || '', 'paket', b && b.attributes.version, b && b.attributes.uploadedDate); }
   const rs = await api('/v1/reviewSubmissions?filter[app]=' + app.id + '&limit=5'); for (const x of rs.data || []) console.log('inceleme', x.attributes.state, 'gönderildi', x.attributes.submittedDate);
