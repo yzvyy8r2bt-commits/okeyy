@@ -6,7 +6,7 @@ on:
         description: Durumu oku ya da iade bildirim adresini yaz
         default: durum
         type: choice
-        options: [durum, bildirim, hazirla, gonder, eposta]
+        options: [durum, yorum, bildirim, hazirla, gonder, eposta]
       adim:
         description: Yalnız gonder için (bak okur, taslak hazırlar, gonder incelemeye yollar)
         default: bak
