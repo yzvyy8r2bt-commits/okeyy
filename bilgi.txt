@@ -1,0 +1,15 @@
+44968	/tmp/dd/Build/Products/Release-iphonesimulator/KahveUsulu101Okey.app
+iOS 26.2 (26.2 - 23C54) - com.apple.CoreSimulator.SimRuntime.iOS-26-2
+iOS 26.4 (26.4.1 - 23E254a) - com.apple.CoreSimulator.SimRuntime.iOS-26-4
+iOS 26.5 (26.5 - 23F77) - com.apple.CoreSimulator.SimRuntime.iOS-26-5
+ısınma 0
+No ALTQ support in kernel
+ALTQ related functions disabled
+[2 sn] açılış
+[20 sn] adım a
+[136 sn] adım a bitti, çıkış 1
+[137 sn] adım b
+[631 sn] adım b bitti, çıkış 1
+[633 sn] adım c
+[817 sn] adım c bitti, çıkış 1
+açık: 0

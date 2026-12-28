@@ -1,0 +1,3 @@
+Running on ilk - iOS 26.5 - A1940701-8755-4384-B9F6-4737EEBE5636
+ > Flow isin
+Launch app "com.apple.Preferences"... COMPLETED
