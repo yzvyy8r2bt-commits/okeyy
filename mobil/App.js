@@ -501,7 +501,7 @@ function ekGrupla(list) {
   return out;
 }
 // ---------- EL SONU ----------
-// Herkese bir kart (eşlide iki takım kartı), az puandan çoğa dizilir. Kartta tek büyük sayı var: toplam puan.
+// Herkese bir kart (eşlide iki takım kartı), az puandan çoğa dizilir. Kartta büyük sayı bu elin puanı, altındaki küçük sayı genel toplam (ilk elde ikisi aynı olduğu için yalnız büyük sayı).
 // Bitirende taç, ceza yiyende kırmızı mühür, ödül alanda altın halka durur; geri kalan ayrıntı karta dokununca açılır.
 const ES_RENK = { iyi: RENK.yesil, kotu: '#ff9b8a', duz: RENK.beyaz };
 function esEtiket(rec, i) {   // resmin altındaki tek kelime: neden bu puanı aldı
@@ -590,11 +590,11 @@ function EsAyrinti({ u, ad, r, h }) {   // karta dokununca: puanın nereden geld
     </View>
   );
 }
-function EsKart({ u, g, rec, x, sira, w, h, no, acik, onPress }) {
+function EsKart({ u, g, rec, x, sira, enIyi, w, h, no, acik, onPress }) {
   const a = useRef(new Animated.Value(0)).current;
   useEffect(() => { Animated.sequence([Animated.delay(no * 90), Animated.spring(a, { toValue: 1, friction: 7, tension: 80, useNativeDriver: true })]).start(); }, []);
   const takim = x.k.length > 1, ilkEl = g.hands.length < 2, ad = i => (i === 0 ? L.wallet().name : g.players[i].name);
-  const sayi = fmt(x.top), buyuk = Math.min(takim ? 13 : 11.5, (w - 4) / (sayi.length * 0.68));
+  const sayi = fmt(x.el), buyuk = Math.min(takim ? 13 : 11.5, (w - 4) / (sayi.length * 0.68));
   const muhurler = (i, s, st) => {
     const ps = rec.per[i].pens || [], c = ps.reduce((q, e) => q + Math.max(0, e.amt), 0), o = ps.reduce((q, e) => q + Math.min(0, e.amt), 0);
     return <>{c ? <EsMuhur u={u} v={c} s={s} style={st(true)} /> : null}{o ? <EsMuhur u={u} v={o} s={s} style={st(false)} /> : null}</>;
@@ -614,15 +614,15 @@ function EsKart({ u, g, rec, x, sira, w, h, no, acik, onPress }) {
               {x.k.map(i => <View key={i}><EsYuz u={u} i={i} ad={ad(i)} s={14} w={w / 2 - 2} kazanan={!rec.draw && rec.winner === i} etiket={esEtiket(rec, i)} />{muhurler(i, 10, c => (c ? { right: 0.6 * u, top: -3.4 * u } : { left: 0.6 * u, top: -3.4 * u }))}</View>)}
             </View>
             <View style={{ alignItems: 'center' }}>
-              <SayiAk from={x.once} to={x.top} style={{ color: sira === 1 ? '#ffe14d' : RENK.beyaz, fontFamily: NUM_FONT, fontWeight: '900', fontSize: buyuk * u, lineHeight: 14 * u, textShadowColor: 'rgba(0,0,0,0.8)', textShadowRadius: 5, textShadowOffset: { width: 0, height: 2 } }} />
-              {ilkEl ? null : <EsBuEl u={u} v={x.el} />}
+              <SayiAk from={0} to={x.el} style={{ color: enIyi ? '#ffe14d' : RENK.beyaz, fontFamily: NUM_FONT, fontWeight: '900', fontSize: buyuk * u, lineHeight: 14 * u, textShadowColor: 'rgba(0,0,0,0.8)', textShadowRadius: 5, textShadowOffset: { width: 0, height: 2 } }} />
+              {ilkEl ? null : <EsToplam u={u} x={x} sira={sira} />}
             </View>
           </View>
         ) : (
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: (ilkEl ? 3 : 2) * u }}>
             <EsYuz u={u} i={x.k[0]} ad={ad(x.k[0])} s={17} w={w - 2} kazanan={!rec.draw && rec.winner === x.k[0]} etiket={esEtiket(rec, x.k[0])} />
-            <SayiAk from={x.once} to={x.top} style={{ color: sira === 1 ? '#ffe14d' : RENK.beyaz, fontFamily: NUM_FONT, fontWeight: '900', fontSize: buyuk * u, lineHeight: 13 * u, textShadowColor: 'rgba(0,0,0,0.8)', textShadowRadius: 5, textShadowOffset: { width: 0, height: 2 } }} />
-            {ilkEl ? null : <EsBuEl u={u} v={x.el} />}
+            <SayiAk from={0} to={x.el} style={{ color: enIyi ? '#ffe14d' : RENK.beyaz, fontFamily: NUM_FONT, fontWeight: '900', fontSize: buyuk * u, lineHeight: 13 * u, textShadowColor: 'rgba(0,0,0,0.8)', textShadowRadius: 5, textShadowOffset: { width: 0, height: 2 } }} />
+            {ilkEl ? null : <EsToplam u={u} x={x} sira={sira} />}
           </View>
         )}
       </Pressable>
@@ -634,11 +634,11 @@ function EsKart({ u, g, rec, x, sira, w, h, no, acik, onPress }) {
     </Animated.View>
   );
 }
-function EsBuEl({ u, v }) {
+function EsToplam({ u, x, sira }) {   // kartın altındaki küçük sayı: bütün ellerin toplamı (birincide sarı)
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 0.8 * u, backgroundColor: 'rgba(0,0,0,0.42)', borderRadius: 3 * u, paddingHorizontal: 2 * u, height: 4.2 * u }}>
-      <Text allowFontScaling={false} style={{ color: RENK.metinSoluk, fontWeight: '800', fontSize: 2.2 * u }}>Bu el</Text>
-      <Text allowFontScaling={false} style={{ color: v <= 0 ? RENK.yesil : RENK.acikAltin, fontFamily: NUM_FONT, fontWeight: '900', fontSize: 2.8 * u }}>{v > 0 ? '+' + v : fmt(v)}</Text>
+      <Text allowFontScaling={false} style={{ color: RENK.metinSoluk, fontWeight: '800', fontSize: 2.2 * u }}>Genel toplam</Text>
+      <SayiAk from={x.once} to={x.top} style={{ color: sira === 1 ? '#ffe14d' : RENK.beyaz, fontFamily: NUM_FONT, fontWeight: '900', fontSize: 2.8 * u }} />
     </View>
   );
 }
@@ -657,7 +657,7 @@ function ElSonu({ u, g, rec, last, onNext }) {
         <Text allowFontScaling={false} numberOfLines={1} style={{ color: RENK.krem, fontFamily: NUM_FONT, fontWeight: '900', fontSize: 4.4 * u, marginTop: 1.6 * u, textShadowColor: 'rgba(60,0,0,0.8)', textShadowRadius: 3, textShadowOffset: { width: 0, height: 2 } }}>{rec.void ? 'EL SAYILMADI' : rec.draw ? 'TAŞLAR BİTTİ' : (rec.no || g.hands.length) + '. EL BİTTİ'}</Text>
       </View>
       <View style={{ flexDirection: 'row', gap: 4 * u, marginTop: 4.4 * u }}>
-        {kart.map((x, no) => <EsKart key={x.k[0]} u={u} g={g} rec={rec} x={x} no={no} w={w} h={h} sira={1 + kart.filter(y => y.top < x.top).length} acik={acik === x.k[0]} onPress={() => setAcik(q => (q === x.k[0] ? null : x.k[0]))} />)}
+        {kart.map((x, no) => <EsKart key={x.k[0]} u={u} g={g} rec={rec} x={x} no={no} w={w} h={h} sira={1 + kart.filter(y => y.top < x.top).length} enIyi={kart.every(y => y.el >= x.el)} acik={acik === x.k[0]} onPress={() => setAcik(q => (q === x.k[0] ? null : x.k[0]))} />)}
       </View>
       <View style={{ marginTop: 5.4 * u, alignItems: 'center', justifyContent: 'center' }}>
         <AutoBtn u={u} son label={last ? 'Sonucu Gör' : 'Sonraki El'} sec={5} dur={acik !== null} onPress={onNext} />
