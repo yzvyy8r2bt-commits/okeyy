@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
-        with: { ref: 0640d8b86d73903d65deacddcc1d49622ce982, path: kaynak }
+        with: { ref: 0640d8b8d86b73903d65deacddcc1d49622ce982, path: kaynak }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: App Store'daki 1.0 (5) kaynağını sanal iPhone için derle
@@ -39,6 +39,7 @@ jobs:
           git init -q . && git checkout -q -b s && git add -A && git -c user.name=robot -c user.email=robot@example.com commit -qm "ilk açılış iPhone"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" s:ilk-iphone
   android:
+    if: ${{ !contains(github.event.head_commit.message, 'yalnız iPhone') }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
