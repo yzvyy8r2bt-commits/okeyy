@@ -1,0 +1,11 @@
+PAKET 1.0.1 5 6bf58a47fa5e2f8931ef29aee0c10f1e66605cfc 2026-12-24T07:55:15.802Z
+aab bayt 94248229
+ABI,MIN,MAX
+x86,47566202,49008353
+x86_64,47158132,48600283
+arm64-v8a,46942888,48385039
+armeabi-v7a,46161954,47604105
+arm64 kütüphane 17549416 öbür kütüphane 48917556 res 38698039 assets 3126309 kalan 130881474
+Anonymous analytics enabled. To opt out, set MAESTRO_CLI_NO_ANALYTICS environment variable to any value before running Maestro.
+
+2.14.0

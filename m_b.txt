@@ -1,0 +1,12 @@
+Running on test
+ > Flow b
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::arrayBaseOffset has been called by com.google.protobuf.UnsafeUtil$MemoryAccessor (file:/home/runner/.maestro/lib/protobuf-java-3.25.9.jar)
+WARNING: Please consider reporting this to the maintainers of class com.google.protobuf.UnsafeUtil$MemoryAccessor
+WARNING: sun.misc.Unsafe::arrayBaseOffset will be removed in a future release
+Assert that "(Şimdi güncelle|Geç|Hemen Oyna)" is visible... COMPLETED
+Take screenshot 2_lobi... COMPLETED
+Assert that "Şimdi güncelle" is visible... COMPLETED
+Take screenshot 3_guncelleme... COMPLETED
+Tap on "Şimdi güncelle"... COMPLETED
+Take screenshot 4_basildi... COMPLETED

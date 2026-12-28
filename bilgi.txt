@@ -1,0 +1,8 @@
+ısınma 0
+[2 sn] açılış
+[2 sn] adım a
+[248 sn] adım a bitti, çıkış 0
+[252 sn] adım b
+[670 sn] adım b bitti, çıkış 0
+[673 sn] adım c
+[718 sn] adım c bitti, çıkış 0
