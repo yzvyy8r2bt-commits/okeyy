@@ -3065,7 +3065,22 @@ function Root() {
   const [upd, setUpd] = useState(undefined);   // undefined: bakılıyor, null: yok, {mb}: yeni güncelleme var
   const [updBusy, setUpdBusy] = useState(false);
   const [updErr, setUpdErr] = useState(false);
-  useEffect(() => { checkUpdate().then(r => setUpd(r || null)).catch(() => setUpd(null)); }, []);
+  // MAĞAZADAN YENİ İNDİREN: ilk açılışta güncelleme penceresi çıkmaz. Film sürerken (en çok 9 sn) inerse oyun sessizce yeni sürümle açılır;
+  // inmezse oyuncu bekletilmez, inen sürüm bir sonraki açılışta kendiliğinden devreye girer.
+  const ilkOturum = useRef(false);
+  useEffect(() => {
+    let bitti = false; const son = r => { if (!bitti) { bitti = true; setUpd(r); } };
+    AsyncStorage.getItem('okey101.wallet').catch(() => 'var').then(v => {
+      ilkOturum.current = !v;
+      checkUpdate().then(async r => {
+        if (!r || !ilkOturum.current) return son(r || null);
+        const s = setTimeout(() => son(null), 9000);
+        const indi = await downloadUpdate().catch(() => false); clearTimeout(s);
+        if (indi && !bitti) { const k = +(await AsyncStorage.getItem('okey101.ilkac').catch(() => 0)) || 0; if (k < 2) { await AsyncStorage.setItem('okey101.ilkac', String(k + 1)).catch(() => {}); if (!bitti) { try { await restartNow(); return; } catch (e) { /* yeniden açılamadı: eldeki sürümle sürer */ } } } }
+        son(null);
+      }).catch(() => son(null));
+    });
+  }, []);
   const [updDone, setUpdDone] = useState(false);   // indirildi: oyun kapatılıp açılana kadar içeri girilmez
   // indir ve HEMEN yeni sürümle yeniden başlat (oyuncunun ayrıca bir şey yapmasına gerek yok). Yeniden başlatma olmazsa düğme kalır.
   const [updHata, setUpdHata] = useState(0);
@@ -3091,7 +3106,7 @@ function Root() {
     if (screen === 'game') return;
     if (from === 'game') setLiveOff(false);   // oyun bitti, lobiye dönüldü: tekrar sorulabilir
     let dead = false;
-    const look = () => { if (!dead && AppState.currentState === 'active') checkUpdate(8000).then(r => { if (!dead && r) setLiveUpd(r); }).catch(() => {}); };
+    const look = () => { if (!dead && !ilkOturum.current && AppState.currentState === 'active') checkUpdate(8000).then(r => { if (!dead && r) setLiveUpd(r); }).catch(() => {}); };
     const t0 = setTimeout(look, 1500), iv = setInterval(look, 3 * 60 * 1000);
     const sub = AppState.addEventListener('change', st => { if (st === 'active') look(); });
     return () => { dead = true; clearTimeout(t0); clearInterval(iv); sub.remove(); };
