@@ -15,6 +15,7 @@ import GIZLILIK from './src/gizlilik.json';
 import { checkUpdate, downloadUpdate, restartNow, fmtMB, surumYazi } from './src/updater';
 import { appleVar, appleJeton, appleKod } from './src/apple';
 import { hataEkran, hataGonder } from './src/hata';
+import { cipKutla } from './src/CipUcus';
 import * as L from './src/lobby';
 import LobbyScreen from './src/LobbyScreen';
 import LoginScreen from './src/LoginScreen';
@@ -1685,7 +1686,7 @@ function Rehber({ u, ins, raf, g, k, adim, uyari, gizle, onAdim, onDers, onLeave
   const [takildi, setTakildi] = useState(false);
   const [final, setFinal] = useState(false);
   const [odul, setOdul] = useState(null);   // eğitimi bitirme ödülü: null | { n } | 'hata'
-  const tamam = () => { setFinal(true); L.egitimOdulAl(N.egitimOdul).then(r => { if (!canli.current) return; setOdul(r); if (r && r.n) { sfx('win'); buzz(); } }); };
+  const tamam = () => { setFinal(true); L.egitimOdulAl(N.egitimOdul).then(r => { if (r && r.n) cipKutla(r.n); if (!canli.current) return; setOdul(r); if (r && r.n) { sfx('win'); buzz(); } }); };
   const gecti = useRef(-1), canli = useRef(true);
   useEffect(() => { canli.current = true; return () => { canli.current = false; }; }, []);
   // adım tamamlanınca bir kez not edilir ve ilerler (ekran o sırada yeniden çizilse, taş yerinden oynasa bile takılmaz)

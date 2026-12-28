@@ -21,6 +21,7 @@ import { useGeri } from './geri';
 import * as N from './net';
 import * as R from './reklam';
 import { fotoSec } from './foto';
+import { CipUcus, CipSayi, cipKutla } from './CipUcus';
 import { yuz, yuzEski } from './yuzler';
 import AvatarSec from './AvatarSec';
 
@@ -290,7 +291,7 @@ export default function LobbyScreen({ mesgul, onHediye, u, ins, set, saveSet, on
   const topla = async (kimden) => {
     const yerel = !L.onlAcik();
     const r = await N.cipTopla(kimden, yerel);
-    if (r && r.ok) { if (yerel) L.addChips(r.miktar); else if (r.cip !== null && r.cip !== undefined) L.ONL.cip = r.cip; re(); }
+    if (r && r.ok) { if (yerel) L.addChips(r.miktar); else if (r.cip !== null && r.cip !== undefined) { const o = L.ONL.cip; L.ONL.cip = r.cip; cipKutla(r.cip - o); } re(); }
     say((r && r.msg) || 'Bağlantı sorunu.', !(r && r.ok)); arkYukle();
   };
   const gonder = async (a) => { const r = a ? await N.cipGonder(a.oyuncu) : await N.cipGonderHepsi(); say((r && r.msg) || 'Bağlantı sorunu.', !(r && r.ok)); arkYukle(); };
@@ -349,7 +350,7 @@ export default function LobbyScreen({ mesgul, onHediye, u, ins, set, saveSet, on
   const [shop, setShop] = useState(false);
   const [fiyat, setFiyat] = useState({});
   const [alim, setAlim] = useState(null);   // satın alınan paket (bekleniyor)
-  useEffect(() => ST.sonucDinle(r => { setAlim(null); if (r && r.isim) w.isimHak = (w.isimHak || 0) + 1; if (r && r.kahve) setHak(h => (h || 0) + 3); re(); if (r && !r.iptal && r.msg) say(r.msg, !r.ok); }), []);
+  useEffect(() => ST.sonucDinle(r => { setAlim(null); if (r && r.isim) w.isimHak = (w.isimHak || 0) + 1; if (r && r.kahve) setHak(h => (h || 0) + 3); if (r && r.ok && r.cip > 0) cipKutla(r.cip); re(); if (r && !r.iptal && r.msg) say(r.msg, !r.ok); }), []);
   useEffect(() => { ST.magazaBaslat().catch(() => {}); }, []);   // yarım kalmış satın almaları tamamla
   useEffect(() => { if (shop) ST.fiyatlariAl().then(f => setFiyat({ ...f })).catch(() => {}); }, [shop]);
   const buy = async (pk) => { if (hediyeIcin === 'sec') { say('Önce hediye alacağın arkadaşını seç.', true); return; } setAlim(pk.id); const r = await ST.satinAl(pk.id, hediyeIcin && hediyeIcin.oyuncu && ST.PAKETLER.some(x => x.id === pk.id) ? { kime: hediyeIcin.oyuncu, ad: hediyeIcin.ad } : null); if (!r.ok) { setAlim(null); say(r.msg, true); } };
@@ -409,7 +410,7 @@ export default function LobbyScreen({ mesgul, onHediye, u, ins, set, saveSet, on
       w.onl = { ad: p.ad || w.name, test: !!p.online_test, cip: p.cip || 0, yon: !!p.yonetici, ben: L.ONL.ben }; degisti = true;
       if (!r.masa) setHedSor(p.id || 'ben');
       if (r.masa) netBekle(r.masa);   // oturduğu online masa varsa: masaya dön   // online deneme hesabı (oturduğu masa varsa bekleme penceresi)
-      if (w.egitimBek) L.egitimOdulAl(N.egitimOdul).then(o => { if (o && o.n) { say('Eğitim ödülü: +' + L.chipFmt(o.n) + ' çip'); re(); } });   // eğitim bittiğinde bağlantı yoktu
+      if (w.egitimBek) L.egitimOdulAl(N.egitimOdul).then(o => { if (o && o.n) { cipKutla(o.n); say('Eğitim ödülü: +' + L.chipFmt(o.n) + ' çip'); re(); } });   // eğitim bittiğinde bağlantı yoktu
       if (degisti) { L.saveWallet(); re(); }
     }).catch(() => { try { say('Sunucuya bağlanılamadı. İnternetini kontrol et ya da giriş ekranından Çevrimdışı oyna.', true); } catch (e) {} });
   }, []);
@@ -491,7 +492,7 @@ export default function LobbyScreen({ mesgul, onHediye, u, ins, set, saveSet, on
       for (const ms of [2000, 3000, 5000, 8000]) {
         await new Promise(z => setTimeout(z, ms));
         const p = await N.me().catch(() => null);
-        if (p && p.cip > once) { L.ONL.cip = p.cip; re(); say('Reklam ödülü: +' + L.chipFmt(p.cip - once) + ' çip'); return; }
+        if (p && p.cip > once) { L.ONL.cip = p.cip; cipKutla(p.cip - once); re(); say('Reklam ödülü: +' + L.chipFmt(p.cip - once) + ' çip'); return; }
       }
     } else if (r === 'kapandi') say('Reklamı sonuna kadar izlemedin, ödül verilmedi.', true);
     else say('Şu an gösterilecek reklam yok, biraz sonra tekrar dene.', true);
@@ -658,6 +659,7 @@ export default function LobbyScreen({ mesgul, onHediye, u, ins, set, saveSet, on
   };
 
   // ---------- üst şerit ----------
+  const cipKutu = useRef(null);   // çip sayacı: kazanılan çipler buraya uçar
   const top = (
     <View style={[styles.top, { minHeight: 7 * u, gap: 2 * u }]}>
       <Pressable onPress={() => setProf(true)} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center' }, pressed && { opacity: 0.85 }]}>
@@ -682,8 +684,8 @@ export default function LobbyScreen({ mesgul, onHediye, u, ins, set, saveSet, on
         ) : <>
         {FEATURES.ads && R.reklamVar() && L.onlAcik() ? <IkBtn u={u} src={DOKU.ikon.reklam} dis={adBtn.dis} onPress={() => setAdOpen(true)} /> : null}
         <Pressable disabled={!(ST.magazaVar() || L.yoneticiMi())} onPress={() => setShop(true)} style={({ pressed }) => [styles.chips, { borderRadius: 3 * u, paddingVertical: u, paddingLeft: 1.6 * u, paddingRight: (ST.magazaVar() || L.yoneticiMi()) ? 0.8 * u : 1.6 * u }, pressed && { opacity: 0.85 }]}>
-          <Coin s={3 * u} />
-          <Text allowFontScaling={false} style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3 * u, color: GOLD }}>{L.chipFmt(L.cips())}</Text>
+          <View ref={r => { cipKutu.current = { ...(cipKutu.current || {}), ikon: r }; }} collapsable={false}><Coin s={3 * u} /></View>
+          <CipSayi kutu={cipKutu} style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3 * u, color: GOLD }} />
           {(ST.magazaVar() || L.yoneticiMi()) ? <View style={{ width: 6 * u, height: 6 * u, borderRadius: 3 * u, marginLeft: 0.8 * u, marginVertical: -1.4 * u, backgroundColor: '#2fa864', borderWidth: 0.35 * u, borderColor: '#c9ffd9', alignItems: 'center', justifyContent: 'center' }}><Text allowFontScaling={false} style={{ color: RENK.beyaz, fontWeight: '900', fontSize: 5 * u, lineHeight: 5.6 * u }}>+</Text></View> : null}
         </Pressable>
         <IkBtn u={u} src={DOKU.ikon.kupa} onPress={() => setLid(true)} />
@@ -977,6 +979,7 @@ export default function LobbyScreen({ mesgul, onHediye, u, ins, set, saveSet, on
       <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(20,8,2,0.28)' }} />
       {top}
       {view === 'home' ? home : salonView}
+      <CipUcus u={u} kutu={cipKutu} uygun={!pencere && !mesgul && !wait && !davet.length} />
       <Bildirim u={u} ins={ins} msg={msg && msg.m} bad={!!(msg && msg.bad)} ust={view === 'home' ? 11.4 : 19.6} alt={pencere && !klavyeBoy} />
 
       {/* günlük hediye */}
@@ -1006,7 +1009,7 @@ export default function LobbyScreen({ mesgul, onHediye, u, ins, set, saveSet, on
                 if (L.onlAcik()) {   // online hesap: hediye sunucudaki çipe yazılır
                   setGift(false);
                   const s = await N.takeGift().catch(() => null);
-                  if (s && s.ok) { L.ONL.cip = s.cip; const w = L.wallet(); w.gs = s.gun; w.gift = L.today(); L.saveWallet(); re(); say('Günlük hediye (' + s.gun + '. gün): +' + L.chipFmt(s.amt) + ' çip'); }
+                  if (s && s.ok) { L.ONL.cip = s.cip; cipKutla(s.amt); const w = L.wallet(); w.gs = s.gun; w.gift = L.today(); L.saveWallet(); re(); say('Günlük hediye (' + s.gun + '. gün): +' + L.chipFmt(s.amt) + ' çip'); }
                   else { if (s && /hediyesini ald/.test(s.msg || '')) { const w = L.wallet(); w.gift = L.today(); L.saveWallet(); re(); } say((s && s.msg) || 'Bağlantı sorunu, tekrar dene.', true); }
                   return;
                 }
