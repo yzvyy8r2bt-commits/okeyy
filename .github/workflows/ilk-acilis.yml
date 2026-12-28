@@ -10,6 +10,7 @@ permissions:
   contents: write
 jobs:
   iphone:
+    if: ${{ !contains(github.event.head_commit.message, 'yalnız Android') }}
     runs-on: macos-26
     timeout-minutes: 90
     steps:
