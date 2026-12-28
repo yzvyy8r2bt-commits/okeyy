@@ -14,22 +14,22 @@ cat > /tmp/a.yaml <<'Y'
 appId: com.kahveusulu.okey101
 ---
 - extendedWaitUntil: { visible: "Şimdi güncelle", timeout: 60000 }
-- takeScreenshot: /tmp/s/1_guncelleme_penceresi
+- takeScreenshot: 1_guncelleme_penceresi
 - tapOn: "Şimdi güncelle"
 Y
 cat > /tmp/b.yaml <<'Y'
 appId: com.kahveusulu.okey101
 ---
 - extendedWaitUntil: { visible: "Oyunu Yeniden Başlat", timeout: 420000 }
-- takeScreenshot: /tmp/s/2_indi
+- takeScreenshot: 2_indi
 - tapOn: "Oyunu Yeniden Başlat"
 Y
 cat > /tmp/c.yaml <<'Y'
 appId: com.kahveusulu.okey101
 ---
 - extendedWaitUntil: { visible: "Misafir Girişi", timeout: 120000 }
-- takeScreenshot: /tmp/s/3_giris
+- takeScreenshot: 3_giris
 Y
 for k in a b c; do an "adım $k"; maestro --device $U test /tmp/$k.yaml > $S/m_$k.txt 2>&1; an "adım $k bitti, çıkış $?"; xcrun simctl io $U screenshot $S/son_$k.png >/dev/null 2>&1; done
-sleep 6; kill -INT $V; wait $V 2>/dev/null; kill $A; sudo pfctl -d 2>/dev/null; xcrun simctl spawn $U launchctl list | grep -c "$P" | sed 's/^/açık: /' | tee -a $S/bilgi.txt
+find ~/.maestro/tests -name "*.png" -exec cp {} $S/ \; 2>/dev/null; sleep 6; kill -INT $V; wait $V 2>/dev/null; kill $A; sudo pfctl -d 2>/dev/null; xcrun simctl spawn $U launchctl list | grep -c "$P" | sed 's/^/açık: /' | tee -a $S/bilgi.txt
 xcrun simctl spawn $U log show --last 12m --style compact --predicate "process CONTAINS[c] 'okey' AND (messageType == error OR messageType == fault)" 2>/dev/null | cut -c1-240 | grep -iE "expo|react|updates|crash|exception" | sort | uniq -c | sort -rn | head -30 > $S/kayit.txt; xcrun simctl shutdown $U; true

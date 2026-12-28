@@ -14,7 +14,7 @@ cat > /tmp/a.yaml <<'Y'
 appId: com.kahveusulu.okey101
 ---
 - extendedWaitUntil: { visible: "(Şimdi güncelle|Misafir Girişi)", timeout: 60000 }
-- takeScreenshot: /tmp/s/1_ilk
+- takeScreenshot: 1_ilk
 - runFlow: { when: { visible: "Şimdi güncelle" }, commands: [ { tapOn: "Şimdi güncelle" } ] }
 - extendedWaitUntil: { visible: "Misafir Girişi", timeout: 200000 }
 - tapOn: "Misafir Girişi"
@@ -23,18 +23,18 @@ cat > /tmp/b.yaml <<'Y'
 appId: com.kahveusulu.okey101
 ---
 - extendedWaitUntil: { visible: "(Şimdi güncelle|Geç|Hemen Oyna)", timeout: 60000 }
-- takeScreenshot: /tmp/s/2_lobi
+- takeScreenshot: 2_lobi
 - extendedWaitUntil: { visible: "Şimdi güncelle", timeout: 90000 }
-- takeScreenshot: /tmp/s/3_guncelleme
+- takeScreenshot: 3_guncelleme
 - tapOn: "Şimdi güncelle"
-- takeScreenshot: /tmp/s/4_basildi
+- takeScreenshot: 4_basildi
 Y
 cat > /tmp/c.yaml <<'Y'
 appId: com.kahveusulu.okey101
 ---
 - extendedWaitUntil: { visible: "Ceza/Ödül Eğitimleri", timeout: 240000 }
-- takeScreenshot: /tmp/s/5_yeni_lobi
+- takeScreenshot: 5_yeni_lobi
 Y
 for k in a b c; do an "adım $k"; maestro test /tmp/$k.yaml > $S/m_$k.txt 2>&1; an "adım $k bitti, çıkış $?"; adb exec-out screencap -p > $S/son_$k.png; done; sleep 6; adb exec-out screencap -p > $S/son_d.png; kill $A
 adb shell pkill -2 screenrecord; sleep 3; adb pull /sdcard/1.mp4 $S/ilk.mp4 >/dev/null 2>&1; for f in updates.db updates.db-wal updates.db-shm; do adb pull /data/data/$P/databases/$f $S/$f >/dev/null 2>&1 || adb pull /data/data/$P/files/.expo-internal/$f $S/$f >/dev/null 2>&1; done; adb shell "ls -la /data/data/$P/databases /data/data/$P/files/.expo-internal | head -700" > $S/dosyalar.txt
-cp ~/.maestro/tests/*/*.png $S/ 2>/dev/null; adb logcat -d | grep -E "FATAL|ReactNativeJS|expo.modules.updates|dev.expo.updates|ANR in" | cut -c1-240 | cut -c20- | sort | uniq -c | sort -rn | head -40 > $S/kayit.txt; cat $S/bilgi.txt; true
+find ~/.maestro/tests -name "*.png" -exec cp {} $S/ \; 2>/dev/null; adb logcat -d | grep -E "FATAL|ReactNativeJS|expo.modules.updates|dev.expo.updates|ANR in" | cut -c1-240 | cut -c20- | sort | uniq -c | sort -rn | head -40 > $S/kayit.txt; cat $S/bilgi.txt; true
