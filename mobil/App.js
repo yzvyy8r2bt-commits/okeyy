@@ -1923,7 +1923,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
   const okeySecim = () => {   // masanın şu anki haline göre per ve iki ucu; sıra geçtiyse, okey ya da boş uç kalmadıysa null
     const gg = G(), c = okMemo.current; if (!okeySec || !gg || gg.turn !== 0 || gg.phase !== 'discard') return null;
     const P0 = gg.players[0], t = P0.opened && P0.slots.find(q => q && q.id === okeySec.tas); if (!t) return null;
-    if (c.s !== okeySec || c.g !== gg || c.n !== gg.table.length) okMemo.current = { s: okeySec, g: gg, n: gg.table.length, a: OY.secim(P0, gg.table, t, okeySec.per, !gg.cfg.hard) };
+    if (c.s !== okeySec || c.g !== gg || c.n !== gg.table.length) okMemo.current = { s: okeySec, g: gg, n: gg.table.length, a: OY.secim(P0, gg.table, t, okeySec.per) };
     return okMemo.current.a;
   };
   useEffect(() => { if (okeySec && !okeySecim()) setOkeySec(null); });   // süre doldu ya da sıra geçti: kart kapanır
