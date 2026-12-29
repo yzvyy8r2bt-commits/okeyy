@@ -1990,7 +1990,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
       toast: (m, k) => toast(m, k),
       banner: (t, sub, tone, o) => { if (tone === 'rekor') REKOR_AN = Date.now(); const gg = G(); if (gg && gg.cfg.egitim) return; duyEkle(t, sub, tone, o); },   // büyük duyuru (2 sn, süre durur)
       sfx: (k) => { if (!(NET.on && yankiMi(k))) sfx(bitisSesi(k)); },
-      wait: async (ms) => { await sleep(ms); while (DUY.aktif) await sleep(120); },   // duyuru ekrandayken botlar da bekler
+      wait: async (ms, tur) => { await sleep(tur === 'islek' && G() && G().cfg.speed === 'fast' ? 700 : ms); while (DUY.aktif) await sleep(120); },   // duyuru ekrandayken botlar da bekler
       ev: (name, d) => {
         if (NET.on || G().cfg.egitim) { /* çevrimiçi: bot tepkisi yok; eğitimde de yok (uyarı yazısını kapatıyordu) */ } else if (name === 'penalty' && d && d.amt >= 101) giftReact('penalty', d.i); else if (name === 'finish' && d) giftReact('win', d.i);
         if (!NET.on && name === 'finish' && d && Math.random() < 0.6) { const o = [1, 2, 3].filter(k => k !== d.i); setTimeout(() => { if (G()) say(o[Math.floor(Math.random() * o.length)], 'Tebrikler'); }, 1200); }

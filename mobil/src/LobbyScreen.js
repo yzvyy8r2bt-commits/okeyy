@@ -665,7 +665,7 @@ export default function LobbyScreen({ mesgul, onHediye, u, ins, set, saveSet, on
   const cevKur = () => { const c = { mode: set.mode, team: set.team, hands: 4, hard: set.hard, pen: set.pen, ...set.cev }; setCreate({ ...c, kahve: true, cev: true, bet: 0, pen: { ...c.pen } }); };
   const cevBasla = (c) => {
     saveSet({ ...set, cev: { mode: c.mode, team: c.team, hands: c.hands, hard: c.hard, pen: c.pen } }); setCreate(null);
-    const t = { id: 'c' + Date.now(), salon: L.KAHVE_SALON, bet: 0, hands: c.hands, team: c.team, mode: c.mode, hard: c.hard, pen: { ...c.pen }, seats: [null, 'Bot1', 'Bot2', 'Bot3'] };
+    const t = { id: 'c' + Date.now(), salon: L.KAHVE_SALON, bet: 0, hands: c.hands, team: c.team, mode: c.mode, hard: c.hard, pen: { ...c.pen }, speed: 'fast', seats: [null, 'Bot1', 'Bot2', 'Bot3'] };   // hızlı: Kahvehane'deki Bot1-2-3 gibi
     go(t, L.tableCfg(t, w.name));
   };
 

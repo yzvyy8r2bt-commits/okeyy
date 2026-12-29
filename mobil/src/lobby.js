@@ -166,7 +166,7 @@ export function tableCfg(t, myName, koltuk) {
   const pool = BOT_NAMES.filter(n => !S.includes(n));
   const names = [myName || 'Sen'];
   for (let j = 1; j < 4; j++) { let n = S[(k + j) % 4]; if (!n) { n = rnd(pool); pool.splice(pool.indexOf(n), 1); } names.push(n); }
-  return { mode: t.mode, hands: t.hands, team: t.team, speed: 'normal', hard: t.hard, pen: { ...t.pen }, names };
+  return { mode: t.mode, hands: t.hands, team: t.team, speed: t.speed || 'normal', hard: t.hard, pen: { ...t.pen }, names };
 }
 export function modeList(pen) {
   const p = pen || {}, on = k => p[k] !== false || (k === 'yanAc' && p.herTas !== false);
