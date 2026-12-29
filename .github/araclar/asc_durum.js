@@ -24,6 +24,8 @@ const api = async (y) => (await fetch('https://api.appstoreconnect.apple.com' + 
   if (i.errors) console.log('IAP hata', JSON.stringify(i.errors).slice(0, 300));
   for (const x of i.data || []) console.log('ürün', x.attributes.productId, x.attributes.inAppPurchaseType, x.attributes.state);
   console.log('ürün sayısı', (i.data || []).length);
+  const yr = await api('/v1/apps/' + app.id + '/customerReviews?limit=50&sort=-createdDate'); console.log('yorum sayısı', (yr.data || []).length);
+  for (const x of yr.data || []) console.log('yorum', x.attributes.rating + ' yıldız', x.attributes.territory, x.attributes.createdDate, '|', String(x.attributes.title).slice(0, 80), '|', String(x.attributes.body).replace(/\s+/g, ' ').slice(0, 250));
   // inceleme gönderimleri: durumları ve içindekiler (yalnız durum, kişi bilgisi yok)
   let rs = await api('/v1/reviewSubmissions?filter[app]=' + app.id + '&filter[platform]=IOS&limit=10'); if (!(rs.data || []).length) rs = await api('/v1/apps/' + app.id + '/reviewSubmissions?limit=10');
   console.log('gönderim sayısı', (rs.data || []).length, rs.errors ? '' : JSON.stringify(rs.meta || {}));
