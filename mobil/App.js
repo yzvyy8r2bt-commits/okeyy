@@ -1919,14 +1919,14 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
   const [ghost, setGhost] = useState(null);                 // sürüklenen deste/yan taşı
   const ghostPos = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
   const meldRefs = useRef({});
-  const [okeySec, setOkeySec] = useState(null), okMemo = useRef({});   // okey masaya bırakıldı: hangi perin hangi ucuna gireceği soruluyor { tas, l, x, y, raf }
-  const okeyListesi = () => {   // masanın şu anki haline göre seçenekler; sıra geçtiyse, okey ya da per kalmadıysa boş
-    const gg = G(), c = okMemo.current; if (!okeySec || !gg || gg.turn !== 0 || gg.phase !== 'discard') return [];
-    const P0 = gg.players[0], t = P0.opened && P0.slots.find(q => q && q.id === okeySec.tas); if (!t) return [];
-    if (c.s !== okeySec || c.g !== gg || c.n !== gg.table.length) okMemo.current = { s: okeySec, g: gg, n: gg.table.length, l: OY.liste(P0, gg.table, t, okeySec.l, !gg.cfg.hard) };
-    return okMemo.current.l;
+  const [okeySec, setOkeySec] = useState(null), okMemo = useRef({});   // okey sıralı bir pere (3-4-5) bırakıldı: hangi uca gireceği soruluyor { tas, per, x, y, raf }
+  const okeySecim = () => {   // masanın şu anki haline göre per ve iki ucu; sıra geçtiyse, okey ya da boş uç kalmadıysa null
+    const gg = G(), c = okMemo.current; if (!okeySec || !gg || gg.turn !== 0 || gg.phase !== 'discard') return null;
+    const P0 = gg.players[0], t = P0.opened && P0.slots.find(q => q && q.id === okeySec.tas); if (!t) return null;
+    if (c.s !== okeySec || c.g !== gg || c.n !== gg.table.length) okMemo.current = { s: okeySec, g: gg, n: gg.table.length, a: OY.secim(P0, gg.table, t, okeySec.per, !gg.cfg.hard) };
+    return okMemo.current.a;
   };
-  useEffect(() => { if (okeySec && !okeyListesi().length) setOkeySec(null); });   // süre doldu ya da sıra geçti: kart kapanır
+  useEffect(() => { if (okeySec && !okeySecim()) setOkeySec(null); });   // süre doldu ya da sıra geçti: kart kapanır
   const stT = useRef(null);
   const helped = useRef(null);   // yardımlı: bu el için ıstaka dizildi mi
 
@@ -2160,6 +2160,12 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
   const inRect = (r, x, y) => r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
   // taşın bırakıldığı per: içine düştüğü, yoksa pay kadar yakınındaki EN YAKIN per (sık masada payı taşan üstteki perle karışmasın)
   const enYakin = (rs, x, y, pay) => { let en = -1, d0 = Infinity; rs.forEach((r, k) => { if (!r) return; const dx = Math.max(r.x - x, 0, x - r.x - r.w), dy = Math.max(r.y - y, 0, y - r.y - r.h); if (dx > pay || dy > pay) return; const d = dx * dx + dy * dy; if (d < d0) { d0 = d; en = k; } }); return en; };
+  // sürüklenen taş hangi perin üstünde. Okeyde en yakın per: iki ucu da boş seri, okey boyu kadar yandan da tutar (parlayan per neyse bırakınca o pere gider)
+  const okeyMi = t => { const g = G(), P = g && g.players[0]; return !!(t && t.wild && P && P.opened && g.turn === 0 && g.phase === 'discard' && !g.cfg.egitim && GM.handOf(P).length > 1); };
+  const perBul = (t, ids, rs, x, y) => {
+    const h = okeyMi(t) ? OY.hedef(G().players[0], G().table, t, ids.map((id, k) => [id, rs[k]]), x, y, geom.cellW, geom.tileH, 2 * u) : null;
+    return h === null ? enYakin(rs, x, y, 2 * u) : ids.indexOf(String(h));
+  };
   const measure = (ref) => new Promise(res => {
     if (!ref || !ref.current) return res(null);
     ref.current.measureInWindow((x, y, w, h) => res({ x, y, w, h }));
@@ -2169,7 +2175,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
   const overRef = useRef(null);
   const hovRects = useRef(null);
   const setOv = (v) => { if (overRef.current !== v) { overRef.current = v; setOver(v); } };
-  const onHoverOut = useCallback((lx, ly) => {
+  const onHoverOut = useCallback((lx, ly, tile) => {
     if (lx === null || lx === undefined) { hovRects.current = null; setOv(null); return; }
     const hr = hovRects.current;
     if (!hr) {          // ilk çıkışta yerleri bir kez ölç
@@ -2184,9 +2190,9 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
     const x = hr.rk.x + lx, y = hr.rk.y + ly;
     const grow = r => r && { x: r.x - 2 * u, y: r.y - 2 * u, w: r.w + 4 * u, h: r.h + 4 * u };
     if (inRect(grow(hr.at), x, y)) { setOv('at'); return; }
-    const k = enYakin(hr.melds.map(m => m[1]), x, y, 2 * u);
+    const k = perBul(tile, hr.melds.map(m => m[0]), hr.melds.map(m => m[1]), x, y);
     setOv(k < 0 ? null : hr.melds[k][0]);
-  }, [u]);
+  }, [u, geom]);
   // ıstakadan bırakılan taş: Attığın köşesi → at, Yan köşesi → geri bırak, per → işle
   const onDropOut = useCallback(async (tile, lx, ly) => {
     const g = G(), P = g.players[0];
@@ -2206,17 +2212,13 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
     }
     const ids = Object.keys(meldRefs.current);
     const rects = await Promise.all(ids.map(id => measure(meldRefs.current[id])));
-    // okey her pere uyar: parmak ucu kadar perlerde yanlış uca ya da yandaki pere gitmesin, çevredeki perler büyüyüp yeri sorulur (tek yer varsa sorulmaz)
-    if (tile.wild && P.opened && g.turn === 0 && g.phase === 'discard' && !g.cfg.egitim && GM.handOf(P).length > 1) {
-      const l = OY.adaylar(P, g.table, tile, ids.map((id, k) => [id, rects[k]]), x, y, geom.cellW, geom.tileH), tek = OY.dogrudan(P, g.table, tile, l, 2 * u);
-      if (tek) { feedback(act('hProcess', [tile.id], tek.id, tek.side)); return; }
-      if (l.length) { tick(); setOkeySec({ tas: tile.id, l, x, y, raf: rr.y }); return; }
-    }
-    const k = enYakin(rects, x, y, 2 * u);
+    const k = perBul(tile, ids, rects, x, y);
     {
       if (k >= 0) {
         const m = g.table.find(mm => String(mm.id) === ids[k]);
         if (!m) return;
+        // okey 3-4-5 gibi iki ucu da boş bir pere bırakıldı: per büyür, hangi uca gireceği sorulur (küçük perde parmakla sağ/sol ayrılmıyordu). 13-13-13'te ve tek ucu boş seride sorulmaz
+        if (okeyMi(tile) && OY.ikiUc(P, m, tile)) { tick(); setOkeySec({ tas: tile.id, per: m.id, x, y, raf: rr.y }); return; }
         // okeyin (ya da göstergenin) üstüne bırakıldıysa: okeyi çal
         const r = rects[k], step = r.w / Math.max(1, m.items.length);   // taş boyu ne olursa olsun ölçülen genişlikten
         const idx = Math.max(0, Math.min(m.items.length - 1, Math.floor((x - r.x) / step)));
@@ -2467,7 +2469,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
   const prevOf = i => { const d = g.players[i].discards; return d[d.length - 2]; };   // sürüklerken alttaki taş görünür
   const an = E.rackAnalysis(P.slots);
   const hard = !!g.cfg.hard;
-  const okeyL = okeyListesi();
+  const okeyA = okeySecim();
   const okeyKoy = (id, side) => {
     const tas = okeySec.tas; setOkeySec(null);
     const dene = n => { if (NET.busy && n < 40) { setTimeout(() => dene(n + 1), 50); return; } feedback(act('hProcess', [tas], id, side)); };   // önceki hamlenin cevabı yoldaysa bekle
@@ -3066,7 +3068,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
         </Pressable>
       </Sheet>
       {eg ? <Rehber u={u} ins={ins} raf={{ x: pad.l + 17.5 * u, w: rackW, b: pad.b, h: geom.height }} g={g} k={adimK} adim={adim} uyari={dersUyari} gizle={pencere} onAdim={adimGec} onDers={onDers} onLeave={() => leave()} /> : null}
-      {okeySec && okeyL.length ? <OkeySec key={okeySec.tas + ':' + okeySec.x + ':' + okeySec.y} u={u} W={win.width - ins.left - ins.right} ust={pad.t + 8.8 * u} raf={okeySec.raf - 0.6 * u} l={okeyL} nokta={{ ...okeySec, orta: win.width / 2 }} onSec={okeyKoy} onKapat={() => setOkeySec(null)} /> : null}
+      {okeySec && okeyA ? <OkeySec key={okeySec.tas + ':' + okeySec.x + ':' + okeySec.y} u={u} W={win.width - ins.left - ins.right} ust={pad.t + 8.8 * u} raf={okeySec.raf - 0.6 * u} a={okeyA} nokta={{ ...okeySec, orta: win.width / 2 }} onSec={okeyKoy} onKapat={() => setOkeySec(null)} /> : null}
       {gostSoru && GM.gostSor() ? (
         <DayiKart u={u} w={136} poz="yardim" baslik="Emin misin?" dugmeler={<>
           <Btn u={u} label="Geri Bırak" onPress={() => gostCevap(() => act('hReturnSide'))} />

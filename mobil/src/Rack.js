@@ -158,7 +158,7 @@ function DraggableTileBase({ tile, slot, geom, ver, fresh, gb, gbShow, hw, hedef
       if (pr.grup) {
         pr.moved = true; pr.grup.forEach(x => x.git(e.translationX, e.translationY));
         const y0 = pr.grup[0].yer(), bas = grupAt(geom, y0.x, y0.y, pr.grup.length);
-        if (cb.current.hover) { cb.current.hover.grup(bas, pr.grup.length); const t = tutulan(); if (bas === null || disarida(t)) cb.current.hover.at(null, t.cx, t.cy); else cb.current.hover.iceri(); }   // ıstakadan çıkınca AT köşesi / per yine parlasın
+        if (cb.current.hover) { cb.current.hover.grup(bas, pr.grup.length); const t = tutulan(); if (bas === null || disarida(t)) cb.current.hover.at(null, t.cx, t.cy, tile); else cb.current.hover.iceri(); }   // ıstakadan çıkınca AT köşesi / per yine parlasın
         return;
       }
       if (!pr.moved && Math.hypot(e.translationX, e.translationY) > 4) {
@@ -171,7 +171,7 @@ function DraggableTileBase({ tile, slot, geom, ver, fresh, gb, gbShow, hw, hedef
       pos.setValue(cur.current);
       if (pr.moved && cb.current.hover) {   // taşın gideceği yer belli olsun
         const cx = x + geom.cellW / 2, cy = y + geom.tileH / 2;
-        cb.current.hover.at(slotAt(geom, cx, cy), cx, cy);
+        cb.current.hover.at(slotAt(geom, cx, cy), cx, cy, tile);
       }
     })
     .onEnd(() => {
@@ -248,13 +248,13 @@ export default function Rack({ slots, geom, ver, freshId, gbId, gbShow, hwIds, h
     const h = { cur: -1, out: false };
     h.begin = (n = 1) => { h.cur = -1; h.out = false; setHlN(n); };
     h.grup = (bas) => { if (bas === h.cur || (bas === null && h.cur === -1)) return; h.cur = bas === null ? -1 : bas; if (bas !== null) hlPos.setValue(slotXY(gRef.current, bas)); hlOp.setValue(bas === null ? 0 : 1); };
-    h.at = (hit, cx, cy) => {
+    h.at = (hit, cx, cy, t) => {
       if (hit) {
         if (h.out) { h.out = false; outRef.current && outRef.current(null); }
         if (hit.to !== h.cur) { h.cur = hit.to; hlPos.setValue(slotXY(gRef.current, hit.to)); hlOp.setValue(1); }
       } else {
         if (h.cur !== -1) { h.cur = -1; hlOp.setValue(0); }
-        h.out = true; outRef.current && outRef.current(cx, cy);
+        h.out = true; outRef.current && outRef.current(cx, cy, t);
       }
     };
     h.iceri = () => { if (h.out) { h.out = false; outRef.current && outRef.current(null); } };
