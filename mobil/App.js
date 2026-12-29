@@ -17,7 +17,8 @@ import { appleVar, appleJeton, appleKod } from './src/apple';
 import { hataEkran, hataGonder } from './src/hata';
 import { cipKutla } from './src/CipUcus';
 import * as L from './src/lobby';
-import LobbyScreen from './src/LobbyScreen';
+import LobbyScreen, { useKlavye } from './src/LobbyScreen';
+import BildirForm, { aciklamaYap } from './src/BildirForm';
 import LoginScreen from './src/LoginScreen';
 const LOGIN_KEY = 'okey101.login';
 import { GIFT_CATS, GiftIcon, curGift, giftBlock, placeGift, loadPerm } from './src/gifts';
@@ -411,6 +412,21 @@ function locName(n) {
   return n + "'" + (hard ? 't' : 'd') + (back ? 'a' : 'e');
 }
 // masanın ortasında kısa, büyük duyuru (ör. Gösterge Mehmet'te)
+// masadan oyuncu bildirme penceresi (klavye açılınca pencere yukarı çıkar, yalnız kutu ve düğmeler kalır)
+const BildirMasaBtn = ({ u, label, pri, ana, dis, onPress }) => <Btn u={u} sm label={label} pri={!!(pri || ana)} style={[{ minWidth: 22 * u }, dis && { opacity: 0.5 }]} onPress={onPress} />;
+function BildirMasa({ u, ad, kapat, gonder }) {
+  const kh = useKlavye();
+  return (
+    <View style={[styles.modalBg, kh ? { justifyContent: 'flex-start', paddingTop: 0.8 * u } : null]}>
+      <View style={[styles.modal, { width: '78%', ...PEN(u, kh ? 2 : 3.2) }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
+        <KapatX u={u} onPress={kapat} />
+        <Baslik u={u}>{ad + ' oyuncusunu bildir'}</Baslik>
+        <BildirForm u={u} dar={!!kh} aciklama="Sebebi seç. Bildirimin ekibimiz tarafından incelenir."
+          sebepler={['Hile yapıyor', 'Küfür / hakaret', 'Kasten oyunu uzatıyor', 'Uygunsuz isim', 'Diğer']} Dugme={BildirMasaBtn} onVazgec={kapat} onGonder={gonder} />
+      </View>
+    </View>
+  );
+}
 function BigFlash({ u, msg }) {   // msg.short: 1 saniyede gelip gider
   const a = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -2917,21 +2933,11 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
       </Sheet>
       {/* oyuncuyu bildir (şikayet) */}
       <Sheet visible={repFor !== null}>
-        <Pressable style={styles.modalBg} onPress={() => setRepFor(null)}>
-          {repFor !== null ? (
-            <Pressable onPress={() => {}} style={[styles.modal, { width: '70%', ...PEN(u) }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
-              <KapatX u={u} onPress={() => setRepFor(null)} />
-              <Baslik u={u}>{g.players[repFor].name + ' oyuncusunu bildir'}</Baslik>
-              <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.6 * u, textAlign: 'center', marginBottom: 1.4 * u }}>Sebebi seç. Bildirimin ekibimiz tarafından incelenir.</Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: u, justifyContent: 'center' }}>
-                {['Hile yapıyor', 'Küfür / hakaret', 'Kasten oyunu uzatıyor', 'Uygunsuz isim', 'Diğer'].map(w => (
-                  <Btn key={w} u={u} label={w} style={{ minWidth: 26 * u }} onPress={() => { L.addReport(g.players[repFor].name, w); if (table && table.net) { const ad = g.players[repFor].name; N.bildirAd(ad, w, chat.filter(c => c.i === repFor).slice(-15).map(c => c.t).join(' | ')).catch(() => {}); } setRepFor(null); toast('Bildirimin alındı, teşekkürler. Ekibimiz inceleyecek.', 'sonuc'); }} />
-                ))}
-              </View>
-              <View style={{ alignItems: 'center', marginTop: 1.6 * u }}><Btn u={u} label="Vazgeç" onPress={() => setRepFor(null)} /></View>
-            </Pressable>
-          ) : null}
-        </Pressable>
+        {repFor !== null ? <BildirMasa u={u} ad={g.players[repFor].name} kapat={() => setRepFor(null)} gonder={async (w, not) => {
+          const ad = g.players[repFor].name; L.addReport(ad, w);
+          if (table && table.net) { const r = await N.bildirAd(ad, w, aciklamaYap(not, chat.filter(c => c.i === repFor).slice(-15).map(c => c.t).join(' | '))).catch(() => null); if (!r) return 'Bağlantı sorunu, gönderilemedi. Tekrar dene.'; if (!r.ok) return r.msg || 'Gönderilemedi.'; }
+          setRepFor(null); toast('Bildirimin alındı, teşekkürler. Ekibimiz inceleyecek.', 'sonuc');
+        }} /> : null}
       </Sheet>
       <Sheet visible={giftFor !== null}>
         <View style={styles.modalBg}>

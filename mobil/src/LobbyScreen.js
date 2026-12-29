@@ -22,6 +22,7 @@ import * as N from './net';
 import * as R from './reklam';
 import { fotoSec } from './foto';
 import { CipUcus, CipSayi, cipKutla } from './CipUcus';
+import BildirForm, { aciklamaYap } from './BildirForm';
 import { yuz, yuzEski } from './yuzler';
 import AvatarSec from './AvatarSec';
 
@@ -104,7 +105,7 @@ function YenileBtn({ u, onPress, h = 8 }) {
   );
 }
 // klavye açıkken pencere ekranın üstüne kayar (yatay ekranda klavye yarıyı kaplıyor)
-function useKlavye() {
+export function useKlavye() {
   const [h, setH] = useState(0);
   useEffect(() => {
     const a = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', e => setH((e.endCoordinates && e.endCoordinates.height) || 0));
@@ -147,6 +148,8 @@ function IkBtn({ u, src, s = 9, onPress, dis }) {
 // ---- Arkadaşlar penceresi (ahşap-altın görseller) ----
 // bekleyen arkadaşlık isteği en üstte dursun (çevrimdışı olandan gelen istek listenin sonunda kayboluyordu)
 const arkSirala = l => { const i = a => (a.durum !== 'kabul' && a.gelen ? 0 : 1); return l.map((a, k) => [a, k]).sort((x, y) => i(x[0]) - i(y[0]) || x[1] - y[1]).map(x => x[0]); };
+// bildirme formunun düğmesi: seçili sebep ve Gönder turuncu
+const BildirArkBtn = ({ u, label, pri, ana, dis, onPress }) => <View style={dis ? { opacity: 0.5 } : null}><ArkBtn u={u} tur={pri || ana ? 1 : 2} sm w={ana ? undefined : 22 * u} label={label} onPress={onPress} /></View>;
 function ArkPencere({ u, visible, onClose, baslik, children, girdiAltta }) {
   const win = useWindowDimensions(), ins = useSafeAreaInsets(), kh = useKlavye();
   const AR = 1087 / 591;
@@ -1372,26 +1375,24 @@ export default function LobbyScreen({ mesgul, onHediye, u, ins, set, saveSet, on
       </Dlg>
 
       {/* arkadaşlar (davet modunda: ark = masa numarası): ChatGPT görselleriyle ahşap-altın pencere */}
-      <ArkPencere u={u} visible={!!ark} girdiAltta={!!arkMesaj} baslik={typeof ark === 'number' ? 'Arkadaşını Davet Et' : null} onClose={() => { if (bildirKim) { setBildirKim(null); return; } if (arkMesaj) { setArkMesaj(null); arkYukle(); return; } if (arkProf) { setArkProf(null); return; } setArk(false); setArkAd(''); }}>
+      <ArkPencere u={u} visible={!!ark} girdiAltta={!!arkMesaj || !!bildirKim} baslik={typeof ark === 'number' ? 'Arkadaşını Davet Et' : null} onClose={() => { if (bildirKim) { setBildirKim(null); return; } if (arkMesaj) { setArkMesaj(null); arkYukle(); return; } if (arkProf) { setArkProf(null); return; } setArk(false); setArkAd(''); }}>
         {bildirKim ? (
           <View style={{ flex: 1, alignItems: 'center', gap: 1 * u }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1 * u }}><Simge src={SIMGE.uyari} s={4.4 * u} /><Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ flexShrink: 1, color: RENK.altinBaslik, fontWeight: '900', fontSize: 3 * u }}>{bildirKim.ad} oyuncusunu bildir</Text></View>
-            <Text allowFontScaling={false} style={{ color: RENK.metinSoluk, fontSize: 2.2 * u, textAlign: 'center' }}>Sebebi seç. Aranızdaki son mesajlar inceleme için ekibimize iletilir.</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 1 * u }}>
-              {['Küfür / hakaret', 'Taciz / rahatsız etme', 'Dolandırıcılık', 'Uygunsuz isim veya resim', 'Hile', 'Diğer'].map(w => (
-                <ArkBtn key={w} u={u} tur={2} sm w={24 * u} label={w} onPress={async () => {
-                  const k = bildirKim; setBildirKim(null);
-                  const r = await N.bildir(k.oyuncu, w);
-                  if (bildirEngel) { await N.engelle(k.oyuncu); setArkMesaj(null); setArkProf(null); arkYukle(); }
-                  say(((r && r.msg) || 'Bağlantı sorunu.') + (bildirEngel ? ' Oyuncu engellendi.' : ''), !(r && r.ok));
-                }} />
-              ))}
-            </View>
-            <Pressable onPress={() => setBildirEngel(e => !e)} style={{ flexDirection: 'row', alignItems: 'center', gap: 1 * u, paddingVertical: 0.6 * u }}>
+            <BildirForm key={bildirKim.oyuncu} u={u} alta aciklama="Sebebi seç. Aranızdaki son mesajlar inceleme için ekibimize iletilir."
+              sebepler={['Küfür / hakaret', 'Taciz / rahatsız etme', 'Dolandırıcılık', 'Uygunsuz isim veya resim', 'Hile', 'Diğer']}
+              Dugme={BildirArkBtn} onVazgec={() => setBildirKim(null)}
+              ek={<Pressable onPress={() => setBildirEngel(e => !e)} style={{ flexDirection: 'row', alignItems: 'center', gap: 1 * u, paddingVertical: 0.6 * u }}>
               <View style={{ width: 3.4 * u, height: 3.4 * u, borderRadius: 0.8 * u, borderWidth: 0.3 * u, borderColor: RENK.altinBaslik, backgroundColor: bildirEngel ? '#f3b33d' : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{bildirEngel ? <Text allowFontScaling={false} style={{ color: RENK.koyuYazi, fontWeight: '900', fontSize: 2.4 * u }}>✓</Text> : null}</View>
               <Text allowFontScaling={false} style={{ color: RENK.krem, fontWeight: '800', fontSize: 2.4 * u }}>Ayrıca engelle (arkadaşlıktan çıkar, mesaj atamasın)</Text>
-            </Pressable>
-            <ArkBtn u={u} tur={2} sm label="Vazgeç" onPress={() => setBildirKim(null)} />
+            </Pressable>}
+              onGonder={async (w, not) => {
+                const k = bildirKim, r = await N.bildir(k.oyuncu, w, aciklamaYap(not));
+                if (!r) return 'Bağlantı sorunu, gönderilemedi. Tekrar dene.';
+                if (bildirEngel) { await N.engelle(k.oyuncu); setArkMesaj(null); setArkProf(null); arkYukle(); }
+                setBildirKim(null);
+                say((r.msg || 'Bağlantı sorunu.') + (bildirEngel ? ' Oyuncu engellendi.' : ''), !r.ok);
+              }} />
           </View>
         ) : arkMesaj ? (
           <View style={{ flex: 1 }}>
