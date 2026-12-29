@@ -19,6 +19,7 @@ import { cipKutla } from './src/CipUcus';
 import * as L from './src/lobby';
 import LobbyScreen, { useKlavye } from './src/LobbyScreen';
 import BildirForm, { aciklamaYap } from './src/BildirForm';
+import OkeySec from './src/OkeySec';
 import LoginScreen from './src/LoginScreen';
 const LOGIN_KEY = 'okey101.login';
 import { GIFT_CATS, GiftIcon, curGift, giftBlock, placeGift, loadPerm } from './src/gifts';
@@ -31,6 +32,7 @@ import Rack, { rackGeom, slotAt, grupYerlestir } from './src/Rack';
 import TileFace, { TileBack, EmptyTile, NUM_FONT } from './src/Tile';
 const E = require('./src/engine');
 const GM = require('./src/game');
+const OY = require('./src/okeyYer');
 const SN = require('./src/senaryo');
 import * as N from './src/net';
 import Bekleme from './src/Bekleme';
@@ -1917,6 +1919,14 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
   const [ghost, setGhost] = useState(null);                 // sürüklenen deste/yan taşı
   const ghostPos = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
   const meldRefs = useRef({});
+  const [okeySec, setOkeySec] = useState(null), okMemo = useRef({});   // okey masaya bırakıldı: hangi perin hangi ucuna gireceği soruluyor { tas, l, x, y, raf }
+  const okeyListesi = () => {   // masanın şu anki haline göre seçenekler; sıra geçtiyse, okey ya da per kalmadıysa boş
+    const gg = G(), c = okMemo.current; if (!okeySec || !gg || gg.turn !== 0 || gg.phase !== 'discard') return [];
+    const P0 = gg.players[0], t = P0.opened && P0.slots.find(q => q && q.id === okeySec.tas); if (!t) return [];
+    if (c.s !== okeySec || c.g !== gg || c.n !== gg.table.length) okMemo.current = { s: okeySec, g: gg, n: gg.table.length, l: OY.liste(P0, gg.table, t, okeySec.l, !gg.cfg.hard) };
+    return okMemo.current.l;
+  };
+  useEffect(() => { if (okeySec && !okeyListesi().length) setOkeySec(null); });   // süre doldu ya da sıra geçti: kart kapanır
   const stT = useRef(null);
   const helped = useRef(null);   // yardımlı: bu el için ıstaka dizildi mi
 
@@ -2196,6 +2206,12 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
     }
     const ids = Object.keys(meldRefs.current);
     const rects = await Promise.all(ids.map(id => measure(meldRefs.current[id])));
+    // okey her pere uyar: parmak ucu kadar perlerde yanlış uca ya da yandaki pere gitmesin, çevredeki perler büyüyüp yeri sorulur (tek yer varsa sorulmaz)
+    if (tile.wild && P.opened && g.turn === 0 && g.phase === 'discard' && !g.cfg.egitim && GM.handOf(P).length > 1) {
+      const l = OY.adaylar(P, g.table, tile, ids.map((id, k) => [id, rects[k]]), x, y, geom.cellW, geom.tileH), tek = OY.dogrudan(P, g.table, tile, l, 2 * u);
+      if (tek) { feedback(act('hProcess', [tile.id], tek.id, tek.side)); return; }
+      if (l.length) { tick(); setOkeySec({ tas: tile.id, l, x, y, raf: rr.y }); return; }
+    }
     const k = enYakin(rects, x, y, 2 * u);
     {
       if (k >= 0) {
@@ -2220,7 +2236,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
         return;
       }
     }
-  }, [u, feedback]);
+  }, [u, geom, feedback]);
 
   // deste / yan taşını ıstakaya sürükleyerek çekme
   const ghostRef = useRef(null);
@@ -2451,6 +2467,12 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
   const prevOf = i => { const d = g.players[i].discards; return d[d.length - 2]; };   // sürüklerken alttaki taş görünür
   const an = E.rackAnalysis(P.slots);
   const hard = !!g.cfg.hard;
+  const okeyL = okeyListesi();
+  const okeyKoy = (id, side) => {
+    const tas = okeySec.tas; setOkeySec(null);
+    const dene = n => { if (NET.busy && n < 40) { setTimeout(() => dene(n + 1), 50); return; } feedback(act('hProcess', [tas], id, side)); };   // önceki hamlenin cevabı yoldaysa bekle
+    dene(0);
+  };
   // perlerin son taşı → perin bütün taşları (soldan sağa): sağ üst köşesinden tutulunca hepsi birlikte taşınır
   const grupSon = {};
   an.melds.flatMap(E.seriBol).forEach(m => { const ids = m.items.map(x => x.t.id), l = P.slots.filter(t => t && ids.includes(t.id)); if (l.length === ids.length) grupSon[l[l.length - 1].id] = l.map(t => t.id).join(','); });
@@ -3043,6 +3065,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
         </Pressable>
       </Sheet>
       {eg ? <Rehber u={u} ins={ins} raf={{ x: pad.l + 17.5 * u, w: rackW, b: pad.b, h: geom.height }} g={g} k={adimK} adim={adim} uyari={dersUyari} gizle={pencere} onAdim={adimGec} onDers={onDers} onLeave={() => leave()} /> : null}
+      {okeySec && okeyL.length ? <OkeySec key={okeySec.tas + ':' + okeySec.x + ':' + okeySec.y} u={u} W={win.width} ust={pad.t + 8.8 * u} raf={okeySec.raf - 0.6 * u} l={okeyL} nokta={okeySec} onSec={okeyKoy} onKapat={() => setOkeySec(null)} /> : null}
       {gostSoru && GM.gostSor() ? (
         <DayiKart u={u} w={136} poz="yardim" baslik="Emin misin?" dugmeler={<>
           <Btn u={u} label="Geri Bırak" onPress={() => gostCevap(() => act('hReturnSide'))} />

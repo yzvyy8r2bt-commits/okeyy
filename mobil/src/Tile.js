@@ -33,7 +33,8 @@ function Islek({ h }) {
 }
 
 // w,h: taş boyutu; fs: rakam yazı boyutu
-export default function TileFace({ tile, w, h, fs, mark, glow, gb, blank, hw }) {
+// beyaz: okeyin bir yerdeki karşılığı (ıstakadaki okey gibi beyaz taş, üstünde yerine geçeceği sayı)
+export default function TileFace({ tile, w, h, fs, mark, glow, gb, blank, hw, beyaz }) {
   fs = fs || w * 0.7;
   const lip = Math.max(1.5, h * 0.045);
   const r = Math.max(3, w * 0.12);
@@ -49,7 +50,7 @@ export default function TileFace({ tile, w, h, fs, mark, glow, gb, blank, hw }) 
   return (
     <View style={{ width: w, height: h }}>
       <View style={[styles.lip, { borderRadius: r, top: lip }]} />
-      <View style={[styles.face, { borderRadius: r, bottom: lip }, glow && styles.glow, blank && { backgroundColor: '#f6f6f9', borderColor: '#c9c9d2' }]}>
+      <View style={[styles.face, { borderRadius: r, bottom: lip }, glow && styles.glow, (blank || beyaz) && { backgroundColor: '#f6f6f9', borderColor: '#c9c9d2' }]}>
         {/* fildişi parlaklık: üstte açık, altta hafif gölge */}
         <View pointerEvents="none" style={styles.sheen} />
         <View pointerEvents="none" style={styles.shade} />
