@@ -23,6 +23,7 @@ G = kur({ el: [OK(), T(M, 7), T(S, 3)], masa: [[T(M, 3), T(M, 4), T(M, 5)]], kin
 G.players[0].opened = false; ok(!U(G).length, 'el açılmadıysa seçim yok');
 G = kur({ el: [OK(), T(S, 10), T(S, 11), T(S, 12), T(M, 7), T(Y, 1)], masa: [[T(M, 3), T(M, 4), T(M, 5)]] }); { const u = L(G, [1])[0].uc; ok(u[1].biter && !u[0].biter, 'eldeki per de inince sağda biter, solda bitmez', u); }
 G = kur({ el: [OK(), T(M, 6), T(M, 7), T(S, 3), T(Y, 9)], masa: [[T(M, 3), T(M, 4), T(M, 5)]] }); ok(L(G, [1])[0].uc.every(x => OY.notYaz(x) === null), '6 ve 7 zaten girebiliyor: "de girer" denmez', L(G, [1])[0].uc);
+G = kur({ el: [OK(), T(M, 7), T(M, 8), T(S, 3), T(Y, 9)], masa: [[T(M, 3), T(M, 4), T(M, 5)], [T(K, 8), T(S, 8), T(Y, 8)], [T(K, 7), T(S, 7), T(Y, 7)]] }); ok(!L(G, [1])[0].uc[1].ek.length, 'ikisi de başka yere giriyor: yazılmaz', L(G, [1])[0].uc[1]); G.table.splice(1, 1); ok(L(G, [1])[0].uc[1].ek.join() === '7,8', '8 ancak burada, 7 aradan geçer: ikisi de yazılır', L(G, [1])[0].uc[1]);
 G = kur({ el: [OK(), T(M, 6), T(S, 3)], masa: [[T(M, 3), T(M, 4), T(M, 5)]] }); { const u = L(G, [1])[0].uc; ok(u[0].biter && !u[1].biter, '6 elinde: okeyi sola koyarsa biter, sağa koyarsa 6 dışarıda kalır', u); }
 G = kur({ el: [OK(), T(M, 7), T(S, 3)], masa: [[T(M, 3), T(M, 4), T(M, 5)], [T(K, 7), T(S, 7), T(Y, 7)]] }); ok(L(G, [1, 2]).flatMap(a => a.uc).filter(x => x.hepsi).length === 0 && L(G, [1])[0].uc.every(x => x.hepsi), '7 başka yere de giriyorsa 3-4-5\'in iki ucu da bitirir', L(G, [1, 2]).map(a => a.uc));
 

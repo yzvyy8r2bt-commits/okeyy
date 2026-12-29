@@ -91,11 +91,11 @@ function dogrudan(P, masa, t, l, pay) {
   return u.length === 1 ? { id: l[0].id, side: u[0].side } : null;
 }
 // ekranda gösterilecek liste; yardim: yardımlı masada elindeki taşlara göre not düşülür
-// ek: o uca konunca arkasından girebilen taşların · biter: oraya konunca el biter · hepsi: nereye konsa biter (tek tek yazılmaz, üstte bir kez söylenir)
+// ek: o uca konunca arkasından, ancak okey sayesinde girebilen taşların (sırasıyla) · biter: oraya konunca el biter · hepsi: nereye konsa biter (tek tek yazılmaz, üstte bir kez söylenir)
 function liste(P, masa, t, l, yardim) {
   const out = l.map(a => { const m = masa.find(q => q.id === a.id); return { id: a.id, m, uc: uclar(P, m, t) }; }).filter(a => a.uc.length);
   if (!yardim || !out.length) return out;
-  const zaten = serbest(P, masa, t), yer = out.flatMap(a => a.uc.map(o => { o.ek = devam(P, a.m, t, o.side).filter(x => !zaten.includes(x)).map(x => x.n); o.biter = biter(P, masa, a.m, t, o.side); return o; }));
+  const zaten = serbest(P, masa, t), yer = out.flatMap(a => a.uc.map(o => { const z = devam(P, a.m, t, o.side); while (z.length && zaten.includes(z[z.length - 1])) z.pop(); o.ek = z.map(x => x.n); o.biter = biter(P, masa, a.m, t, o.side); return o; }));
   if (yer.every(o => o.biter)) yer.forEach(o => { o.hepsi = true; o.biter = false; o.ek = []; });
   return out;
 }
