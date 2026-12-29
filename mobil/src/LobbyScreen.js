@@ -591,7 +591,6 @@ export default function LobbyScreen({ mesgul, onHediye, u, ins, set, saveSet, on
   };
   // Kendi Kahvehanen: masa kur / koda katıl / paylaş / davet
   const kahveKur = async (c) => {
-    if (L.MODE.offline) { say('Kendi Kahvehanen için internetle (Misafir Girişi) oynamalısın.', true); return; }
     const r = await N.createTable(L.KAHVE_SALON, 0, { hands: c.hands, team: c.team, mode: c.mode, hard: c.hard, pen: c.pen });
     if (!r || !r.ok) { say((r && r.msg) || 'Bağlantı sorunu, tekrar dene.', true); if (r && /hakkın kalmadı/.test(r.msg || '')) setKahveAc(true); return; }
     setCreate(null); setKahveAc(false);
@@ -661,6 +660,14 @@ export default function LobbyScreen({ mesgul, onHediye, u, ins, set, saveSet, on
     setCreate({ bet: s.min, mode: set.mode, team: set.team, hands: s.hands.includes(set.hands) ? set.hands : s.hands[s.hands.length - 1], hard: set.hard, pen: { ...set.pen } });
   };
 
+  // ÇEVRİMDIŞI: masa listesi yok, yalnız kendi masanı kurarsın. Kurunca boş yerlere Bot1, Bot2, Bot3 oturur, oyun beklemeden başlar
+  const cevKur = () => setCreate({ kahve: true, cev: true, bet: 0, mode: set.mode, team: set.team, hands: L.KAHVE.hands.includes(set.hands) ? set.hands : 4, hard: set.hard, pen: { ...set.pen } });
+  const cevBasla = (c) => {
+    saveSet({ ...set, mode: c.mode, team: c.team, hands: c.hands, hard: c.hard, pen: c.pen }); setCreate(null);
+    const t = { id: 'c' + Date.now(), salon: L.KAHVE_SALON, bet: 0, hands: c.hands, team: c.team, mode: c.mode, hard: c.hard, pen: { ...c.pen }, seats: [null, 'Bot1', 'Bot2', 'Bot3'] };
+    go(t, L.tableCfg(t, w.name));
+  };
+
   // ---------- üst şerit ----------
   const cipKutu = useRef(null);   // çip sayacı: kazanılan çipler buraya uçar
   const top = (
@@ -681,7 +688,7 @@ export default function LobbyScreen({ mesgul, onHediye, u, ins, set, saveSet, on
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 0.8 * u, minHeight: 6.6 * u, paddingHorizontal: 1.8 * u, borderRadius: 1.6 * u, backgroundColor: '#14806a', borderWidth: 1, borderColor: '#3fd0a8' }}>
             <View>
               <Text allowFontScaling={false} style={{ color: RENK.beyaz, fontFamily: NUM_FONT, fontWeight: '800', fontSize: 2.4 * u }}>ÇEVRİMDIŞI</Text>
-              <Text allowFontScaling={false} style={{ color: 'rgba(255,255,255,0.8)', fontSize: 2 * u, fontWeight: '700' }}>Çipsiz · her yer açık</Text>
+              <Text allowFontScaling={false} style={{ color: 'rgba(255,255,255,0.8)', fontSize: 2 * u, fontWeight: '700' }}>Çipsiz · botlarla oyun</Text>
             </View>
           </View>
         ) : <>
@@ -708,7 +715,23 @@ export default function LobbyScreen({ mesgul, onHediye, u, ins, set, saveSet, on
   const home = (
     <>
       <View style={styles.salons} onLayout={e => { const { width, height } = e.nativeEvent.layout; setSalAlan([width, height]); }}>
-        {salAlan[0] > 0 ? (() => {
+        {salAlan[0] > 0 && L.MODE.offline ? (() => {
+          const ch = Math.min(salAlan[1] - 15 * u, 58 * u), cw = ch * KART_ORAN, golge = { textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.9)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } };
+          return (
+            <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 * u }}>
+              <Pressable onPress={cevKur} style={({ pressed }) => ({ width: cw, height: ch, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+                <Image pointerEvents="none" source={DOKU.salon[L.SALONS.length]} resizeMode="stretch" style={{ position: 'absolute', left: 0, top: 0, width: cw, height: ch }} />
+                <View pointerEvents="none" style={{ position: 'absolute', left: '8%', right: '8%', top: '55.5%', height: '12.5%', justifyContent: 'center' }}>
+                  <Text allowFontScaling={false} numberOfLines={1} style={[{ color: RENK.altinBaslik, fontFamily: NUM_FONT, fontWeight: '900', fontSize: ch * 0.1 }, golge]}>Botlarla Oyna</Text>
+                </View>
+                <View pointerEvents="none" style={{ position: 'absolute', left: '14%', right: '14%', top: '69.8%', bottom: '6.8%', justifyContent: 'center' }}>
+                  {['Çipsiz, internet gerekmez', 'Kuralları sen seç, 1–12 el', 'Oyun hemen başlar'].map(x => <Text key={x} allowFontScaling={false} numberOfLines={1} style={[{ fontSize: ch * 0.058, lineHeight: ch * 0.077, fontWeight: '800', color: RENK.beyaz }, golge]}>{x}</Text>)}
+                </View>
+              </Pressable>
+              <SonBtn u={u} pri label="Masa Kur" onPress={cevKur} style={{ minWidth: 46 * u }} />
+            </View>
+          );
+        })() : salAlan[0] > 0 ? (() => {
           const gap = 1.6 * u, cw = Math.min((salAlan[0] - 3 * gap) / 4, ((salAlan[1] - gap) / 2) * KART_ORAN), chh = cw / KART_ORAN;
           const golge = { textShadowColor: 'rgba(0,0,0,0.9)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } };
           const kart = (s, i) => {
@@ -744,15 +767,17 @@ export default function LobbyScreen({ mesgul, onHediye, u, ins, set, saveSet, on
         })() : null}
       </View>
       <View style={[styles.bottom, { gap: 1.4 * u }]}>
-        {/* arkadaşlar: gelen istek + davet sayısı rozetle */}
+        {/* arkadaşlar: gelen istek + davet sayısı rozetle (çevrimdışıda kimse davet edilemez) */}
+        {L.MODE.offline ? null : <>
         <View>
-          <IkBtn u={u} s={8.4} src={DOKU.ikon.arkadas} onPress={() => { if (L.MODE.offline) { say('Arkadaşlar için internetle (Misafir Girişi) oynamalısın.', true); return; } setArk(true); arkYukle(); }} />
+          <IkBtn u={u} s={8.4} src={DOKU.ikon.arkadas} onPress={() => { setArk(true); arkYukle(); }} />
           {(() => { const n = (arkList || []).filter(a => a.durum !== 'kabul' && a.gelen).length + davet.length + (arkList || []).filter(a => a.bekleyen > 0).length + (arkList || []).reduce((t, a) => t + (a.okunmamis || 0), 0); return n ? (
             <View pointerEvents="none" style={{ position: 'absolute', top: -1 * u, right: -1 * u, minWidth: 3.6 * u, height: 3.6 * u, borderRadius: 1.8 * u, backgroundColor: '#e5402a', borderWidth: 0.3 * u, borderColor: RENK.beyaz, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 0.6 * u }}>
               <Text allowFontScaling={false} style={{ color: RENK.beyaz, fontWeight: '900', fontSize: 2 * u }}>{n}</Text>
             </View>) : null; })()}
         </View>
         <MenuBtn u={u} src={DOKU.mb.hemen_38} w={38} label="Hemen Oyna" onPress={quick} />
+        </>}
         <View>
           <MenuBtn u={u} src={DOKU.mb.egitim_50} w={50} label="Ceza/Ödül Eğitimleri" onPress={() => { const d = SN.dersKur(0); go(d.table, d.cfg); }} />
           {/* eğitimi bitirene bir kez çip: alınınca yazı kalkar */}
@@ -1294,12 +1319,12 @@ export default function LobbyScreen({ mesgul, onHediye, u, ins, set, saveSet, on
           {create ? (
             <View style={[styles.modal, { width: '80%', maxHeight: '92%', ...PEN(u, 3) }]}><Frame9 src={DOKU.panel} k={5.5 * u} />
               <KapatX u={u} onPress={() => setCreate(null)} />
-              <Baslik u={u}>{create.kahve ? 'Kahvehaneni Kur' : 'Masa Aç · ' + cs.name}</Baslik>
-              <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.4 * u, textAlign: 'center', marginBottom: 1.2 * u }}>{create.kahve ? 'Çipsiz özel masa. Ayarları sen seç; kurunca davet kodun çıkar, arkadaşlarını çağırırsın.' : L.MODE.offline ? 'Çevrimdışı masa: çip yok, istediğin gibi kur.' : 'Bahis: herkes ortaya koyar, en düşük puanlı oyuncu ortadakini alır.'}</Text>
+              <Baslik u={u}>{create.cev ? 'Masa Kur' : create.kahve ? 'Kahvehaneni Kur' : 'Masa Aç · ' + cs.name}</Baslik>
+              <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.4 * u, textAlign: 'center', marginBottom: 1.2 * u }}>{create.cev ? 'Çevrimdışı oyun: çip yok, internet gerekmez. Masayı kurunca Bot1, Bot2 ve Bot3 oturur, oyun hemen başlar.' : create.kahve ? 'Çipsiz özel masa. Ayarları sen seç; kurunca davet kodun çıkar, arkadaşlarını çağırırsın.' : 'Bahis: herkes ortaya koyar, en düşük puanlı oyuncu ortadakini alır.'}</Text>
               <ScrollView>
                 <View style={{ flexDirection: 'row', gap: 2.4 * u }}>
                   <View style={{ flex: 1 }}>
-                    {L.MODE.offline || create.kahve ? null : <>
+                    {create.kahve ? null : <>
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                       <Text allowFontScaling={false} style={cLbl(u)}>BAHİS</Text>
                       <View style={{ flexDirection: 'row', alignItems: 'center' }}><Coin s={2.8 * u} /><Text allowFontScaling={false} style={{ fontFamily: NUM_FONT, fontWeight: '800', fontSize: 3.2 * u, color: GOLD }}>{L.chipFmt(create.bet)}</Text></View>
@@ -1336,7 +1361,8 @@ export default function LobbyScreen({ mesgul, onHediye, u, ins, set, saveSet, on
                 </View>
               </ScrollView>
               <View style={{ flexDirection: 'row', gap: 1.4 * u, marginTop: 1.6 * u }}>
-                <Btn u={u} pri label={create.kahve ? 'Kahvehaneni Kur' : 'Masayı Aç ve Otur'} style={{ flex: 1.35, minHeight: 6.6 * u }} onPress={() => {
+                <Btn u={u} pri label={create.cev ? 'Kur ve Başla' : create.kahve ? 'Kahvehaneni Kur' : 'Masayı Aç ve Otur'} style={{ flex: 1.35, minHeight: 6.6 * u }} onPress={() => {
+                  if (create.cev) { cevBasla(create); return; }
                   if (create.kahve) { kahveKur(create); return; }
                   saveSet({ ...set, mode: create.mode, team: create.team, hands: create.hands, hard: create.hard, pen: create.pen });
                   sitAt({ id: 'c' + Date.now(), salon, bet: create.bet, hands: create.hands, team: create.team, mode: create.mode, hard: create.hard, pen: { ...create.pen }, seats: [null, null, null, null] });
@@ -1352,7 +1378,7 @@ export default function LobbyScreen({ mesgul, onHediye, u, ins, set, saveSet, on
       <Dlg u={u} klavye wide visible={kahveAc} onClose={() => { setKahveAc(false); setKodYaz(null); }}>
         <H2 u={u}>Kendi Kahvehanen</H2>
         <Sub u={u}>Arkadaşlarınla çipsiz oyna. Masayı sen kur, ayarları sen seç; davet koduyla ya da arkadaş listenden çağır.</Sub>
-        {L.MODE.offline ? <Sub u={u} style={{ color: RENK.pembe, marginTop: u }}>Kendi Kahvehanen için internetle (Misafir Girişi) oynamalısın.</Sub> : <>
+        <>
           <Text allowFontScaling={false} style={{ color: GOLD, fontFamily: NUM_FONT, fontWeight: '900', fontSize: 3.4 * u, textAlign: 'center', marginTop: 1.2 * u }}>Masa kurma hakkın: {hak === null ? '…' : hak}</Text>
           {kodYaz !== null ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1.2 * u, marginTop: 1.4 * u, justifyContent: 'center' }}>
@@ -1371,7 +1397,7 @@ export default function LobbyScreen({ mesgul, onHediye, u, ins, set, saveSet, on
             <Btn u={u} wood label="Arkadaşlar" onPress={() => { setArk(true); arkYukle(); }} />
             <Btn u={u} wood label={'3 Masa Hakkı · ' + (fiyat[ST.KAHVE_PAKET.id] || ST.KAHVE_PAKET.fiyat)} onPress={() => buy(ST.KAHVE_PAKET)} />
           </View>
-        </>}
+        </>
       </Dlg>
 
       {/* arkadaşlar (davet modunda: ark = masa numarası): ChatGPT görselleriyle ahşap-altın pencere */}

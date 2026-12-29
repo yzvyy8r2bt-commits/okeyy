@@ -3040,7 +3040,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
               <KapatX u={u} onPress={() => setMenuOpen(false)} />
               <Baslik u={u}>{eg ? 'Eğitim' : 'Ayarlar'}</Baslik>
               {eg ? <Text allowFontScaling={false} style={{ color: C.muted, textAlign: 'center', fontSize: 2.2 * u }}>Ders {eg.k + 1}/{SN.DERS_SAYISI} · {eg.ad}</Text> : <>
-              <Text allowFontScaling={false} style={{ color: C.muted, textAlign: 'center', fontSize: 2.2 * u }}>{L.MODE.offline || !table.bet ? (table.bet ? '' : 'Çipsiz') + (L.MODE.offline ? 'Çevrimdışı · çipsiz' : '') : 'Bahis ' + L.chipFmt(table.bet) + ' çip'} · {L.tableTags(table).join(' · ')}</Text>
+              <Text allowFontScaling={false} style={{ color: C.muted, textAlign: 'center', fontSize: 2.2 * u }}>{L.MODE.offline ? 'Çevrimdışı · çipsiz' : !table.bet ? 'Çipsiz' : 'Bahis ' + L.chipFmt(table.bet) + ' çip'} · {L.tableTags(table).join(' · ')}</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 0.6 * u, marginTop: u }}>
                 {L.modeList(table.pen).map(([n, on]) => (
                   <Text key={n} allowFontScaling={false} style={{ fontSize: 2 * u, fontWeight: '700', color: on ? RENK.yesil : '#ff9a9a', borderWidth: 1, borderColor: on ? 'rgba(126,240,181,0.55)' : 'rgba(255,120,120,0.45)', borderRadius: u, paddingHorizontal: u, paddingVertical: 0.4 * u }}>{on ? '✓ ' : '✕ '}{n}</Text>
