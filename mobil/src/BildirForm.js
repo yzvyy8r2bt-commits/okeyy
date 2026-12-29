@@ -27,7 +27,7 @@ export default function BildirForm({ u, aciklama, sebepler, Dugme, onGonder, onV
   return (
     <View style={{ flex: alta ? 1 : undefined, alignSelf: 'stretch', alignItems: 'center', gap: 1 * u }}>
       <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: hata ? RENK.sari : RENK.metinSoluk, fontWeight: hata ? '900' : 'normal', fontSize: 2.3 * u, textAlign: 'center' }}>{hata || (dar && sebep ? 'Sebep: ' + sebep : aciklama)}</Text>
-      {dar ? null : <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 1 * u, maxWidth: 86 * u }}>
+      {dar ? null : <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 1 * u, maxWidth: 94 * u }}>
         {sebepler.map(w => <Dugme u={u} key={w} label={w} pri={sebep === w} onPress={() => { setSebep(w); setHata(null); }} />)}
       </View>}
       {dar ? null : ek || null}
