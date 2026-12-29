@@ -72,19 +72,22 @@ function biter(P, masa, m, t, side) {
 }
 // sıralı perin iki ucu da boş mu (ancak o zaman "hangi uca" diye sorulur; aynı sayı perinde ya da tek ucu boş seride sorulacak bir şey yok)
 const ikiUc = (P, m, t) => !!m && m.type === 'run' && uclar(P, m, t).length === 2;
-// sürüklenen okey hangi perin üstünde: ortasına en yakın per. İki ucu da boş seri, okey boyu kadar yandan da tutar (5'in yanına bırakan da sorulur); ötekiler üstündeyken.
+// sürüklenen okey hangi perde: ortasına en yakın per. İki ucu da boş seri okey boyu kadar yandan da tutar (5'in yanına bırakan da sorulur); ötekiler eskisi gibi ancak üstündeyken.
+// Okey iki perin arasına düştüyse yanındaki seri önce gelir: sormadan yan pere girmektense "hangi uca" diye sorulur.
 // kutular: [[per no, {x, y, w, h}]] · (x, y): okeyin ortası · w, h: okeyin boyu · pay: perin çevresindeki tolerans
 function hedef(P, masa, t, kutular, x, y, w, h, pay) {
-  let en = null;
+  const l = [];
   for (const [id, r] of kutular) {
     const m = r && r.w && masa.find(q => String(q.id) === String(id));
     if (!m || m.kind !== 'series') continue;
     const dx = Math.max(r.x - x, 0, x - r.x - r.w), dy = Math.max(r.y - y, 0, y - r.y - r.h);
-    if (dx > w || dy > h / 2) continue;
-    const d = Math.hypot(dx / 2, dy) + Math.abs(y - r.y - r.h / 2) / 2;
-    if (!en || d < en.d) en = { d, m, ustunde: dx <= pay && dy <= pay };
+    if (dx <= w && dy <= h / 2) l.push({ id: m.id, dx, dy, iki: ikiUc(P, m, t), d: Math.hypot(dx / 2, dy) + Math.abs(y - r.y - r.h / 2) / 2 });
   }
-  return en && (en.ustunde || ikiUc(P, en.m, t)) ? en.m.id : null;
+  l.sort((a, b) => a.d - b.d);
+  const en = l[0]; if (!en) return null;
+  if (en.iki || (!en.dx && en.dy <= pay)) return en.id;
+  const yan = l.find(a => a.iki && a.dx <= w * 0.6 && a.dy <= pay);
+  return yan ? yan.id : en.dx <= pay && en.dy <= pay ? en.id : null;
 }
 // kartta gösterilecek per ve iki ucu; yardim: yardımlı masada elindeki taşlara göre not düşülür
 // ek: o uca konunca arkasından, ancak okey sayesinde girebilen taşların (sırasıyla) · biter: oraya konunca el biter · hepsi: iki uçta da biter (tek tek yazılmaz, üstte bir kez söylenir)
