@@ -7,7 +7,7 @@ on:
         description: Ne yapılsın
         default: oku
         type: choice
-        options: [oku, yorum, dene, kaydet, yazi-dene, yazi-kaydet, eposta-oku, eposta-yaz]
+        options: [oku, yorum, dene, kaydet, yazi-dene, yazi-kaydet, simge-dene, simge-kaydet, eposta-oku, eposta-yaz]
 permissions:
   contents: read
 jobs:
