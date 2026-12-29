@@ -3,7 +3,7 @@
 const E = require('./engine');
 const GM = require('./game');
 
-const EN_COK = 4, SUTUNDA = 3;   // en fazla kaç per sorulur, yan yana dizilişte bir sütunda en fazla kaçı durur
+const EN_COK = 4;   // en fazla kaç per sorulur
 const kopya = m => Object.assign({}, m, { items: m.items.map(x => Object.assign({}, x)), lim: m.lim ? Object.assign({}, m.lim) : undefined });
 // taşı kopya pere koy (motorun processTile'ının masadaki karşılığı; çift açanın uç sınırı da sayılır)
 function koy(P, m, t, o) {
@@ -62,7 +62,7 @@ function biter(P, masa, m, t, side) {
     return biterMi(P, M, elde(P, t), once);
   });
 }
-// okeyin bırakıldığı yere en yakın perler. kutular: [[per no, {x, y, w, h}]] · (x, y): okeyin ortası · w, h: okeyin boyu
+// okeyin bırakıldığı yere en yakın perler, yakından uzağa. kutular: [[per no, {x, y, w, h}]] · (x, y): okeyin ortası · w, h: okeyin boyu
 function adaylar(P, masa, t, kutular, x, y, w, h) {
   const l = [];
   for (const [id, r] of kutular) {
@@ -71,12 +71,9 @@ function adaylar(P, masa, t, kutular, x, y, w, h) {
     if (!uclar(P, m, t).length) continue;
     const dx = Math.max(r.x - x, 0, x - r.x - r.w), dy = Math.max(r.y - y, 0, y - r.y - r.h);
     if (dx > w || dy > h * 0.5) continue;
-    l.push({ id: m.id, x: r.x, y: r.y, dx, dy, d: Math.hypot(dx * 0.5, dy) + 0.5 * Math.abs(y - r.y - r.h / 2) });   // yanına bırakan da sayılır: yatay uzaklık yarı ağırlıkta
+    l.push({ id: m.id, dx, dy, d: Math.hypot(dx * 0.5, dy) + 0.5 * Math.abs(y - r.y - r.h / 2) });   // yanına bırakan da sayılır: yatay uzaklık yarı ağırlıkta
   }
-  l.sort((a, b) => a.d - b.d);
-  const out = [];
-  for (const a of l) if (out.length < EN_COK && out.filter(b => Math.abs(b.x - a.x) < w * 0.3).length < SUTUNDA) out.push(a);
-  return out;
+  return l.sort((a, b) => a.d - b.d).slice(0, EN_COK);
 }
 // sormadan konur mu: çevrede tek per, tek yer var ve okey tam onun üstünde
 function dogrudan(P, masa, t, l, pay) {
@@ -86,7 +83,7 @@ function dogrudan(P, masa, t, l, pay) {
 }
 // ekranda gösterilecek liste; yardim: yardımlı masada elindeki taşlara göre not düşülür (7 de girer / bitersin)
 function liste(P, masa, t, l, yardim) {
-  const out = l.map(a => { const m = masa.find(q => q.id === a.id); return { id: a.id, x: a.x, y: a.y, m, uc: uclar(P, m, t) }; }).filter(a => a.uc.length);
+  const out = l.map(a => { const m = masa.find(q => q.id === a.id); return { id: a.id, m, uc: uclar(P, m, t) }; }).filter(a => a.uc.length);
   if (!yardim || elde(P, t).length < 2) return out;   // elde tek taş kalıyorsa her yer bitirir, not gereksiz
   const hepsi = out.flatMap(a => a.uc.map(o => { o.ek = devam(P, a.m, t, o.side).map(x => x.n); o.biter = biter(P, masa, a.m, t, o.side); return o; }));
   if (hepsi.every(o => o.biter)) hepsi.forEach(o => { o.biter = false; });
@@ -95,4 +92,21 @@ function liste(P, masa, t, l, yardim) {
 const DA = [6, 9, 10];   // altı da, dokuz da, on da; ötekiler "de"
 const notYaz = o => (o.biter ? 'Bitersin!' : o.ek && o.ek.length ? o.ek.join(', ') + (DA.includes(o.ek[o.ek.length - 1]) ? ' da' : ' de') + ' girer' : null);
 
-module.exports = { uclar, devam, biter, adaylar, dogrudan, liste, notYaz, EN_COK };
+// kartın dizilişi: taşlar en büyük olacak biçimde satırlara böler. W, H: perlere kalan yer (hepsi u biriminde). Döner: { satir: [[...]], w, not: [satırda not var mı] }
+const OL = { oran: 6.5 / 4.7, pay: 1.2, ara: 0.3, bos: 0.9, kutuAra: 2, satirAra: 1.4, not: 4.2, enBuyuk: 11.5 };   // kutu payı, taş arası, parlayan yerin pere uzaklığı, kutular ve satırlar arası, not yüksekliği
+const kutuSabit = a => 2 * OL.pay + (a.m.items.length + a.uc.length - 1) * OL.ara + a.uc.length * OL.bos, tasSay = a => a.m.items.length + a.uc.length;
+function dizilis(l, W, H) {
+  let en = null;
+  for (let R = l.length > 2 ? 2 : 1; R <= Math.min(3, l.length); R++) {
+    const satir = []; let k = 0;
+    for (let i = 0; i < R; i++) { const n = Math.ceil((l.length - k) / (R - i)); satir.push(l.slice(k, k + n)); k += n; }
+    const not = satir.map(s => s.some(a => a.uc.some(notYaz)));
+    const wy = (H - (R - 1) * OL.satirAra - R * 2 * OL.pay - not.filter(Boolean).length * OL.not) / R / OL.oran;
+    const wx = Math.min(...satir.map(s => (W - (s.length - 1) * OL.kutuAra - s.reduce((t, a) => t + kutuSabit(a), 0)) / s.reduce((t, a) => t + tasSay(a), 0)));
+    const w = Math.min(OL.enBuyuk, wx, wy);
+    if (!en || w > en.w + 0.05) en = { satir, w, not };
+  }
+  return en;
+}
+
+module.exports = { uclar, devam, biter, adaylar, dogrudan, liste, notYaz, dizilis, OL, EN_COK };

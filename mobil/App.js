@@ -2472,6 +2472,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
     const tas = okeySec.tas; setOkeySec(null);
     const dene = n => { if (NET.busy && n < 40) { setTimeout(() => dene(n + 1), 50); return; } feedback(act('hProcess', [tas], id, side)); };   // önceki hamlenin cevabı yoldaysa bekle
     dene(0);
+    setOv(String(id)); setTimeout(() => setOv(null), 1000);   // kart kapanınca okeyin gittiği per masada bir an parlar
   };
   // perlerin son taşı → perin bütün taşları (soldan sağa): sağ üst köşesinden tutulunca hepsi birlikte taşınır
   const grupSon = {};
@@ -3065,7 +3066,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
         </Pressable>
       </Sheet>
       {eg ? <Rehber u={u} ins={ins} raf={{ x: pad.l + 17.5 * u, w: rackW, b: pad.b, h: geom.height }} g={g} k={adimK} adim={adim} uyari={dersUyari} gizle={pencere} onAdim={adimGec} onDers={onDers} onLeave={() => leave()} /> : null}
-      {okeySec && okeyL.length ? <OkeySec key={okeySec.tas + ':' + okeySec.x + ':' + okeySec.y} u={u} W={win.width} ust={pad.t + 8.8 * u} raf={okeySec.raf - 0.6 * u} l={okeyL} nokta={okeySec} onSec={okeyKoy} onKapat={() => setOkeySec(null)} /> : null}
+      {okeySec && okeyL.length ? <OkeySec key={okeySec.tas + ':' + okeySec.x + ':' + okeySec.y} u={u} W={win.width - ins.left - ins.right} ust={pad.t + 8.8 * u} raf={okeySec.raf - 0.6 * u} l={okeyL} nokta={{ ...okeySec, orta: win.width / 2 }} onSec={okeyKoy} onKapat={() => setOkeySec(null)} /> : null}
       {gostSoru && GM.gostSor() ? (
         <DayiKart u={u} w={136} poz="yardim" baslik="Emin misin?" dugmeler={<>
           <Btn u={u} label="Geri Bırak" onPress={() => gostCevap(() => act('hReturnSide'))} />
