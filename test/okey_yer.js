@@ -40,7 +40,7 @@ G = kur({ el: [OK(), T(M, 7), T(S, 3)], masa: [[T(M, 3), T(M, 4), T(M, 5)], [T(K
 
 // rastgele oyunlar: gösterilen her yer motorda aynen oluyor mu, notlar doğru mu
 (async () => {
-  const N = +process.argv[2] || 150, SEED = +process.argv[3] || 3; let dur = 0, yer = 0, ekSay = 0, bitSay = 0; const eski = hata; const sessiz = (c, m, x) => { if (!c) { hata++; if (hata < 12) console.log('  HATA ' + m + ' → ' + JSON.stringify(x)); } };
+  const N = +process.argv[2] || 150, SEED = +process.argv[3] || 3; let dur = 0, yer = 0, ekSay = 0, bitSay = 0, yanSay = 0; const eski = hata; const sessiz = (c, m, x) => { if (!c) { hata++; if (hata < 12) console.log('  HATA ' + m + ' → ' + JSON.stringify(x)); } };
   for (let k = 0; k < N; k++) {
     E.setRng(E.mulberry(SEED * 1009 + k)); const R = E.mulberry(SEED * 77 + k); GM.newGame({ mode: k % 2 ? 'katlamali' : 'klasik', team: k % 3 === 0, hands: 1, hard: false, pen: { rekor: true, okeyCal: true, gosterge: true, herTas: true, yanAc: true } }); const G0 = GM.getG();
     // masayı rastgele kur: çok açık durum üretmek için gerçek deste dağıtılıp 4 oyuncunun perleri indirilir
@@ -48,15 +48,16 @@ G = kur({ el: [OK(), T(M, 7), T(S, 3)], masa: [[T(M, 3), T(M, 4), T(M, 5)], [T(K
     for (let q = 0; q < 4; q++) { const el = kalan.splice(0, 16 + Math.floor(R() * 8)), pl = E.bestSeries(el.filter(t => !t.wild)); for (const m of pl.melds) for (const b of E.seriBol(m)) G.table.push({ id: G.meldSeq++, owner: q, kind: 'series', type: b.type, items: b.items.map(x => ({ ...x, by: q })) }); kalan.push(...pl.leftover, ...el.filter(t => t.wild)); }
     const w = kalan.find(t => t.wild); if (!w || !G.table.length) continue; kalan = kalan.filter(t => t !== w); for (let i = kalan.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [kalan[i], kalan[j]] = [kalan[j], kalan[i]]; } const n = 1 + Math.floor(R() * 7), el = [w].concat(kalan.slice(0, n));
     G.turn = 0; G.phase = 'discard'; G.turnNo = 40; const P = G.players[0]; P.bot = false; P.human = true; P.slots = el.concat(new Array(30 - el.length).fill(null)); P.hand = undefined; P.opened = true; P.openedThisTurn = false; P.openKind = k % 4 === 3 ? 'cift' : 'seri'; P.openVal = 110; P.sideTile = null; P.sideUsed = false; P.pend = null; G.players.forEach((p, i) => { if (i) { p.opened = true; p.openKind = 'seri'; } });
+    if (k % 5 === 0 && el.length > 2) { const y = P.slots.indexOf(el[1]); P.slots[y] = null; G.players[3].discards = [el[1]]; G.phase = 'draw'; if (GM.hDraw('side').ok) yanSay++; }   // yandan taş alınmış: o taş kullanılmadan el bitmez
     const st = GM.exportState(); dur++;
     const li = OY.liste(P, G.table, w, G.table.map(m => ({ id: m.id })), true).map(a => ({ id: a.id, uc: a.uc.map(o => ({ ...o })) }));
     sessiz(GM.exportState() === st, 'hesap masayı değiştirmedi', k);
     for (const a of li) for (const o of a.uc) { yer++; GM.importState(st); let g = GM.getG(), p = g.players[0]; const m0 = g.table.find(m => m.id === a.id); const r = GM.hProcess([w.id], a.id, o.side); g = GM.getG(); p = g.players[0]; const m = g.table.find(x => x.id === a.id), it = m.items.find(x => x.t.id === w.id);
       sessiz(r.ok && it && (o.side === 'set' ? it.c === o.c : it.p === o.n) && m.items[0].c !== undefined, 'okey gösterilen yere girdi', [k, a, o, r]);
       for (const nn of o.ek || []) { ekSay++; const t = p.slots.find(x => x && !x.wild && x.n === nn && x.c === o.c); const q = t && GM.hProcess([t.id], a.id, o.side); sessiz(q && q.ok && GM.getG().table.find(x => x.id === a.id).items.some(x => x.t.id === t.id), 'söylenen taş arkasından girdi', [k, o, nn, q]); p = GM.getG().players[0]; }
-      if (o.biter || o.hepsi) { bitSay++; let bit = false; for (const sira of [['hProcessAll', 'hLay', 'hProcessAll'], ['hLay', 'hProcessAll']]) { GM.importState(st); GM.hProcess([w.id], a.id, o.side); for (const f of sira) { GM.hArrange('seri'); GM[f](); } const e = GM.getG().players[0].slots.filter(Boolean); if (e.length === 1) { const d = GM.hDiscard(e[0].id); if (d.ok && GM.getG().phase === 'over') bit = true; } } sessiz(bit, '"bitersin" denen yerde gerçekten bitti', [k, a.id, o]); } }
+      if (o.biter || o.hepsi) { bitSay++; let bit = false; for (const sira of [['hProcessAll'], ['hArrange', 'hProcessAll', 'hArrange', 'hLay', 'hProcessAll'], ['hArrange', 'hLay', 'hProcessAll']]) { GM.importState(st); GM.hProcess([w.id], a.id, o.side); for (const f of sira) GM[f]('seri'); const e = GM.getG().players[0].slots.filter(Boolean); if (e.length === 1) { const d = GM.hDiscard(e[0].id); if (d.ok && GM.getG().phase === 'over') bit = true; } } sessiz(bit, '"bitersin" denen yerde gerçekten bitti', [k, a.id, o]); } }
     GM.importState(st);
   }
-  console.log('rastgele: ' + dur + ' masa, ' + yer + ' yer denendi, ' + ekSay + ' "de girer", ' + bitSay + ' "bitersin"' + (hata === eski ? ', hepsi motorla aynı' : ''));
+  console.log('rastgele: ' + dur + ' masa (' + yanSay + ' yandan alınmış), ' + yer + ' yer denendi, ' + ekSay + ' "de girer", ' + bitSay + ' "bitersin"' + (hata === eski ? ', hepsi motorla aynı' : ''));
   console.log(hata ? 'HATA ' + hata : 'OKEY YERİ TESTİ SORUNSUZ (' + say + ' sabit denetim)'); process.exit(hata ? 1 : 0);
 })();

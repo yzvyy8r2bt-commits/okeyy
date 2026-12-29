@@ -105,6 +105,7 @@ const notYaz = o => (o.biter ? 'Bitersin!' : o.ek && o.ek.length ? o.ek.join(', 
 // kartın dizilişi: taşlar en büyük olacak biçimde satırlara böler. W, H: perlere kalan yer (hepsi u biriminde). Döner: { satir: [[...]], w, not: [satırda not var mı] }
 const OL = { oran: 6.5 / 4.7, pay: 1.5, ara: 0.3, bos: 0.9, kutuAra: 2, satirAra: 1.4, not: 4.2, enBuyuk: 11.5 };   // kutu payı, taş arası, parlayan yerin pere uzaklığı, kutular ve satırlar arası, not yüksekliği
 const kutuSabit = a => 2 * OL.pay + (a.m.items.length + a.uc.length - 1) * OL.ara + a.uc.length * OL.bos, tasSay = a => a.m.items.length + a.uc.length;
+const kutuEn = (a, w) => kutuSabit(a) + tasSay(a) * w;   // bir perin kutusu ne kadar geniş
 function dizilis(l, W, H) {
   let en = null;
   for (let R = l.length > 2 ? 2 : 1; R <= Math.min(3, l.length); R++) {
@@ -119,4 +120,4 @@ function dizilis(l, W, H) {
   return en;
 }
 
-module.exports = { uclar, devam, biter, adaylar, dogrudan, liste, notYaz, dizilis, OL, EN_COK };
+module.exports = { uclar, devam, biter, adaylar, dogrudan, liste, notYaz, dizilis, kutuEn, OL, EN_COK };

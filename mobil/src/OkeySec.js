@@ -2,7 +2,7 @@
 // En yakın per ilk sırada. Istaka ve süre kararmaz: oyuncu elindeki taşlara bakarak seçer. ✕, kartın dışı ve Android geri tuşu vazgeçirir, okey ıstakada kalır.
 import React, { useEffect, useRef } from 'react';
 import { View, Pressable, Animated, Easing } from 'react-native';
-import { Text } from './Yazi';
+import { Text, boySigar } from './Yazi';
 import { RENK } from './renk';
 import { DOKU } from './media';
 import TileFace from './Tile';
@@ -13,9 +13,10 @@ const { OL } = OY;
 function Per({ u, a, w, notlu, sec }) {
   const h = w * OL.oran, pay = OL.pay * u, bos = OL.bos * u, ara = OL.ara * u, lo = a.uc.find(o => o.side === 'lo'), hi = a.uc.find(o => o.side !== 'lo');
   const yer = o => <View style={{ marginLeft: o === lo ? 0 : bos, marginRight: o === lo ? bos : 0 }}><TileFace tile={o} beyaz w={w} h={h} /><Nabiz u={u} r={0.8} pay={0.35} /></View>;
+  const en = OY.kutuEn(a, w / u) * u * (lo && hi ? 0.5 : 0.96) - 3 * u;   // nota kalan genişlik (iki uç da notluysa birbirine değmez)
   const not = (o, yan) => { const t = o && OY.notYaz(o); return t ? (
-    <View pointerEvents="none" style={{ position: 'absolute', bottom: 0.6 * u, [yan]: pay * 0.5, maxWidth: lo && hi ? '52%' : '94%', height: 3.9 * u, paddingHorizontal: 1.1 * u, borderRadius: 2 * u, justifyContent: 'center', backgroundColor: o.biter ? RENK.yesil : 'transparent' }}>
-      <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: o.biter ? RENK.koyuYazi : RENK.yesil, fontWeight: '900', fontSize: 2.9 * u }}>{t}</Text>
+    <View pointerEvents="none" style={{ position: 'absolute', bottom: 0.6 * u, [yan]: pay * 0.5, height: 3.9 * u, paddingHorizontal: 1.1 * u, borderRadius: 2 * u, justifyContent: 'center', backgroundColor: o.biter ? RENK.yesil : 'transparent' }}>
+      <Text allowFontScaling={false} numberOfLines={1} style={{ color: o.biter ? RENK.koyuYazi : RENK.yesil, fontWeight: '900', fontSize: boySigar(t, 2.9 * u, en) }}>{t}</Text>
     </View>) : null; };
   const alan = pay + w + bos + ara + Math.min(w, a.m.items.length * w / 2);   // dokunma alanı parlayan yerden büyük: yanındaki taş da sayılır (tek yer varsa perin tamamı)
   return (
