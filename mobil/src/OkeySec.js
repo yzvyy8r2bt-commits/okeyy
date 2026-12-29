@@ -12,7 +12,7 @@ const { OL } = OY;
 
 function Per({ u, a, w, notlu, sec }) {
   const h = w * OL.oran, pay = OL.pay * u, bos = OL.bos * u, ara = OL.ara * u, lo = a.uc.find(o => o.side === 'lo'), hi = a.uc.find(o => o.side !== 'lo');
-  const yer = o => <View style={{ marginLeft: o === lo ? 0 : bos, marginRight: o === lo ? bos : 0 }}><TileFace tile={o} beyaz w={w} h={h} fs={w * 0.787} /><Nabiz u={u} r={0.8} pay={0.35} /></View>;
+  const yer = o => <View style={{ marginLeft: o === lo ? 0 : bos, marginRight: o === lo ? bos : 0 }}><TileFace tile={o} beyaz w={w} h={h} /><Nabiz u={u} r={0.8} pay={0.35} /></View>;
   const not = (o, yan) => { const t = o && OY.notYaz(o); return t ? (
     <View pointerEvents="none" style={{ position: 'absolute', bottom: 0.6 * u, [yan]: pay * 0.5, maxWidth: lo && hi ? '52%' : '94%', height: 3.9 * u, paddingHorizontal: 1.1 * u, borderRadius: 2 * u, justifyContent: 'center', backgroundColor: o.biter ? RENK.yesil : 'transparent' }}>
       <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: o.biter ? RENK.koyuYazi : RENK.yesil, fontWeight: '900', fontSize: 2.9 * u }}>{t}</Text>
@@ -22,7 +22,7 @@ function Per({ u, a, w, notlu, sec }) {
     <View style={{ paddingHorizontal: pay, paddingTop: pay, paddingBottom: pay + (notlu ? OL.not * u : 0), borderRadius: 1.8 * u, backgroundColor: 'rgba(0,0,0,0.38)', borderWidth: 1, borderColor: 'rgba(255,215,122,0.4)' }}>
       <View style={{ flexDirection: 'row', gap: ara }}>
         {lo ? yer(lo) : null}
-        {a.m.items.map((it, k) => <TileFace key={k} tile={it.t} w={w} h={h} fs={w * 0.787} />)}
+        {a.m.items.map((it, k) => <TileFace key={k} tile={it.t} w={w} h={h} />)}
         {hi ? yer(hi) : null}
       </View>
       {not(lo, 'left')}{not(hi, 'right')}
@@ -48,7 +48,7 @@ export default function OkeySec({ u, W, ust, raf, l, nokta, onSec, onKapat }) {
             <Pressable onPress={() => {}} style={{ ...PEN(u, 2.6), alignItems: 'center' }}><Frame9 src={DOKU.panel} k={5.5 * u} />
               <KapatX u={u} onPress={onKapat} />
               <Baslik u={u} style={{ marginBottom: 0.2 * u }}>{l.length > 1 ? 'Okey nereye girsin?' : l[0].uc.length > 1 ? 'Okey hangi uca girsin?' : 'Okey buraya girsin mi?'}</Baslik>
-              <Text allowFontScaling={false} style={{ color: RENK.metin, fontWeight: '800', fontSize: 2.7 * u, lineHeight: 3.6 * u, marginBottom: 1.2 * u }}>Parlayan yere dokun</Text>
+              <Text allowFontScaling={false} style={{ color: RENK.metin, fontWeight: '800', fontSize: 2.7 * u, lineHeight: 3.6 * u, marginBottom: 1.2 * u }}>{l[0].uc[0].hepsi ? 'Parlayan yere dokun, ' + (l.length > 1 || l[0].uc.length > 1 ? 'hepsinde bitersin!' : 'bitersin!') : 'Parlayan yere dokun'}</Text>
               <View style={{ gap: OL.satirAra * u, alignItems: 'center' }}>
                 {d.satir.map((s, k) => <View key={k} style={{ flexDirection: 'row', gap: OL.kutuAra * u }}>{s.map(p => <Per key={p.id} u={u} a={p} w={w} notlu={d.not[k]} sec={sec} />)}</View>)}
               </View>

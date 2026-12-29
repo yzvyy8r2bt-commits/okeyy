@@ -2567,7 +2567,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
   const ms = seriBox ? LV[mz.s] : 0.9, msP = pairBox ? LV[mz.p] : 0.9;
 
   // açık bir pencere varken bildirimler pencerenin önünde görünür
-  const pencere = giftFor !== null || infoFor !== null || repFor !== null || menuOpen || setOpen || !!rulesOpen || scoreOpen || cezaOpen || ptOpen || chatOpen || gostSoru || !!settle || !!handEnd;
+  const pencere = giftFor !== null || infoFor !== null || repFor !== null || menuOpen || setOpen || !!rulesOpen || scoreOpen || cezaOpen || ptOpen || chatOpen || gostSoru || !!okeySec || !!settle || !!handEnd;
   return (
     <View style={[styles.root, { paddingTop: pad.t, paddingRight: pad.r, paddingBottom: pad.b, paddingLeft: pad.l }]}>
       <StatusBar hidden />

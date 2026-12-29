@@ -33,6 +33,15 @@ function devam(P, m, t, side) {
   }
   return out;
 }
+// okey olmadan da masaya girebilen kendi taşların: bunlar için "de girer" denmez (okeyin yeri onları etkilemiyor)
+function serbest(P, masa, t) {
+  const M = masa.filter(q => q.kind === 'series').map(kopya), out = [];
+  for (let d = true; d;) {
+    d = false;
+    for (const x of elde(P, t)) { if (x.wild || out.includes(x)) continue; for (const q of M) { const o = GM.extOpts(P, q, x); if (o) { koy(P, q, x, o[0]); out.push(x); d = true; break; } } }
+  }
+  return out;
+}
 // eldekiler işlenip (seri açtıysa per olarak da indirilip) tek taşa iniyor mu
 function biterMi(P, M, el, onceIndir) {
   const yan = P.sideTile && !P.sideUsed ? P.sideTile : null;
@@ -52,7 +61,7 @@ function biterMi(P, M, el, onceIndir) {
     for (const q of E.bestSeries(el).melds) { if (el.length - q.items.length < 1) continue; for (const i of q.items) el.splice(el.indexOf(i.t), 1); }
   };
   if (onceIndir) { indir(); isle(); } else { isle(); indir(); isle(); }
-  return el.length === 1 && el[0] !== yan;
+  return el.length === 1 && el[0] !== yan;   // son taş yandan alınan taş olamaz
 }
 function biter(P, masa, m, t, side) {
   return [false, true].some(once => {
@@ -81,19 +90,20 @@ function dogrudan(P, masa, t, l, pay) {
   const u = uclar(P, masa.find(q => q.id === l[0].id), t);
   return u.length === 1 ? { id: l[0].id, side: u[0].side } : null;
 }
-// ekranda gösterilecek liste; yardim: yardımlı masada elindeki taşlara göre not düşülür (7 de girer / bitersin)
+// ekranda gösterilecek liste; yardim: yardımlı masada elindeki taşlara göre not düşülür
+// ek: o uca konunca arkasından girebilen taşların · biter: oraya konunca el biter · hepsi: nereye konsa biter (tek tek yazılmaz, üstte bir kez söylenir)
 function liste(P, masa, t, l, yardim) {
   const out = l.map(a => { const m = masa.find(q => q.id === a.id); return { id: a.id, m, uc: uclar(P, m, t) }; }).filter(a => a.uc.length);
-  if (!yardim || elde(P, t).length < 2) return out;   // elde tek taş kalıyorsa her yer bitirir, not gereksiz
-  const hepsi = out.flatMap(a => a.uc.map(o => { o.ek = devam(P, a.m, t, o.side).map(x => x.n); o.biter = biter(P, masa, a.m, t, o.side); return o; }));
-  if (hepsi.every(o => o.biter)) hepsi.forEach(o => { o.biter = false; });
+  if (!yardim || !out.length) return out;
+  const zaten = serbest(P, masa, t), yer = out.flatMap(a => a.uc.map(o => { o.ek = devam(P, a.m, t, o.side).filter(x => !zaten.includes(x)).map(x => x.n); o.biter = biter(P, masa, a.m, t, o.side); return o; }));
+  if (yer.every(o => o.biter)) yer.forEach(o => { o.hepsi = true; o.biter = false; o.ek = []; });
   return out;
 }
 const DA = [6, 9, 10];   // altı da, dokuz da, on da; ötekiler "de"
 const notYaz = o => (o.biter ? 'Bitersin!' : o.ek && o.ek.length ? o.ek.join(', ') + (DA.includes(o.ek[o.ek.length - 1]) ? ' da' : ' de') + ' girer' : null);
 
 // kartın dizilişi: taşlar en büyük olacak biçimde satırlara böler. W, H: perlere kalan yer (hepsi u biriminde). Döner: { satir: [[...]], w, not: [satırda not var mı] }
-const OL = { oran: 6.5 / 4.7, pay: 1.2, ara: 0.3, bos: 0.9, kutuAra: 2, satirAra: 1.4, not: 4.2, enBuyuk: 11.5 };   // kutu payı, taş arası, parlayan yerin pere uzaklığı, kutular ve satırlar arası, not yüksekliği
+const OL = { oran: 6.5 / 4.7, pay: 1.5, ara: 0.3, bos: 0.9, kutuAra: 2, satirAra: 1.4, not: 4.2, enBuyuk: 11.5 };   // kutu payı, taş arası, parlayan yerin pere uzaklığı, kutular ve satırlar arası, not yüksekliği
 const kutuSabit = a => 2 * OL.pay + (a.m.items.length + a.uc.length - 1) * OL.ara + a.uc.length * OL.bos, tasSay = a => a.m.items.length + a.uc.length;
 function dizilis(l, W, H) {
   let en = null;
