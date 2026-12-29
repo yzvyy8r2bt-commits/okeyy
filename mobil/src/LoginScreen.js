@@ -47,12 +47,16 @@ export default function LoginScreen({ u, ins, onGuest, onOffline, onHelp, onGizl
     } catch (e) { goster(e.message || 'Apple girişi yapılamadı.'); }
   };
   // misafir girişi: telefonda e-postalı hesap açıksa yeni bir misafir hesaba geçilir
+  const girilen = useRef(false);
   const misafir = async () => {
+    if (girilen.current) return; girilen.current = true;   // art arda basınca iki hesap açılmasın
     bump();
     try {
       const degisti = await N.misafirHazirla();
       if (degisti) { const w = L.wallet(); w.onl = null; L.yoneticiAyarla(false); L.saveWallet(); }
+      if (degisti === 'eski') { goster('Eski hesabın açılamadı, sana yeni bir misafir hesabı açıldı.'); await new Promise(r => setTimeout(r, 2600)); }
     } catch (e) { /* sunucuya ulaşılamadı: mevcut oturumla devam */ }
+    girilen.current = false;
     onGuest();
   };
   const kodIste = async () => {

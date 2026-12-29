@@ -50,6 +50,37 @@ async function authPost(path, body) {
 // Aynı anda gelen istekler tek bir yenilemeyi bekler (iki ayrı yenileme/kayıt yarışmasın).
 let tokSoz = null, oturumDustuFn = null;
 const reddedildi = e => !!e && (e.durum === 400 || e.durum === 401 || e.durum === 403);   // anahtar gerçekten geçersiz; 5xx ve 429 sunucunun geçici derdi
+// sunucu bu oturum anahtarını artık hiç kabul etmiyor (eskimiş, iptal edilmiş, hesabı silinmiş). Yasak, internet ve geçici sunucu hataları buraya girmez.
+const anahtarBitti = e => reddedildi(e) && /refresh_token|session|user_not_found|invalid_grant/.test(String(e.kod || ''));
+// MİSAFİR DÖNÜŞ ANAHTARI: misafirin e-postası yok. Oyun silinip yüklenince Android eski oturum anahtarını geri getiriyor, sunucu onu reddediyor,
+// oyuncu giriş ekranında kalıyordu. Hiç değişmeyen bu anahtarla aynı hesaba dönülür. Hesap no → anahtar ('-': e-postalı hesap, gerekmez)
+const AKEY = 'okey101.anahtar';
+const anahtarlar = async () => { try { return JSON.parse(await AsyncStorage.getItem(AKEY)) || {}; } catch { return {}; } };
+async function anahtarAl() {
+  const uid = S.uid; if (!uid || (await anahtarlar())[uid]) return;
+  const j = await call('misafir_anahtar', {}, 1); if (!j || !j.ok || S.uid !== uid) return;
+  const l = Object.entries(await anahtarlar()).slice(-4); l.push([uid, j.gerek ? j.anahtar : '-']);
+  await AsyncStorage.setItem(AKEY, JSON.stringify(Object.fromEntries(l)));
+}
+// reddedilen oturumun yerine aynı hesaba yeniden gir. true: girildi, false: bu hesaba anahtarla dönülemiyor; internet/sunucu sorununda hata fırlatır (hiçbir şey değişmez)
+let gecici = null;   // aynı iş için ikinci geçici oturum açılmasın { tok, son }
+async function misafirDon() {
+  const uid = S.uid, a = uid && (await anahtarlar())[uid]; if (!a || a === '-') return false;
+  const bas = { apikey: KEY, 'Content-Type': 'application/json' };
+  if (!gecici || Date.now() > gecici.son) {   // sunucuyla konuşmak için geçici oturum (telefona yazılmaz, sunucu siler)
+    const r = await sureli(SB_URL + '/auth/v1/signup', { method: 'POST', headers: bas, body: '{}' }, 15000), g = await r.json().catch(() => ({}));
+    if (!g.access_token) throw new Error('Sunucuya bağlanılamadı');
+    gecici = { tok: g.access_token, son: Date.now() + 8 * 60e3 };
+  }
+  const r2 = await sureli(SB_URL + '/functions/v1/oyun', { method: 'POST', headers: { ...bas, Authorization: 'Bearer ' + gecici.tok, 'x-region': 'eu-central-1' }, body: JSON.stringify({ a: 'misafir_don', uid, anahtar: a }) }, 20000);
+  const j = await r2.json().catch(() => null);
+  if (r2.status === 401) gecici = null;
+  if (!j || !j.ok) throw new Error('Sunucuya bağlanılamadı');
+  gecici = null;
+  if (!j.don) { const l = await anahtarlar(); delete l[uid]; await AsyncStorage.setItem(AKEY, JSON.stringify(l)).catch(() => {}); return false; }   // geçmeyen anahtar bir daha denenmesin
+  await authPost('token?grant_type=password', { email: j.email, password: j.sifre });
+  return true;
+}
 export function oturumDustuAyarla(fn) { oturumDustuFn = fn; }
 async function token() {
   if (S.tok && Date.now() < S.exp) return S.tok;
@@ -65,6 +96,7 @@ async function tokenAl() {
       try { await authPost('token?grant_type=refresh_token', { refresh_token: S.ref }); return S.tok; }
       catch (e) { son = e; if (reddedildi(e)) break; await new Promise(r => setTimeout(r, 800 * (k + 1))); }   // internet hatası ya da sunucu takıldı: tekrar dene
     }
+    if (anahtarBitti(son) && await misafirDon()) return S.tok;   // misafir kendi hesabına döndü
     if (reddedildi(son) && oturumDustuFn) { try { oturumDustuFn(); } catch { /* yok */ } }   // oturum kapanmış (şifre değişti / silindi): giriş ekranına
     throw son || new Error('Sunucuya bağlanılamadı');   // hesap anahtarı reddedilse bile yeni hesap açma: Ayarlar > Hesap Kurtar
   }
@@ -114,21 +146,21 @@ export async function epostaKodDogrula(email, kod) {
   return true;
 }
 // MİSAFİR GİRİŞİ: telefonda e-posta/Apple bağlı bir hesap açıksa ondan çıkılır ve yeni bir misafir hesap açılır
-// (eski hesabın anahtarı yedekte kalır; e-postayla tekrar girilebilir). Hesap değiştiyse true döner.
+// (eski hesabın anahtarı yedekte kalır; e-postayla tekrar girilebilir). Hesap değiştiyse true, eski hesap açılamadığı için değiştiyse 'eski' döner.
 function jwtYuk(t) {
   try { const b = t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'); return JSON.parse(atob(b + '==='.slice((b.length + 3) % 4))); } catch { return null; }
 }
 export async function misafirHazirla() {
   if (!S.ref) { try { Object.assign(S, JSON.parse(await AsyncStorage.getItem(SKEY)) || {}); } catch { /* yok */ } }
   if (!S.ref) return false;   // oturum yok: ilk istekte zaten misafir hesap açılır
-  try { await token(); } catch { return false; }
-  const p = jwtYuk(S.tok);
-  if (!p || p.is_anonymous !== false) return false;   // zaten misafir
+  let yeni = true;
+  try { await token(); const p = jwtYuk(S.tok); if (!p || p.is_anonymous !== false || /@kurtarma\.kahveokey\.app$/.test(p.email || '')) return false; }   // zaten misafir (kurtarılmış misafirin e-postası yer tutucudur)
+  catch (e) { if (!anahtarBitti(e)) return false; yeni = 'eski'; }   // internet yok: mevcut oturumla devam. Oturum kesin bitmiş ve geri dönülemiyorsa yeni misafir hesap açılır (eskiden giriş ekranında takılıyordu)
   try { const y = JSON.parse(await AsyncStorage.getItem(SKEY + '.yedek')) || []; y.push({ uid: S.uid, ref: S.ref, t: Date.now() }); await AsyncStorage.setItem(SKEY + '.yedek', JSON.stringify(y.slice(-5))); } catch { /* yedek yazılamadı */ }
   Object.assign(S, { tok: null, ref: null, exp: 0, uid: null });
   await AsyncStorage.removeItem(SKEY).catch(() => {});
   await authPost('signup', {});
-  return true;
+  return yeni;
 }
 export async function epostaGiris(email, sifre) {
   try { await authPost('token?grant_type=password', { email: String(email).trim().toLowerCase(), password: sifre }); }
@@ -291,7 +323,7 @@ export async function read(path) {
 }
 
 // ---------- kısa yollar ----------
-export const login = () => call('giris');
+export const login = () => call('giris').then(j => { if (j && j.ok) anahtarAl().catch(() => {}); return j; });
 export const takeGift = () => call('hediye');
 export const createTable = (salon, bahis, ayar) => call('masa_ac', { salon, bahis, ayar });
 export const sit = (masa, koltuk) => call('otur', { masa, koltuk });

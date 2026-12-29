@@ -193,6 +193,16 @@ async function koruma(uid: string) {
   const { data } = await db.rpc('koruma_odulu', { p_oyuncu: uid });
   return data > 0 ? ' Hediyen: +' + Number(data).toLocaleString('tr-TR') + ' çip!' : '';
 }
+// MİSAFİR DÖNÜŞ ANAHTARI: telefonda durur, burada yalnız özeti saklanır. E-postaya bağlanan hesapta geçmez (o hesaba kodla girilir).
+const ozetle = async (x: string) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(x)))).map(n => n.toString(16).padStart(2, '0')).join('');
+const gercekEposta = (e?: string | null) => !!e && !e.toLowerCase().endsWith('.kahveokey.app');
+// dönüş için açılan geçici oturum: hiç oyuncusu olmamış, yeni açılmış misafirse silinir
+async function geciciSil(uid: string) {
+  try {
+    const { data } = await db.auth.admin.getUserById(uid), u: any = data?.user;
+    if (u && u.is_anonymous && Date.now() - Date.parse(u.created_at) < 600000 && !(await oyuncu(uid))) await db.auth.admin.deleteUser(uid);
+  } catch (e) { console.error('geçici hesap', (e as Error).message); }
+}
 async function oyuncu(uid: string) {
   const { data } = await db.from('oyuncular').select('*').eq('id', uid).maybeSingle();
   return data;
@@ -640,6 +650,31 @@ Deno.serve(async (req) => {
         await db.from('hesap_kurtarma').update({ kullanildi: new Date().toISOString() }).eq('kod', kod);
         return ok({ email, sifre });
       }
+      case 'misafir_anahtar': {   // misafire dönüş anahtarı ver (telefon bir kez ister, saklar)
+        const { data: k } = await db.auth.admin.getUserById(uid);
+        if (!k?.user) return no('Hesap yok.');
+        if (gercekEposta(k.user.email)) return ok({ gerek: false });
+        const a = new Uint8Array(32); crypto.getRandomValues(a);
+        const anahtar = Array.from(a).map(n => n.toString(16).padStart(2, '0')).join('');
+        const { error } = await db.from('misafir_anahtar').insert({ ozet: await ozetle(anahtar), uid });
+        if (error) return no('Anahtar verilemedi.');
+        const { data: eski } = await db.from('misafir_anahtar').select('ozet').eq('uid', uid).order('olusma', { ascending: false }).range(5, 100);   // son 5 anahtar geçerli kalır
+        if (eski && eski.length) await db.from('misafir_anahtar').delete().in('ozet', eski.map((x: any) => x.ozet));
+        return ok({ gerek: true, anahtar });
+      }
+      case 'misafir_don': {   // oturum anahtarı reddedilen misafir kendi hesabına döner (çağıran: bu iş için açılmış geçici oturum)
+        const hedef = String(b.uid || ''), anahtar = String(b.anahtar || '');
+        const { data: r, error: h } = /^[0-9a-f]{64}$/.test(anahtar) ? await db.from('misafir_anahtar').select('uid').eq('ozet', await ozetle(anahtar)).maybeSingle() : { data: null, error: null } as any;
+        if (h) return no('Bağlantı sorunu, tekrar dene.', 503);
+        if (!r || r.uid !== hedef || r.uid === uid) { await geciciSil(uid); return ok({ don: false }); }
+        const { data: k } = await db.auth.admin.getUserById(hedef);
+        if (!k?.user || gercekEposta(k.user.email)) { await geciciSil(uid); return ok({ don: false, eposta: !!k?.user }); }
+        const email = k.user.email || hedef + '@kurtarma.kahveokey.app', sifre = crypto.randomUUID() + crypto.randomUUID();
+        const { error } = await db.auth.admin.updateUserById(hedef, { email, password: sifre, email_confirm: true });
+        if (error) return no('Bağlantı sorunu, tekrar dene.', 503);
+        await geciciSil(uid);
+        return ok({ don: true, email, sifre });
+      }
       case 'eposta_bagla': {   // sadece ONAYLI e-postanın şifresini değiştirir (yeni e-posta kodla bağlanır: eposta_kod_iste + eposta_onay_bagla)
         const email = String(b.email || '').trim().toLowerCase(), sifre = String(b.sifre || '');
         if (sifre.length < 6) return no('Şifre en az 6 karakter olmalı.');
@@ -677,6 +712,7 @@ Deno.serve(async (req) => {
         const { error } = await db.auth.admin.updateUserById(hedef, { email, email_confirm: true });   // şifre yok: girişler e-postaya gelen kodla
         if (error) return no('Bağlanamadı: ' + error.message);
         await db.from('hesap_eposta').upsert({ uid: hedef, email, dogrulandi: true, guncelleme: new Date().toISOString() });
+        await db.from('misafir_anahtar').delete().eq('uid', hedef);   // artık e-postayla girilir
         return ok({ email, msg: 'Hesabın bu e-postaya bağlandı ve onaylandı.' + await koruma(hedef) });
       }
       case 'eposta_onay': {   // telefon e-postaya gelen kodla girdi (Supabase kodu doğruladı): e-posta onaylı sayılır
