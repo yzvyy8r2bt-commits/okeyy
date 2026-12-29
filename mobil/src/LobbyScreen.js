@@ -681,9 +681,6 @@ export default function LobbyScreen({ mesgul, onHediye, u, ins, set, saveSet, on
         </View>
         <View style={{ position: 'absolute', left: 0, borderRadius: 9 * u, borderWidth: 0.4 * u, borderColor: RENK.altinBaslik }}><Av u={u} name={w.name} size={8.6} foto={w.foto} /></View>
       </Pressable>
-      <Pressable onLongPress={() => onOnline && onOnline()} delayLongPress={2000}>
-      <Image source={DOKU.logo} resizeMode="contain" style={{ width: 38 * u, height: 10.6 * u, marginVertical: -1.3 * u }} />
-      </Pressable>
       <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: u }}>
         {L.MODE.offline ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 0.8 * u, minHeight: 6.6 * u, paddingHorizontal: 1.8 * u, borderRadius: 1.6 * u, backgroundColor: '#14806a', borderWidth: 1, borderColor: '#3fd0a8' }}>

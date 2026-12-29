@@ -26,7 +26,7 @@ function LoginBtn({ u, tur, icon, label, onPress }) {
   );
 }
 
-export default function LoginScreen({ u, ins, onGuest, onOffline, onHelp, onGizlilik, onOnline, onHesap }) {
+export default function LoginScreen({ u, ins, onGuest, onOffline, onHelp, onGizlilik, onHesap }) {
   const [msg, setMsg] = useState(null);
   const t = useRef(null);
   useEffect(() => () => clearTimeout(t.current), []);
@@ -88,10 +88,7 @@ export default function LoginScreen({ u, ins, onGuest, onOffline, onHelp, onGizl
       </Pressable>
 
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 25 * u }}>
-        {/* çevrimiçi deneme: logoya 2 saniye basılı tut */}
-        <Pressable onLongPress={() => { bump(); onOnline && onOnline(); }} delayLongPress={2000}>
-          <Image source={DOKU.logoDayi} resizeMode="contain" style={{ width: L_S, height: L_S }} />
-        </Pressable>
+        <Image source={DOKU.logoDayi} resizeMode="contain" style={{ width: L_S, height: L_S }} />
       </View>
 
       <View style={{ position: 'absolute', left: padX + 4 * u, right: padX + 4 * u, bottom: Math.max(ins.bottom, 2 * u) + 7.4 * u, flexDirection: 'row', justifyContent: 'center', gap: 2.4 * u }}>

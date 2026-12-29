@@ -3253,8 +3253,7 @@ function Root() {
         <LoginScreen u={u} ins={ins} onHelp={() => setRulesOpen('howto')} onGizlilik={() => setRulesOpen('gizlilik')}
           onGuest={() => { L.MODE.offline = false; AsyncStorage.setItem(LOGIN_KEY, 'guest').catch(() => {}); setScreen('lobby'); }}
           onOffline={() => { L.MODE.offline = true; AsyncStorage.setItem(LOGIN_KEY, 'offline').catch(() => {}); setScreen('lobby'); }}
-          onHesap={() => { L.MODE.offline = false; AsyncStorage.setItem(LOGIN_KEY, 'guest').catch(() => {}); const w = L.wallet(); w.onl = null; L.saveWallet(); }}
-          onOnline={() => { onlineFrom.current = 'login'; setScreen('online'); }} />
+          onHesap={() => { L.MODE.offline = false; AsyncStorage.setItem(LOGIN_KEY, 'guest').catch(() => {}); const w = L.wallet(); w.onl = null; L.saveWallet(); }} />
         <RulesModal u={u} visible={!!rulesOpen} howto={rulesOpen === 'howto'} giz={rulesOpen === 'gizlilik'} onClose={() => setRulesOpen(false)} />
       </>
     );
