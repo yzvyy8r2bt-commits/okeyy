@@ -17,6 +17,9 @@ const api = async (y) => (await fetch('https://api.appstoreconnect.apple.com' + 
   }
   const gr = await api('/v1/apps/' + app.id + '/betaGroups');
   for (const x of gr.data || []) console.log('grup', x.id, x.attributes.name, 'iç:', x.attributes.isInternalGroup, 'tüm paketler:', x.attributes.hasAccessToAllBuilds);
+  // denemeciler: yalnız sayı ve durum yazılır, ad ve e-posta yazılmaz (kayıtlar herkese açık)
+  for (const x of gr.data || []) { const t = await api('/v1/betaGroups/' + x.id + '/betaTesters?limit=50'); if (t.errors) console.log('denemeci hata', t.errors[0].status, t.errors[0].title); else console.log('denemeci sayısı', t.data.length, t.data.map(y => y.attributes.inviteType + '/' + y.attributes.state).join(' ')); }
+  const us = await api('/v1/users?limit=20'); console.log('hesap kullanıcısı', us.errors ? us.errors[0].title : us.data.length + ' ' + us.data.map(y => y.attributes.roles.join('+')).join(' '));
   const i = await api('/v1/apps/' + app.id + '/inAppPurchasesV2?limit=50');
   if (i.errors) console.log('IAP hata', JSON.stringify(i.errors).slice(0, 300));
   for (const x of i.data || []) console.log('ürün', x.attributes.productId, x.attributes.inAppPurchaseType, x.attributes.state);
