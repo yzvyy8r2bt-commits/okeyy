@@ -72,8 +72,15 @@ function biter(P, masa, m, t, side) {
 }
 // sıralı perin iki ucu da boş mu (ancak o zaman "hangi uca" diye sorulur; aynı sayı perinde ya da tek ucu boş seride sorulacak bir şey yok)
 const ikiUc = (P, m, t) => !!m && m.type === 'run' && uclar(P, m, t).length === 2;
+// oyuncu okeyi buraya bırakmak mı istedi: perin ortasına ya da boş ucunun hemen yanına ne kadar yakınsa puan o kadar yüksek
+function niyet(P, m, t, r, x, w) {
+  const u = uclar(P, m, t), yer = [r.x + r.w / 2];
+  if (u.some(o => o.side === 'lo')) yer.push(r.x - w * 0.42);
+  if (u.some(o => o.side !== 'lo')) yer.push(r.x + r.w + w * 0.42);
+  return yer.reduce((s, n) => s + Math.exp(-(((x - n) / (w * 0.2)) ** 2) / 2), 0);
+}
 // sürüklenen okey hangi perde: ortasına en yakın per. İki ucu da boş seri okey boyu kadar yandan da tutar (5'in yanına bırakan da sorulur); ötekiler eskisi gibi ancak üstündeyken.
-// Okey iki perin arasına düştüyse yanındaki seri önce gelir: sormadan yan pere girmektense "hangi uca" diye sorulur.
+// Okey 5'in hemen yanına bırakılınca ortası komşu perin ilk taşına gelebiliyor: ortasında değilse ve yanındaki seri daha olasıysa, sormadan komşuya girmek yerine o seri sorulur.
 // kutular: [[per no, {x, y, w, h}]] · (x, y): okeyin ortası · w, h: okeyin boyu · pay: perin çevresindeki tolerans
 function hedef(P, masa, t, kutular, x, y, w, h, pay) {
   const l = [];
@@ -81,13 +88,14 @@ function hedef(P, masa, t, kutular, x, y, w, h, pay) {
     const m = r && r.w && masa.find(q => String(q.id) === String(id));
     if (!m || m.kind !== 'series') continue;
     const dx = Math.max(r.x - x, 0, x - r.x - r.w), dy = Math.max(r.y - y, 0, y - r.y - r.h);
-    if (dx <= w && dy <= h / 2) l.push({ id: m.id, dx, dy, iki: ikiUc(P, m, t), d: Math.hypot(dx / 2, dy) + Math.abs(y - r.y - r.h / 2) / 2 });
+    if (dx <= w && dy <= h / 2) l.push({ m, r, dx, dy, iki: ikiUc(P, m, t), d: Math.hypot(dx / 2, dy) + Math.abs(y - r.y - r.h / 2) / 2 });
   }
   l.sort((a, b) => a.d - b.d);
   const en = l[0]; if (!en) return null;
-  if (en.iki || (!en.dx && en.dy <= pay)) return en.id;
-  const yan = l.find(a => a.iki && a.dx <= w * 0.6 && a.dy <= pay);
-  return yan ? yan.id : en.dx <= pay && en.dy <= pay ? en.id : null;
+  if (en.iki || (en.dy <= pay && Math.abs(x - en.r.x - en.r.w / 2) <= en.r.w * 0.2)) return en.m.id;
+  const yan = l.find(a => a.iki && a.dy <= pay), puan = a => niyet(P, a.m, t, a.r, x, w);
+  if (yan && puan(yan) > puan(en)) return yan.m.id;
+  return en.dx <= pay && en.dy <= pay ? en.m.id : null;
 }
 // kartta gösterilecek per ve iki ucu; yardim: yardımlı masada elindeki taşlara göre not düşülür
 // ek: o uca konunca arkasından, ancak okey sayesinde girebilen taşların (sırasıyla) · biter: oraya konunca el biter · hepsi: iki uçta da biter (tek tek yazılmaz, üstte bir kez söylenir)
