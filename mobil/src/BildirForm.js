@@ -27,7 +27,7 @@ export default function BildirForm({ u, aciklama, sebepler, Dugme, onGonder, onV
   return (
     <View style={{ flex: alta ? 1 : undefined, alignSelf: 'stretch', alignItems: 'center', gap: 1 * u }}>
       <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: hata ? RENK.sari : RENK.metinSoluk, fontWeight: hata ? '900' : 'normal', fontSize: 2.3 * u, textAlign: 'center' }}>{hata || (dar && sebep ? 'Sebep: ' + sebep : aciklama)}</Text>
-      {dar ? null : <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 1 * u }}>
+      {dar ? null : <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 1 * u, maxWidth: 86 * u }}>
         {sebepler.map(w => <Dugme u={u} key={w} label={w} pri={sebep === w} onPress={() => { setSebep(w); setHata(null); }} />)}
       </View>}
       {dar ? null : ek || null}
@@ -36,7 +36,7 @@ export default function BildirForm({ u, aciklama, sebepler, Dugme, onGonder, onV
         <View style={{ flex: 1, borderRadius: 1.4 * u, borderWidth: Math.max(2, 0.4 * u), borderColor: RENK.cerceve, backgroundColor: RENK.zemin }}>
           {not ? null : <Text pointerEvents="none" allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ position: 'absolute', left: 1.4 * u, right: 1.4 * u, top: 1.2 * u, color: '#a48c6a', fontSize: 2.6 * u }}>{notSoru(sebep)}</Text>}
           <TextInput value={not} onChangeText={t => { setNot(t.slice(0, NOT_UZUN)); if (hata) setHata(null); }} multiline maxLength={NOT_UZUN} returnKeyType="done" blurOnSubmit
-            style={{ flex: 1, color: RENK.krem, fontSize: 2.6 * u, paddingHorizontal: 1.4 * u, paddingTop: 1 * u, paddingBottom: 2.6 * u, textAlignVertical: 'top', outlineStyle: 'none', ...kutuYazi() }} />
+            style={{ flex: 1, color: RENK.krem, fontSize: 2.6 * u, paddingLeft: 1.4 * u, paddingRight: 11 * u, paddingVertical: 1 * u, textAlignVertical: 'top', outlineStyle: 'none', ...kutuYazi() }} />
           <Text pointerEvents="none" allowFontScaling={false} style={{ position: 'absolute', right: 1.2 * u, bottom: 0.3 * u, color: not.length >= NOT_UZUN ? RENK.sari : RENK.sonuk, fontSize: 1.9 * u }}>{not.length} / {NOT_UZUN}</Text>
         </View>
         <View style={{ width: 22 * u, justifyContent: 'space-between' }}>
