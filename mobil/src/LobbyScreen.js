@@ -661,9 +661,10 @@ export default function LobbyScreen({ mesgul, onHediye, u, ins, set, saveSet, on
   };
 
   // ÇEVRİMDIŞI: masa listesi yok, yalnız kendi masanı kurarsın. Kurunca boş yerlere Bot1, Bot2, Bot3 oturur, oyun beklemeden başlar
-  const cevKur = () => setCreate({ kahve: true, cev: true, bet: 0, mode: set.mode, team: set.team, hands: L.KAHVE.hands.includes(set.hands) ? set.hands : 4, hard: set.hard, pen: { ...set.pen } });
+  // seçimleri ayrı saklanır (set.cev): internetli masaların seçimleri değişmez
+  const cevKur = () => { const c = { mode: set.mode, team: set.team, hands: 4, hard: set.hard, pen: set.pen, ...set.cev }; setCreate({ ...c, kahve: true, cev: true, bet: 0, pen: { ...c.pen } }); };
   const cevBasla = (c) => {
-    saveSet({ ...set, mode: c.mode, team: c.team, hands: c.hands, hard: c.hard, pen: c.pen }); setCreate(null);
+    saveSet({ ...set, cev: { mode: c.mode, team: c.team, hands: c.hands, hard: c.hard, pen: c.pen } }); setCreate(null);
     const t = { id: 'c' + Date.now(), salon: L.KAHVE_SALON, bet: 0, hands: c.hands, team: c.team, mode: c.mode, hard: c.hard, pen: { ...c.pen }, seats: [null, 'Bot1', 'Bot2', 'Bot3'] };
     go(t, L.tableCfg(t, w.name));
   };
@@ -716,7 +717,7 @@ export default function LobbyScreen({ mesgul, onHediye, u, ins, set, saveSet, on
     <>
       <View style={styles.salons} onLayout={e => { const { width, height } = e.nativeEvent.layout; setSalAlan([width, height]); }}>
         {salAlan[0] > 0 && L.MODE.offline ? (() => {
-          const ch = Math.min(salAlan[1] - 15 * u, 58 * u), cw = ch * KART_ORAN, golge = { textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.9)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } };
+          const ch = Math.min(salAlan[1] - 16 * u, 58 * u), cw = ch * KART_ORAN, golge = { textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.9)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } };
           return (
             <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 * u }}>
               <Pressable onPress={cevKur} style={({ pressed }) => ({ width: cw, height: ch, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
@@ -728,7 +729,7 @@ export default function LobbyScreen({ mesgul, onHediye, u, ins, set, saveSet, on
                   {['Çipsiz, internet gerekmez', 'Kuralları sen seç, 1–12 el', 'Oyun hemen başlar'].map(x => <Text key={x} allowFontScaling={false} numberOfLines={1} style={[{ fontSize: ch * 0.058, lineHeight: ch * 0.077, fontWeight: '800', color: RENK.beyaz }, golge]}>{x}</Text>)}
                 </View>
               </Pressable>
-              <SonBtn u={u} pri label="Masa Kur" onPress={cevKur} style={{ minWidth: 46 * u }} />
+              <Btn u={u} pri label="Masa Kur" onPress={cevKur} style={{ width: cw * 0.7, minHeight: 9.4 * u }} />
             </View>
           );
         })() : salAlan[0] > 0 ? (() => {
