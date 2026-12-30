@@ -90,6 +90,7 @@ export function recordGame(win, gain) {
 }
 
 export const salonEntry = s => s.min * ENTRY_MULT;
+export const OYUN_SONU = { yeni: false };   // çevrimiçi bir oyun yeni bitti: lobiye dönünce fırsat penceresi çıkabilir
 // çevrimdışı oyun: çip yok, bütün salon ve masalar açık, ilerleme (istatistik, görev, seviye) sayılmaz
 export const MODE = { offline: false };
 // Online deneme hesabı: lobi online çiplerle çalışır, salona girince online masaya gider

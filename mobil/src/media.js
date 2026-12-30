@@ -220,4 +220,5 @@ export const MAGAZA = {
   kurdelekirmizi: require('../assets/magaza/kurdelekirmizi.png'),
   kurdelealtin: require('../assets/magaza/kurdelealtin.png'),
   tabela: require('../assets/magaza/tabela.png'),
+  uckat: require('../assets/magaza/uckat.jpg'),
 };

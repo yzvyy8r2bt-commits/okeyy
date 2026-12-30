@@ -15,4 +15,4 @@ export const GOREV = Object.fromEntries(["masa", "kazan", "seri", "takim", "katl
 
 export const AMCA = Object.fromEntries(["selam", "rekor", "yandan", "hertas", "okey", "gosterge", "yardim", "katla", "bitis", "sen", "hadi", "buyur", "kahkaha", "fisilti", "kasket", "isaret", "tasat", "yirmiiki"].map(n => [n, { uri: B + 'amca/' + n + '.png' }]));
 
-export const MAGAZA = Object.fromEntries(['cip1','cip2','cip3','cip4','cip5','cip6','cip7','isimkarti','kahvehane','kart','kartparla','yesil','fiyatbtn','kurdelekirmizi','kurdelealtin','tabela'].map(n => [n, { uri: B + 'magaza/' + n + '.png' }]));
+export const MAGAZA = Object.fromEntries(['cip1','cip2','cip3','cip4','cip5','cip6','cip7','isimkarti','kahvehane','kart','kartparla','yesil','fiyatbtn','kurdelekirmizi','kurdelealtin','tabela'].map(n => [n, { uri: B + 'magaza/' + n + '.png' }]).concat([['uckat', { uri: B + 'magaza/uckat.jpg' }]]));

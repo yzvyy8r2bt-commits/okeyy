@@ -12,6 +12,7 @@ import * as L from './lobby';
 import { FEATURES } from './config';
 import { DOKU, GOREV, SIMGE } from './media';
 import Magaza from './Magaza';
+import Firsat from './Firsat';
 const SN = require('./senaryo');
 import * as ST from './store';
 import Liderlik from './Liderlik';
@@ -231,7 +232,7 @@ function ArrowPick({ u, label, opts, val, onPick, pen }) {
   );
 }
 
-export default function LobbyScreen({ mesgul, onHediye, u, ins, set, saveSet, onStart, openSettings, flash, onLogout, onOnline, onNetStart, onBekle }) {
+export default function LobbyScreen({ mesgul, soruGelebilir, onHediye, u, ins, set, saveSet, onStart, openSettings, flash, onLogout, onOnline, onNetStart, onBekle }) {
   const klavyeBoy = useKlavye();
   const WIN = useWindowDimensions();   // arka plan resmi tüm ekranı kaplasın
   const [, setTick] = useState(0);
@@ -344,7 +345,10 @@ export default function LobbyScreen({ mesgul, onHediye, u, ins, set, saveSet, on
   const [gift, setGift] = useState(false);
   // günün ilk girişinde günlük hediye penceresi kendiliğinden açılır (günde bir kez; hediye alınmamışsa; başka pencere varken bekler)
   const [hedSor, setHedSor] = useState(null);   // sunucudan hediye durumu öğrenildi: oyuncu numarası
-  useEffect(() => { onHediye && onHediye(gift); }, [gift]);
+  // ilk çip alışverişine özel 3 kat penceresi: yeni bitmiş bir oyundan lobiye dönünce, günde en çok bir kez
+  const [firsat, setFirsat] = useState(false), oyundan = useRef(null);
+  if (oyundan.current === null) { oyundan.current = L.OYUN_SONU.yeni; L.OYUN_SONU.yeni = false; }
+  useEffect(() => { onHediye && onHediye(gift || firsat); }, [gift, firsat]);
   useEffect(() => () => { onHediye && onHediye(false); }, []);
   const [ptOpen, setPtOpen] = useState(false);
   const [lid, setLid] = useState(false);
@@ -986,7 +990,7 @@ export default function LobbyScreen({ mesgul, onHediye, u, ins, set, saveSet, on
 
   // ---------- pencereler ----------
   // açık pencere varken bildirim başlığı kapatmasın diye ekranın altında; yoksa üst şeridin hemen altında
-  const pencere = !!(gift || prof || logoutAsk || shop || lid || ptOpen || adOpen || rename !== null || fOpen || penInfo || create || kahveAc || ark || masaProf || fotoMenu);
+  const pencere = !!(gift || firsat || prof || logoutAsk || shop || lid || ptOpen || adOpen || rename !== null || fOpen || penInfo || create || kahveAc || ark || masaProf || fotoMenu);
   const ready = L.giftReady(), day = L.shownDay();
   const hedUygun = !!hedSor && ready && !pencere && !mesgul && view === 'home' && !davet.length;
   useEffect(() => {
@@ -998,6 +1002,18 @@ export default function LobbyScreen({ mesgul, onHediye, u, ins, set, saveSet, on
     }, 1300);
     return () => clearTimeout(t);
   }, [hedUygun]);
+  // oyuncu başka bir şeye geçtiyse ya da başka pencere çıktıysa bu dönüşte gösterilmez
+  useEffect(() => { if (pencere || mesgul || wait || davet.length || view !== 'home') oyundan.current = false; });
+  const firUygun = ilkKat === 3 && !!hedSor && !pencere && !mesgul && !wait && !davet.length && view === 'home';
+  useEffect(() => {
+    if (!firUygun || !oyundan.current) return;
+    const t = setTimeout(() => {
+      const c = L.wallet(), k = L.today() + '|' + hedSor;
+      if (!oyundan.current || c.firGos === k || !L.onlAcik() || !ST.magazaVar() || (soruGelebilir && soruGelebilir()) || (L.giftReady() && c.egitim && c.hedGos !== k)) return;   // sonuncusu: günlük hediye penceresi çıkacak
+      oyundan.current = false; c.firGos = k; L.saveWallet(); setFirsat(true);
+    }, 900);
+    return () => clearTimeout(t);
+  }, [firUygun]);
   const cs = create && (create.kahve ? L.KAHVE : L.SALONS[salon]);
   const maxOk = cs ? Math.max(cs.min, Math.min(cs.max, Math.floor(L.cips() / L.ENTRY_MULT / cs.step) * cs.step)) : 0;
   const pct = ben.games ? Math.round(ben.wins * 100 / ben.games) : 0;
@@ -1164,6 +1180,9 @@ export default function LobbyScreen({ mesgul, onHediye, u, ins, set, saveSet, on
           <Btn u={u} label="Vazgeç" onPress={() => setLogoutAsk(false)} />
         </View>
       </Dlg>
+
+      {/* ilk alışverişe özel 3 kat */}
+      <Firsat u={u} visible={firsat} onClose={() => setFirsat(false)} onGit={() => { setFirsat(false); setShop(true); }} />
 
       {/* çip mağazası */}
       <Magaza u={u} visible={shop} onClose={() => { setShop(false); setHediyeIcin(null); }} fiyat={fiyat} alim={alim} buy={buy} hediyeIcin={hediyeIcin} kat={hediyeIcin ? 1 : ilkKat}

@@ -1248,6 +1248,8 @@ async function puanSorulsunMu(oyun) {
   await AsyncStorage.setItem(PUAN.ANAHTAR, JSON.stringify({ n: (k.n || 0) + 1, t: Date.now() })).catch(() => {});
   return true;
 }
+// lobiye dönünce "puan ver" ya da "hesabını koru" sorusu gelebilir mi? Gelebilirse 3 kat penceresi o dönüşte çıkmaz (arka arkaya iki pencere olmasın)
+const soruGelebilir = () => (L.benim().games || 0) >= 5 && ((Platform.OS !== 'ios' && PUAN.kazandi) || L.wallet().koruSor !== N.myId());
 // Müzik / Ses / Titreşim anahtarları: Ayarlar'da üçü, oyundaki Masa penceresinde Ses ve Titreşim (müzik masada çalmaz). Açınca örnek ses / titreşim verir.
 function SesAnahtar({ u, set, saveSet, masada }) {
   const ses = set.sound !== false, tit = set.vibrate !== false;
@@ -2020,7 +2022,7 @@ function Game({ set, saveSet, table, onLeave, onAgain, onDers }) {
     const pay = rot(res.odeme), fee = rot(res.ucret);
     NET.elBek = false; NET.sonucAcik = true;
     setHandEnd(null);
-    setSettle({ r: { pay, fee }, net: pay[0] - NET.bet, up: null });
+    setSettle({ r: { pay, fee }, net: pay[0] - NET.bet, up: null }); L.OYUN_SONU.yeni = true;
     if (kazandimMi(res.toplam ? rot(res.toplam) : null, pay)) { sfx('kazandin'); buzz(); PUAN.kazandi = true; }   // oyunu kazanan kutlanır
     const bakiye = k => N.me().catch(() => null).then(p => { if (p) setSettle(st => (st ? { ...st, bal: p.cip } : st)); else if (k > 0 && NET.on && NET.sonucAcik) setTimeout(() => bakiye(k - 1), 2500); });
     bakiye(40);   // internet tam o anda yoksa gelince yeniden sorulur ("Bakiye: …" takılı kalmasın)
@@ -3335,7 +3337,7 @@ function Root() {
           </View>
         </View>
       </Sheet>
-      <LobbyScreen mesgul={!!(hosgeldin || atildi || haber || koru || puanla || setOpen || rulesOpen)} onHediye={setHediyeAcik} u={u} ins={ins} set={set} saveSet={saveSet} onStart={start} flash={flash} openSettings={() => setSetOpen(true)} onNetStart={netBasla} onBekle={(masa, t) => { setBekle({ masa, t: t || { salon: 0, bet: 0, pen: {} } }); setScreen('bekle'); }} onOnline={(sal, hizli) => { onlineFrom.current = 'lobby'; onlineAc.current = { salon: Number.isInteger(sal) ? sal : undefined, hizli: !!hizli }; setScreen('online'); }}
+      <LobbyScreen mesgul={!!(hosgeldin || atildi || haber || koru || puanla || setOpen || rulesOpen)} soruGelebilir={soruGelebilir} onHediye={setHediyeAcik} u={u} ins={ins} set={set} saveSet={saveSet} onStart={start} flash={flash} openSettings={() => setSetOpen(true)} onNetStart={netBasla} onBekle={(masa, t) => { setBekle({ masa, t: t || { salon: 0, bet: 0, pen: {} } }); setScreen('bekle'); }} onOnline={(sal, hizli) => { onlineFrom.current = 'lobby'; onlineAc.current = { salon: Number.isInteger(sal) ? sal : undefined, hizli: !!hizli }; setScreen('online'); }}
         onLogout={() => { setSetOpen(false); AsyncStorage.removeItem(LOGIN_KEY).catch(() => {}); setTimeout(() => setScreen('login'), 400); }} />
       <SettingsModal u={u} visible={!!setOpen} koru={setOpen === 'koru'} set={set} saveSet={saveSet} onClose={() => setSetOpen(false)} onRules={() => { setSetOpen(false); setRulesOpen('rules'); }} onHowto={() => { setSetOpen(false); setRulesOpen('howto'); }} onGizlilik={() => { setSetOpen(false); setRulesOpen('gizlilik'); }}
         onLogout={() => { setSetOpen(false); AsyncStorage.removeItem(LOGIN_KEY).catch(() => {}); setTimeout(() => setScreen('login'), 400); }} />
