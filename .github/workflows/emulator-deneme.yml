@@ -4,7 +4,7 @@ name: emulator-deneme
 on:
   workflow_dispatch:
   push:
-    branches: [simge]
+    branches: [telefon-no]
     paths: ['.github/emulator-calistir.txt']
 permissions:
   contents: write
@@ -34,7 +34,11 @@ jobs:
           keytool -genkeypair -keystore /tmp/d.ks -storepass android -keypass android -alias d -keyalg RSA -keysize 2048 -validity 100 -dname CN=deneme 2>/dev/null
           java -jar /tmp/bt.jar build-apks --bundle=/tmp/p.aab --output=/tmp/p.apks --mode=universal --ks=/tmp/d.ks --ks-pass=pass:android --ks-key-alias=d --key-pass=pass:android
           unzip -p /tmp/p.apks universal.apk > /tmp/u.apk; ls -la /tmp/p.aab /tmp/u.apk | awk '{print $5,$9}' | tee -a /tmp/s/paket.txt
-          A=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)/aapt2; $A dump permissions /tmp/u.apk | tee /tmp/s/izinler.txt
+          npx expo export --platform android --output-dir /tmp/x >/tmp/x.log 2>&1 || { tail -30 /tmp/x.log; exit 1; }
+          mkdir -p /tmp/w/assets; cp /tmp/x/_expo/static/js/android/*.hbc /tmp/w/assets/index.android.bundle; unzip -l /tmp/u.apk | grep "index.android.bundle"
+          (cd /tmp/w && zip -q -0 /tmp/u.apk assets/index.android.bundle); unzip -l /tmp/u.apk | grep "index.android.bundle"
+          B=$(ls -d $ANDROID_HOME/build-tools/* | tail -1); $B/zipalign -f -p 4 /tmp/u.apk /tmp/u2.apk; $B/apksigner sign --ks /tmp/d.ks --ks-pass pass:android --key-pass pass:android --ks-key-alias d /tmp/u2.apk; mv /tmp/u2.apk /tmp/u.apk
+          grep -rn "getAndroidID" node_modules/react-native/ReactAndroid/src/main/java/com/facebook/react/modules/systeminfo/ node_modules/react-native/src/private 2>/dev/null | cut -c1-220 | head || true
       - name: Sanal telefon hızlandırma
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
