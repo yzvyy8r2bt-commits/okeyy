@@ -3469,11 +3469,11 @@ function cleanCfg(salon, a) {
 function oyunSonu(m, s) {
   const team = !!(m.ayar && m.ayar.team), T = s.totals;
   const { pay, fee } = m.ozel ? { pay: [0, 0, 0, 0], fee: 0 } : payouts(T, m.bahis, team, s.ever);   // Kendi Kahvehanen çipsiz ama DP var
-  const v = [0, 1, 2, 3].map(i => team ? (T[i] || 0) + (T[(i + 2) % 4] || 0) : (T[i] || 0)), en = Math.min(...v);   // çipsiz masada birinci: en az puan
+  const v = [0, 1, 2, 3].map(i => team ? (T[i] || 0) + (T[(i + 2) % 4] || 0) : (T[i] || 0)), en = Math.min(...v), berabere = v.every(x => x === en);   // çipsiz masada birinci: en az puan
   const oyuncular = [], botlar = [];
   for (let k = 0; k < 4; k++) {
     const net = m.ozel ? 0 : (pay[k] || 0) - m.bahis, birinci = m.ozel ? v[k] === en : net > 0;
-    if (m.koltuk[k]) oyuncular.push({ id: m.koltuk[k], cip: pay[k] || 0, xp: 20 + (birinci ? 30 : 0), oyun: m.ozel ? 0 : 1, galibiyet: !m.ozel && birinci ? 1 : 0,
+    if (m.koltuk[k]) oyuncular.push({ id: m.koltuk[k], cip: pay[k] || 0, xp: 20 + (birinci ? 30 : 0), oyun: 1, galibiyet: birinci && !berabere ? 1 : 0,   // Kendi Kahvehanen de profildeki oyun ve galibiyete sayılır; herkes berabereyse kazanan yok
       kazandi: m.ozel ? null : net > 0, artis: gorevOyunSonu(s.g, k, salonOf(m.salon).id, net, !!m.ozel), diger: m.koltuk.filter((x, j) => x && j !== k) });
     else if (!m.ozel && m.isim[k] && !/\(Bot\)$/.test(m.isim[k])) botlar.push({ ad: m.isim[k], fark: net, kazandi: net > 0 });   // masadan kalkanın yerindeki "(Bot)" sayılmaz
   }
