@@ -21,6 +21,7 @@ jobs:
       - run: node test/kopma.mjs ${{ github.run_number }} 6
       - run: node test/senaryo.js
       - run: node test/yeni_kural.js
+      - run: node test/islek_sayi.js
       - run: node test/misafir_don.mjs
       - run: node test/okey_yer.js 300 ${{ github.run_number }}
       - run: node test/kahve_sayim.js

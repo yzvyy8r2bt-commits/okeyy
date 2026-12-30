@@ -872,7 +872,7 @@ function sideMsg(P, tile) {
 // Tur süresi: el açma / işleme / per-çift indirme / okey alma süreyi baştan başlatır
 // süre bir turda yalnızca bir kez yenilenir (ilk açma / işleme / okey alma)
 function bumpClock() { if (G.clkTurn === G.turnNo) return; G.clkTurn = G.turnNo; G.clk = (G.clk || 0) + 1; }
-// Açtığı turda, okey/gösterge çalmadan indirdiği her per/çift açılış sayısına eklenir (limit buna göre yükselir)
+// Açtığı turda, okey/gösterge çalmadan indirdiği her per/çift ve KENDİ açtığı pere işlediği taş açılış sayısına eklenir (limit buna göre yükselir)
 function growOpen(P, kind, add) {
   if (!P.openedThisTurn || P.swapThisTurn || !add) return;
   if (kind === 'seri' && P.openKind === 'seri') {
@@ -1015,6 +1015,7 @@ function processTile(i, t, m, opt) {
   if (P.sideRef && P.sideRef.entry && P.sideTile === t) logEv(i, 'işlek taşı pere işledi (atanın 101 cezası duruyor)');
   else openCharge(P, [t], 'seri', 'herTas');
   noteUse(P, t);
+  if (m.owner === i) growOpen(P, 'seri', opt.p || m.items[0].n);   // açtığı turda kendi perine: 13-13-13'ün yanına 13 = +13
 }
 // Atış. Yanlışa atma cezasını burada keser.
 function doDiscard(i, tile) {
