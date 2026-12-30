@@ -122,7 +122,8 @@ Deno.serve(async (req) => {
     const m = b.platform === 'ios' ? await appleDogrula(String(b.token || '')) : await googleDogrula(String(b.data || ''), String(b.imza || ''));
     const cip = URUNLER[m.urun];
     if (cip === undefined) return cevap({ ok: false, msg: 'bilinmeyen ürün' });
-    const telefon = /^[ar]:[\w-]{8,80}$/.test(String(b.telefon || '')) ? String(b.telefon) : null;   // ilk alışveriş fırsatı telefon başına bir kez; kendisi saklanmaz, özeti saklanır
+    // ilk alışveriş fırsatı telefon başına bir kez. Android: telefonun numarası (saklanmaz, özeti saklanır); iPhone: yalnız "kullanildi" işareti
+    const telefon = /^(a:[0-9a-f]{8,32}|kullanildi)$/.test(String(b.telefon || '')) ? String(b.telefon) : null;
     const hediyeKime = b.hediye_kime && /^[0-9a-f-]{36}$/i.test(String(b.hediye_kime)) && cip > 0 ? String(b.hediye_kime) : null;
     // bota paralı hediye çip kaldırıldı (24 Aralık 2026): eski sürümden gelirse para boşa gitmez, çip alanın kendi hesabına eklenir
     // her alışveriş online hesaba işlenir: kim olduğunu oturum anahtarından öğren. Hesap bilinmiyorsa hiçbir şey yazılmaz, telefon yeniden dener
