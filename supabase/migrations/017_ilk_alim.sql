@@ -3,7 +3,7 @@
 -- yani bu dosya tek başına hiçbir şeyi değiştirmez; açmak/kapatmak için uygulama güncellemesi gerekmez.
 alter table public.oyuncular add column if not exists ilk_alim timestamptz;             -- kendine ilk çip aldığı an; boşsa henüz almadı
 alter table public.satin_alimlar add column if not exists kat int not null default 1;   -- cip sütunu yüklenen TOPLAM çiptir (kat dahil); iade de o toplamı geri alır
-alter table public.satin_alimlar add column if not exists telefon text;                 -- telefonun geri çözülemeyen özeti
+alter table public.satin_alimlar add column if not exists telefon text;                 -- Android telefonun geri çözülemeyen özeti (iPhone'da boş)
 alter table public.satin_alimlar add column if not exists magaza_hesap text;            -- App Store hesabının geri çözülemeyen özeti
 create index if not exists satin_alimlar_telefon_kat on public.satin_alimlar (telefon) where kat > 1;
 create index if not exists satin_alimlar_magaza_kat on public.satin_alimlar (magaza_hesap) where kat > 1;
@@ -42,7 +42,8 @@ create or replace function public.satin_al_isle(p_id text, p_platform text, p_ur
   p_uid uuid, p_online boolean, p_kime uuid, p_bot text, p_telefon text, p_magaza text) returns json
   language plpgsql security definer set search_path to 'public' as $$
 declare eski satin_alimlar%rowtype; ark boolean := false; bakiye_ bigint; kat_ int := 1; toplam bigint := p_cip;
-  hediyeydi boolean := p_kime is not null or p_bot is not null; tel text := ilk_alim_ozet(p_telefon); mag text := ilk_alim_ozet(p_magaza);
+  hediyeydi boolean := p_kime is not null or p_bot is not null; kullanilmis boolean := coalesce(p_telefon = 'kullanildi', false);   -- iPhone kimlik göndermez, yalnız "bu telefonda kullanıldı" der
+  tel text := case when not kullanilmis then ilk_alim_ozet(p_telefon) end; mag text := ilk_alim_ozet(p_magaza);
 begin
   -- oturum var ama oyuncu kaydı yoksa hiçbir şey yazılmaz: telefon makbuzu saklar, hesaba girilince yeniden dener (eskiden hak kayboluyordu)
   if p_uid is not null and not exists (select 1 from oyuncular where id = p_uid) then raise exception 'oyuncu yok'; end if;
@@ -83,7 +84,7 @@ begin
       if tel is not null then perform pg_advisory_xact_lock(hashtextextended('ilk_alim|' || tel, 0)); end if;
       if mag is not null then perform pg_advisory_xact_lock(hashtextextended('ilk_alim|' || mag, 0)); end if;
       perform 1 from oyuncular where id = p_uid for update;
-      kat_ := ilk_alim_kati(p_uid, p_platform, tel, case when p_ortam = 'Production' then mag end);   -- Apple'ın deneme ortamında hesap sınırı aranmaz
+      if not kullanilmis then kat_ := ilk_alim_kati(p_uid, p_platform, tel, case when p_ortam = 'Production' then mag end); end if;   -- Apple'ın deneme ortamında hesap sınırı aranmaz
       update oyuncular set ilk_alim = now() where id = p_uid and ilk_alim is null;
       toplam := p_cip * kat_;
       if kat_ > 1 then update satin_alimlar set cip = toplam, kat = kat_ where id = p_id; end if;

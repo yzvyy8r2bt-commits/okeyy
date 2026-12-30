@@ -3,7 +3,7 @@
 // o zaman hiçbir şey çökmeden "yeni sürümle gelecek" denir.
 import { Platform } from 'react-native';
 import { SB_URL, oturum, ilkAlimDurumu } from './net';
-import { telefonKimligi } from './telefon';
+import { telefonBilgisi, ilkAlimIsaretle } from './telefon';
 import { wallet, saveWallet, chipFmt, onlAcik, ONL } from './lobby';
 
 // Android'de 250 bin çipin kimliği farklı: ilk kimlik Play Console'da silindi, Google silinen kimliği tekrar kullandırmıyor
@@ -53,7 +53,7 @@ async function isle(p) {
     if (hed && hed.kime) body.hediye_kime = hed.kime;
     else if (hed && hed.bot) body.hediye_bot = hed.bot;
     if (onlAcik()) body.online = true;   // çip online hesaba eklensin
-    const tel = await telefonKimligi(); if (tel) body.telefon = tel;   // ilk alışveriş fırsatı telefon başına bir kez
+    const tel = await telefonBilgisi(); if (tel) body.telefon = tel;   // ilk alışveriş fırsatı telefon başına bir kez
     const tok = await oturum();
     const r = await fetch(SB_URL + '/functions/v1/satin-al', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}) }, body: JSON.stringify(body) });
     const j = await r.json().catch(() => ({}));
@@ -72,6 +72,7 @@ async function isle(p) {
       if (j.bakiye !== null && j.bakiye !== undefined) ONL.cip = j.bakiye;
       // kat her zaman sunucudan. Yalnız oyunu silip aynı App Store hesabıyla üçüncü kez deneyende pencere 3 kat gösterip 1 kat yüklenebilir: nedeni söylenir
       const kat = j.kat || 1, on = j.tekrar ? '' : kat > 1 ? 'İlk alışverişine özel ' + kat + ' kat: ' : S.kat > 1 ? 'Bu mağaza hesabı ilk alışveriş fırsatını daha önce kullanmış: ' : ''; S.kat = 1;
+      if (kat > 1) await ilkAlimIsaretle();   // bu telefonda kullanıldı (alışveriş kapatılmadan önce yazılır: arada kapanırsa bir dahakine yine yazılır)
       await mod().finishTransaction({ purchase: p, isConsumable: true }).catch(() => {});
       S.cb && S.cb({ ok: true, cip: j.tekrar ? 0 : j.cip, msg: j.tekrar ? 'Bu satın alma zaten eklenmiş' : on + '+' + chipFmt(j.cip) + ' çip hesabına eklendi' });
     } else if (j.ok) {
@@ -123,7 +124,8 @@ export async function fiyatlariAl() {
 // İLK ÇİP ALIŞVERİŞİNE ÖZEL KAT (1: fırsat yok, null: cevap gelmedi). Kararı sunucu verir; pencerede yazan kat ile yüklenen kat aynı işlevden gelir
 export async function ilkKat() {
   if (!onlAcik()) return 1;
-  const k = await ilkAlimDurumu(Platform.OS, await telefonKimligi());
+  const tel = await telefonBilgisi(); if (tel === 'kullanildi') return 1;
+  const k = await ilkAlimDurumu(Platform.OS, tel);
   if (k === null) return null;
   return typeof k === 'number' && k > 1 && k <= 5 ? k : 1;
 }
