@@ -1,0 +1,5 @@
+ilk açılış: OLCUM {"android":true,"tur":"a:","uzunluk":18,"ozet":"63a23acd","ayni":true}
+ikinci açılış: OLCUM {"android":true,"tur":"a:","uzunluk":18,"ozet":"63a23acd","ayni":true}
+üçüncü açılış: OLCUM {"android":true,"tur":"a:","uzunluk":18,"ozet":"63a23acd","ayni":true}
+veriler temizlenince: OLCUM {"android":true,"tur":"a:","uzunluk":18,"ozet":"63a23acd","ayni":true}
+silip yükleyince: OLCUM {"android":true,"tur":"a:","uzunluk":18,"ozet":"63a23acd","ayni":true}
