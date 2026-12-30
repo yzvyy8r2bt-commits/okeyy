@@ -24,6 +24,7 @@ jobs:
       - run: node test/misafir_don.mjs
       - run: node test/okey_yer.js 300 ${{ github.run_number }}
       - run: node test/kahve_sayim.js
+      - run: node test/ilk_alim.mjs
       - run: node test/tek_tek.mjs 6
       - run: node test/acinca.mjs 80
       - run: node test/kahve_bot.mjs 14 110
