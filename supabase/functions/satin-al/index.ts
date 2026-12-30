@@ -57,7 +57,8 @@ async function appleDogrula(jws: string) {
   const t = await appleAc(jws);
   if (t.bundleId !== PAKET) throw new Error('paket');
   if (t.revocationDate) throw new Error('iade edilmiş');
-  return { id: 'ios:' + t.transactionId, urun: String(t.productId), ortam: String(t.environment || '') };
+  // appTransactionId: her Apple hesabı için tektir, oyun silinip yeniden yüklense de değişmez (veritabanında yalnız özeti durur)
+  return { id: 'ios:' + t.transactionId, urun: String(t.productId), ortam: String(t.environment || ''), hesap: t.appTransactionId ? 'apple:' + t.appTransactionId : null };
 }
 
 // Apple'ın sunucu bildirimi (App Store Server Notifications V2): para iade edilince verilen çip ya da hak geri alınır.
@@ -107,7 +108,7 @@ async function googleDogrula(data: string, imza: string) {
   const t = JSON.parse(data);
   if (t.packageName !== PAKET) throw new Error('paket');
   if (t.purchaseState !== 0 && t.purchaseState !== undefined) throw new Error('ödeme tamamlanmadı');
-  return { id: 'and:' + (t.orderId || t.purchaseToken), urun: String(t.productId), ortam: t.orderId ? 'Production' : 'Test' };
+  return { id: 'and:' + (t.orderId || t.purchaseToken), urun: String(t.productId), ortam: t.orderId ? 'Production' : 'Test', hesap: null as string | null };   // Google kimin aldığını söylemez
 }
 
 Deno.serve(async (req) => {
@@ -121,16 +122,18 @@ Deno.serve(async (req) => {
     const m = b.platform === 'ios' ? await appleDogrula(String(b.token || '')) : await googleDogrula(String(b.data || ''), String(b.imza || ''));
     const cip = URUNLER[m.urun];
     if (cip === undefined) return cevap({ ok: false, msg: 'bilinmeyen ürün' });
+    const telefon = /^[ar]:[\w-]{8,80}$/.test(String(b.telefon || '')) ? String(b.telefon) : null;   // ilk alışveriş fırsatı telefon başına bir kez; kendisi saklanmaz, özeti saklanır
     const hediyeKime = b.hediye_kime && /^[0-9a-f-]{36}$/i.test(String(b.hediye_kime)) && cip > 0 ? String(b.hediye_kime) : null;
     // bota paralı hediye çip kaldırıldı (24 Aralık 2026): eski sürümden gelirse para boşa gitmez, çip alanın kendi hesabına eklenir
-    // çip, isim kartı ve kahvehane hakkı online hesaba işlenir: kim olduğunu oturum anahtarından öğren
+    // her alışveriş online hesaba işlenir: kim olduğunu oturum anahtarından öğren. Hesap bilinmiyorsa hiçbir şey yazılmaz, telefon yeniden dener
+    // (eskiden çevrimdışı moddayken tamamlanan alışverişin çipi telefondaki eski cüzdana gidiyor, hesapta görünmüyordu)
     let uid: string | null = null;
     const jwt = (req.headers.get('Authorization') || '').replace('Bearer ', '');
     if (jwt) { const { data: au } = await db.auth.getUser(jwt).catch(() => ({ data: null } as any)); uid = au?.user?.id || null; }
-    if (!uid && (m.urun === 'isim_karti' || m.urun === 'kahvehane_3' || hediyeKime || b.online)) return cevap({ ok: false, msg: 'Hesaba bağlanılamadı, tekrar denenecek.' });
+    if (!uid) return cevap({ ok: false, msg: 'Hesaba bağlanılamadı, tekrar denenecek.' });
     // makbuz ve çip TEK İŞLEMDE (veritabanındaki satin_al_isle): ya ikisi birden olur ya hiçbiri; hata olursa telefon yeniden dener
     const { data, error } = await db.rpc('satin_al_isle', { p_id: m.id, p_platform: String(b.platform), p_urun: m.urun, p_cip: cip, p_cihaz: cihaz, p_ortam: m.ortam,
-      p_uid: uid, p_online: !!b.online, p_kime: hediyeKime, p_bot: null });
+      p_uid: uid, p_online: true, p_kime: hediyeKime, p_bot: null, p_telefon: telefon, p_magaza: m.hesap });
     if (error || !data) { console.error('satın alma', m.id, error?.message); return cevap({ ok: false, msg: 'Çip eklenemedi, tekrar denenecek.' }); }
     return cevap(data);
   } catch (e) {

@@ -353,9 +353,11 @@ export default function LobbyScreen({ mesgul, onHediye, u, ins, set, saveSet, on
   const [shop, setShop] = useState(false);
   const [fiyat, setFiyat] = useState({});
   const [alim, setAlim] = useState(null);   // satın alınan paket (bekleniyor)
-  useEffect(() => ST.sonucDinle(r => { setAlim(null); if (r && r.isim) w.isimHak = (w.isimHak || 0) + 1; if (r && r.kahve) setHak(h => (h || 0) + 3); if (r && r.ok && r.cip > 0) cipKutla(r.cip); re(); if (r && !r.iptal && r.msg) say(r.msg, !r.ok); }), []);
+  const [ilkKat, setIlkKat] = useState(1);   // ilk çip alışverişine özel kat (1: fırsat yok); sunucu söylemeden yazılmaz
+  const ilkKatSor = () => { ST.ilkKat().then(k => { if (k !== null) setIlkKat(k); }).catch(() => {}); };
+  useEffect(() => ST.sonucDinle(r => { setAlim(null); if (r && r.isim) w.isimHak = (w.isimHak || 0) + 1; if (r && r.kahve) setHak(h => (h || 0) + 3); if (r && r.ok && r.cip !== undefined) setIlkKat(1); if (r && r.ok && r.cip > 0) cipKutla(r.cip); re(); if (r && !r.iptal && r.msg) say(r.msg, !r.ok); }), []);
   useEffect(() => { ST.magazaBaslat().catch(() => {}); }, []);   // yarım kalmış satın almaları tamamla
-  useEffect(() => { if (shop) ST.fiyatlariAl().then(f => setFiyat({ ...f })).catch(() => {}); }, [shop]);
+  useEffect(() => { if (!shop) return; ST.fiyatlariAl().then(f => setFiyat({ ...f })).catch(() => {}); ilkKatSor(); }, [shop]);
   const buy = async (pk) => { if (hediyeIcin === 'sec') { say('Önce hediye alacağın arkadaşını seç.', true); return; } setAlim(pk.id); const r = await ST.satinAl(pk.id, hediyeIcin && hediyeIcin.oyuncu && ST.PAKETLER.some(x => x.id === pk.id) ? { kime: hediyeIcin.oyuncu, ad: hediyeIcin.ad } : null); if (!r.ok) { setAlim(null); say(r.msg, true); } };
   const [adOpen, setAdOpen] = useState(false);
   const [adPlay, setAdPlay] = useState(null);   // deneme reklamı: kalan saniye
@@ -395,6 +397,7 @@ export default function LobbyScreen({ mesgul, onHediye, u, ins, set, saveSet, on
     N.login().then(r => {
       const p = r && r.ok !== false && r.oyuncu; if (!p) return;
       L.benimYaz(p);   // seviye ve istatistikler sunucudan
+      ilkKatSor();   // mağaza açılınca yazı hazır olsun
       let degisti = false;
       if (p.ad && p.ad !== w.name) { w.name = p.ad; degisti = true; }
       if ((p.foto || null) !== (w.foto || null)) { w.foto = p.foto || null; degisti = true; }
@@ -1163,7 +1166,7 @@ export default function LobbyScreen({ mesgul, onHediye, u, ins, set, saveSet, on
       </Dlg>
 
       {/* çip mağazası */}
-      <Magaza u={u} visible={shop} onClose={() => { setShop(false); setHediyeIcin(null); }} fiyat={fiyat} alim={alim} buy={buy} hediyeIcin={hediyeIcin}
+      <Magaza u={u} visible={shop} onClose={() => { setShop(false); setHediyeIcin(null); }} fiyat={fiyat} alim={alim} buy={buy} hediyeIcin={hediyeIcin} kat={hediyeIcin ? 1 : ilkKat}
         hediyeUst={hediyeIcin ? (
           <View style={{ alignItems: 'center', marginTop: 0.8 * u, gap: 0.6 * u }}>
             {hediyeIcin === 'sec' ? <>

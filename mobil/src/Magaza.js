@@ -22,7 +22,7 @@ function FiyatBtn({ w, label, fs }) {
   );
 }
 
-export default function Magaza({ u, visible, onClose, fiyat, alim, buy, hediyeIcin, hediyeUst }) {
+export default function Magaza({ u, visible, onClose, fiyat, alim, buy, hediyeIcin, hediyeUst, kat = 1 }) {
   const win = useWindowDimensions(), ins = useSafeAreaInsets();
   const W = win.width - ins.left - ins.right, H = win.height - ins.top - ins.bottom, f = yanCubuk(ins), pL = ins.left - Math.max(0, -f), pR = ins.right - Math.max(0, f);   // çubuğun payını Sheet bırakıyor
   const g = Math.max(4, W * 0.008);
@@ -33,13 +33,24 @@ export default function Magaza({ u, visible, onClose, fiyat, alim, buy, hediyeIc
   const ow = Math.min((cw * 7 + g * 6 - g * 2) / 2, H * 0.27 * (810 / 372)), oh = ow * 372 / 810;
   const tw = Math.min(W * 0.5, H * 0.17 * 900 / 194), th = tw * 194 / 900;
   // çip yazıları çerçeveye değmesin: hepsi aynı boyda, en uzunu kartın içine rahat sığacak kadar
-  const cipFs = Math.min(...ST.PAKETLER.map(pk => boySigar(L.chipShort(pk.cip) + ' çip', cw * 0.15, cw * 0.74)));
+  const firsat = kat > 1;   // ilk çip alışverişine özel kat: eski miktar üstü çizili, yanında yüklenecek miktar
+  const cipFs = Math.min(...ST.PAKETLER.map(pk => boySigar(L.chipShort(pk.cip * kat) + ' çip', cw * 0.15, cw * 0.74)));
+  const yan = (W - tw) / 2 - 2 * u, fw = Math.min(yan, th * 2.9), fh = fw * 0.33;   // fırsat kurdelesi: tabelanın solundaki boşluk
   const fiyFs = Math.min(...ST.PAKETLER.map(pk => boySigar(fiyat[pk.id] || pk.fiyat, cw * 0.15, cw * 0.64)));   // bütün fiyatlar aynı boyda
   const ozFs = boySigar('İsim Değiştirme Kartı', oh * 0.15, ow * 0.46);
   const fp = id => fiyat[id] || (ST.PAKETLER.find(p => p.id === id) || {}).fiyat;
   return (
     <Sheet visible={visible} zemin={ZEMIN}>
       <View style={{ flex: 1, backgroundColor: ZEMIN, paddingTop: ins.top, paddingBottom: ins.bottom, paddingLeft: pL, paddingRight: pR, alignItems: 'center', justifyContent: 'space-evenly' }}>
+        {/* ilk alışverişe özel kat: tabelanın solunda kurdele */}
+        {firsat ? (
+          <View pointerEvents="none" style={{ position: 'absolute', left: pL + (yan + 2 * u - fw) / 2, top: ins.top + Math.max(0.6 * u, (th - fh) * 0.3), width: fw, alignItems: 'center' }}>
+            <ImageBackground source={M.kurdelekirmizi} resizeMode="stretch" style={{ width: fw, height: fh, alignItems: 'center', justifyContent: 'center' }}>
+              <Text ufak allowFontScaling={false} numberOfLines={1} style={{ color: RENK.beyaz, fontFamily: NUM_FONT, fontWeight: '900', fontSize: boySigar(kat + ' KAT ÇİP', fh * 0.42, fw * 0.6), marginTop: -fh * 0.12, textShadowColor: RENK.siyah, textShadowRadius: 3 }}>{kat} KAT ÇİP</Text>
+            </ImageBackground>
+            <Text ufak allowFontScaling={false} numberOfLines={1} style={{ color: GOLD, fontWeight: '900', fontSize: boySigar('İlk alışverişine özel', fh * 0.34, fw), textShadowColor: RENK.siyah, textShadowRadius: 3 }}>İlk alışverişine özel</Text>
+          </View>
+        ) : null}
         {/* başlık tabelası ve çip bakiyesi */}
         <View style={{ alignItems: 'center' }}>
           <ImageBackground source={M.tabela} resizeMode="stretch" style={{ width: tw, height: th, alignItems: 'center', justifyContent: 'center' }}>
@@ -59,8 +70,9 @@ export default function Magaza({ u, visible, onClose, fiyat, alim, buy, hediyeIc
               <Pressable key={pk.id} disabled={!!alim} onPress={() => buy(pk)} style={({ pressed }) => [{ width: cw, height: ch, alignItems: 'center', zIndex: one ? 0 : 1 }, pressed && { transform: [{ scale: 0.96 }] }, alim && !bekle && { opacity: 0.5 }]}>
                 {one ? <Image source={M.kartparla} resizeMode="stretch" style={{ position: 'absolute', width: cw * PARLA_W, height: ch * PARLA_H, left: -cw * (PARLA_W - 1) / 2, top: -ch * (PARLA_H - 1) / 2 }} />
                   : <Image source={M.kart} resizeMode="stretch" style={{ position: 'absolute', width: cw, height: ch }} />}
-                <Image source={CIPLER[k]} resizeMode="contain" style={{ width: cw * 0.86, height: ch * 0.42, marginTop: ch * 0.15 }} />
-                <Text ufak allowFontScaling={false} numberOfLines={1} style={{ color: GOLD, fontFamily: NUM_FONT, fontWeight: '900', fontSize: cipFs, marginTop: ch * 0.018, textAlign: 'center', textShadowColor: RENK.siyah, textShadowRadius: 3 }}>{L.chipShort(pk.cip)} çip</Text>
+                <Image source={CIPLER[k]} resizeMode="contain" style={{ width: cw * 0.86, height: ch * (firsat ? 0.36 : 0.42), marginTop: ch * 0.15 }} />
+                {firsat ? <Text ufak allowFontScaling={false} numberOfLines={1} style={{ color: RENK.krem, fontWeight: '800', fontSize: cipFs * 0.72, marginTop: ch * 0.006, textAlign: 'center', textDecorationLine: 'line-through', opacity: 0.85 }}>{L.chipShort(pk.cip)} çip</Text> : null}
+                <Text ufak allowFontScaling={false} numberOfLines={1} style={{ color: GOLD, fontFamily: NUM_FONT, fontWeight: '900', fontSize: cipFs, marginTop: firsat ? 0 : ch * 0.018, textAlign: 'center', textShadowColor: RENK.siyah, textShadowRadius: 3 }}>{L.chipShort(pk.cip * kat)} çip</Text>
                 <View style={{ position: 'absolute', bottom: ch * 0.1 }}><FiyatBtn w={cw * 0.82} fs={fiyFs} label={bekle ? 'Bekleniyor…' : fp(pk.id)} /></View>
                 {one ? (
                   <ImageBackground source={k === 4 ? M.kurdelekirmizi : M.kurdelealtin} resizeMode="stretch" style={{ position: 'absolute', top: -cw * 0.2, width: cw * 1.12, height: cw * 1.12 * 0.33, alignItems: 'center', justifyContent: 'center' }}>
@@ -90,7 +102,7 @@ export default function Magaza({ u, visible, onClose, fiyat, alim, buy, hediyeIc
             ))}
           </View>
         ) : null}
-        <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: RENK.metinSoluk, fontSize: 2 * u }}>Çipler sadece oyun içinde kullanılır; gerçek paraya çevrilemez.</Text>
+        <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: RENK.metinSoluk, fontSize: 2 * u }}>{firsat ? kat + ' kat çip, ilk çip alışverişinde her hesap ve telefon için bir kez geçerlidir. ' : ''}Çipler sadece oyun içinde kullanılır; gerçek paraya çevrilemez.</Text>
         <KapatX u={u} onPress={onClose} top={ins.top + 1.2 * u} right={pR + 1.6 * u} />
       </View>
     </Sheet>

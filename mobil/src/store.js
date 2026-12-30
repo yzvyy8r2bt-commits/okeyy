@@ -2,7 +2,8 @@
 // Not: eski sürümlerde (bu özellikten önce yapılmış paketlerde) mağaza modülü yoktur;
 // o zaman hiçbir şey çökmeden "yeni sürümle gelecek" denir.
 import { Platform } from 'react-native';
-import { SB_URL, oturum } from './net';
+import { SB_URL, oturum, ilkAlimDurumu } from './net';
+import { telefonKimligi } from './telefon';
 import { wallet, saveWallet, chipFmt, onlAcik, ONL } from './lobby';
 
 // Android'de 250 bin çipin kimliği farklı: ilk kimlik Play Console'da silindi, Google silinen kimliği tekrar kullandırmıyor
@@ -52,6 +53,7 @@ async function isle(p) {
     if (hed && hed.kime) body.hediye_kime = hed.kime;
     else if (hed && hed.bot) body.hediye_bot = hed.bot;
     if (onlAcik()) body.online = true;   // çip online hesaba eklensin
+    const tel = await telefonKimligi(); if (tel) body.telefon = tel;   // ilk alışveriş fırsatı telefon başına bir kez
     const tok = await oturum();
     const r = await fetch(SB_URL + '/functions/v1/satin-al', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}) }, body: JSON.stringify(body) });
     const j = await r.json().catch(() => ({}));
@@ -69,7 +71,7 @@ async function isle(p) {
       if (w.hediyeHedef) { w.hediyeHedef = null; saveWallet(); }
       if (j.bakiye !== null && j.bakiye !== undefined) ONL.cip = j.bakiye;
       await mod().finishTransaction({ purchase: p, isConsumable: true }).catch(() => {});
-      S.cb && S.cb({ ok: true, cip: j.tekrar ? 0 : j.cip, msg: j.tekrar ? 'Bu satın alma zaten eklenmiş' : '+' + chipFmt(j.cip) + ' çip hesabına eklendi' });
+      S.cb && S.cb({ ok: true, cip: j.tekrar ? 0 : j.cip, msg: j.tekrar ? 'Bu satın alma zaten eklenmiş' : (j.kat > 1 ? 'İlk alışverişine özel ' + j.kat + ' kat: ' : '') + '+' + chipFmt(j.cip) + ' çip hesabına eklendi' });
     } else if (j.ok) {
       if (w.hediyeHedef) { w.hediyeHedef = null; saveWallet(); }
       if (!w.iap) w.iap = [];
@@ -114,6 +116,13 @@ export async function fiyatlariAl() {
     (ps || []).forEach(p => { S.fiyat[p.id] = p.displayPrice || p.localizedPrice || ''; });
   } catch (e) { /* ağ yok */ }
   return S.fiyat;
+}
+
+// İLK ÇİP ALIŞVERİŞİNE ÖZEL KAT (1: fırsat yok, null: cevap gelmedi). Kararı sunucu verir; pencerede yazan kat ile yüklenen kat aynı işlevden gelir
+export async function ilkKat() {
+  if (!onlAcik()) return 1;
+  const k = await ilkAlimDurumu(Platform.OS, await telefonKimligi());
+  return k === null ? null : typeof k === 'number' && k > 1 && k <= 5 ? k : 1;
 }
 
 export function sonucDinle(cb) { S.cb = cb; return () => { if (S.cb === cb) S.cb = null; }; }

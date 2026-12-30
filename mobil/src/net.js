@@ -529,6 +529,7 @@ export async function sureOdul() {
 }
 // ceza/ödül eğitimini bitirme ödülü: hesap başına bir kez, sunucu verir
 export const egitimOdul = () => rpc('egitim_odul_al', {});
+export const ilkAlimDurumu = (platform, telefon) => rpc('ilk_alim_durumu', { p_platform: platform, p_telefon: telefon });   // ilk çip alışverişine kaç kat (1: fırsat yok)
 export async function liderlik(tur) {
   try {
     const tok = await token();
