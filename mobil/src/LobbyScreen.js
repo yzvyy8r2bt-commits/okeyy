@@ -355,10 +355,10 @@ export default function LobbyScreen({ mesgul, onHediye, u, ins, set, saveSet, on
   const [alim, setAlim] = useState(null);   // satın alınan paket (bekleniyor)
   const [ilkKat, setIlkKat] = useState(1);   // ilk çip alışverişine özel kat (1: fırsat yok); sunucu söylemeden yazılmaz
   const ilkKatSor = () => { ST.ilkKat().then(k => { if (k !== null) setIlkKat(k); }).catch(() => {}); };
-  useEffect(() => ST.sonucDinle(r => { setAlim(null); if (r && r.isim) w.isimHak = (w.isimHak || 0) + 1; if (r && r.kahve) setHak(h => (h || 0) + 3); if (r && r.ok && r.cip !== undefined) setIlkKat(1); if (r && r.ok && r.cip > 0) cipKutla(r.cip); re(); if (r && !r.iptal && r.msg) say(r.msg, !r.ok); }), []);
+  useEffect(() => ST.sonucDinle(r => { setAlim(null); if (r && r.isim) w.isimHak = (w.isimHak || 0) + 1; if (r && r.kahve) setHak(h => (h || 0) + 3); if (r && r.ok && r.cip !== undefined) { setIlkKat(1); ilkKatSor(); } if (r && r.ok && r.cip > 0) cipKutla(r.cip); re(); if (r && !r.iptal && r.msg) say(r.msg, !r.ok); }), []);
   useEffect(() => { ST.magazaBaslat().catch(() => {}); }, []);   // yarım kalmış satın almaları tamamla
   useEffect(() => { if (!shop) return; ST.fiyatlariAl().then(f => setFiyat({ ...f })).catch(() => {}); ilkKatSor(); }, [shop]);
-  const buy = async (pk) => { if (hediyeIcin === 'sec') { say('Önce hediye alacağın arkadaşını seç.', true); return; } setAlim(pk.id); const r = await ST.satinAl(pk.id, hediyeIcin && hediyeIcin.oyuncu && ST.PAKETLER.some(x => x.id === pk.id) ? { kime: hediyeIcin.oyuncu, ad: hediyeIcin.ad } : null); if (!r.ok) { setAlim(null); say(r.msg, true); } };
+  const buy = async (pk) => { if (hediyeIcin === 'sec') { say('Önce hediye alacağın arkadaşını seç.', true); return; } setAlim(pk.id); const r = await ST.satinAl(pk.id, hediyeIcin && hediyeIcin.oyuncu && ST.PAKETLER.some(x => x.id === pk.id) ? { kime: hediyeIcin.oyuncu, ad: hediyeIcin.ad } : null, hediyeIcin ? 1 : ilkKat); if (!r.ok) { setAlim(null); say(r.msg, true); } };
   const [adOpen, setAdOpen] = useState(false);
   const [adPlay, setAdPlay] = useState(null);   // deneme reklamı: kalan saniye
   const [prof, setProf] = useState(false);

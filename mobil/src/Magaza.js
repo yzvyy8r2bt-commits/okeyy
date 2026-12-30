@@ -35,16 +35,17 @@ export default function Magaza({ u, visible, onClose, fiyat, alim, buy, hediyeIc
   // çip yazıları çerçeveye değmesin: hepsi aynı boyda, en uzunu kartın içine rahat sığacak kadar
   const firsat = kat > 1;   // ilk çip alışverişine özel kat: eski miktar üstü çizili, yanında yüklenecek miktar
   const cipFs = Math.min(...ST.PAKETLER.map(pk => boySigar(L.chipShort(pk.cip * kat) + ' çip', cw * 0.15, cw * 0.74)));
-  const yan = (W - tw) / 2 - 2 * u, fw = Math.min(yan, th * 2.9), fh = fw * 0.33;   // fırsat kurdelesi: tabelanın solundaki boşluk
+  const yan = (W - tw) / 2, fw = Math.min(yan - 3 * u, th * 2.8), fh = fw * 0.33;   // fırsat kurdelesi: tabelanın solundaki boşluk
   const fiyFs = Math.min(...ST.PAKETLER.map(pk => boySigar(fiyat[pk.id] || pk.fiyat, cw * 0.15, cw * 0.64)));   // bütün fiyatlar aynı boyda
   const ozFs = boySigar('İsim Değiştirme Kartı', oh * 0.15, ow * 0.46);
+  const altYazi = (firsat ? kat + ' kat çip her hesaba ve telefona bir kez. ' : '') + 'Çipler sadece oyun içinde kullanılır; gerçek paraya çevrilemez.';
   const fp = id => fiyat[id] || (ST.PAKETLER.find(p => p.id === id) || {}).fiyat;
   return (
     <Sheet visible={visible} zemin={ZEMIN}>
       <View style={{ flex: 1, backgroundColor: ZEMIN, paddingTop: ins.top, paddingBottom: ins.bottom, paddingLeft: pL, paddingRight: pR, alignItems: 'center', justifyContent: 'space-evenly' }}>
         {/* ilk alışverişe özel kat: tabelanın solunda kurdele */}
         {firsat ? (
-          <View pointerEvents="none" style={{ position: 'absolute', left: pL + (yan + 2 * u - fw) / 2, top: ins.top + Math.max(0.6 * u, (th - fh) * 0.3), width: fw, alignItems: 'center' }}>
+          <View pointerEvents="none" style={{ position: 'absolute', left: pL + (yan - fw) / 2, top: ins.top + Math.max(0.6 * u, (th - fh) * 0.3), width: fw, alignItems: 'center' }}>
             <ImageBackground source={M.kurdelekirmizi} resizeMode="stretch" style={{ width: fw, height: fh, alignItems: 'center', justifyContent: 'center' }}>
               <Text ufak allowFontScaling={false} numberOfLines={1} style={{ color: RENK.beyaz, fontFamily: NUM_FONT, fontWeight: '900', fontSize: boySigar(kat + ' KAT ÇİP', fh * 0.42, fw * 0.6), marginTop: -fh * 0.12, textShadowColor: RENK.siyah, textShadowRadius: 3 }}>{kat} KAT ÇİP</Text>
             </ImageBackground>
@@ -102,7 +103,7 @@ export default function Magaza({ u, visible, onClose, fiyat, alim, buy, hediyeIc
             ))}
           </View>
         ) : null}
-        <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: RENK.metinSoluk, fontSize: 2 * u }}>{firsat ? kat + ' kat çip, ilk çip alışverişinde her hesap ve telefon için bir kez geçerlidir. ' : ''}Çipler sadece oyun içinde kullanılır; gerçek paraya çevrilemez.</Text>
+        <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: RENK.metinSoluk, fontSize: boySigar(altYazi, 2 * u, W * 0.94) }}>{altYazi}</Text>
         <KapatX u={u} onPress={onClose} top={ins.top + 1.2 * u} right={pR + 1.6 * u} />
       </View>
     </Sheet>

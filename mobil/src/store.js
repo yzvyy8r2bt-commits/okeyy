@@ -37,7 +37,7 @@ function mod() {
 }
 export const magazaVar = () => !!mod();
 
-const S = { bagli: false, fiyat: {}, dinle: null, cb: null, isliyor: new Set() };
+const S = { bagli: false, fiyat: {}, dinle: null, cb: null, isliyor: new Set(), kat: 1 };   // kat: pakete basıldığında pencerede yazan kat
 
 // sunucuya makbuzu göster, onaylanırsa çipi ekle (aynı satın alma iki kez eklenmez)
 async function isle(p) {
@@ -70,8 +70,10 @@ async function isle(p) {
     } else if (j.ok && j.hesap) {   // çevrimiçi hesap: çip sunucuda eklendi
       if (w.hediyeHedef) { w.hediyeHedef = null; saveWallet(); }
       if (j.bakiye !== null && j.bakiye !== undefined) ONL.cip = j.bakiye;
+      // kat her zaman sunucudan. Yalnız oyunu silip aynı App Store hesabıyla üçüncü kez deneyende pencere 3 kat gösterip 1 kat yüklenebilir: nedeni söylenir
+      const kat = j.kat || 1, on = j.tekrar ? '' : kat > 1 ? 'İlk alışverişine özel ' + kat + ' kat: ' : S.kat > 1 ? 'Bu mağaza hesabı ilk alışveriş fırsatını daha önce kullanmış: ' : ''; S.kat = 1;
       await mod().finishTransaction({ purchase: p, isConsumable: true }).catch(() => {});
-      S.cb && S.cb({ ok: true, cip: j.tekrar ? 0 : j.cip, msg: j.tekrar ? 'Bu satın alma zaten eklenmiş' : (j.kat > 1 ? 'İlk alışverişine özel ' + j.kat + ' kat: ' : '') + '+' + chipFmt(j.cip) + ' çip hesabına eklendi' });
+      S.cb && S.cb({ ok: true, cip: j.tekrar ? 0 : j.cip, msg: j.tekrar ? 'Bu satın alma zaten eklenmiş' : on + '+' + chipFmt(j.cip) + ' çip hesabına eklendi' });
     } else if (j.ok) {
       if (w.hediyeHedef) { w.hediyeHedef = null; saveWallet(); }
       if (!w.iap) w.iap = [];
@@ -122,13 +124,14 @@ export async function fiyatlariAl() {
 export async function ilkKat() {
   if (!onlAcik()) return 1;
   const k = await ilkAlimDurumu(Platform.OS, await telefonKimligi());
-  return k === null ? null : typeof k === 'number' && k > 1 && k <= 5 ? k : 1;
+  if (k === null) return null;
+  return typeof k === 'number' && k > 1 && k <= 5 ? k : 1;
 }
 
 export function sonucDinle(cb) { S.cb = cb; return () => { if (S.cb === cb) S.cb = null; }; }
 
-export async function satinAl(id, hediye) {   // hediye: { kime: arkadaşın hesap kimliği, ad } → çip arkadaşa gider
-  const M = mod();
+export async function satinAl(id, hediye, kat) {   // hediye: { kime: arkadaşın hesap kimliği, ad } → çip arkadaşa gider; kat: pencerede yazan kat (yalnız mesaj için, yüklenecek katı sunucu bilir)
+  const M = mod(); S.kat = hediye ? 1 : kat || 1;
   { const w = wallet(); w.hediyeHedef = hediye && (hediye.kime || hediye.bot) ? { kime: hediye.kime || null, bot: hediye.bot || null, ad: hediye.ad || '' } : null; saveWallet(); }
   if (!M) return { ok: false, msg: 'Çip satın alma yeni sürümle gelecek. Mağazadan oyunu güncelle.' };
   if (!(await magazaBaslat())) return { ok: false, msg: 'Mağazaya bağlanılamadı.' };
