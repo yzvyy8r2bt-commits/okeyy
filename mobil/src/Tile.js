@@ -50,11 +50,12 @@ export default function TileFace({ tile, w, h, fs, mark, glow, gb, blank, hw, be
   return (
     <View style={{ width: w, height: h }}>
       <View style={[styles.lip, { borderRadius: r, top: lip }]} />
-      <View style={[styles.face, { borderRadius: r, bottom: lip }, glow && styles.glow, (blank || beyaz) && { backgroundColor: '#f6f6f9', borderColor: '#c9c9d2' }]}>
+      <View style={[styles.face, { borderRadius: r, bottom: lip }, glow && styles.glow, beyaz && { backgroundColor: '#f6f6f9', borderColor: '#c9c9d2' }]}>
         {/* fildişi parlaklık: üstte açık, altta hafif gölge */}
         <View pointerEvents="none" style={styles.sheen} />
         <View pointerEvents="none" style={styles.shade} />
-        {blank ? null : tile.fake ? <><FakeIcon s={fs * 0.74} />{nokta}</> : (   // sahte okey de sayılar gibi yukarıda durur, altında nokta
+        {/* ters okey: öteki taşlarla aynı renk, sayısız; görünmeyen sayı noktayı aynı yerde tutar */}
+        {blank ? <><Text ufak allowFontScaling={false} numberOfLines={1} style={[styles.num, { fontSize: fs, marginTop: -fs * DIGIT_TOP, marginBottom: -fs * DIGIT_BOT, opacity: 0 }]}>8</Text>{nokta}</> : tile.fake ? <><FakeIcon s={fs * 0.74} />{nokta}</> : (   // sahte okey de sayılar gibi yukarıda durur, altında nokta
           <>
             {/* yazı tipinin doğal satır yüksekliği korunur; üst/alt boşluk eksi kenar boşluğuyla
                 kırpılır, böylece kutu sadece rakamın kendisi kadar olur ve tam ortalanır */}
