@@ -1,4 +1,4 @@
-// Okeyin ucunu seçme kartı: okey 3-4-5 gibi sıralı bir pere bırakılınca o per büyür, iki ucu parlar; oyuncu istediği uca dokunur.
+// Okeyin ucunu seçme kartı: okey 3-4-5 gibi sıralı bir pere bırakılınca o per büyür, iki ucunda okey (ıstakadaki gibi boş beyaz taş) parlar; oyuncu istediği uca dokunur.
 // Aynı sayı perinde (13-13-13) ya da tek ucu boş seride açılmaz, okey doğrudan girer. ✕, kartın dışı ve Android geri tuşu vazgeçirir, okey ıstakada kalır.
 import React, { useEffect, useRef } from 'react';
 import { View, Pressable, Animated, Easing } from 'react-native';
@@ -17,7 +17,7 @@ export default function OkeySec({ u, W, ust, raf, a, nokta, onSec, onKapat }) {
   const git = (v, b) => op.interpolate({ inputRange: [0, 1], outputRange: [v, b] });
   const [lo, hi] = a.uc, n = a.m.items.length + 2, sabit = 2 * PAY + (n - 1) * ARA + 2 * BOS, yuk = raf - ust;
   const w = Math.min(12.5, (W / u * 0.95 - 11.2 - sabit) / n) * u, h = w * ORAN;   // uzun perde taşlar ekrana sığacak kadar küçülür
-  const yer = o => <View style={{ marginLeft: o === lo ? 0 : BOS * u, marginRight: o === lo ? BOS * u : 0 }}><TileFace tile={o} beyaz w={w} h={h} /><Nabiz u={u} r={0.8} pay={0.35} /></View>;
+  const yer = o => <View style={{ marginLeft: o === lo ? 0 : BOS * u, marginRight: o === lo ? BOS * u : 0 }}><TileFace tile={o} blank w={w} h={h} /><Nabiz u={u} r={0.8} pay={0.35} /></View>;
   const alan = (PAY + BOS + ARA) * u + 2 * w;   // dokunma alanı parlayan yerden büyük: yanındaki taş da sayılır, ortadaki taş sayılmaz
   const sec = side => { if (Date.now() - t0 > 200) onSec(a.id, side); };   // taşı bırakan parmak yanlışlıkla seçmesin
   return (

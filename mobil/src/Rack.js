@@ -81,7 +81,7 @@ function DraggableTileBase({ tile, slot, geom, ver, fresh, gb, gbShow, hw, hedef
   const slotRef = useRef(slot); slotRef.current = slot;
   const cb = useRef({}); cb.current = { onDrop, onGrup, onDropOut, onGost, hover, grup };
   const gbRef = useRef(gb); gbRef.current = gb;
-  // okey: basılı tutunca ters döner (beyaz yüz); 0,6 sn tutulursa ters kalır (web ile aynı)
+  // okey: basılı tutunca ters döner (beyaz yüz); 0,4 sn tutulursa ters kalır
   const [back, setBack] = useState(!!tile.mark && !!tile.wild);   // sadece okey ters durabilir
   // yeni el / yeni taş: taşın ters durumu kayıttan gelsin (aynı numaralı taş yeni elde başka taş olabilir)
   useEffect(() => { if (!press.current.peeked) setBack(!!tile.mark && !!tile.wild); }, [tile, ver]);
@@ -143,8 +143,8 @@ function DraggableTileBase({ tile, slot, geom, ver, fresh, gb, gbShow, hw, hedef
       if (gbRef.current) {          // göstergeye basılı tutunca "Gösterge bende"
         pr.t1 = setTimeout(() => { if (!pr.moved) { pr.peeked = true; cb.current.onGost && cb.current.onGost(tile); } }, 350);
       } else if (tile.wild) {
-        pr.t1 = setTimeout(() => { if (!pr.moved) { pr.peeked = true; if (!tile.mark) flipTo(true); } }, 320);
-        pr.t2 = setTimeout(() => { if (!pr.moved) { tile.mark = !tile.mark; pr.marked = true; } }, 600);
+        pr.t1 = setTimeout(() => { if (!pr.moved) { pr.peeked = true; if (!tile.mark) flipTo(true); } }, 220);
+        pr.t2 = setTimeout(() => { if (!pr.moved) { tile.mark = !tile.mark; pr.marked = true; } }, 420);
       }
       pos.stopAnimation();
       cb.current.hover && cb.current.hover.begin();

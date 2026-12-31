@@ -12,7 +12,7 @@ export const RULES = [
   "t": "Taşlar",
   "i": [
    "1-13 arası 4 renk, ikişer takım ve 2 sahte okey: 106 taş.",
-   "Gösterge açılır, bir üstü Okey olur (13 ise 1). Gerçek okey her taşın yerine geçer. Sahte okey, üzerinde sayı yerine renkli halkalar olan taştır; okey taşının kendi sayısı ve rengi yerine geçer, joker değildir. Gerçek okey ise sıradan taş gibi görünür; basılı tutunca hafifçe kalkıp ters döner (beyaz yüz), 0,6 saniye tutarsan ters kalır.",
+   "Gösterge açılır, bir üstü Okey olur (13 ise 1). Gerçek okey her taşın yerine geçer. Sahte okey, üzerinde sayı yerine renkli halkalar olan taştır; okey taşının kendi sayısı ve rengi yerine geçer, joker değildir. Gerçek okey ise sıradan taş gibi görünür; basılı tutunca hafifçe kalkıp ters döner (beyaz yüz), 0,4 saniye tutarsan ters kalır.",
    "Başlayana 22, diğerlerine 21 taş verilir. Başlayan çekmeden taş atar."
   ]
  },
