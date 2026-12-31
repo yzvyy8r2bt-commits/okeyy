@@ -33,7 +33,7 @@ export default function OkeySec({ u, W, ust, raf, a, nokta, onSec, onKapat }) {
               <View style={{ padding: PAY * u, borderRadius: 1.8 * u, backgroundColor: 'rgba(0,0,0,0.38)', borderWidth: 1, borderColor: 'rgba(255,215,122,0.4)' }}>
                 <View style={{ flexDirection: 'row', gap: ARA * u }}>
                   {yer(lo)}
-                  {a.m.items.map((it, k) => <TileFace key={k} tile={it.t} w={w} h={h} />)}
+                  {a.m.items.map((it, k) => <TileFace key={k} tile={it.t} blank={!!it.t.wild} w={w} h={h} />)}
                   {yer(hi)}
                 </View>
                 {a.uc.map(o => <Pressable key={o.side} accessibilityLabel={'Okey ' + o.n + ' olsun'} onPress={() => sec(o.side)}

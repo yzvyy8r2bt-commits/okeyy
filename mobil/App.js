@@ -1173,7 +1173,7 @@ function MeldView({ u, m, ms, setRef, over, who, fresh }) {
   const w = 4.7 * u * ms, h = 6.5 * u * ms, col = AV[m.owner] || '#888', b = Math.max(2.2, 2.6 * ms) * u;
   return (
     <View ref={ref} collapsable={false} style={[styles.meld, { padding: 0.35 * u * ms, gap: 0.15 * u * ms, borderRadius: 0.9 * u, borderWidth: 0.3 * u, borderColor: 'transparent' }, over && { borderColor: RENK.turuncu, backgroundColor: 'rgba(255,187,51,0.3)' }]}>
-      {m.items.map((it, k) => <TileFace key={k} tile={it.t} w={w} h={h} fs={3.7 * u * ms} />)}
+      {m.items.map((it, k) => <TileFace key={k} tile={it.t} blank={!!it.t.wild} w={w} h={h} fs={3.7 * u * ms} />)}
       {who ? <View pointerEvents="none" style={{ position: 'absolute', top: -b * 0.42, left: -b * 0.42, width: b, height: b, borderRadius: b, backgroundColor: col, borderWidth: 0.25 * u, borderColor: RENK.beyaz, alignItems: 'center', justifyContent: 'center' }}>
         <Text allowFontScaling={false} style={{ color: RENK.beyaz, fontFamily: NUM_FONT, fontWeight: '800', fontSize: b * 0.6 }}>{who[0].toLocaleUpperCase('tr-TR')}</Text>
       </View> : null}
