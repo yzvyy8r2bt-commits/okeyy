@@ -242,7 +242,8 @@ function sdCoz(w, st, h, q) {
   C[f]++; SD_K1[ix] = k1; SD_K2[ix] = k2; SD_V[ix] = best + 1; return best;
 }
 function seriDeger(tiles) { const w = sdKur(tiles); return sdCoz(w, 0, SD_H, SD_Q); }
-function bestPairs(tiles) {
+// sira: okeyin yanına gidecek tek taşların sırası (yalnız botlar verir); verilmezse en yüksek sayı
+function bestPairs(tiles, sira) {
   const byFace = new Map(), wilds = [], pairs = [], singles = [];
   for (const t of tiles) {
     if (pj(t)) { wilds.push(t); continue; }
@@ -254,8 +255,8 @@ function bestPairs(tiles) {
     while (arr.length >= 2) pairs.push([arr.pop(), arr.pop()]);
     if (arr.length) singles.push(arr[0]);
   }
-  singles.sort((a, b) => b.n - a.n);
-  const w = wilds.slice();
+  singles.sort(sira || ((a, b) => b.n - a.n));
+  const w = wilds.slice(); if (sira) w.sort((a, b) => !!a.wild - !!b.wild);   // en garanti taş gösterge jokerine değil okeye gider
   while (w.length && singles.length) pairs.push([singles.shift(), w.pop()]);
   if (w.length >= 2) pairs.push([w.pop(), w.pop()]);
   return { pairs, leftover: singles.concat(w) };

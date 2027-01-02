@@ -252,14 +252,14 @@ function openCharge(P, tiles, kind, gate, pairs) {
 // Bu çift yandan alınan (bu tur kullanılmamış) taş + gösterge mi? Çift olur ama taşı atana ceza yazılmaz (openCharge).
 function gostYan(P, pr) { return !!(P && P.sideTile && !P.sideUsed && pr.includes(P.sideTile) && pr.some(x => x !== P.sideTile && x.gost && !x.wild)); }
 // gost: eşi ve okeyi yoksa göstergeyle de eşlensin (oyuncu için; bot ceza yazdırmayan bu çift için yandan taş almaz)
-function pairsWith(hand, tile, gost) {
+function pairsWith(hand, tile, gost, sira) {
   const rest = hand.filter(x => x !== tile);
   let partner = null;
   if (!pj(tile)) partner = rest.find(x => !pj(x) && x.c === tile.c && x.n === tile.n) || rest.find(x => x.wild) || (gost && rest.find(x => x.gost));
   else partner = rest.find(x => !pj(x)) || rest.find(x => pj(x));
   if (!partner) return null;
   const rem = rest.filter(x => x !== partner);
-  return [[tile, partner]].concat(bestPairs(rem).pairs);
+  return [[tile, partner]].concat(bestPairs(rem, sira).pairs);
 }
 // Elinde (taş dahil) yandan alınan taşı bu turda kullanma imkanı var mı?
 // KÖPRÜ: yandaki taş masadaki seriye tek başına eklenemiyor ama aradaki taş(lar) elde varsa (masada 3-4-5, elde 6, soldan 7):
@@ -1091,6 +1091,15 @@ function gorunenSay(c, n, haric) {
 }
 // taşın eşi (ikizi) çıktı mı: artık doğal çift yapılamaz
 function ikizCikti(t) { return !!t && gorunenSay(t.c, t.n, t) >= 1; }
+// OKEYİN EŞİ: bot çift açarken / indirirken okeyi elindeki hangi tek taşın yanına koysun? (herkesin gördüğü bilgi + kendi eli)
+// 1) eşi çıkmış (okey çalınamaz) ve işlek değil  2) işlek ama eşi çıkmış (yine çalınamaz)  3) eşi çıkmamış, işlek değil  4) işlek.
+// İşlek taş zaten perlere gidebilir, okeyi ona harcamaz; masadaki bir okeyi alabilecek taş en sona kalır. Aynı sırada yüksek taş önce.
+function okeyEsPuan(t) { return G.table.some(m => findSwapIdx(m, t) >= 0) ? t.n - 100 : (ikizCikti(t) ? 200 : 0) + (isWrongDiscard(t, G.table) ? 0 : 100) + t.n; }
+function okeyEsSira(P) {
+  if (!oz(P, 'okeyEs')) return undefined;
+  const m = new Map(), p = t => { let v = m.get(t); if (v === undefined) m.set(t, v = okeyEsPuan(t)); return v; };
+  return (a, b) => p(b) - p(a);
+}
 // Yandan alınan taşı okeyle çift yapıp ceza yazdırmak: okey değerli, küçük taşa harcanmaz.
 // 5 ve üstü: hemen kullan. 3–4: sadece eşi çıktıysa (doğal çift artık imkânsız). 1–2: daha büyük taşı bekle.
 // Deste bitmek üzereyse (son tur fırsatları) her taşa kullan.
@@ -1100,6 +1109,9 @@ function okeyleYanUygun(t) {
   if (G.deck.length <= 4) return true;
   return t.n >= 3 && ikizCikti(t);
 }
+// Yandaki taş ancak okeyle çift oluyorsa bot onu (açmak ya da çift işlemek için) almaz: eşi çıkmamışsa okey çalınabilir yere gider, yandan ceza
+// yoksa da kazancı yoktur. Desteden çeker, okeyi kendi elindeki en garanti taşa koyar. (Eli bu tur bitiriyorsa bu kurala bakılmaz.)
+function okeyYanBos(P, t) { return oz(P, 'okeyYan') && !pj(t) && !dogalEs(P.hand, t) && (!ikizCikti(t) || !penOn('yanAc')); }
 function dogalEs(hand, t) { return hand.some(x => x !== t && !pj(x) && x.c === t.c && x.n === t.n); }
 // okeyle çift yapmaya değer yan taş: eşi çıkmış (çalınamaz) ve yüksek (8+) ya da elin bitmesine yarayacak
 function okeyCiftYan(P, t) { return !!t && !t.wild && !pj(t) && ikizCikti(t) && t.n >= 8; }
@@ -1111,7 +1123,7 @@ const CZS = globalThis.CZSAY || null;   // test sayacı
 function czSay(k) { if (CZS) CZS[k] = (CZS[k] || 0) + 1; }
 function cz(P) { return !(ENV.CZ && G.cfg._deney && !G.cfg._deney[P.i]); }
 // Deneme özellikleri: OZ[ad] varsayılan (gerçek oyunda) açık mı. Testte ENV.F=ad → sadece deney koltuklarında açık, diğerlerinde kapalı.
-const OZ = { teh2: true, deger: true, yeniPer: true, doymaYok: true, katAcele: true, ciftKoru: true, durum: true, esli: true, okeyKut: true, bitisKorku: true, ciftOkeyKorku: true, okeyElde: true, okeyCeza: true, okeyGuven: true, tecrube: true, yanPusu: true, sonTur: true, modAc: true, modCek: true, okSaygi: true, okSert: true, kopru: true, modAt: true, durumAc: true, bitir: true, sonHesap: true, yanBit: true, yanCift: true, ciftIn: true, kapi: true, umutsuz: true, temkin: true };
+const OZ = { okeyEs: true, okeyYan: true, teh2: true, deger: true, yeniPer: true, doymaYok: true, katAcele: true, ciftKoru: true, durum: true, esli: true, okeyKut: true, bitisKorku: true, ciftOkeyKorku: true, okeyElde: true, okeyCeza: true, okeyGuven: true, tecrube: true, yanPusu: true, sonTur: true, modAc: true, modCek: true, okSaygi: true, okSert: true, kopru: true, modAt: true, durumAc: true, bitir: true, sonHesap: true, yanBit: true, yanCift: true, ciftIn: true, kapi: true, umutsuz: true, temkin: true };
 // katlamalıda beklemek pahalı: başkası açınca gereken yükselir. Biri açtıysa ya da çift açmaya yakınsa bekleme.
 // ÇOK ELLİ OYUNDA DURUM: son ellerde sıralamaya göre oyun tarzı.
 // 'koru': önde ve fark rahat → riske girme (rekor/pusu/okey beklemesi yok, hemen aç).
@@ -1225,7 +1237,7 @@ function okeyGuvenliYer(P, ok) {
 function okeyEsSec(P, sadeceGuvenli) {
   const ok = P.hand.find(t => t.wild); if (!ok) return null;
   const ad = P.hand.filter(t => !t.wild && !pj(t) && !yasakGrup(P, [t, ok]) && !gostYan(P, [t, ok]) && (!sadeceGuvenli || ikizCikti(t)))
-    .sort((x, y) => ((ikizCikti(y) ? 100 : 0) + y.n) - ((ikizCikti(x) ? 100 : 0) + x.n));
+    .sort(okeyEsSira(P) || ((x, y) => ((ikizCikti(y) ? 100 : 0) + y.n) - ((ikizCikti(x) ? 100 : 0) + x.n)));
   return ad.length ? [ad[0], ok] : null;
 }
 function okeyTut(P) {
@@ -1255,7 +1267,7 @@ function ciftRekor(k) { if (!penOn('rekor')) return 0; const cur = G.rec && G.re
 // - Okeyle rekor ödülü (7/8 çift) alacaksa okeyi kullanır.
 // - Açmak için okey şartsa ve yandan açma cezası açıksa okeyi yandan gelecek taşa saklar (deste azalınca bekleme biter).
 function ciftAcisPlani(P, hand, need) {
-  const bp = bestPairs(hand), nat = bp.pairs.filter(p => !p.some(pj)), wp = bp.pairs.filter(p => p.some(pj));
+  const bp = bestPairs(hand, okeyEsSira(P)), nat = bp.pairs.filter(p => !p.some(pj)), wp = bp.pairs.filter(p => p.some(pj));
   if (bp.pairs.length < need) return null;
   if (hand.length - bp.pairs.length * 2 <= 1) return bp.pairs;        // el bitiyor
   const taban = Math.max(need, nat.length);
@@ -1336,7 +1348,7 @@ function botChooseDraw(P) {
     if (pl.usesMust && pl.value >= seriesNeed(P.i) && kalan > 1 && rekorBekle(P, pl.value)) return 'deck';
   }
   if (!P.opened && G.turnNo > 4 && oz(P, 'modCek')) {   // moda göre: yandan açmak mı, beklemek mi
-    const pw = botYanCiftOk(P, side) ? pairsWith(P.hand, side) : null, z = zekaYan(P, side), puan = agac(ZEKA.yan, z.x);
+    const pw = botYanCiftOk(P, side) && !okeyYanBos(P, side) ? pairsWith(P.hand, side) : null, z = zekaYan(P, side), puan = agac(ZEKA.yan, z.x);
     if (!z.s && !(pw && pw.length >= pairsNeed(P.i))) return z.kal <= 1 ? 'side' : 'deck';
     if ((z.s && z.kal <= 1) || puan > 0) { czSay('modYan'); return 'side'; }
     czSay('modYanBek'); return 'deck';
@@ -1361,7 +1373,7 @@ function botChooseDraw(P) {
       if (P.openKind === 'seri' && canPairLay(P) && dogalEs(P.hand, side) && side.n >= 5) { czSay('dogalCift'); P._dogalCift = side.id; return 'side'; }
     }
   }
-  const ciftOk = botYanCiftOk(P, side);
+  const okYok = P.openKind === 'cift' && okeyYanBos(P, side), ciftOk = botYanCiftOk(P, side) && !okYok;
   if (!ciftOk && !yanSeriIle(P, side)) return 'deck';   // sadece okeyle çift yapıp ceza yazdırmak için almaz
   if (P.opened) {
     if (G.table.some(m => extOpts(P, m, side))) return 'side';
@@ -1385,7 +1397,7 @@ function botChooseDraw(P) {
   // çift açtıysa: eşi elindeyse ya da (her taş cezalıda) okeyle ceza yazdırmaya değerse al
   if (P.openKind === 'cift' && pairsWith(P.hand.concat([side]), side)) {
     if (dogalEs(P.hand, side)) return 'side';
-    if (penOn('herTas') && P.hand.some(pj) && okeyleYanUygun(side)) return 'side';
+    if (penOn('herTas') && P.hand.some(pj) && okeyleYanUygun(side) && !okYok) return 'side';
   }
   if (partnerScore(side, P.hand) >= 6 && (ciftOk || yanSeriIle(P, side))) return 'side';
   return 'deck';
@@ -1481,7 +1493,7 @@ function acOrtak(P) {
 const nokta = (w, x) => { let r = 0; for (let i = 0; i < x.length; i++) r += w[i] * +x[i]; return r; };
 // null: bekle · { melds } · { pairs }
 function acSec(P) {
-  const plan = bestSeries(P.hand), bp = bestPairs(P.hand).pairs, pn = pairsNeed(P.i), son = G.deck.length < 4;
+  const plan = bestSeries(P.hand), bp = bestPairs(P.hand, okeyEsSira(P)).pairs, pn = pairsNeed(P.i), son = G.deck.length < 4;
   const per = plan.melds.length && !plan.melds.some(m => m.items.some(x => x.t.fromPair)), S = per && plan.value >= seriesNeed(P.i), C = bp.length >= pn;
   if (per && P.hand.length - plan.melds.reduce((a, x) => a + x.items.length, 0) === 1) return { melds: plan.melds };   // el bitiyor
   if (C && P.hand.length - bp.length * 2 <= 1) return { pairs: bp };
@@ -1546,7 +1558,7 @@ function botTryOpen(P) {
     openSeries(P.i, plan.melds); return 'seri';
   }
   if (side) {
-    const pw = pairsWith(P.hand, side), need = pairsNeed(P.i);
+    const pw = pairsWith(P.hand, side, false, okeyEsSira(P)), need = pairsNeed(P.i);
     if (pw && pw.length >= need && botYanCiftOk(P, side)) {
       const sec = pw.length * 2 >= P.hand.length - 1 ? pw : [pw[0]].concat(azOkey(pw.slice(1), need - 1));
       openPairs(P.i, sec); return 'cift';
@@ -1609,8 +1621,8 @@ function botProcess(P, keep, noPair, satabilir, okeySakla) {
     const sd = P.sideTile && !P.sideUsed ? P.sideTile : null;
     const direct = sd && G.table.some(m => m.kind === 'series' && extOpts(P, m, sd));
     if (!direct) {
-      const pw = sd && botYanCiftOk(P, sd) ? pairsWith(P.hand, sd) : null;
-      const all = pw || bestPairs(P.hand).pairs;
+      const pw = sd && botYanCiftOk(P, sd) ? pairsWith(P.hand, sd, false, okeyEsSira(P)) : null;
+      const all = pw || bestPairs(P.hand, okeyEsSira(P)).pairs;
       // okeyi elde tut: sadece doğal çiftleri indir (yandan alınan taşın çifti hariç); el bitiyorsa hepsi
       const sona = penOn('herTas') && P.hand.some(t => t.wild) ? false : G.deck.length <= 10;   // her taş cezalıda okey cezaya saklanır (bırakma aşağıda)
       const sec = (sona || all.length * 2 >= P.hand.length - 1) ? all : (pw ? [pw[0]].concat(azOkey(pw.slice(1), 0)) : azOkey(all, 0));
@@ -2396,7 +2408,7 @@ function birlesikAra(P, amac, sinir) {
       const ic = new Set(); for (const m of p.melds) for (const x of m.items) ic.add(x.t); const art = P.hand.filter(t => !ic.has(t)); if (!art.length) continue; const an = art.map(t => t.id).sort((a, b) => a - b).join(); if (gor.has(an)) continue; gor.add(an);
       const acik = p.melds.reduce((a, m) => a.concat(seriBol(m)), []), yeni = acik.map((m, q) => ({ id: -1 - q, kind: 'series', type: m.type, items: m.items, owner: P.i })), su = P.sideUsed; P.sideUsed = P.sideUsed || !!side; const o = bhAra(P, art, G.table.concat(yeni), 'S', 0, 'az', Math.max(300, sinir >> 4), ust); P.sideUsed = su; ek(o, acik); if (o.length && o[0].v < ust) ust = o[0].v; }
   }
-  if (pc >= pn) { const tum = side ? pairsWith(P.hand, side) : bestPairs(P.hand).pairs; if (tum) for (let k = pn; k <= tum.length; k++) { const prs = tum.slice(0, k); if (P.hand.length - k * 2 < 1) break; const ic = new Set(prs.flat()), art = P.hand.filter(t => !ic.has(t)); const o = bhAra(P, art, G.table, 'C', 0, 'az', Math.max(300, sinir >> 3), ust); for (const p of o) { p.acC = prs; pl.push(p); } if (o.length && o[0].v < ust) ust = o[0].v; } }
+  if (pc >= pn) { const tum = side ? pairsWith(P.hand, side, false, okeyEsSira(P)) : bestPairs(P.hand, okeyEsSira(P)).pairs; if (tum) for (let k = pn; k <= tum.length; k++) { const prs = tum.slice(0, k); if (P.hand.length - k * 2 < 1) break; const ic = new Set(prs.flat()), art = P.hand.filter(t => !ic.has(t)); const o = bhAra(P, art, G.table, 'C', 0, 'az', Math.max(300, sinir >> 3), ust); for (const p of o) { p.acC = prs; pl.push(p); } if (o.length && o[0].v < ust) ust = o[0].v; } }
   return pl.sort((a, b) => a.v - b.v).slice(0, 5);
 }
 // Planı gerçek kurallarla uygular (kopyada ya da gerçek oyunda). Olmayan adım varsa false.
