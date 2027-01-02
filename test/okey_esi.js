@@ -11,8 +11,8 @@ function torba() { kalan = []; for (let c = 0; c < 4; c++) for (let n = 1; n <= 
 function al(c, n) { const i = kalan.findIndex(t => (c === 'okey' ? t.wild : !t.wild && !t.fake && t.c === c && t.n === n)); if (i < 0) throw new Error('taş kalmadı ' + c + ' ' + n); return kalan.splice(i, 1)[0]; }
 const T = x => (x === 'okey' ? al('okey') : al(x[0], x[1])), L = a => a.map(T);
 // el: 1. koltuktaki botun eli · yan: soldakinden (0. koltuk) az önce aldığı taş · masa: [sahip, taşlar] · yer: [4 oyuncunun yere attıkları]
-function kur({ el, yan, masa = [], yer = [[], [], [], []], mod = 'katlamali', herTas = true, yanAc = true, deste = 30, acik, okeyCal = true }) {
-  GM.newGame({ mode: mod, hands: 1, team: false, speed: 'fast', hard: true, names: ['A', 'Bot', 'C', 'D'], humans: [true, true, true, true], pen: { gosterge: false, rekor: false, okeyCal, yanAc, herTas } }, {});
+function kur({ el, yan, masa = [], yer = [[], [], [], []], mod = 'katlamali', herTas = true, yanAc = true, deste = 30, acik, okeyCal = true, esli = false, el4 = 0, puan, ceza }) {   // el4: 4 ellik oyunda biten el · puan: yazboz toplamı · ceza: bu eldeki cezalar (koltuk sırası)
+  GM.newGame({ mode: mod, hands: puan ? 4 : 1, team: esli, speed: 'fast', hard: true, names: ['A', 'Bot', 'C', 'D'], humans: [true, true, true, true], pen: { gosterge: false, rekor: false, okeyCal, yanAc, herTas } }, {});
   G = GM.getG(); torba(); G.epoch++; G.turn = 1; G.turnNo = 9; G.starter = 0; G.phase = 'discard'; G.table = []; G.meldSeq = 1; G.maxSeries = 0; G.maxPairs = 0; G.gosterge = al(S, 8); G.okey = { c: OC, n: ON };
   G.players.forEach((p, k) => { Object.assign(p, { human: false, bot: true, slots: null, hand: [], discards: [], penLog: [], penalty: 0, opened: false, openKind: null, openVal: 0, acted: true, sideTile: null, sideUsed: false, sideRef: null, yanAldi: [], almadi: [] }); });
   const B = G.players[1]; B.hand = L(el); if (yan) { const t = T(yan); B.hand.push(t); B.sideTile = t; B.sideUsed = false; B.acted = true; }
@@ -20,6 +20,7 @@ function kur({ el, yan, masa = [], yer = [[], [], [], []], mod = 'katlamali', he
   yer.forEach((a, k) => { G.players[k].discards = L(a); });
   if (acik) { for (const pr of acik) G.table.push({ id: G.meldSeq++, owner: 1, kind: 'pair', type: 'pair', items: L(pr).map(t => ({ t, c: t.c, n: t.n })) }); Object.assign(B, { opened: true, openKind: 'cift', openVal: acik.length }); G.maxPairs = acik.length; }
   let z = 77; const rnd = () => ((z = (z * 1664525 + 1013904223) >>> 0) / 4294967296); for (let i = kalan.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [kalan[i], kalan[j]] = [kalan[j], kalan[i]]; }
+  if (puan) { G.totals = puan.slice(); G.hands = Array.from({ length: el4 }, () => ({})); } if (ceza) G.players.forEach((p, k) => { p.penalty = ceza[k]; });
   for (const k of [0, 2, 3]) G.players[k].hand = kalan.splice(0, G.players[k].opened ? 8 : 21); G.deck = kalan.splice(0, deste);
 }
 // botun sırasını oynatır; okeyin yanındaki taşı döndürür
@@ -45,12 +46,24 @@ const CIFT = [[Y, 6], [Y, 6], [K, 6], [K, 6], [S, 13], [S, 13]];
   await bak('eşi gösterge olan taş da garanti', { el: [...EL, [S, 3], [Y, 8], [M, 11], [K, 10], [S, 8], [K, 12]], yan: [K, 2], masa: MASA, yer: [[], [], [], [[M, 2]]] }, 'siyah 8');
   await bak('masadaki okeyi alabilecek taş harcanmaz', { el: [...EL, [S, 3], [Y, 8], [M, 11], [K, 10], [K, 7]], yan: [K, 2], masa: [[2, [[M, 7], [S, 7], [Y, 7], 'okey']]], yer: [[[K, 7]], [], [], [[M, 2]]] }, 'mavi 11');
   console.log('yandaki taşı okeyle çift yapıp açmak');
-  const yandan = async (ne, y, yer0, al, es, ek) => { kur({ ...ek, el: [[K, 2], ...EL, [S, 3], [Y, 8], [M, 11], [K, 10], [S, 5], [K, 12], [M, 1], [Y, 2], [S, 10], [Y, 13], [K, 8], [M, 4]], masa: MASA, yer: [[[M, 2], ...yer0, y], [], [[S, 5]], [[M, 2]]], deste: 16 }); G.phase = 'draw'; const ust = G.players[0].discards.slice(-1)[0], t = await oyna(), aldi = !G.players[0].discards.includes(ust); ok(aldi === al && es.includes(ad(t)), ne + ': ' + (aldi ? 'aldı' : 'almadı, desteden çekti') + ', okey → ' + ad(t), [al, es]); };
-  for (const y of [[M, 7], [M, 9], [K, 11], [Y, 5]]) { await yandan('soldan ' + RENK[y[0]] + ' ' + y[1] + ' (eşi çıkmamış)', y, [], false, ['siyah 5', 'açmadı']); await yandan('soldan ' + RENK[y[0]] + ' ' + y[1] + ' (eşi çıkmış)', y, [y], true, [RENK[y[0]] + ' ' + y[1]]); }
-  await yandan('ceza yazılmayan masada soldan mavi 9 (eşi çıkmış)', [M, 9], [[M, 9]], false, ['siyah 5', 'mavi 9', 'açmadı'], { herTas: false, yanAc: false });
+  const yandan = async (ne, y, yer0, al, es, ek) => { kur({ deste: 16, ...ek, el: [[K, 2], ...EL, [S, 3], [Y, 8], [M, 11], [K, 10], [S, 5], [K, 12], [M, 1], [Y, 2], [S, 10], [Y, 13], [K, 8], [M, 4]], masa: MASA, yer: [[[M, 2], ...yer0, y], [], [[S, 5]], [[M, 2]]] }); G.phase = 'draw'; const ust = G.players[0].discards.slice(-1)[0], t = await oyna(), aldi = !G.players[0].discards.includes(ust); ok(aldi === al && es.includes(ad(t)), ne + ': ' + (aldi ? 'aldı' : 'almadı, desteden çekti') + ', okey → ' + ad(t), [al, es]); };
+  for (const y of [[M, 7], [M, 9], [K, 11], [Y, 5]]) { await yandan('soldan ' + RENK[y[0]] + ' ' + y[1] + ' (eşi çıkmamış)', y, [], false, ['sarı 13', 'açmadı']); await yandan('soldan ' + RENK[y[0]] + ' ' + y[1] + ' (eşi çıkmış)', y, [y], true, [RENK[y[0]] + ' ' + y[1]]); }
+  await yandan('ceza yazılmayan masada soldan mavi 9 (eşi çıkmış)', [M, 9], [[M, 9]], false, ['sarı 13', 'açmadı'], { herTas: false, yanAc: false });
+  console.log('yazboza göre okeyle ceza yazdırmak (koltuklar: soldaki, bot, sağdaki, karşıdaki)');
+  const YOK = ['sarı 13', 'açmadı'];
+  await yandan('son el, solundakiyle başa baş, diğerleri geride: 7', [M, 7], [], true, ['mavi 7'], { el4: 3, puan: [560, 500, 900, 950] });
+  await yandan('son el, solundakiyle 2.lik yarışı, biri çok önde: 5', [Y, 5], [], true, ['sarı 5'], { el4: 3, puan: [700, 640, 250, 1000] });
+  await yandan('yarış var ama taş 3', [M, 3], [], false, YOK, { el4: 3, puan: [560, 500, 900, 950] }); await yandan('yarış var, deste bitiyor ama taş 3', [M, 3], [], false, YOK, { el4: 3, puan: [560, 500, 900, 950], deste: 4 });
+  await yandan('yarış var ama cezasız oyun: 7', [M, 7], [], false, YOK, { el4: 3, puan: [560, 500, 900, 950], herTas: false, yanAc: false });
+  await yandan('yalnız yandan cezalı oyunda yarış: 7', [M, 7], [], true, ['mavi 7'], { el4: 3, puan: [560, 500, 900, 950], herTas: false });
+  await yandan('asıl rakip sağdaki: 7', [M, 7], [], false, YOK, { el4: 3, puan: [560, 500, 520, 950] });
+  await yandan('soldaki çok geride: 7', [M, 7], [], false, YOK, { el4: 3, puan: [1200, 500, 900, 950] });
+  await yandan('yazboz boş (ilk el): 7', [M, 7], [], false, YOK, { el4: 0, puan: [0, 0, 0, 0] });
+  await yandan('yazboz eşit, diğer ikisi bu elde çok ceza yemiş: 7', [M, 7], [], true, ['mavi 7'], { el4: 3, puan: [500, 500, 500, 500], ceza: [0, 0, 400, 400] });
+  for (const [m, ad1] of [['katlamali', 'katlamalı'], ['klasik', 'katlamasız']]) { for (const y of [[Y, 5], [M, 7], [K, 11]]) await yandan('eşli, cezalı, ' + ad1 + ': ' + y[1], y, [], true, [RENK[y[0]] + ' ' + y[1]], { esli: true, mod: m }); await yandan('eşli, cezalı, ' + ad1 + ': 3', [M, 3], [], false, YOK, { esli: true, mod: m }); await yandan('eşli, cezasız, ' + ad1 + ': 7', [M, 7], [], false, YOK, { esli: true, mod: m, herTas: false, yanAc: false }); }
   const ACIK = [[[K, 2], [K, 2]], [[Y, 6], [Y, 6]], [[K, 6], [K, 6]], [[S, 13], [S, 13]], [[M, 9], [M, 9]]];
-  for (const [y, cikti] of [[[M, 8], 0], [[M, 8], 1], [[K, 11], 0], [[K, 11], 1]]) { kur({ el: ['okey', [K, 13], [S, 5], [Y, 8], [M, 11], [S, 3], [K, 1], [Y, 2], [K, 4], [S, 10]], acik: ACIK, yer: [[...(cikti ? [y] : []), y], [], [[S, 5]], [[M, 2]]], deste: 12 }); G.phase = 'draw'; const ust = G.players[0].discards.slice(-1)[0], t = await oyna(), aldi = !G.players[0].discards.includes(ust);
-    ok(aldi === !!cikti && ad(t) === (cikti ? RENK[y[0]] + ' ' + y[1] : 'okey elde'), 'çift açmış bot, soldan ' + RENK[y[0]] + ' ' + y[1] + (cikti ? ' (eşi çıkmış): okeyle çift yaptı' : ' (eşi çıkmamış): okeyi elde tuttu'), [aldi, ad(t)]); }
+  for (const [y, cikti, al, ek, ne] of [[[M, 8], 0, 0], [[M, 8], 1, 1], [[K, 11], 0, 0], [[K, 11], 1, 1], [[M, 8], 0, 1, { esli: true }, 'eşli'], [[K, 11], 0, 1, { esli: true }, 'eşli'], [[M, 8], 0, 0, { esli: true, herTas: false }, 'eşli, her taş cezasız'], [[M, 8], 0, 1, { el4: 3, puan: [560, 500, 900, 950] }, 'solundakiyle yarışta'], [[M, 8], 0, 0, { el4: 3, puan: [560, 500, 520, 950] }, 'asıl rakip sağdaki']]) { kur({ ...ek, el: ['okey', [K, 13], [S, 5], [Y, 8], [M, 11], [S, 3], [K, 1], [Y, 2], [K, 4], [S, 10]], acik: ACIK, yer: [[...(cikti ? [y] : []), y], [], [[S, 5]], [[M, 2]]], deste: 12 }); G.phase = 'draw'; const ust = G.players[0].discards.slice(-1)[0], t = await oyna(), aldi = !G.players[0].discards.includes(ust);
+    ok(aldi === !!al && (al ? ad(t) === RENK[y[0]] + ' ' + y[1] : ad(t) !== RENK[y[0]] + ' ' + y[1]), 'çift açmış bot' + (ne ? ', ' + ne : '') + ', soldan ' + RENK[y[0]] + ' ' + y[1] + (cikti ? ' (eşi çıkmış)' : ' (eşi çıkmamış)') + (al ? ': okeyle çift yaptı' : ': almadı'), [aldi, ad(t)]); }
   console.log('açtıktan sonra okeyi bırakırken');
   await bak('deste azalınca çift işlerken', { el: ['okey', [K, 13], [S, 5], [Y, 8], [M, 11], [S, 3], [K, 1]], acik: [[[K, 2], [K, 2]], [[Y, 6], [Y, 6]], [[K, 6], [K, 6]], [[S, 13], [S, 13]], [[M, 9], [M, 9]]], yer: [[], [], [[S, 5]], [[M, 2]]], herTas: false, deste: 8 }, 'siyah 5');
   await bak('her taş cezalıda son sırada', { el: ['okey', [K, 13], [S, 5], [Y, 8], [M, 11], [S, 3], [K, 1]], acik: [[[K, 2], [K, 2]], [[Y, 6], [Y, 6]], [[K, 6], [K, 6]], [[S, 13], [S, 13]], [[M, 9], [M, 9]]], yer: [[], [], [[S, 5]], [[M, 2]]], deste: 3 }, 'siyah 5');

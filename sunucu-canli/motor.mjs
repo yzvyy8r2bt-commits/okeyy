@@ -1677,9 +1677,24 @@ function okeyleYanUygun(t) {
   if (G.deck.length <= 4) return true;
   return t.n >= 3 && ikizCikti(t);
 }
-// Yandaki taş ancak okeyle çift oluyorsa bot onu (açmak ya da çift işlemek için) almaz: eşi çıkmamışsa okey çalınabilir yere gider, yandan ceza
-// yoksa da kazancı yoktur. Desteden çeker, okeyi kendi elindeki en garanti taşa koyar. (Eli bu tur bitiriyorsa bu kurala bakılmaz.)
-function okeyYanBos(P, t) { return oz(P, 'okeyYan') && !pj(t) && !dogalEs(P.hand, t) && (!ikizCikti(t) || !penOn('yanAc')); }
+// YAZBOZ: bot solundakiyle yarışıyor mu? (önceki ellerin toplamı + bu eldeki cezalar, herkesin gördüğü sayılar)
+// Solundakiyle arası kapanacak kadar yakın, diğer ikisi uzaktaysa evet. Kalan el çoksa pay büyür. Yazboz boşken yarış yoktur.
+const YARIS_PUAN = 250;
+function solYaris(P) {
+  const kalan = Math.max(1, (G.cfg.hands || 1) - G.hands.length), pay = YARIS_PUAN * Math.sqrt(kalan);   // bu el dahil kalan el
+  const puan = i => (G.totals[i] || 0) + (G.players[i].penalty || 0), fark = k => Math.abs(puan((P.i + k) % 4) - puan(P.i));
+  return fark(3) <= pay && fark(1) > pay && fark(2) > pay;
+}
+// Soldan gelen taşın eşi botun elinde yok, ancak OKEYLE çift olur: okeyi ona harcamasın mı? (bu tur eli bitiriyorsa bu kurala bakılmaz)
+// - Ceza yazılamıyorsa (cezasız oyun) harcamaz. - Taşın eşi çıkmışsa okey garantidedir, harcayabilir.
+// - Eşi çıkmamışsa yalnız 5 ve üstü taşta: eşlide kesin, teklide yazbozda solundakiyle yarışıyorsa.
+function okeyYanBos(P, t) {
+  if (!oz(P, 'okeyYan') || pj(t) || dogalEs(P.hand, t)) return false;
+  if (!penOn(P.opened ? 'herTas' : 'yanAc')) return true;
+  return !ikizCikti(t) && (t.n < 5 || !(G.cfg.team || solYaris(P)));
+}
+// EŞLİ + CEZALI: el açarken soldan gelen 5 ve üstü taşı okeyle çift yapıp cezayı kesin yazdırır
+function okeyYanKesin(P, t) { return oz(P, 'okeyYan') && !!G.cfg.team && penOn('yanAc') && !pj(t) && t.n >= 5 && !dogalEs(P.hand, t) && P.hand.some(x => x.wild); }
 function dogalEs(hand, t) { return hand.some(x => x !== t && !pj(x) && x.c === t.c && x.n === t.n); }
 // okeyle çift yapmaya değer yan taş: eşi çıkmış (çalınamaz) ve yüksek (8+) ya da elin bitmesine yarayacak
 function okeyCiftYan(P, t) { return !!t && !t.wild && !pj(t) && ikizCikti(t) && t.n >= 8; }
@@ -1918,6 +1933,7 @@ function botChooseDraw(P) {
   if (!P.opened && G.turnNo > 4 && oz(P, 'modCek')) {   // moda göre: yandan açmak mı, beklemek mi
     const pw = botYanCiftOk(P, side) && !okeyYanBos(P, side) ? pairsWith(P.hand, side) : null, z = zekaYan(P, side), puan = agac(ZEKA.yan, z.x);
     if (!z.s && !(pw && pw.length >= pairsNeed(P.i))) return z.kal <= 1 ? 'side' : 'deck';
+    if (pw && pw.length >= pairsNeed(P.i) && okeyYanKesin(P, side)) { czSay('okeyYanKesin'); return 'side'; }
     if ((z.s && z.kal <= 1) || puan > 0) { czSay('modYan'); return 'side'; }
     czSay('modYanBek'); return 'deck';
   }
