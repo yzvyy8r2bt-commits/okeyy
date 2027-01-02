@@ -284,9 +284,15 @@ function uygula(t, out, extra, tekrar, enAz) {
     if (s !== 'tamam') { console.warn('masa', t.id, 'sürüm çakıştı', eski, '→', surum, s); sira(t, () => (t.nesil === nesil ? uzlas(t) : null)); return; }
     t.bekleyen = t.bekleyen.filter(x => x.surum > surum);
     try { await rpc('gorunum_yaz', { p_masa: t.id, p_surum: surum, p_views: views, p_head: head }); } catch (e) { console.error('görünüm kaydı', t.id, e.message); }   // yazılamazsa oyun sonu yine de işlensin
-    haberVer(t.id, { surum, head: { ...head, durum: m.durum } });
+    if (yedekGerek(t)) haberVer(t.id, { surum, head: { ...head, durum: m.durum } });
     if (sonucG) await bitir(t, m, sonucG);
   }).catch(e => console.error('kayıt', t.id, e.message));
+}
+// Yedek haber (Supabase Realtime) aylık sayıyla sınırlı: masadaki bütün oyuncular canlı bağlıysa boşuna gönderilmez.
+// Bağlı telefon 10 sn'de bir "ping" yollar; 14 sn sesi çıkmayan bağlı sayılmaz ve yedek haber yine gider (o telefon ayrıca 2 sn'de bir kendisi bakar).
+function yedekGerek(t) {
+  const now = Date.now(), P = (t.d && t.d.players) || [];
+  return [0, 1, 2, 3].some(k => t.m.koltuk[k] && !(P[k] && P[k].bot) && ![...(t.izleyen.get(k) || [])].some(c => now - c.canli < 14e3));
 }
 async function haberVer(masa, payload) {
   try {
@@ -304,7 +310,7 @@ async function bitir(t, m, s) {
   t.m.durum = 'bitti'; t.m.sonuc = o.sonuc;
   const ms = JSON.stringify({ t: 'h', masa: t.id, head: bas(t) });
   for (const set of t.izleyen.values()) for (const c of set) c.send(ms);
-  haberVer(t.id, { head: { durum: 'bitti', sonuc: o.sonuc } });
+  if (yedekGerek(t)) haberVer(t.id, { head: { durum: 'bitti', sonuc: o.sonuc } });
   clearTimeout(t.zaman);
   setTimeout(() => { if (MASALAR.get(t.id) === t) MASALAR.delete(t.id); }, 120e3);
 }
