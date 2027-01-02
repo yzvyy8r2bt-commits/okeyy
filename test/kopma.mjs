@@ -36,6 +36,7 @@ const fake = http.createServer(async (req, res) => {
     const m = DB.masalar.get(j.p_masa); if (m.durum !== 'oynaniyor') return send({ ok: true, zaten: true });
     m.durum = 'bitti'; m.sonuc = j.p_sonuc; for (const o of j.p_oyuncular) DB.cip += o.cip; return send({ ok: true });
   }
+  if (p === '/realtime/v1/api/broadcast') DB.yedekHaber = (DB.yedekHaber || 0) + 1;
   send(null);
 });
 await new Promise(r => fake.listen(PORT + 1, r));
@@ -79,11 +80,12 @@ await at(tel[DB.gizli.get(1).durum.turn], (ad, a) => tel[DB.gizli.get(1).durum.t
   tel.forEach(q => q.kapat()); console.log('kopan bağlantıdan sonra çek/at: tamam'); }
 
 // ---------- 2) oyun biterken sohbet: çip bir kez ----------
-yeniMasa(2, 3157); tel = []; for (const u of U) tel.push(await telefon(u, 2)); DB.cip = 0;
+await bekle(300); if (!DB.yedekHaber) cik(1, 'HATA: bağlantısı kopan oyuncuya yedek haber gitmedi'); yeniMasa(2, 3157); tel = []; for (const u of U) tel.push(await telefon(u, 2)); DB.cip = DB.yedekHaber = 0;
 for (let k = 0; k < 400 && tel[0].son.phase !== 'over'; k++) { const t = tel.find(x => x.son.turn === 0 && x.son.phase !== 'over'); if (!t) { await bekle(4); continue; } if (t.son.phase === 'draw') await t.hamle('hDraw', ['deck']); if (t.son.phase === 'discard' && t.son.turn === 0) await at(t, t.hamle); }
 await tel[1].iste({ t: 'sohbet', masa: 2, metin: 'eline sağlık' });
 for (let k = 0; k < 100 && DB.masalar.get(2).durum !== 'bitti'; k++) await bekle(50); await bekle(500); tel.forEach(q => q.kapat());
 if (DB.masalar.get(2).durum !== 'bitti' || DB.cip !== 3720) cik(1, 'HATA: ödeme ' + DB.cip + ' (3720 olmalı), masa ' + DB.masalar.get(2).durum); console.log('oyun sonu ödemesi bir kez: tamam');
+if (DB.yedekHaber) cik(1, 'HATA: herkes canlı bağlıyken ' + DB.yedekHaber + ' yedek haber gitti'); console.log('herkes bağlıyken yedek haber yok: tamam');
 
 // ---------- 3) karışık deneme ----------
 const R = E.mulberry(+(process.argv[2] || 1) * 9973), S = { hamle: 0, yedek: 0, yanlis: 0 }, OYUN = +(process.argv[3] || 5);
