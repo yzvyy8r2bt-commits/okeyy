@@ -1082,7 +1082,8 @@ export default function LobbyScreen({ mesgul, onHediye, u, ins, set, saveSet, on
                       <Coin s={3.4 * u} />
                       <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ flex: 1, color: RENK.krem, fontWeight: '800', fontSize: 2.6 * u }}>Seviye ödülü: <Text style={{ color: GOLD }}>{L.chipFmt(L.lvReward(lv.lv + 1))} çip</Text></Text>
                     </View>
-                    <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.2 * u, lineHeight: 2.9 * u }}>Deneyim puanı (DP) oyun oynadıkça ve görev bitirdikçe birikir. Zor görevler daha çok DP verir.</Text>
+                    {ben.borc > 0 ? <Text allowFontScaling={false} style={{ color: '#ffb3a0', fontSize: 2.3 * u, lineHeight: 3 * u, fontWeight: '800' }}>İade borcun: {L.chipFmt(ben.borc)} çip. Bitene kadar kazandığın çipin yarısı buna gider.</Text>
+                      : <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.2 * u, lineHeight: 2.9 * u }}>Deneyim puanı (DP) oyun oynadıkça ve görev bitirdikçe birikir. Zor görevler daha çok DP verir.</Text>}
                     {ben.uye ? <Text allowFontScaling={false} style={{ color: C.muted, fontSize: 2.2 * u, fontWeight: '700' }}>Üyelik: {new Date(ben.uye).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })}</Text> : null}
                   </View>
                 </View>

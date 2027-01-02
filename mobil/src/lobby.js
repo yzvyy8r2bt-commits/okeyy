@@ -97,7 +97,7 @@ export const ONL = { on: false, cip: 0 };
 export const onlAcik = () => ONL.on && !MODE.offline;   // çevrimdışı oynarken online deneme kapalı
 export const cips = () => (onlAcik() ? ONL.cip : wallet().chips);
 // kendi seviyem ve istatistiklerim: çevrimiçi hesapta sunucudaki gerçek değerler, yoksa telefondaki
-export const benimYaz = p => { if (!p) return; ONL.kaliciHediye = 'hediye' in p; ONL.egitimOdul = 'egitim_odul' in p && !p.egitim_odul; ONL.korumaOdul = 'koruma_odul' in p && !p.koruma_odul; ONL.ben = { xp: p.xp || 0, oyun: p.oyun || 0, galibiyet: p.galibiyet || 0, uye: p.olusturma || p.uye || null }; };
+export const benimYaz = p => { if (!p) return; ONL.kaliciHediye = 'hediye' in p; ONL.egitimOdul = 'egitim_odul' in p && !p.egitim_odul; ONL.korumaOdul = 'koruma_odul' in p && !p.koruma_odul; ONL.ben = { borc: p.borc || 0, xp: p.xp || 0, oyun: p.oyun || 0, galibiyet: p.galibiyet || 0, uye: p.olusturma || p.uye || null }; };
 export const EGITIM_ODUL = 25000;   // eğitimi bitirene bir kez (sunucudaki egitim_odul_al ile aynı)
 export const egitimOdulVar = () => onlAcik() && !!ONL.egitimOdul;
 // ödülü ister; sonuç: { n } alındı, 'eski' daha önce alınmış, 'hata' internet yok (lobiye dönünce yeniden denenir)
@@ -109,7 +109,7 @@ export async function egitimOdulAl(iste) {
 }
 export const benim = () => {
   const w = wallet(), o = onlAcik() ? (ONL.ben || (w.onl && w.onl.ben)) : null;
-  return o ? { xp: o.xp, games: o.oyun, wins: o.galibiyet, uye: o.uye } : { xp: w.st.xp, games: w.st.games, wins: w.st.wins, uye: null };
+  return o ? { borc: o.borc || 0, xp: o.xp, games: o.oyun, wins: o.galibiyet, uye: o.uye } : { xp: w.st.xp, games: w.st.games, wins: w.st.wins, uye: null };
 };
 // masadakilerin gerçek seviyesi: sunucudan bir kez sorulur, sonra hatırlanır
 const SEV = {};

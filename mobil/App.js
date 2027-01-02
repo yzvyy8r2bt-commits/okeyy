@@ -3160,8 +3160,13 @@ function Root() {
       if (dead || !L.onlAcik()) return;
       hataGonder();
       const hs = await N.haberler().catch(() => []); if (dead) return;
-      const sv = hs.filter(x => x.tur === 'seviye'), buyuk = hs.find(x => x.tur === 'seviye_birikmis') || hs.find(x => x.tur === 'iade');
+      const sv = hs.filter(x => x.tur === 'seviye'), buyuk = hs.find(x => x.tur === 'iade' || x.tur === 'borc') || hs.find(x => x.tur === 'seviye_birikmis');
       if (sv.length) setFlash({ m: 'Seviye ' + Math.max(...sv.map(x => x.deger || 0)) + ' oldun! Ödülün: +' + L.chipFmt(sv.reduce((a, x) => a + (x.cip || 0), 0)) + ' çip', at: Date.now() });
+      if (hs.some(x => x.tur === 'borc_bitti')) setFlash({ m: 'İade borcun bitti, kazandığın çipin tamamı artık senin.', at: Date.now() });
+      if (buyuk && buyuk.tur !== 'seviye_birikmis') {   // iade: geri alınan ve borç yazılan çip tek pencerede
+        const top = t => hs.filter(x => x.tur === t).reduce((a, x) => a + (x.cip || 0), 0);
+        setHaber({ tur: 'iade', cip: top('iade'), borc: top('borc') }); return;
+      }
       if (buyuk) { setHaber(buyuk); return; }
       const w = L.wallet(), ben = N.myId();
       if (!ben || (L.benim().games || 0) < 5) return;
@@ -3359,7 +3364,7 @@ function Root() {
       {haber && !hediyeAcik && !atildi && !hosgeldin && screen === 'lobby' ? (
         <DayiKart u={u} w={136} baslik={haber.tur === 'iade' ? 'Satın alman iade edildi' : 'Birikmiş ödülün geldi!'} dugmeler={<Btn u={u} pri label="Tamam" onPress={() => setHaber(null)} />}>
           <Text allowFontScaling={false} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: RENK.kahveYazi, fontWeight: '800', fontSize: 2.8 * u, lineHeight: 3.9 * u, marginTop: 1 * u }}>
-            {haber.tur === 'iade' ? 'Mağaza paranı geri verdiği için ' + L.chipFmt(haber.cip) + ' çip hesabından düşüldü.'
+            {haber.tur === 'iade' ? 'Mağaza paranı geri verdi.' + (haber.cip ? ' ' + L.chipFmt(haber.cip) + ' çip hesabından düşüldü.' : '') + (haber.borc ? ' Harcadığın ' + L.chipFmt(haber.borc) + ' çip borç yazıldı. Bitene kadar kazandığın çipin yarısı borcuna gider.' : '')
               : 'Seviye atladıkça yazan ödüller hesabına geçmiyordu, düzelttik. ' + haber.deger + '. seviyeye kadar birikmiş ödülün:'}
           </Text>
           {haber.tur === 'iade' ? null : <Text allowFontScaling={false} style={{ color: '#1b7a2f', fontFamily: NUM_FONT, fontWeight: '900', fontSize: 5.4 * u, marginTop: 0.8 * u }}>+{L.chipFmt(haber.cip)} çip</Text>}
