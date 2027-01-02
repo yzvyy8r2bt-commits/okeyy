@@ -42,7 +42,7 @@ const fake = http.createServer(async (req, res) => {
 await new Promise(r => fake.listen(PORT + 1, r));
 const srv = spawn(process.execPath, ['sunucu-canli/server.mjs'], { env: { ...process.env, PORT: String(PORT), SUPABASE_URL: 'http://127.0.0.1:' + (PORT + 1), SUPABASE_SERVICE_ROLE_KEY: 'eyJtest' }, stdio: ['ignore', 'pipe', 'pipe'] });
 let log = ''; srv.stdout.on('data', d => { log += d; }); srv.stderr.on('data', d => { log += d; });
-await bekle(700);
+for (let k = 0; k < 300 && !log.includes('dinliyor'); k++) await bekle(50);   // sunucu açılana kadar bekle (yavaş makinede 0,7 sn yetmiyor, test sonsuza dek bekliyordu)
 const cik = (kod, m) => { console.log(m); if (kod) console.log(log.slice(-1500)); srv.kill(); fake.close(); process.exit(kod); };
 // telefonun yedek yolu: Supabase fonksiyonundaki gibi veritabanını okur, motoru çalıştırır, doğrudan yazar
 function yedek(masa, uid, ad, args) {

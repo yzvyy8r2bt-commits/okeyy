@@ -18,7 +18,7 @@ const fake = http.createServer(async (req, res) => {
 });
 await new Promise(r => fake.listen(PORT + 1, r));
 const srv = spawn(process.execPath, ['sunucu-canli/server.mjs'], { env: { ...process.env, PORT: String(PORT), SUPABASE_URL: 'http://127.0.0.1:' + (PORT + 1), SUPABASE_SERVICE_ROLE_KEY: 'eyJtest' }, stdio: ['ignore', 'pipe', 'pipe'] });
-let log = ''; srv.stdout.on('data', d => { log += d; }); srv.stderr.on('data', d => { log += d; }); await bekle(700);
+let log = ''; srv.stdout.on('data', d => { log += d; }); srv.stderr.on('data', d => { log += d; }); for (let k = 0; k < 300 && !log.includes('dinliyor'); k++) await bekle(50);
 const MODLAR = ['klasik', 'katlamali'], S = { hizli: { tur: [], sohbet: 0, hediye: 0, el: 0 }, normal: { tur: [], sohbet: 0, hediye: 0, el: 0 } }; let H = 0; const ok = (b, m) => { console.log((b ? '  ✓ ' : '  HATA ') + m); if (!b) H++; };
 await Promise.all(Array.from({ length: KAC }, async (_, k) => {
   const tip = k < Math.ceil(KAC * 0.75) ? 'hizli' : 'normal', adlar = tip === 'hizli' ? ['Ali', 'Bot1', 'Bot2', 'Bot3'] : ['Ali', 'veli' + k, 'can' + k, 'cem' + k], id = 300 + k;
