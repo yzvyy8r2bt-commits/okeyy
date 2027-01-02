@@ -63,7 +63,7 @@ export default function LoginScreen({ u, ins, onGuest, onOffline, onHelp, onGizl
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((ep.email || '').trim())) { setEp(k => ({ ...k, msg: 'E-posta adresini yaz.' })); return; }
     setEp(k => ({ ...k, bekle: true, msg: '' }));
     try { await N.epostaKodGonder(ep.email); kodSay(KOD_ARA); setEp(k => ({ ...k, bekle: false, kodVar: true, kod: '', msg: 'E-postana giriş kodu gönderdik. Gelmezse gereksiz (spam) klasörüne bak.' })); }
-    catch (e) { if (e.bekle) kodSay(e.bekle); setEp(k => ({ ...k, bekle: false, msg: e.message, ...(e.bekle ? { kodVar: true } : {}), ...(e.hesapYok ? { yok: true, kodVar: false, msg: 'Bu e-postayla kayıtlı hesap yok. Yeniysen hemen oynamaya başla; e-postanı sonra Ayarlar › Hesabını Koru bölümünden bağlarsın.' } : {}) })); }
+    catch (e) { if (e.bekle) kodSay(e.bekle); setEp(k => ({ ...k, bekle: false, msg: e.message, ...(e.bekle ? { kodVar: true } : {}), ...(e.hesapYok ? { yok: true, kodVar: false, msg: 'Bu e-postayla kayıtlı hesap yok. Yeniysen hemen oynamaya başla. Hesabını sonra Ayarlar bölümünden bağlarsın.' } : {}) })); }
   };
   const kodGir = async () => {
     if ((ep.kod || '').length < 6) { setEp(k => ({ ...k, msg: 'E-postana gelen kodu yaz.' })); return; }
