@@ -120,7 +120,7 @@ async function kodYolla(email, yeniOlabilir) {
     const sn = +((String((j && (j.msg || j.message)) || '').match(/after (\d+) second/) || [])[1] || 0);
     throw Object.assign(new Error(sn ? 'Yeni kod ' + sn + ' saniye sonra istenebilir. Son gönderdiğimiz kod hâlâ geçerli.' : 'Çok sık kod istendi. Biraz bekleyip tekrar dene.'), { bekle: sn });
   }
-  if (j && /not found|signups not allowed/i.test(j.msg || j.error_description || '')) throw new Error('Bu e-postayla kayıtlı hesap yok.');
+  if (j && /not found|signups not allowed/i.test(j.msg || j.error_description || '')) throw Object.assign(new Error('Bu e-postayla kayıtlı hesap yok.'), { hesapYok: true });
   throw new Error('Kod gönderilemedi. İnternetini kontrol et.');
 }
 export const epostaBaglaKodTekrar = (email) => kodYolla(String(email).trim().toLowerCase(), true);

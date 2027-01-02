@@ -94,7 +94,6 @@ for (let o = 0; o < OYUN; o++) {
   for (;;) {
     const d = DB.gizli.get(MS).durum; if (d.finished) break;
     if (d._v !== sv) { sv = d._v; iler = Date.now(); const b = check(JSON.parse(JSON.stringify(d))); if (b) cik(1, 'KONTROL oyun ' + o + ': ' + b); } else if (Date.now() - iler > 8000) cik(1, 'TAKILDI oyun ' + o + ' sürüm ' + d._v + ' ' + d.phase + ' sıra ' + d.turn);
-    DB.gecikme = R() < 0.3 ? Math.floor(R() * 100) : 0; if (R() < 0.03) { DB.hata = 1; DB.hataYazsin = R() < 0.5; }
     let yapti = false;
     for (let k = 0; k < 4 && !yapti; k++) {
       if (kopuk[k] && R() < 0.5) { kopuk[k] = 0; const y = await telefon(U[k], MS); if (tel[k].surum > y.surum) { y.surum = tel[k].surum; y.son = tel[k].son; } tel[k] = y; }
@@ -103,7 +102,8 @@ for (let o = 0; o < OYUN; o++) {
       if (t.son.phase === 'draw') await fn('hDraw', ['deck']);
       if (t.son.phase === 'discard' && t.son.turn === 0) await at(t, fn);
     }
-    if (!yapti) await bekle(10);
+    // hata ve gecikme hamle başına bir kez denenir: boş beklerken denenince oyun sonunda kayıtların neredeyse hepsi hata alıyor, test boşuna 'takıldı' diyordu
+    if (yapti) { DB.gecikme = R() < 0.3 ? Math.floor(R() * 100) : 0; if (R() < 0.1) { DB.hata = 1; DB.hataYazsin = R() < 0.5; } } else await bekle(10);
   }
   clearInterval(oku); tel.forEach(q => q.kapat()); await bekle(100);
 }

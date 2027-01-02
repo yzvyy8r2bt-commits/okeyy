@@ -63,7 +63,7 @@ export default function LoginScreen({ u, ins, onGuest, onOffline, onHelp, onGizl
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((ep.email || '').trim())) { setEp(k => ({ ...k, msg: 'E-posta adresini yaz.' })); return; }
     setEp(k => ({ ...k, bekle: true, msg: '' }));
     try { await N.epostaKodGonder(ep.email); kodSay(KOD_ARA); setEp(k => ({ ...k, bekle: false, kodVar: true, kod: '', msg: 'E-postana giriş kodu gönderdik. Gelmezse gereksiz (spam) klasörüne bak.' })); }
-    catch (e) { if (e.bekle) kodSay(e.bekle); setEp(k => ({ ...k, bekle: false, msg: e.message, ...(e.bekle ? { kodVar: true } : {}) })); }
+    catch (e) { if (e.bekle) kodSay(e.bekle); setEp(k => ({ ...k, bekle: false, msg: e.message, ...(e.bekle ? { kodVar: true } : {}), ...(e.hesapYok ? { yok: true, kodVar: false, msg: 'Bu e-postayla kayıtlı hesap yok. Yeniysen hemen oynamaya başla; e-postanı sonra Ayarlar › Hesabını Koru bölümünden bağlarsın.' } : {}) })); }
   };
   const kodGir = async () => {
     if ((ep.kod || '').length < 6) { setEp(k => ({ ...k, msg: 'E-postana gelen kodu yaz.' })); return; }
@@ -115,14 +115,14 @@ export default function LoginScreen({ u, ins, onGuest, onOffline, onHelp, onGizl
             <Text allowFontScaling={false} style={{ color: RENK.metinSoluk, fontSize: 2.4 * u, lineHeight: 3.1 * u, textAlign: 'center', marginTop: 0.6 * u }}>Hesabını Ayarlar › Hesabını Koru bölümünden e-postana bağladıysan buradan girersin. Şifre yok, e-postana kod gelir.</Text>
             {(ep.kodVar ? [['email', 'E-posta', false], ['kod', 'E-postana gelen kod', false]] : [['email', 'E-posta', false]]).map(([k, ph, gizli]) => (
               <View key={k} style={{ marginTop: 1.4 * u, alignSelf: 'stretch', height: 8 * u, borderRadius: 1.4 * u, borderWidth: Math.max(1.5, 0.3 * u), borderColor: '#e0a63a', backgroundColor: 'rgba(12,5,2,0.75)' }}>
-                <TextInput value={ep[k]} onChangeText={v => setEp(e => ({ ...e, [k]: v }))} placeholder={ph} placeholderTextColor="#a88f6c" secureTextEntry={gizli}
+                <TextInput value={ep[k]} onChangeText={v => setEp(e => ({ ...e, [k]: v, ...(k === 'email' ? { yok: false } : {}) }))} placeholder={ph} placeholderTextColor="#a88f6c" secureTextEntry={gizli}
                   autoCapitalize="none" autoCorrect={false} keyboardType={k === 'email' ? 'email-address' : k === 'kod' ? 'number-pad' : 'default'} returnKeyType={k === 'email' ? 'next' : 'go'} onSubmitEditing={k === 'kod' ? kodGir : k === 'email' && !ep.kodVar ? kodIste : undefined}
                   style={{ flex: 1, color: RENK.beyaz, fontSize: 3 * u, paddingHorizontal: 1.6 * u, outlineStyle: 'none', ...kutuYazi() }} />
               </View>
             ))}
             {ep.msg ? <Text allowFontScaling={false} style={{ color: ep.tamam ? RENK.onay : '#ff9b8a', fontSize: 2.4 * u, marginTop: u, textAlign: 'center' }}>{ep.msg}</Text> : null}
             <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 2 * u, marginTop: 1.8 * u }}>
-              {[[true, ep.bekle ? 'Bekle…' : ep.kodVar ? 'Giriş' : 'Kod Gönder', () => { if (!ep.bekle && !ep.tamam) (ep.kodVar ? kodGir() : kodIste()); }], [false, 'Vazgeç', () => setEp(null)]].map(([pri, ad, bas]) => (
+              {[ep.yok ? [true, 'Hemen Oyna', () => { setEp(null); misafir(); }] : [true, ep.bekle ? 'Bekle…' : ep.kodVar ? 'Giriş' : 'Kod Gönder', () => { if (!ep.bekle && !ep.tamam) (ep.kodVar ? kodGir() : kodIste()); }], [false, 'Vazgeç', () => setEp(null)]].map(([pri, ad, bas]) => (
                 <Pressable key={String(pri)} onPress={bas} style={({ pressed }) => ({ height: 7.4 * u, minWidth: 28 * u, paddingHorizontal: 4 * u, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.85 : 1 })}>
                   <Skin src={pri ? DOKU.ark.btn1 : DOKU.ark.btn2} cr={0.53} />
                   <Text allowFontScaling={false} style={{ color: pri ? RENK.koyuYazi : RENK.krem, fontWeight: '900', fontSize: 3 * u }}>{ad}</Text>
