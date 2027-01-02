@@ -57,6 +57,8 @@ const CIFT = [[Y, 6], [Y, 6], [K, 6], [K, 6], [S, 13], [S, 13]];
   await yandan('yarış var ama cezasız oyun: 7', [M, 7], [], false, YOK, { el4: 3, puan: [560, 500, 900, 950], herTas: false, yanAc: false });
   await yandan('yalnız yandan cezalı oyunda yarış: 7', [M, 7], [], true, ['mavi 7'], { el4: 3, puan: [560, 500, 900, 950], herTas: false });
   await yandan('asıl rakip sağdaki: 7', [M, 7], [], false, YOK, { el4: 3, puan: [560, 500, 520, 950] });
+  await yandan('8 puan önde ama diğerleri de yakın (150): 7', [M, 7], [], false, YOK, { el4: 3, puan: [508, 500, 650, 660] });
+  await yandan('daha 3 el var, diğerleri 300 geride: 7 (erken)', [M, 7], [], false, YOK, { el4: 1, puan: [150, 100, 400, 420] });
   await yandan('soldaki çok geride: 7', [M, 7], [], false, YOK, { el4: 3, puan: [1200, 500, 900, 950] });
   await yandan('yazboz boş (ilk el): 7', [M, 7], [], false, YOK, { el4: 0, puan: [0, 0, 0, 0] });
   await yandan('yazboz eşit, diğer ikisi bu elde çok ceza yemiş: 7', [M, 7], [], true, ['mavi 7'], { el4: 3, puan: [500, 500, 500, 500], ceza: [0, 0, 400, 400] });

@@ -1110,12 +1110,12 @@ function okeyleYanUygun(t) {
   return t.n >= 3 && ikizCikti(t);
 }
 // YAZBOZ: bot solundakiyle yarışıyor mu? (önceki ellerin toplamı + bu eldeki cezalar, herkesin gördüğü sayılar)
-// Solundakiyle arası kapanacak kadar yakın, diğer ikisi uzaktaysa evet. Kalan el çoksa pay büyür. Yazboz boşken yarış yoktur.
-const YARIS_PUAN = 250;
+// Yazbozda en yakın rakibi solundakiyse ve arası kapanacak kadar yakınsa (250), diğer ikisi daha uzaktaysa (200) evet.
+// Kalan el çoksa iki pay da büyür. Yazboz boşken (herkes eşit) yarış yoktur.
 function solYaris(P) {
-  const kalan = Math.max(1, (G.cfg.hands || 1) - G.hands.length), pay = YARIS_PUAN * Math.sqrt(kalan);   // bu el dahil kalan el
-  const puan = i => (G.totals[i] || 0) + (G.players[i].penalty || 0), fark = k => Math.abs(puan((P.i + k) % 4) - puan(P.i));
-  return fark(3) <= pay && fark(1) > pay && fark(2) > pay;
+  const k = Math.sqrt(Math.max(1, (G.cfg.hands || 1) - G.hands.length));   // bu el dahil kalan el
+  const puan = i => (G.totals[i] || 0) + (G.players[i].penalty || 0), fark = n => Math.abs(puan((P.i + n) % 4) - puan(P.i)), sol = fark(3), diger = Math.min(fark(1), fark(2));
+  return sol <= 250 * k && diger >= 200 * k && sol < diger;
 }
 // Soldan gelen taşın eşi botun elinde yok, ancak OKEYLE çift olur: okeyi ona harcamasın mı? (bu tur eli bitiriyorsa bu kurala bakılmaz)
 // - Ceza yazılamıyorsa (cezasız oyun) harcamaz. - Taşın eşi çıkmışsa okey garantidedir, harcayabilir.
